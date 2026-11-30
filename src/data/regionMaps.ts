@@ -1,0 +1,89 @@
+/**
+ * Bản đồ từng vực (ảnh 1536×1024, đã chèn nhãn địa danh — xem tools/map-labels/)
+ * và vị trí thế lực trên đó (toạ độ pixel ảnh gốc).
+ * Vị trí bám theo địa danh nguyên tác khi có (Thanh Mao Sơn, Thương Lương Sơn, Thiên Trì, Tử Đàn Vạn Tước Đảo…);
+ * thế lực sagaofgu không ghi trụ sở thì đặt tạm (`placed: "tam"`).
+ */
+import trungChau from "../assets/art/maps/trung-chau.jpg";
+import namCuong from "../assets/art/maps/nam-cuong.jpg";
+import bacNguyen from "../assets/art/maps/bac-nguyen.jpg";
+import dongHai from "../assets/art/maps/dong-hai.jpg";
+import tayMac from "../assets/art/maps/tay-mac.jpg";
+import type { RegionId } from "./regions";
+
+export const REGION_MAP_W = 1536;
+export const REGION_MAP_H = 1024;
+
+export interface FactionPin {
+  at: [number, number];
+  /** địa danh trụ sở hiển thị kèm */
+  seat?: string;
+  /** "tam" = nguồn không ghi trụ sở, vị trí tạm đặt */
+  placed?: "tam";
+}
+
+export interface RegionMap {
+  img: string;
+  pins: Record<string, FactionPin>;
+}
+
+export const REGION_MAPS: Record<RegionId, RegionMap> = {
+  "trung-chau": {
+    img: trungChau,
+    pins: {
+      "tien-hac": { at: [385, 232], seat: "Phi Hạc Sơn" },
+      "thien-lien": { at: [1128, 410], seat: "Thiên Trì" },
+      "linh-duyen": { at: [610, 245], placed: "tam" },
+      "chien-tien": { at: [1225, 655], placed: "tam" },
+      "phong-van": { at: [470, 470], placed: "tam" },
+      "co-hon": { at: [520, 705], placed: "tam" },
+      "thien-do": { at: [1185, 345], placed: "tam" },
+      "son-xuyen": { at: [330, 410], placed: "tam" },
+    },
+  },
+  "nam-cuong": {
+    img: namCuong,
+    pins: {
+      "co-nguyet": { at: [240, 108], seat: "Thanh Mao Sơn" },
+      "bach": { at: [165, 165], seat: "Thanh Mao Sơn (sau núi)" },
+      "hung": { at: [310, 160], seat: "Thanh Mao Sơn (tiền sơn)" },
+      "thuong": { at: [1150, 205], seat: "Thương Lương Sơn" },
+      "thiet": { at: [880, 240], seat: "Thiết gia thành" },
+      "vo": { at: [120, 600], seat: "Vũ gia bờ cõi" },
+      "kieu": { at: [500, 330], seat: "Giá Y Hồ" },
+      "ha-nc": { at: [1000, 245], placed: "tam" },
+      "ba": { at: [650, 320], placed: "tam" },
+    },
+  },
+  "bac-nguyen": {
+    img: bacNguyen,
+    pins: {
+      "hac": { at: [985, 298], seat: "Hắc gia đại doanh" },
+      "ma": { at: [1170, 290], placed: "tam" },
+      "cat": { at: [560, 420], placed: "tam" },
+      "yen": { at: [235, 330], placed: "tam" },
+      "dong-phuong": { at: [470, 600], placed: "tam" },
+      "luu": { at: [1110, 620], placed: "tam" },
+    },
+  },
+  "dong-hai": {
+    img: dongHai,
+    pins: {
+      "tham": { at: [800, 330], seat: "Tử Đàn Vạn Tước Đảo" },
+      "tong": { at: [755, 62], seat: "Song Cực Hải Hiệp" },
+      "to": { at: [150, 515], seat: "gần Băng Hải Vực" },
+      "nam-cung": { at: [610, 360], placed: "tam" },
+      "hoa": { at: [1320, 800], placed: "tam" },
+    },
+  },
+  "tay-mac": {
+    img: tayMac,
+    pins: {
+      "hoang": { at: [1395, 420], seat: "Ốc đảo Sa Tỉnh" },
+      "tich": { at: [840, 320], seat: "Thiên Nguyện Thụ" },
+      "phuong": { at: [400, 262], seat: "cạnh Thanh Quỷ Sa Mạc" },
+      "duong": { at: [1230, 110], seat: "nhánh Sông Thời Gian" },
+      "dong": { at: [1290, 540], seat: "Ốc đảo Bảo Nguyệt" },
+    },
+  },
+};

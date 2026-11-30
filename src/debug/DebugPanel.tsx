@@ -1,0 +1,251 @@
+/**
+ * Bảng công cụ test: chỉnh chỉ số để thử chức năng nhanh.
+ * Chỉ hiện khi DEBUG_ENABLED (xem debugState.ts).
+ */
+import { useState } from "react";
+import { game, persist, resetGame, updateProgress } from "../game/gameStore";
+import { useStore } from "../game/store";
+import { capacityOf, resourceWeights, simulateOffline } from "../game/progression";
+import { GRADES, type Grade } from "../data/aptitude";
+import { MAX_MORTAL_RANK, STAGES, apertureCapacity, crackRequired, wallRequired } from "../data/realms";
+import { REGIONS, REGION_IDS } from "../data/regions";
+import { FACTIONS, factionsInRegion } from "../data/factions";
+import { GATHER_LOOT } from "../data/exploreLoot";
+import { EXPLORE_EVENTS } from "../data/exploreEvents";
+import { exploreTurn, pickEnemy } from "../game/explore";
+import { loadSave } from "../game/save";
+import { debugSpeed } from "./debugState";
+import type { Progress } from "../game/types";
+import { GU_GAME, ITEMS } from "../data/guGame";
+import { newGu } from "../game/guSystem";
+import { dieAndRevive, maxHpOf, maxStaminaOf } from "../game/vitality";
+
+const clampStage = (p: Progress): Progress => {
+  const stage = Math.max(0, Math.min(STAGES.length - 1, p.stage));
+  return { ...p, stage, tuVi: Math.min(p.tuVi, wallRequired(p.rank, stage)) };
+};
+
+export default function DebugPanel() {
+  const { character: c, progress: p } = useStore(game);
+  const speed = useStore(debugSpeed);
+  const [open, setOpen] = useState(false);
+  const [stones, setStones] = useState("1000");
+  const [saveText, setSaveText] = useState("");
+  const [msg, setMsg] = useState("");
+  if (!c || !p) return null;
+
+  const cap = capacityOf(c, p);
+  const wall = wallRequired(p.rank, p.stage);
+  const crackReq = crackRequired(p.rank);
+  const flash = (m: string) => { setMsg(m); setTimeout(() => setMsg(""), 1800); };
+  const up = (fn: (pp: Progress) => Progress) => updateProgress((_c, pp) => fn(pp));
+
+  const skip = (seconds: number) => {
+    const s = game.get();
+    if (!s.character || !s.progress) return;
+    const r = simulateOffline(s.character, s.progress, seconds);
+    game.set({ ...s, progress: r.progress, offline: { seconds: r.seconds, summary: r.summary } });
+    persist();
+  };
+
+  const setAptitude = (grade: Grade, percent: number) =>
+    game.set((s) => (s.character ? { ...s, character: { ...s.character, aptitude: { grade, percent } } } : s));
+
+  const setFaction = (factionId: string) => {
+    const f = FACTIONS.find((x) => x.id === factionId);
+    if (f) game.set((s) => (s.character ? { ...s, character: { ...s.character, factionId: f.id, regionId: f.region } } : s));
+  };
+
+  const copySave = async () => {
+    persist();
+    const raw = JSON.stringify(loadSave());
+    setSaveText(raw);
+    try { await navigator.clipboard.writeText(raw); flash("Đã sao chép bản lưu"); } catch { flash("Đã hiện bản lưu bên dưới — tự sao chép"); }
+  };
+
+  const importSave = () => {
+    try {
+      const data = JSON.parse(saveText);
+      if (data?.version !== 1 || !data.character || !data.progress) throw new Error();
+      localStorage.setItem("ccn-save-v1", JSON.stringify({ ...data, lastSaved: Date.now() }));
+      game.set({ character: data.character, progress: loadSave()!.progress, offline: null });
+      flash("Đã nạp bản lưu");
+    } catch {
+      flash("Bản lưu không hợp lệ");
+    }
+  };
+
+  if (!open) {
+    return <button className="dbg-fab" onClick={() => setOpen(true)} aria-label="Mở công cụ test">DEV</button>;
+  }
+
+  return (
+    <div className="dbg-sheet" role="dialog" aria-label="Công cụ test">
+      <div className="dbg-head">
+        <b>Công cụ test</b>
+        {msg && <span className="dbg-msg">{msg}</span>}
+        <button className="dbg-x" onClick={() => setOpen(false)} aria-label="Đóng">×</button>
+      </div>
+
+      <div className="dbg-body">
+        <section>
+          <h5>Thời gian</h5>
+          <div className="dbg-row">
+            <span>Tốc độ</span>
+            {[1, 10, 100].map((v) => (
+              <button key={v} className={speed === v ? "on" : ""} onClick={() => debugSpeed.set(v)}>×{v}</button>
+            ))}
+          </div>
+          <div className="dbg-row">
+            <span>Nhảy</span>
+            <button onClick={() => skip(60)}>1 phút</button>
+            <button onClick={() => skip(600)}>10 phút</button>
+            <button onClick={() => skip(3600)}>1 giờ</button>
+            <button onClick={() => skip(8 * 3600)}>8 giờ</button>
+          </div>
+        </section>
+
+        <section>
+          <h5>Chân nguyên · {Math.floor(p.chanNguyen)} / {cap} (không khiếu {apertureCapacity(p.rank)})</h5>
+          <div className="dbg-row">
+            <button onClick={() => up((pp) => ({ ...pp, chanNguyen: 0 }))}>Cạn</button>
+            <button onClick={() => up((pp) => ({ ...pp, chanNguyen: cap * 0.25 }))}>25%</button>
+            <button onClick={() => up((pp) => ({ ...pp, chanNguyen: cap * 0.5 }))}>50%</button>
+            <button onClick={() => up((pp) => ({ ...pp, chanNguyen: cap }))}>Đầy</button>
+          </div>
+        </section>
+
+        <section>
+          <h5>Khí huyết / thể lực · {Math.floor(p.hp)} / {maxHpOf(p)}{p.injured ? " · trọng thương" : ""} · tử vong {p.deathCount ?? 0}</h5>
+          <div className="dbg-row">
+            <button onClick={() => up((pp) => ({ ...pp, hp: maxHpOf(pp) * 0.1, injured: true }))}>10% + thương</button>
+            <button onClick={() => up((pp) => ({ ...pp, hp: maxHpOf(pp) * 0.5 }))}>50%</button>
+            <button onClick={() => up((pp) => ({ ...pp, hp: maxHpOf(pp), injured: false }))}>Đầy</button>
+            <button onClick={() => up((pp) => dieAndRevive(pp, "bị công cụ test giết"))}>Chết ngay</button>
+          </div>
+          <div className="dbg-row">
+            <span>Thể lực {Math.floor(p.stamina)}</span>
+            <button onClick={() => up((pp) => ({ ...pp, stamina: 0 }))}>Cạn</button>
+            <button onClick={() => up((pp) => ({ ...pp, stamina: maxStaminaOf(pp) }))}>Đầy</button>
+            <select defaultValue="" onChange={(e) => { const id = e.target.value; if (id) up((pp) => ({ ...pp, activity: "tham-hiem", pendingEvent: { id, at: Date.now(), enemyId: id === "da-thu" ? pickEnemy(pp).id : undefined, offer: id === "thuong-nhan" ? { item: "sinh-co-diep", qty: 2, price: 6 } : undefined } })); e.target.value = ""; }}>
+              <option value="">Gây sự kiện lựa chọn…</option>
+              {EXPLORE_EVENTS.filter((x) => x.kind === "choice").map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+            </select>
+            <select defaultValue="" onChange={(e) => { const id = e.target.value; if (id) updateProgress((cc, pp) => {
+              const n = { ...pp, materials: { ...pp.materials }, items: { ...pp.items }, gu: [...pp.gu], log: [...pp.log], stamina: Math.max(pp.stamina, 30) };
+              exploreTurn(cc, n, null, resourceWeights(cc), true, id); return n; }); e.target.value = ""; }}>
+              <option value="">Gây sự kiện thường…</option>
+              {EXPLORE_EVENTS.filter((x) => x.kind !== "choice").map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+            </select>
+          </div>
+        </section>
+
+        <section>
+          <h5>Nguyên thạch · {Math.floor(p.nguyenThach).toLocaleString("vi-VN")}</h5>
+          <div className="dbg-row">
+            <button onClick={() => up((pp) => ({ ...pp, nguyenThach: pp.nguyenThach + 100 }))}>+100</button>
+            <button onClick={() => up((pp) => ({ ...pp, nguyenThach: pp.nguyenThach + 1000 }))}>+1.000</button>
+            <button onClick={() => up((pp) => ({ ...pp, nguyenThach: 0 }))}>Về 0</button>
+          </div>
+          <div className="dbg-row">
+            <input type="number" inputMode="numeric" min={0} value={stones} onChange={(e) => setStones(e.target.value)} />
+            <button onClick={() => up((pp) => ({ ...pp, nguyenThach: Math.max(0, Number(stones) || 0) }))}>Đặt</button>
+          </div>
+        </section>
+
+        <section>
+          <h5>Cảnh giới · Chuyển {p.rank} {STAGES[p.stage]}</h5>
+          <div className="dbg-row">
+            <span>Chuyển</span>
+            {Array.from({ length: MAX_MORTAL_RANK }, (_, i) => i + 1).map((r) => (
+              <button key={r} className={p.rank === r ? "on" : ""}
+                onClick={() => up((pp) => clampStage({ ...pp, rank: r, crack: 0, chanNguyen: Math.min(pp.chanNguyen, capacityOf(c, { ...pp, rank: r })) }))}>{r}</button>
+            ))}
+          </div>
+          <div className="dbg-row">
+            <span>Tiểu cảnh</span>
+            {STAGES.map((st, i) => (
+              <button key={st} className={p.stage === i ? "on" : ""} onClick={() => up((pp) => clampStage({ ...pp, stage: i, crack: 0 }))}>{st.replace(" giai", "")}</button>
+            ))}
+          </div>
+          <label className="dbg-slider">
+            <span>Khiếu bích {Math.round((p.tuVi / wall) * 100)}%</span>
+            <input type="range" min={0} max={100} value={Math.round((p.tuVi / wall) * 100)}
+              onChange={(e) => up((pp) => ({ ...pp, tuVi: (Number(e.target.value) / 100) * wallRequired(pp.rank, pp.stage) }))} />
+          </label>
+          <div className="dbg-row">
+            <button onClick={() => up((pp) => ({ ...pp, tuVi: wallRequired(pp.rank, pp.stage) - 1 }))}>Sắp vỡ vách</button>
+            <button onClick={() => up((pp) => ({ ...pp, stage: STAGES.length - 1, tuVi: wallRequired(pp.rank, STAGES.length - 1), crack: 0 }))}>Lên đỉnh phong</button>
+          </div>
+          {p.stage === STAGES.length - 1 && p.tuVi >= wall && (
+            <label className="dbg-slider">
+              <span>Vết nứt xung kích {Math.round((p.crack / crackReq) * 100)}%</span>
+              <input type="range" min={0} max={99} value={Math.round((p.crack / crackReq) * 100)}
+                onChange={(e) => up((pp) => ({ ...pp, crack: (Number(e.target.value) / 100) * crackRequired(pp.rank) }))} />
+            </label>
+          )}
+        </section>
+
+        <section>
+          <h5>Tư chất · {GRADES.find((g) => g.id === c.aptitude.grade)?.name} {c.aptitude.percent}%</h5>
+          <div className="dbg-row">
+            {GRADES.map((g) => (
+              <button key={g.id} className={c.aptitude.grade === g.id ? "on" : ""}
+                onClick={() => setAptitude(g.id, Math.round((g.percentRange[0] + g.percentRange[1]) / 2))}>{g.name}</button>
+            ))}
+          </div>
+          <label className="dbg-slider">
+            <span>% không khiếu {c.aptitude.percent}</span>
+            <input type="range" min={20} max={99} value={c.aptitude.percent}
+              onChange={(e) => {
+                const v = Number(e.target.value);
+                const g = GRADES.find((x) => v >= x.percentRange[0] && v <= x.percentRange[1]) ?? GRADES[GRADES.length - 1];
+                setAptitude(g.id, v);
+              }} />
+          </label>
+        </section>
+
+        <section>
+          <h5>Phe phái</h5>
+          <select value={c.factionId} onChange={(e) => setFaction(e.target.value)}>
+            {REGION_IDS.map((r) => (
+              <optgroup key={r} label={REGIONS[r].name}>
+                {factionsInRegion(r).map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+              </optgroup>
+            ))}
+          </select>
+        </section>
+
+        <section>
+          <h5>Tài nguyên & nhật ký</h5>
+          <div className="dbg-row">
+            <button onClick={() => up((pp) => ({ ...pp, materials: { ...pp.materials, ...Object.fromEntries(GATHER_LOOT.map((l) => [l.id, (pp.materials[l.id] ?? 0) + 10])) } }))}>+10 vật liệu</button>
+            <button onClick={() => up((pp) => ({ ...pp, materials: {} }))}>Xoá túi</button>
+          </div>
+          <div className="dbg-row">
+            <span>Cổ</span>
+            <button onClick={() => up((pp) => ({ ...pp, items: Object.fromEntries(Object.keys(ITEMS).map((id) => [id, (pp.items[id] ?? 0) + 20])) }))}>+20 mỗi vật phẩm</button>
+            <select defaultValue="" onChange={(e) => { const id = e.target.value; if (id) up((pp) => ({ ...pp, gu: [...pp.gu, { ...newGu(id, "hoc-duong", pp.rank), refined: true, will: 0 }] })); e.target.value = ""; }}>
+              <option value="">+ Cổ đã luyện hóa…</option>
+              {Object.values(GU_GAME).map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+            </select>
+            <button onClick={() => up((pp) => ({ ...pp, gu: pp.gu.map((g) => ({ ...g, satiety: 5 })) }))}>Độ no → 5</button>
+            <button onClick={() => up((pp) => ({ ...pp, gu: pp.gu.map((g) => ({ ...g, durability: 5 })) }))}>Độ bền → 5</button>
+            <button onClick={() => up((pp) => ({ ...pp, gu: pp.gu.map((g) => ({ ...g, will: Math.min(g.will, 50) })) }))}>Ý chí → 50</button>
+            <button onClick={() => up((pp) => ({ ...pp, log: [] }))}>Xoá nhật ký</button>
+          </div>
+        </section>
+
+        <section>
+          <h5>Bản lưu</h5>
+          <div className="dbg-row">
+            <button onClick={copySave}>Sao chép</button>
+            <button onClick={importSave} disabled={!saveText.trim()}>Nạp từ ô dưới</button>
+            <button className="danger" onClick={() => { resetGame(); setOpen(false); }}>Xoá, chơi lại</button>
+          </div>
+          <textarea rows={3} placeholder="Dán bản lưu (JSON) vào đây để nạp" value={saveText} onChange={(e) => setSaveText(e.target.value)} />
+        </section>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,187 @@
+/**
+ * Màn tu luyện: tranh thủy mặc Cổ Sư ngồi thiền (src/assets/art/tu-luyen.jpg)
+ * + không khiếu động đặt đúng vị trí quả cầu trong lòng bàn tay:
+ * - Chân nguyên gợn sóng như mặt biển; màu theo chuyển, đậm dần theo tiểu cảnh giới.
+ * - Vách không khiếu đổi theo tiểu cảnh giới: quang bích / thủy bích / thạch bích / tinh bích.
+ * - Khi bế quan: làn chân nguyên chảy quanh không khiếu, sóng dâng nhanh hơn.
+ * - Khi xung kích đại cảnh giới: vết nứt hiện dần theo tiến độ.
+ *
+ * Đổi tranh: thay file ảnh rồi chỉnh ART / AX / AY / AR bên dưới cho khớp vị trí quả cầu mới.
+ */
+import artUrl from "../../assets/art/tu-luyen.jpg";
+import { ESSENCE_LUSTER, essenceShade } from "../../data/realms";
+import { PAPER } from "../../art/ink";
+import type { Gender } from "../../game/types";
+
+interface Props {
+  gender?: Gender;      // (tranh dùng chung cho nam/nữ)
+  accent?: string;
+  rank: number;
+  stage: number;
+  fill: number;         // 0..1 chân nguyên / TOÀN BỘ không khiếu
+  limit?: number;       // 0..1 mức tối đa theo tư chất (vạch đứt)
+  cultivating: boolean;
+  crack: number;        // 0..1 tiến độ xung kích (0 nếu chưa ở đỉnh phong)
+}
+
+// kích thước tranh (px) và vị trí không khiếu = quả cầu trong tranh
+const ART = 810;
+const AX = 405, AY = 578, AR = 58;
+const K = AR / 46; // hệ số so với thiết kế gốc (bán kính 46)
+
+/**
+ * Chiều cao mực nước (0..1 đường kính) sao cho DIỆN TÍCH phần ngập trong hình tròn = `area` (0..1).
+ * Nhờ vậy "ngập 44%" là đúng 44% diện tích không khiếu.
+ */
+function heightForArea(area: number) {
+  const a = Math.max(0, Math.min(1, area));
+  let lo = 0, hi = 1;
+  for (let i = 0; i < 24; i++) {
+    const t = (lo + hi) / 2, d = 1 - 2 * t;
+    const seg = (Math.acos(d) - d * Math.sqrt(1 - d * d)) / Math.PI;
+    if (seg < a) lo = t; else hi = t;
+  }
+  return (lo + hi) / 2;
+}
+
+/** Đường sóng sin lặp lại, rộng hơn không khiếu để trượt ngang không lộ mép */
+function wave(y: number, amp: number, len: number) {
+  let d = `M${AX - AR - len * 2} ${y}`;
+  for (let x = AX - AR - len * 2; x < AX + AR + len * 2; x += len) {
+    d += ` q${len / 4} ${-amp} ${len / 2} 0 t${len / 2} 0`;
+  }
+  return d + ` L${AX + AR + len * 2} ${AY + AR + 10} L${AX - AR - len * 2} ${AY + AR + 10} Z`;
+}
+
+/** Vết nứt từ tâm ra vách (toạ độ thiết kế quanh tâm 0,0 với bán kính 46) */
+const CRACKS = [
+  "M0 0 l-14 -10 l-6 -14 l-12 -8",
+  "M0 0 l16 -6 l10 -16 l14 -4",
+  "M0 0 l8 16 l-4 14 l10 10",
+  "M0 0 l-12 12 l-16 2 l-6 12",
+  "M0 0 l20 8 l8 14",
+  "M0 0 l-4 -18 l6 -14",
+];
+
+export default function MeditationView({ rank, stage, fill, limit = 1, cultivating, crack }: Props) {
+  const color = essenceShade(rank, stage);
+  const luster = ESSENCE_LUSTER[rank - 1] ?? "#ffffff";
+  const level = AY + AR - 2 * AR * heightForArea(fill);
+  const limitY = AY + AR - 2 * AR * heightForArea(limit);
+  const limitHalf = Math.sqrt(Math.max(0, AR * AR - (limitY - AY) ** 2)) - 3;
+  const id = "med";
+  const speed = cultivating ? 1 : 2.2;
+  const waveLen = 52 * K;
+
+  return (
+    <div className={`meditation ${cultivating ? "is-cultivating" : ""}`}
+      role="img" aria-label={`Cổ Sư ngồi thiền, không khiếu chứa ${Math.round(fill * 100)}% chân nguyên`}>
+      <img className="meditation-art" src={artUrl} alt="" draggable={false} />
+      <svg className="meditation-overlay" viewBox={`0 0 ${ART} ${ART}`} aria-hidden="true">
+        <defs>
+          <filter id={`${id}-rough`} x="-20%" y="-20%" width="140%" height="140%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" seed="3" result="n" />
+            <feDisplacementMap in="SourceGraphic" in2="n" scale="5" xChannelSelector="R" yChannelSelector="G" />
+          </filter>
+          <filter id={`${id}-glow`} x="-80%" y="-80%" width="260%" height="260%">
+            <feGaussianBlur stdDeviation="10" />
+          </filter>
+          <linearGradient id={`${id}-sea`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor={color} />
+            <stop offset="1" stopColor={color} stopOpacity=".75" />
+          </linearGradient>
+          <clipPath id={`${id}-aperture`}>
+            <circle cx={AX} cy={AY} r={AR - 3} />
+          </clipPath>
+        </defs>
+
+        {/* quầng chân nguyên toả ra lòng bàn tay */}
+        <circle cx={AX} cy={AY} r={AR + 16} fill={color} opacity={cultivating ? 0.55 : 0.28} filter={`url(#${id}-glow)`} />
+
+        {/* làn chân nguyên xoay quanh khi bế quan */}
+        {cultivating && (
+          <g className="flow" style={{ transformOrigin: `${AX}px ${AY}px` }}>
+            <circle cx={AX} cy={AY} r={AR + 18} fill="none" stroke={color} strokeWidth="5" strokeDasharray={`${60 * K} ${420 * K}`} strokeLinecap="round" opacity=".85" />
+            <circle cx={AX} cy={AY} r={AR + 18} fill="none" stroke={luster} strokeWidth="2.5" strokeDasharray={`${26 * K} ${460 * K}`} strokeDashoffset={-220 * K} strokeLinecap="round" opacity=".85" />
+          </g>
+        )}
+        {cultivating && (
+          <g className="flow-rev" style={{ transformOrigin: `${AX}px ${AY}px` }}>
+            <circle cx={AX} cy={AY} r={AR + 32} fill="none" stroke={color} strokeWidth="3" strokeDasharray={`${90 * K} ${500 * K}`} strokeLinecap="round" opacity=".5" />
+          </g>
+        )}
+
+        {/* lòng không khiếu (che quả cầu trong tranh) */}
+        <circle cx={AX} cy={AY} r={AR} fill="#13110f" />
+
+        <g clipPath={`url(#${id}-aperture)`}>
+          <g className="wave wave-back" style={{ animationDuration: `${4.6 * speed}s`, ["--shift" as string]: `${40 * K}px` }}>
+            <path d={wave(level + 3 * K, 5 * K, 40 * K)} fill={color} opacity=".55" />
+          </g>
+          <g className="wave" style={{ animationDuration: `${3 * speed}s`, ["--shift" as string]: `${-waveLen}px` }}>
+            <path d={wave(level, 6 * K, waveLen)} fill={`url(#${id}-sea)`} />
+            <path d={wave(level, 6 * K, waveLen).split(" L")[0]} fill="none" stroke={luster} strokeWidth={1.6 * K} opacity=".75" />
+          </g>
+          {fill > 0.08 && [0, 1, 2, 3].map((i) => (
+            <circle key={i} className="glint" cx={AX - 24 * K + i * 16 * K} cy={Math.min(AY + AR - 8 * K, level + 12 * K + (i % 2) * 10 * K)} r={1.8 * K}
+              fill={luster} style={{ animationDelay: `${i * 0.7}s` }} />
+          ))}
+        </g>
+
+        {/* vạch mức tối đa theo tư chất */}
+        {limit < 0.995 && (
+          <line className="limit-line" x1={AX - limitHalf} x2={AX + limitHalf} y1={limitY} y2={limitY}
+            stroke="#fffaf0" strokeWidth={1.4 * K} strokeDasharray={`${5 * K} ${4 * K}`} opacity=".7" />
+        )}
+
+        <Wall stage={stage} color={color} luster={luster} id={id} />
+
+        {crack > 0 && (
+          <g stroke={PAPER} strokeWidth={1.6 * K} fill="none" strokeLinecap="round" strokeLinejoin="round"
+            transform={`translate(${AX} ${AY}) scale(${K})`}>
+            {CRACKS.slice(0, Math.max(1, Math.ceil(crack * CRACKS.length))).map((d, i) => (
+              <path key={i} d={d} opacity={Math.min(1, crack * 1.4)} vectorEffect="non-scaling-stroke" />
+            ))}
+          </g>
+        )}
+      </svg>
+    </div>
+  );
+}
+
+function Wall({ stage, color, luster, id }: { stage: number; color: string; luster: string; id: string }) {
+  if (stage === 0) {
+    return (
+      <g>
+        <circle cx={AX} cy={AY} r={AR} fill="none" stroke="#fff6d8" strokeWidth={6 * K} opacity=".55" filter={`url(#${id}-glow)`} />
+        <circle cx={AX} cy={AY} r={AR} fill="none" stroke="#fffbe9" strokeWidth={2 * K} />
+      </g>
+    );
+  }
+  if (stage === 1) {
+    return (
+      <g>
+        <circle cx={AX} cy={AY} r={AR} fill="none" stroke="#9cc7e0" strokeWidth={5 * K} opacity=".7" />
+        <circle className="ripple" cx={AX} cy={AY} r={AR} fill="none" stroke="#e8f4fb" strokeWidth={1.6 * K} strokeDasharray={`${10 * K} ${7 * K}`} />
+      </g>
+    );
+  }
+  if (stage === 2) {
+    return <circle cx={AX} cy={AY} r={AR + 1} fill="none" stroke="#6f6a62" strokeWidth={8 * K} filter={`url(#${id}-rough)`} />;
+  }
+  const pts = Array.from({ length: 12 }, (_, i) => {
+    const a = (i / 12) * Math.PI * 2;
+    return `${AX + Math.cos(a) * (AR + 1)},${AY + Math.sin(a) * (AR + 1)}`;
+  }).join(" ");
+  return (
+    <g>
+      <polygon points={pts} fill="none" stroke="#dfe8f0" strokeWidth={5 * K} opacity=".85" />
+      <polygon points={pts} fill="none" stroke={luster} strokeWidth={1.2 * K} />
+      {[0, 3, 6, 9].map((i) => {
+        const a = (i / 12) * Math.PI * 2;
+        return <circle key={i} className="glint" cx={AX + Math.cos(a) * (AR + 1)} cy={AY + Math.sin(a) * (AR + 1)} r={2.4 * K} fill="#ffffff" style={{ animationDelay: `${i * 0.25}s` }} />;
+      })}
+      <circle cx={AX} cy={AY} r={AR + 4 * K} fill="none" stroke={color} strokeWidth={K} opacity=".5" />
+    </g>
+  );
+}
