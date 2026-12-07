@@ -10,6 +10,9 @@
  * Luật game tự thêm (chỉnh ở hằng số dưới): độ bền tự hồi chậm khi Cổ được ăn no; ý chí Cổ hồi lại khi ngừng luyện hóa;
  * bản mệnh Cổ chết → phản phệ.
  */
+import { gainPathXp } from "./paths";
+import { takeForUse } from "./home";
+import { XP_FEED, XP_FUSION_FAIL, XP_FUSION_OK, XP_REFINE } from "../data/pathTraits";
 import { GU_GAME, FUSION_BASE, FUSION_MAX, ITEMS, RECIPES, VITAL_UPGRADE, type GuGameDef, type RecipeDef } from "../data/guGame";
 import type { GuInstance, Progress } from "./types";
 import { mainQuestEvent } from "./mainQuestEvents";
@@ -71,10 +74,10 @@ function killGu(p: Progress, g: GuInstance, reason: string) {
 /** Cho ăn một bữa; trả về true nếu ăn được */
 function eat(p: Progress, g: GuInstance): boolean {
   const f = defOf(g).food;
-  if ((p.items[f.item] ?? 0) < f.amount) return false;
-  p.items[f.item] -= f.amount;
+  if (!takeForUse(p, f.item, f.amount)) return false; // H: ở trong làng thì lấy cả đồ cất ở nhà
   g.satiety = Math.min(100, g.satiety + f.restores);
   mainQuestEvent(p, { type: "feed" });
+  gainPathXp(p, defOf(g).path, XP_FEED); // A: nuôi Cổ
   return true;
 }
 
@@ -102,6 +105,7 @@ export function tickGu(p: Progress, dt: number, ctx: GuTickCtx) {
       if (target.will <= 0.0001) {
         target.will = 0;
         target.refined = true;
+        gainPathXp(p, defOf(target).path, XP_REFINE); // A: luyện hóa
         target.satiety = 100;
         target.durability = 100;
         p.refiningUid = null;
@@ -115,6 +119,15 @@ export function tickGu(p: Progress, dt: number, ctx: GuTickCtx) {
   for (const g of [...p.gu]) {
     const def = defOf(g);
     if (!def) continue;
+    // Cổ mẹ kết quả theo thời gian (nhóm G)
+    if (g.refined && def.util?.brood && g.satiety > 0) {
+      g.brood = (g.brood ?? 0) + dt;
+      if (g.brood >= def.util.brood.hours * 3600) {
+        g.brood = 0;
+        p.items[def.util.brood.item] = (p.items[def.util.brood.item] ?? 0) + 1;
+        if (ctx.log) log(p, `${def.name} kết được một ${ITEMS[def.util.brood.item].name}.`);
+      }
+    }
     if (!g.refined) {
       // Cổ chưa luyện hóa tự hút khí trời đất, không cần ăn; ý chí hồi lại khi không bị luyện hóa
       if (!(p.activity === "luyen-hoa" && p.refiningUid === g.uid)) g.will = Math.min(g.willMax, g.will + g.willMax * WILL_REGEN_RATIO * dt);
@@ -152,15 +165,23 @@ export function startRefining(p: Progress, uid: string): Progress {
 }
 
 // ── Chỉ số từ Cổ ──
-export interface GuBonus { hp: number; atk: number; def: number; moonBoost: number; nurture: number; healRegen: number; leafPerHour: number }
+export interface GuBonus { hp: number; atk: number; def: number; moonBoost: number; nurture: number; healRegen: number; leafPerHour: number; speed: number }
 export function guBonus(p: Progress): GuBonus {
-  const b: GuBonus = { hp: 0, atk: 0, def: 0, moonBoost: 0, nurture: 0, healRegen: 0, leafPerHour: 0 };
+  const b: GuBonus = { hp: 0, atk: 0, def: 0, moonBoost: 0, nurture: 0, healRegen: 0, leafPerHour: 0, speed: 0 };
+  // Cổ bị động cùng loại chỉ tính một con (con hiệu quả nhất): hai Bạch Thỉ Cổ không cho sức hai con heo
+  const bestPassive = new Map<string, GuInstance>();
+  for (const g of p.gu ?? []) {
+    if (!g.refined || !defOf(g).passive) continue;
+    const cur = bestPassive.get(g.defId);
+    if (!cur || effectiveness(g) > effectiveness(cur)) bestPassive.set(g.defId, g);
+  }
   for (const g of p.gu ?? []) {
     if (!g.refined) continue;
     const d = defOf(g); const e = effectiveness(g);
-    if (d.passive) {
+    if (d.passive && bestPassive.get(g.defId) === g) {
       b.hp += (d.passive.hp ?? 0) * e; b.atk += (d.passive.atk ?? 0) * e; b.def += (d.passive.def ?? 0) * e;
       b.moonBoost += (d.passive.moonBoost ?? 0) * e;
+      b.speed = Math.max(b.speed, (d.passive.speed ?? 0) * e); // Cổ di chuyển không cộng dồn
     }
     if (d.cultivate) b.nurture = Math.max(b.nurture, d.cultivate.nurture * e); // không cộng dồn Tửu Trùng
     if (d.heal) { b.healRegen = Math.max(b.healRegen, d.heal.regen * e); b.leafPerHour += d.heal.leafPerHour * e; }
@@ -174,13 +195,13 @@ export function combatGu(p: Progress) {
     .sort((a, b) => defOf(b).combat!.power * effectiveness(b) - defOf(a).combat!.power * effectiveness(a));
 }
 
-/** Trừ độ bền sau trận theo số lần dùng; Cổ về 0 bị phá hủy */
-export function applyWear(p: Progress, uses: Record<string, number>): Progress {
+/** Trừ độ bền sau trận (uid → độ bền đã mất); Cổ về 0 bị phá hủy */
+export function applyWear(p: Progress, wear: Record<string, number>): Progress {
   const next = cloneGuState(p);
-  for (const [uid, n] of Object.entries(uses)) {
+  for (const [uid, w] of Object.entries(wear)) {
     const g = next.gu.find((x) => x.uid === uid);
     if (!g) continue;
-    g.durability = Math.max(0, g.durability - defOf(g).combat!.wear * n);
+    g.durability = Math.max(0, g.durability - w);
     if (g.durability <= 0) killGu(next, g, "bị phá hủy vì cạn độ bền");
   }
   return next;
@@ -226,8 +247,8 @@ export function recipeReady(p: Progress, r: RecipeDef) {
 }
 
 /** Tỉ lệ thành công từ kết quả mini game: gốc theo chuyển × độ chính xác, trần 90% */
-export function fusionRate(resultRank: number, accuracy: number) {
-  return Math.min(FUSION_MAX, (FUSION_BASE[resultRank] ?? 0.1) * Math.max(0, Math.min(1, accuracy)));
+export function fusionRate(resultRank: number, accuracy: number, base?: number) {
+  return Math.min(FUSION_MAX, (base ?? FUSION_BASE[resultRank] ?? 0.1) * Math.max(0, Math.min(1, accuracy)));
 }
 
 /** Thực hiện hợp luyện. `roll` 0–1 (truyền vào để test được). */
@@ -245,11 +266,13 @@ export function performFusion(p: Progress, r: RecipeDef, rate: number, roll = Ma
     next.gu = next.gu.filter((g) => !partUids.has(g.uid));
     const made = newGu(r.result, "hop-luyen", next.rank, vital);
     next.gu.push(made);
+    gainPathXp(next, GU_GAME[r.result].path, XP_FUSION_OK); // A: luyện Cổ
     const msg = `Hợp luyện thành công ${GU_GAME[r.result].name}!${vital ? " Bản mệnh Cổ đã thăng cấp." : ""}`;
     log(next, msg);
     return { progress: next, success: true, message: msg };
   }
   // thất bại: mất nguyên thạch + vật liệu; Cổ thường 50% chết, còn lại bị thương; bản mệnh chỉ bị thương
+  gainPathXp(next, GU_GAME[r.result].path, XP_FUSION_FAIL);
   const lost: string[] = [], hurt: string[] = [];
   for (const g of next.gu.filter((x) => partUids.has(x.uid))) {
     if (!g.vital && Math.random() < 0.5) { next.gu = next.gu.filter((x) => x.uid !== g.uid); lost.push(defOf(g).name); }

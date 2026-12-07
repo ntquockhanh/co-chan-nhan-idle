@@ -7,6 +7,13 @@
  *    nạp vào phải nhanh hơn tốc độ lành mới đột phá được đại cảnh giới.
  *  - Mỗi lúc chỉ làm MỘT hoạt động: tu luyện / thám hiểm / nghỉ ngơi.
  */
+import { newLairState } from "./lair";
+import { newPathState } from "./paths";
+import { newHome } from "./home";
+import { newPartyLocal, newTideLocal } from "./tidePenalty";
+import { maxTamLuc, tickPets } from "./noDao";
+import { ENEMIES } from "../combat/battle";
+import { cloneMoves, newMoveState, tickDeduce } from "./killerMoves";
 import { factionById } from "../data/factions";
 import { PATH_IDS, type PathId } from "../data/paths";
 import {
@@ -20,7 +27,8 @@ import { newQuestState, questTick } from "./questBoard";
 import { DEFAULT_RECIPES, pruneBought, settleAuctions, settleListings } from "./trade";
 export { EXPLORE_INTERVAL, EXPLORE_STAMINA };
 import type { Activity, Character, Progress } from "./types";
-import { INJURED_CULTIVATE_MULT, maxHpOf, maxStaminaOf, tickStamina, tickVitality } from "./vitality";
+import { INJURED_CULTIVATE_MULT, maxHpOf, maxStaminaOf, rollBody, tickStamina, tickVitality } from "./vitality";
+import { regenPenalty, stipendPenalty } from "./tidePenalty";
 
 // ── Hằng số cân bằng (chỉnh ở đây) ──
 export const REGEN_FULL_SECONDS = 120;   // chân nguyên tự hồi đầy trong ~2 phút
@@ -38,6 +46,7 @@ export const ACTIVITY_LABEL: Record<Activity, string> = {
   "tham-hiem": "Thám hiểm",
   "nghi": "Nghỉ ngơi",
   "luyen-hoa": "Luyện hóa Cổ",
+  "suy-dien": "Suy diễn sát chiêu",
 };
 
 export const capacityOf = (c: Character, p: Progress) => essenceCapacity(c.aptitude.percent, p.rank);
@@ -65,8 +74,20 @@ export function newProgress(c: Character): Progress {
     trade: { bought: {}, bids: {}, auctionSession: null, sold: {}, listings: [] }, knownRecipes: [...DEFAULT_RECIPES],
     areaKey: areaKeyOf(c), exploreZone: defaultZoneId(areaKeyOf(c)),
     mainQuest: { step: 0, counts: [] },
+    moves: newMoveState(),
+    paths: newPathState(),
+    pets: [],
+    tamLuc: 0,
+    body: rollBody(),
+    home: newHome(),
+    inherit: { list: [] },
+    party: newPartyLocal(),
+    tide: newTideLocal(),
+    strength: {},
+    lair: newLairState(),
   };
   p.stamina = maxStaminaOf(p);
+  p.tamLuc = maxTamLuc(p);
   p.chanNguyen = capacityOf(c, p);
   p.hp = maxHpOf(p);
   return p;
@@ -113,7 +134,7 @@ export function tickMut(c: Character, p: Progress, dt: number, sum: TickSummary,
   let cap = capacityOf(c, p);
 
   // 1. Chân nguyên tự hồi (mọi hoạt động)
-  p.chanNguyen = Math.min(cap, p.chanNguyen + regenOf(c, p) * dt);
+  p.chanNguyen = Math.min(cap, p.chanNguyen + regenOf(c, p) * regenPenalty(p) * dt);
 
   // Hấp thu nguyên thạch bổ sung chân nguyên (khi tu luyện hoặc luyện hóa Cổ — cần tập trung)
   const useStones = () => {
@@ -197,6 +218,10 @@ export function tickMut(c: Character, p: Progress, dt: number, sum: TickSummary,
     }
   }
 
+  // 2b'. Suy diễn sát chiêu; thú nô dịch đói dần, hồi máu
+  tickDeduce(c, p, dt, log);
+  tickPets(p, dt, ENEMIES, log);
+
   // 2c. Hệ Cổ: luyện hóa, độ no, độ bền
   tickGu(p, dt, { nurtureMax: nurtureMaxOf(c, p), useStone: useStones, log });
 
@@ -208,8 +233,8 @@ export function tickMut(c: Character, p: Progress, dt: number, sum: TickSummary,
   p.stipendTimer += dt;
   while (p.stipendTimer >= STIPEND_INTERVAL) {
     p.stipendTimer -= STIPEND_INTERVAL;
-    p.nguyenThach += p.rank;
-    sum.nguyenThach += p.rank;
+    p.nguyenThach += p.rank * stipendPenalty(p);
+    sum.nguyenThach += p.rank * stipendPenalty(p);
   }
 }
 
@@ -218,6 +243,11 @@ const clone = (p: Progress): Progress => ({
   quests: { ...p.quests, board: p.quests.board.map((q) => ({ ...q })) },
   trade: { ...p.trade, bought: { ...p.trade.bought }, bids: { ...p.trade.bids } },
   knownRecipes: [...p.knownRecipes],
+  moves: cloneMoves(p.moves),
+  paths: { ...p.paths, realm: { ...p.paths.realm }, xp: { ...(p.paths.xp ?? {}) } },
+  pets: (p.pets ?? []).map((x) => ({ ...x, gu: { ...x.gu } })),
+  body: { ...p.body },
+  home: { ...p.home, items: { ...p.home.items }, materials: { ...p.home.materials }, garden: p.home.garden ? [...p.home.garden] : undefined },
 });
 
 /** Bước online: trả về Progress mới (bất biến cho React) */
@@ -262,6 +292,8 @@ export function setActivity(p: Progress, a: Activity): Progress {
   next.exploreTimer = 0;
   next.resumeExplore = false;
   if (a !== "luyen-hoa") next.refiningUid = null;
+  if (a !== "suy-dien" && next.moves.deduce) { next.moves = { ...next.moves, deduce: null }; pushLog(next, "Bỏ dở suy diễn sát chiêu."); }
+  if (a === "suy-dien" && !next.moves.deduce) return p; // chỉ vào suy diễn qua startDeduce
   pushLog(next, a === "tu-luyen" ? "Bế quan tu luyện." : p.activity === "tu-luyen" ? `Xuất quan, chuyển sang ${ACTIVITY_LABEL[a].toLowerCase()}.` : `Chuyển sang ${ACTIVITY_LABEL[a].toLowerCase()}.`);
   return next;
 }

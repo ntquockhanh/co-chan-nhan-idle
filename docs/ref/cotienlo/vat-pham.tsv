@@ -1,0 +1,328 @@
+# Nguồn: https://cotienlo.com/wiki/vat-pham.html (lấy 2026-12-06). Trang chỉ có tên + nhóm; công dụng nằm ở trang chi tiết từng món.
+# Nhóm trên trang: Vật liệu ~394, Thức ăn cổ 29, Đồ tiêu hao 261, Hộ cụ ~240, Đồ đeo/thời trang ~230, Khác 29, Tiền 1.
+# Hộ cụ và đồ đeo/thời trang là trang bị riêng của game Cổ Tiên Lộ (nguyên tác không có) — không lấy.
+nhom	ten
+Vật liệu	Bang lệnh
+Vật liệu	Bào tử Huyền Tàng Phương
+Vật liệu	Bào tử Tàng Phương Chi
+Vật liệu	Bắc Phong Hàn Phách
+Vật liệu	Băng Phách Ngư
+Vật liệu	Băng Tu ngư
+Vật liệu	Băng tuyền tinh
+Vật liệu	Bí đỏ
+Vật liệu	Bờm Bạch Ngọc
+Vật liệu	Bờm Hào Điện Lang
+Vật liệu	Cá chép bùn
+Vật liệu	Cá diếc suối
+Vật liệu	Cá hồi thác
+Vật liệu	Cá khe đá
+Vật liệu	Cá lóc đen
+Vật liệu	Cá măng trúc
+Vật liệu	Cá mù hang
+Vật liệu	Cá nham thạch
+Vật liệu	Cá rêu
+Vật liệu	Cá rô đất vàng
+Vật liệu	Cá sương
+Vật liệu	Cá trắm đen
+Vật liệu	Cá tuyết hồ băng
+Vật liệu	Cải xanh
+Vật liệu	Can Sài
+Vật liệu	Cánh dơi
+Vật liệu	Cần huyền thiết
+Vật liệu	Cần Thôn Giang
+Vật liệu	Chạch hoàng thổ
+Vật liệu	Chai rượu cũ
+Vật liệu	Củ cải trắng
+Vật liệu	Củ giống tham tu
+Vật liệu	Cua đá
+Vật liệu	Cua lửa
+Vật liệu	Da gấu
+Vật liệu	Da gấu Tuyết
+Vật liệu	Da hươu
+Vật liệu	Da Long Mãng
+Vật liệu	Da lợn rừng
+Vật liệu	Da lợn thuộc
+Vật liệu	Da rắn
+Vật liệu	Da sói
+Vật liệu	Da tê giác Hoàng Thổ
+Vật liệu	Dầu đèn hồn
+Vật liệu	Dây khoai giống
+Vật liệu	Dưa hấu
+Vật liệu	Đá 10 đã giám (+ vân mảnh, vân rõ)
+Vật liệu	Đá 50 đã giám (+ vân mảnh, vân rõ)
+Vật liệu	Đá 200 đã giám (+ vân mảnh, vân rõ)
+Vật liệu	Đá Bạch Hổ cấp 1–7
+Vật liệu	Đá Chu Tước cấp 1–7
+Vật liệu	Đá Huyền Vũ cấp 1–7
+Vật liệu	Đá Thanh Long cấp 1–7
+Vật liệu	Đá mỏ cổ trùng
+Vật liệu	Đá nguyên thủy
+Vật liệu	Đá nguyên thủy mạch sâu
+Vật liệu	Đá trận
+Vật liệu	Đại Thành Phù
+Vật liệu	Đàn Hương
+Vật liệu	Đạo Chủng
+Vật liệu	Đậu giống
+Vật liệu	Đậu tương
+Vật liệu	Đinh Hương
+Vật liệu	Độc giác U Hỏa
+Vật liệu	Đồng Tâm Kết
+Vật liệu	Gạo
+Vật liệu	Giáp Địa Thử vương
+Vật liệu	Giày cỏ
+Vật liệu	Giày rơm rách
+Vật liệu	Giấm rừng
+Vật liệu	Hàn Ngọc ngư
+Vật liệu	Hạt bí đỏ
+Vật liệu	Hạt cải xanh
+Vật liệu	Hạt cỏ tươi
+Vật liệu	Hạt củ cải
+Vật liệu	Hạt dưa hấu
+Vật liệu	Hạt lá giải nhiệt
+Vật liệu	Hạt lá men
+Vật liệu	Hạt Nguyệt Lan
+Vật liệu	Hạt thảo dược
+Vật liệu	Hỏa Lý ngư
+Vật liệu	Hoàng Thổ Tinh Sa
+Vật liệu	Hom mây
+Vật liệu	Hộ lô phù (thường, thượng phẩm, cực phẩm, thần phẩm)
+Vật liệu	Hồi Hương
+Vật liệu	Hồng Vĩ ngư
+Vật liệu	Huyền Quy Ngư
+Vật liệu	Hương truyền tống sư môn
+Vật liệu	Khoai lang
+Vật liệu	Kim Lý
+Vật liệu	Lá Cửu Diệp Sinh Cơ Thảo
+Vật liệu	Linh Phẩm Quả
+Vật liệu	Lõi thạch giáp
+Vật liệu	Long Lân Tủy
+Vật liệu	Long Não
+Vật liệu	Lông bờm sói Gió
+Vật liệu	Lông cánh Bưu
+Vật liệu	Lông đuôi Nguyệt Ảnh
+Vật liệu	Lông quạ Ảnh
+Vật liệu	Lông sói Tuyết
+Vật liệu	Lông thỏ
+Vật liệu	Lông ưng
+Vật liệu	Lươn đá
+Vật liệu	Lươn mực
+Vật liệu	Màng cánh Đao Sí
+Vật liệu	Mảnh bí phương Bảo Quân Liên
+Vật liệu	Mảnh cổ phương (chung + khoảng 170 mảnh riêng cho từng cổ phương tam/tứ chuyển)
+Vật liệu	Mảnh gương cổ
+Vật liệu	Máu Long Mãng
+Vật liệu	Mặc ngư
+Vật liệu	Mắt Bách Thú Vương
+Vật liệu	Mật U Hỏa Long Mãng
+Vật liệu	Mồi Thiên Trì
+Vật liệu	Nanh lợn rừng
+Vật liệu	Nanh Lợn Rừng Vương
+Vật liệu	Nanh sói
+Vật liệu	Nắm rong rêu
+Vật liệu	Ngân Lân ngư
+Vật liệu	Nghịch lân Long Mãng
+Vật liệu	Nguyệt Ảnh ngư
+Vật liệu	Ngưng Lô Phù
+Vật liệu	Nhựa thọ
+Vật liệu	Nón lá thủng
+Vật liệu	Nồi đất mẻ
+Vật liệu	Ớt rừng
+Vật liệu	Quẻ Bói
+Vật liệu	Quế Chi
+Vật liệu	Sáp Chi
+Vật liệu	Sát chiêu tàn quyển
+Vật liệu	Sừng Bàn Long
+Vật liệu	Sừng Băng Tinh
+Vật liệu	Sương Trúc Linh Lộ
+Vật liệu	Tang vật
+Vật liệu	Tẩy Luyện Thạch
+Vật liệu	Thanh Long Ngư
+Vật liệu	Thảo dược
+Vật liệu	Thảo dược trăm năm
+Vật liệu	Thảo dược nghìn năm
+Vật liệu	Thiên Trì Ngư Vương
+Vật liệu	Thổ Long ngư
+Vật liệu	Thú thư (Bền Thân, Chủ động, Cuồng Nộ, Hộ Chủ, Linh Mạch, Nhãn Lực, Tật Phong, Trung Nghĩa)
+Vật liệu	Tiểu Thành Phù
+Vật liệu	Tim Cuồng Điện Lang
+Vật liệu	Tim sói Gió vương
+Vật liệu	Tim Tuyết Hùng Vương
+Vật liệu	Tinh cương
+Vật liệu	Tôm băng
+Vật liệu	Tôm càng xanh
+Vật liệu	Tơ Dương tàm
+Vật liệu	Trà bái sư
+Vật liệu	Trà đắng
+Vật liệu	Trầm Hương
+Vật liệu	Túi độc
+Vật liệu	Túi độc sói Râu Độc
+Vật liệu	Tứ Tượng Nguyên Tinh
+Vật liệu	Tứ Tượng Tinh Phách
+Vật liệu	Ủng rách
+Vật liệu	Vảy Bàn Long
+Vật liệu	Vảy Chưng Viêm
+Vật liệu	Vảy Dung Nham Ngạc chúa
+Vật liệu	Vảy đá
+Vật liệu	Vảy thủy mãng
+Vật liệu	Vảy trăn
+Vật liệu	Vũ ưng Tuyết
+Vật liệu	Vuốt Địa Thử
+Vật liệu	Vuốt Tuyết Hùng Vương
+Vật liệu	Xạ Hương
+Vật liệu	Xích Nham Hỏa Tủy
+Vật liệu	Xương cá
+Thức ăn cổ	Bách thú vương cao
+Thức ăn cổ	Bánh mật thú
+Thức ăn cổ	Cánh hoa nguyệt lan
+Thức ăn cổ	Cao thịt cho thú
+Thức ăn cổ	Cháo thịt thơm
+Thức ăn cổ	Cỏ tươi
+Thức ăn cổ	Cỏ ủ cho thú
+Thức ăn cổ	Đá vụn
+Thức ăn cổ	Đất hủ nê
+Thức ăn cổ	Hoàng nê
+Thức ăn cổ	Huyết cao cho thú
+Thức ăn cổ	Huyết cao thú vương
+Thức ăn cổ	Linh nhục thân thú
+Thức ăn cổ	Lợn rừng (cả con)
+Thức ăn cổ	Máu thú
+Thức ăn cổ	Mật ong
+Thức ăn cổ	Ngọc vụn
+Thức ăn cổ	Quặng đồng
+Thức ăn cổ	Quặng sắt
+Thức ăn cổ	Rượu giấm rừng
+Thức ăn cổ	Rượu mật ong
+Thức ăn cổ	Rượu ớt
+Thức ăn cổ	Rượu trà đắng
+Thức ăn cổ	Rượu trắng
+Thức ăn cổ	Tham Tu
+Thức ăn cổ	Than
+Thức ăn cổ	Thịt thú
+Thức ăn cổ	Tinh thiết
+Thức ăn cổ	Trang sách cũ
+Khác	Bản dập bia đêm
+Khác	Bao khách lệnh rỗng
+Khác	Cần Ngư Cốt
+Khác	Cần trúc tím
+Khác	Cổ phương Cửu Nhãn Tửu Trùng (hoàn chỉnh)
+Khác	Cổ phương Điện Xỉ Sát Nhân Ngô (hoàn chỉnh)
+Khác	Cổ phương Hoành Trùng Trực Xung cổ (hoàn chỉnh)
+Khác	Cổ phương Kim Chung Tráo cổ (hoàn chỉnh)
+Khác	Cổ phương Quỷ Diễm cổ (hoàn chỉnh)
+Khác	Cổ phương tàn khuyết
+Khác	Cổ phương Thiên Thanh Lang Bì cổ (hoàn chỉnh)
+Khác	Cờ xanh cuộn
+Khác	Dải vải lam
+Khác	Dải vải lam thứ hai
+Khác	Dùi trống xương
+Khác	Giới Xích
+Khác	Mảnh băng đài giữa
+Khác	Mảnh băng khuất gió
+Khác	Mảnh ngói Lầu Chân Dương
+Khác	Mẩu cọc mốc Noãn Chiểu
+Khác	Nhúm lông sói trắng
+Khác	Ống sáo xương cũ
+Khác	Sư Môn Ngọc Bội
+Khác	Sư Môn Ngọc Bội viền vàng
+Khác	Than hồng bọc da
+Khác	Thẻ tre thử khách
+Khác	Tú cầu duyên
+Khác	Viên trăng chìm
+Khác	Xác cổ tự phong
+Đồ tiêu hao	Âm Dương Chuyển Thân cổ
+Đồ tiêu hao	Bách Vị Linh Yến
+Đồ tiêu hao	Bách vị tửu
+Đồ tiêu hao	Bánh mật ong
+Đồ tiêu hao	Băng Phách Tửu
+Đồ tiêu hao	Bí đỏ hầm đậu
+Đồ tiêu hao	Cá hiếm ướp linh thảo
+Đồ tiêu hao	Cá nướng lá thơm
+Đồ tiêu hao	Canh cá thuốc
+Đồ tiêu hao	Canh cải xanh
+Đồ tiêu hao	Canh rau rừng
+Đồ tiêu hao	Cao cầm máu
+Đồ tiêu hao	Cao lành thương
+Đồ tiêu hao	Cấp tửu
+Đồ tiêu hao	Chai có thư
+Đồ tiêu hao	Cháo cá linh
+Đồ tiêu hao	Cháo sâm tịnh tâm
+Đồ tiêu hao	Chè đậu mật ong
+Đồ tiêu hao	Cơm rau thập cẩm
+Đồ tiêu hao	Củ cải muối ớt
+Đồ tiêu hao	Dẫn thú hương
+Đồ tiêu hao	Dưa hấu ướp thảo
+Đồ tiêu hao	Dưỡng cổ tửu
+Đồ tiêu hao	Đá Lưu Tinh
+Đồ tiêu hao	Đại hoàn cao
+Đồ tiêu hao	Đan thuần thục
+Đồ tiêu hao	Đậu phụ non
+Đồ tiêu hao	Đèn dầu mỏ
+Đồ tiêu hao	Định Khiếu Tửu
+Đồ tiêu hao	Giải Độc Tửu
+Đồ tiêu hao	Hỏa Long Tửu
+Đồ tiêu hao	Hỏa Thạch Lệnh
+Đồ tiêu hao	Hoán Danh Bì
+Đồ tiêu hao	Hoạt Huyết Tán
+Đồ tiêu hao	Hoạt lạc cao
+Đồ tiêu hao	Hổ Cốt Tửu
+Đồ tiêu hao	Hộ Hành Phù
+Đồ tiêu hao	Hộ tâm cao
+Đồ tiêu hao	Hồi xuân tán
+Đồ tiêu hao	Hộp mồi giun
+Đồ tiêu hao	Hộp mồi linh thảo
+Đồ tiêu hao	Hộp mồi tôm khô
+Đồ tiêu hao	Hũ đất
+Đồ tiêu hao	Hũ đồng
+Đồ tiêu hao	Hũ ngọc
+Đồ tiêu hao	Huyền Tàng Phương Chi
+Đồ tiêu hao	Huyết tửu
+Đồ tiêu hao	Hỷ tửu
+Đồ tiêu hao	Kẹo hỷ
+Đồ tiêu hao	Khinh Thân Tán
+Đồ tiêu hao	Khoai lang nướng
+Đồ tiêu hao	Lẩu cá rau vườn
+Đồ tiêu hao	Lẩu cá thuốc
+Đồ tiêu hao	Linh thú cao
+Đồ tiêu hao	Lương khô
+Đồ tiêu hao	Mảnh cổ trùng · Nhất
+Đồ tiêu hao	Mảnh cổ trùng · Nhị
+Đồ tiêu hao	Mảnh lưu phái ẩn
+Đồ tiêu hao	Mặt nạ ẩn danh
+Đồ tiêu hao	Mật Tửu
+Đồ tiêu hao	Mê hồn hương
+Đồ tiêu hao	Mê hương
+Đồ tiêu hao	Mồi huyết
+Đồ tiêu hao	Mồi kim quang
+Đồ tiêu hao	Mồi Long Tu
+Đồ tiêu hao	Ngọc Giản Sương Giáng
+Đồ tiêu hao	Ngọc giản tàn khuyết · Nhất
+Đồ tiêu hao	Ngọc giản tàn khuyết · Nhị
+Đồ tiêu hao	Ngọc giản tàn khuyết · Tam
+Đồ tiêu hao	Ngộ Đạo Đan
+Đồ tiêu hao	Ngư yến
+Đồ tiêu hao	Nước suối linh khí
+Đồ tiêu hao	Rùa con
+Đồ tiêu hao	Rượu thuốc
+Đồ tiêu hao	Rượu trăm ngày
+Đồ tiêu hao	Sâm Linh Hoàn
+Đồ tiêu hao	Sinh cơ cao
+Đồ tiêu hao	Sinh mệnh tán
+Đồ tiêu hao	Tán thú hương
+Đồ tiêu hao	Tàng Phương Chi
+Đồ tiêu hao	Thanh Tâm Trà
+Đồ tiêu hao	Thanh Trúc tửu
+Đồ tiêu hao	Thất hương nhưỡng
+Đồ tiêu hao	Thiết Bì Cao
+Đồ tiêu hao	Thịt nướng mật ong
+Đồ tiêu hao	Tiệc mùa gặt
+Đồ tiêu hao	Tỉnh thần tửu
+Đồ tiêu hao	Trường sinh tửu
+Đồ tiêu hao	Tụ Nguyên Đan
+Đồ tiêu hao	Tứ Chuyển Sát Chiêu Bí Lục
+Đồ tiêu hao	Tứ Vị tửu
+Đồ tiêu hao	Tửu tinh
+Đồ tiêu hao	Viên tu vi
+Đồ tiêu hao	Xích Trấn Ma
+Đồ tiêu hao	Xua thú hương
+Tiền	Nguyên thạch
+# Bỏ qua trong nhóm Đồ tiêu hao: ~110 mảnh trang bị (… Ngoa / Thủ Sáo / Trụy / Y, mảnh trang bị thú), hoa tặng (bó hồng, đào, sen tuyết), rương/túi quà sự kiện (Discord, Zalo, mốc view) — là hệ thống riêng của game Cổ Tiên Lộ.

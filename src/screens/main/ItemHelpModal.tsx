@@ -1,4 +1,11 @@
-import { goTo, itemHelp, game } from "../../game/gameStore";
+import { goTo, itemHelp, game, updateProgress } from "../../game/gameStore";
+import { moveOfBook } from "../../data/killerMoves";
+import { readBook } from "../../game/killerMoves";
+import { MIX_BOOKS, enterDream, pathOfDream, pathOfInherit, readInheritance, readMixBook, realmName, realmOf } from "../../game/paths";
+import { MORTAL_REALM_CAP } from "../../data/pathTraits";
+import { PATHS } from "../../data/paths";
+import { maxHpOf } from "../../game/vitality";
+import { effectText } from "./KillerMovesCard";
 import { useStore } from "../../game/store";
 import type { ReactNode } from "react";
 import { findSources, goodName, type SourceKind } from "../../game/trade";
@@ -49,6 +56,10 @@ export default function ItemHelpModal() {
   const info = describe(p, help.kind, help.id);
   const sources = findSources(c, help.kind, help.id);
   const close = () => itemHelp.set(null);
+  const book = help.kind === "item" ? moveOfBook(help.id) : undefined;
+  const mixN = help.kind === "item" ? MIX_BOOKS[help.id] : undefined;
+  const inhPath = help.kind === "item" ? pathOfInherit(help.id) : undefined;
+  const dreamPath = help.kind === "item" ? pathOfDream(help.id) : undefined;
   return (
     <div className="modal-backdrop" onClick={close}>
       <div className="modal item-help" role="dialog" aria-label={`Cách tìm ${goodName(help.kind, help.id)}`} onClick={(e) => e.stopPropagation()}>
@@ -60,6 +71,37 @@ export default function ItemHelpModal() {
           <b>{help.kind === "recipe" ? (info.have ? "Đã sở hữu" : "Chưa sở hữu") : `Đang có: ${info.have}`}</b>
           {info.desc && <span className="muted"> · {info.desc}</span>}
         </p>
+        {book && (
+          <div className="book-box">
+            <p className="small"><b>{book.name}</b> · {effectText(book.effect)}</p>
+            <button className="btn btn-primary btn-sm" disabled={info.have < 1 || p.moves.known[book.id] != null}
+              onClick={() => { updateProgress((_c, pp) => readBook(pp, help.id)); close(); }}>
+              {p.moves.known[book.id] != null ? "Đã học" : info.have < 1 ? "Chưa có chiêu thư" : "Đọc và học"}
+            </button>
+          </div>
+        )}
+        {(inhPath || dreamPath) && (
+          <div className="book-box">
+            <p className="small">{PATHS[(inhPath ?? dreamPath)!].name}: hiện {realmName(realmOf(p, (inhPath ?? dreamPath)!))}{dreamPath ? " · nhập mộng 50% thành, thất bại thì trọng thương" : ""}.</p>
+            <button className="btn btn-primary btn-sm" disabled={info.have < 1 || realmOf(p, (inhPath ?? dreamPath)!) >= MORTAL_REALM_CAP || (!!dreamPath && p.injured)}
+              onClick={() => {
+                if (inhPath) updateProgress((_c, pp) => readInheritance(pp, help.id));
+                else updateProgress((_c, pp) => enterDream(pp, help.id, maxHpOf(pp)).progress);
+                close();
+              }}>
+              {realmOf(p, (inhPath ?? dreamPath)!) >= MORTAL_REALM_CAP ? "Đã tới trần phàm cấp" : inhPath ? "Đọc chân truyền" : p.injured ? "Đang trọng thương" : "Nhập mộng"}
+            </button>
+          </div>
+        )}
+        {mixN && (
+          <div className="book-box">
+            <p className="small">Lĩnh ngộ: sát chiêu được trộn Cổ của {mixN} lưu phái (hiện {p.paths.mix}).</p>
+            <button className="btn btn-primary btn-sm" disabled={info.have < 1 || p.paths.mix >= mixN}
+              onClick={() => { updateProgress((_c, pp) => readMixBook(pp, help.id)); close(); }}>
+              {p.paths.mix >= mixN ? "Đã lĩnh ngộ" : "Lĩnh ngộ"}
+            </button>
+          </div>
+        )}
         <SellPanel p={p} kind={help.kind} id={help.id} />
         <h4 className="help-sub">Cách tìm</h4>
         {sources.length === 0 ? (

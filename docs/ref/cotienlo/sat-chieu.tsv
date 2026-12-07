@@ -1,0 +1,116 @@
+# Nguồn: https://cotienlo.com/wiki/sat-chieu.html (lấy 2026-12-06). Cột trên trang: Lưu phái, Bậc, Hồi chiêu, Vai, Cổ thành phần, Cách nhận, Thông số.
+# Bản này rút gọn (chưa có cột Cổ thành phần); thông số diễn đạt lại ngắn. Trang dài 152 nghìn ký tự, có thể thiếu vài mục. Số liệu là của game Cổ Tiên Lộ (thời gian thực, mét, giây).
+# Viết tắt cách nhận: TKC = Tàng kinh các, TLTT = Truyền thừa thí luyện, NV = thưởng nhiệm vụ, ĐGH = đấu giá hiếm.
+ten	luu_phai	bac	hoi_chieu	vai	cach_nhan	thong_so
+Ảnh Nhận Ám Sát	Ảnh đạo	1	20s	Công	TKC	đánh lén sau lưng trong 6m, 541 sát thương
+Cốt Thương Xuyên Kích	Cốt đạo	1	20s	Công	TKC	thương xương 7m, 470 sát thương, chảy máu
+Cuồng Phong Quyển	Phong đạo	1	20s	Công	TKC	lốc kéo kẻ trúng về 2m, 520 sát thương
+Điện Mâu Kinh Lôi	Lôi đạo	1	20s	Công	TKC	sét nảy sang người gần, 510 sát thương, choáng 0,5s
+Diệu Thủ Không Không	Thâu đạo	1	20s	Công	TKC	móc túi, cướp chân nguyên, 520 sát thương
+Độc Hoa Xú Vụ	Độc đạo	1	20s	Công	TKC	sương độc nổ, 263 sát thương, trúng độc, để lại vùng
+Hàn Châm Truy Tuyết	Băng tuyết đạo	1	20s	Công	TKC	kim băng 8m, 520 sát thương, phủ băng
+Hỏa Thán Bạo	Viêm đạo	1	20s	Công	TKC	nổ lửa vòng 4m, 278 sát thương, đốt cháy
+Huyết Tiễn Liên Phát	Huyết đạo	1	20s	Công	TKC	năm mũi tên, 454 sát thương, hút 15%
+Kiếm Tuyến Xuyên Vân	Kiếm đạo	1	20s	Công	TKC	kiếm khí 10m xuyên mọi kẻ, 572 sát thương
+Lạc Thạch Nê Lưu	Thổ đạo	1	20s	Công	TKC	bùn đá 3,5m, 483 sát thương, chậm 40%
+Lân Bì Hộ Thể	Biến hóa đạo	1	20s	Thủ	TKC	khiên 15% máu, lướt 5m, choáng 0,8s
+Lang Nha Trận	—	1	20s	Công	NV năm 2	350 sát thương, chảy máu
+Liêm Đao Hoàn Trảm	Đao đạo	1	20s	Công	TKC	xoay đao quanh mình, 436 sát thương, chảy máu
+Lưu Tinh Tán Vũ	Tinh đạo	1	20s	Công	TKC	bốn sao rơi quanh điểm nhắm, 464 sát thương
+Ngân Châm Phá Giáp	Kim đạo	1	20s	Công	TKC	510 sát thương, kẻ trúng nhận thêm 20% sát thương 5s
+Ngọc Bích	—	1	30s	Thủ	TKC · NV năm 2	khiên 25% máu, giữ 8s
+Ngưu Lực Xung	Lực đạo	1	20s	Công, Thủ	NV	lướt 6m, choáng 1s, 340 sát thương
+Nguyệt Quang Song Nhận	Nguyệt đạo	1	20s	Công	TKC	hai lưỡi nguyệt quạt 6m, 540 sát thương
+Nhân Nghĩa Tỏa Phạm	Nhân đạo	1	20s	Công	TKC	trói 2s, 900 sát thương
+Niệm Tiễn Loạn Tâm	Trí đạo	1	20s	Công	TKC	mũi tên ý niệm 10m, 499 sát thương, choáng 0,8s
+Quang Sách Hồng Ảnh	Quang đạo	1	20s	Công	TKC	dải sáng 8m, lướt 6m, 1.700 sát thương, trói 1,5s
+Quỷ Hỏa Phệ Hồn	Hồn đạo	1	20s	Công	TKC	vòng quỷ hỏa, 470 sát thương, đốt cháy
+Thanh Đằng Triền Thân	Mộc đạo	1	20s	Công	TKC	370 sát thương, trói 1,5s, kéo 3m
+Tịnh Thủy Tẩy Trầm	Thủy đạo	1	25s	Trị	TKC · NV năm 2	giải hiệu ứng xấu, hồi 15% máu
+Tửu Khí Hồi Nguyên	Thực đạo	1	25s	Trị	TKC	hồi 12% máu rồi hồi dần 15% trong 8s
+Xà Tín Chiếu Ảnh	Tín đạo	1	25s	Trinh sát	TKC	soi kẻ ẩn 12m, đánh dấu 3 mục tiêu 6s
+Ẩn Lân Tập Kích	—	2	30s	Trinh sát	TKC · NV năm 2	tàng hình 4s, đòn đầu gấp đôi sát thương
+Ảnh Nhận Phi Tập	Ảnh đạo	2	20s	Công	TKC	840 sát thương, chảy máu
+Bạch Cốt Toàn Thủ	Cốt đạo	2	20s	Công	TKC	vòng xương quanh người, 1.800 sát thương, chảy máu
+Cảnh Chung Truy Âm	Âm đạo	2	20s	Khống chế	TKC	lướt 5m, 510 sát thương, choáng 1s
+Cửu Diệp Hồi Xuân	Mộc đạo	2	30s	Trị	TLTT	hồi 40% máu tiểu tổ trong 8s
+Cửu Trùng Vân Hoàn	Vân đạo	2	20s	Thủ	TKC	khiên 28%, 1.200 sát thương, chậm 30%
+Đao Quang Loạn Trảm	Đao đạo	2	20s	Công	TKC	1.635 sát thương, chảy máu
+Địa Thính Võng	—	2	25s	Trinh sát	TLTT	soi ẩn/bẫy 30m, đánh dấu 3 mục tiêu 8s
+Điệp Quang Lưu Ảnh	Quang đạo	2	20s	Công	TKC	lướt 6m, 570 sát thương
+Hàn Băng Đao Vũ	Băng tuyết đạo	2	20s	Công	TKC · TLTT	mưa băng vòng 4m, 797 sát thương, đủ 3 tầng thì đóng băng
+Hào Đoạt Vô Ảnh	Thâu đạo	2	20s	Công	TKC	1.952 sát thương, xuyên 30% giảm, cướp chân nguyên
+Huyết Nguyệt Bức Ảnh	Huyết đạo	2	20s	Công	TKC	1.838 sát thương, chảy máu, hút 15%
+Khí Lãng Xung Tiêu	Khí đạo	2	20s	Công	TKC	520 sát thương, choáng 0,8s
+Kiếm Ảnh Tung Hoành	Kiếm đạo	2	20s	Công	TKC	kiếm khí 12m, 1.970 sát thương
+Kim Ngô Xuyên Tâm	Kim đạo	2	20s	Công	TKC	lõi kim 11m, 1.920 sát thương, trói 1s
+Lang Ngưu Bôn Sát	Biến hóa đạo	2	20s	Công	TKC	lướt 5m, 1.920 sát thương, choáng 0,8s, chảy máu 4s
+Lôi Đình Liên Tỏa	Lôi đạo	2	20s	Công	TKC	820 sát thương, choáng 1s, vùng sấm
+Ngân Nguyệt Liên Trảm	Nguyệt đạo	2	20s	Công	TKC · TLTT	816 sát thương, chảy máu 4s
+Niệm Thủ Toái Tâm	Trí đạo	2	20s	Công	TKC	1.800 sát thương, choáng 1s
+Phần Thiên Hỏa Vũ	Viêm đạo	2	20s	Công	TKC	1.740 sát thương, đốt 24/s 4s, mưa lửa vùng
+Quang Mang Phá Không	Quang đạo	2	20s	Công	TKC	1.920 sát thương, trói 0,8s
+Quỷ Khiếu Kinh Hồn	Hồn đạo	2	20s	Công	TKC	1.801 sát thương, choáng 1,2s vùng 5m
+Sơn Băng Thạch Lạc	Thổ đạo	2	20s	Công	TKC	1.801 sát thương, choáng 1s, đá sập vùng
+Súc Lực Băng Quyền	Lực đạo	2	20s	Công	TKC	1.050 sát thương, choáng 0,5s, tăng theo Lực
+Thanh Đằng Tùng Vũ	Mộc đạo	2	20s	Công	TKC	1.800 sát thương, trói 1,2s, chảy máu 4s
+Thiết Bổng Phi Tiên	Binh đạo	2	20s	Công	TKC	540 sát thương, chậm 30% 2,5s
+Tinh Tiễn Liên Châu	Tinh đạo	2	20s	Công	TKC	860 sát thương, bắn liên tiếp một mục tiêu xa
+Toàn Thủy Phệ Lãng	Thủy đạo	2	20s	Công	TKC	780 sát thương, độc 20/s 4s
+Vạn Châm Độc Vũ	Độc đạo	2	20s	Công	TLTT · TKC	655 sát thương, độc 30/s 6s
+Ảnh Phệ Vô Tung	Ảnh đạo	3	20s	Công	TKC	lướt 8m, 2.250 sát thương, chảy máu 4s
+Bách Quỷ Khốc Hồn	Hồn đạo	3	20s	Công	TKC	2.250 sát thương, đốt 20/s 4s, choáng 0,8s
+Bách Thú Hóa Hình	Lực đạo	3	60s	Công, Thủ	ĐGH	hư ảnh thú hóa thực, mỗi con đánh 260; cần ≥3 hư ảnh
+Bạo Khí Hống	Khí đạo	3	20s	Công	TKC	3.600 sát thương, choáng 0,6s, sóng khí phía trước
+Cốt Thương Phá Trận	Cốt đạo	3	20s	Công	TKC	lướt 8m, 2.250 sát thương, chảy máu 4s
+Cửu Thiên Vân Lôi	Vân đạo	3	20s	Công	TKC	3.600 sát thương, trói 1s, sét và dây mây
+Hỏa Giao Liệu Nguyên	Viêm đạo	3	12s	Công	chỉ trong giấc mơ mở đầu	300 sát thương, đốt 30/s 6s, choáng 1s
+Huyết Hải Phiên Thiên	Huyết đạo	3	20s	Công	TKC	2.250 sát thương, chảy máu 16/s 5s, hút 20%
+Khí Hô Sơn	Khí đạo	3	20s	Công	TKC	2.250 sát thương, choáng 1s, núi khí ép vùng
+Kim Nguyệt Trảm	Nguyệt đạo	3	20s	Công	TLTT · TKC	2.159 sát thương, lưỡi nguyệt vàng chém đường 10m
+Kinh Cức Vạn Đằng	Mộc đạo	3	20s	Công	TKC	2.250 sát thương, trói 1,2s, chảy máu 4s
+Lãng Đãng Hồn Âm	Âm đạo	3	20s	Khống chế	TKC	2.250 sát thương, choáng 0,8s, chậm 30% 3s
+Lang Vương Hào	Nô đạo	3	30s	Nô	NV chính năm 3	thú quanh mình +40% sát thương, −25% sát thương nhận
+Liệt Không Đao Quang	Đao đạo	3	20s	Công	TKC	1.959 sát thương, chảy máu 4s, vòng đao 5m
+Lôi Dực Kích	Lôi đạo	3	20s	Công	TLTT · TKC	lướt 10m, 2.250 sát thương, choáng 0,5s
+Long Quyển Cuồng Phong	Phong đạo	3	20s	Công	TKC	2.250 sát thương, choáng 0,8s, cột lốc
+Phát Giáp	Thổ đạo	3	30s	Thủ	không ghi	khiên 35% sinh lực tối đa, giữ 10s
+Quang Hồng Quán Nhật	Quang đạo	3	20s	Công	TKC	lướt 10m, 2.250 sát thương, trói 0,8s
+Sương Tức Lao	Băng tuyết đạo	3	20s	Khống chế	TKC · ĐGH	2.245 sát thương, đóng băng vùng 5m
+Thâu Thiên Hoán Nhật	Thâu đạo	3	20s	Công	TKC	lướt 6m, 2.250 sát thương, trói 1s
+Thiên Binh Liệt Trận	Binh đạo	3	20s	Công	TKC	2.250 sát thương, đẩy lùi 2,5m
+Thiên Ti Kiếm Võng	Kiếm đạo	3	20s	Công	TKC	2.360 sát thương, lưới kiếm dài 14m
+Thổ Nạp Độc Khí	Độc đạo	3	?	?	TLTT · TKC	sương khí độc bền bỉ, chỉ số chân nguyên ×1,3
+Thổ Thành	Thổ đạo	3	30s	Thủ	TLTT · TKC	tường đất 8m, đứng 6s
+Thủy Long Toàn Lao	Thủy đạo	3	20s	Công	TKC	2.250 sát thương, choáng 1s, lao nước
+Tinh Lạc Cửu Thiên	Tinh đạo	3	20s	Công	TKC	2.250 sát thương, choáng 0,6s, vùng 12m
+Vạn Niệm Quy Tâm	Trí đạo	3	20s	Công	TKC	2.250 sát thương, choáng 1,2s
+Vô Cực Sưu Tỏa	Kim đạo	3	20s	Khống chế	không ghi	8.700 sát thương, trói 4s vùng 4m
+Ảnh Tử Đoạt Mệnh	Ảnh đạo	4	45s	Công	TKC · ĐGH · Tứ chuyển	lướt xuyên địch, Ảnh Ấn 3s ghi 30% sát thương
+Bạt Đao Trảm	Đao đạo	4	45s	Công	TKC · ĐGH · Tứ chuyển	thủ thế 1,2s chặn đòn rồi chém và choáng
+Câu Hồn Đoạt Phách	Hồn đạo	4	50s	Khống chế	TKC · ĐGH · Tứ chuyển	rút hồn trong 5m, hoảng loạn 2s
+Cổ Thụ Thiên Niên	Mộc đạo	4	60s	Trị	TKC · ĐGH · Tứ chuyển	cây 10s hồi máu đồng đội, trói địch
+Cốt Giáp Trọng Sinh	Cốt đạo	4	75s	Thủ	TKC · ĐGH · Tứ chuyển	giáp xương 20s, không chết trong 4s
+Cự Linh Biến	Lực đạo	4	20s	Công, Thủ	ĐGH · Tứ chuyển	+200 lực 10s, 2.100 sát thương, choáng 0,8s
+Đại Hải Triều Dâng	Thủy đạo	4	50s	Khống chế	TKC · ĐGH · Tứ chuyển	sóng 6m đẩy lùi 4m, chậm 35% 2s
+Địa Trọng Ấn	Thổ đạo	4	50s	Khống chế	TKC · ĐGH · Tứ chuyển	ấn trọng lực 4s, chậm 25%, hất tung nếu đứng yên
+Hổ Vương Hóa Thân	Biến hóa đạo	4	60s	Công	TKC · ĐGH · Tứ chuyển	hóa hổ 12s, giảm 35% sát thương nhận
+Huyết Khế Đồng Mệnh	Huyết đạo	4	55s	Công, Thủ	TKC · ĐGH · Tứ chuyển	chuyển 40% sát thương sang địch 6s
+Kim Hồng Nhất Kích	Kim đạo	4	20s	Công	ĐGH · Tứ chuyển	lướt 12m, 4.950 sát thương, choáng 0,5s
+Liệt Hỏa Tịnh Thế	Viêm đạo	4	45s	Công	TKC · ĐGH · Tứ chuyển	lửa hình nón 7m, thiêu khiên, bỏng 4s
+Lôi Thần Thiểm	Lôi đạo	4	55s	Công	TKC · ĐGH · Tứ chuyển	tia sét chém nhảy tối đa 5 nhát
+Ngụy Tín Mê Trận	Tín đạo	4	60s	Thủ	TKC · ĐGH · Tứ chuyển	ẩn thân 3s, để lại hình nhân giả
+Nguyệt Thực	Nguyệt đạo	4	60s	Khống chế	TKC · ĐGH · Tứ chuyển	bóng tối 10m 6s, đòn mạnh thêm 15%
+Phệ Thôn Thiên Địa	Thực đạo	4	60s	Khống chế	TKC · ĐGH · Tứ chuyển	nuốt địch dưới 30% máu, 2s
+Phong Ấn Tâm Niệm	Trí đạo	4	50s	Khống chế	TKC · ĐGH · Tứ chuyển	câm 2s, khóa cổ vừa dùng 8s
+Phong Bạo Truy Kích	Phong đạo	4	50s	Công	TKC · ĐGH · Tứ chuyển	gió ấn 8s, đâm theo tối đa 6 nhát
+Quang Âm Hồi Tố	Trụ đạo	4	60s	Hỗ trợ	TKC · ĐGH · Tứ chuyển	đưa về vị trí và máu 4s trước
+Quang Hóa Thân	Quang đạo	4	55s	Hỗ trợ	TKC · ĐGH · Tứ chuyển	hóa luồng sáng 3s, hồi máu đồng đội khi xuyên qua
+Thất Tinh Hộ Thể	Tinh đạo	4	60s	Thủ	TKC · ĐGH · Tứ chuyển	7 tinh cầu 10s, mỗi cầu đỡ một đòn
+Thâu Thiên Hoán Chiêu	Thâu đạo	4	60s	Công	TKC · ĐGH · Tứ chuyển	trộm sát chiêu của địch, dùng lại trong 20s
+Thiên Quân Phá Trận	Binh đạo	4	55s	Công	TKC · ĐGH · Tứ chuyển	xung phong 8m, cắm cờ trận 6s
+Tứ Phương Kiếm Ấn	Kiếm đạo	4	50s	Công	TKC · ĐGH · Tứ chuyển	đánh dấu 8s, phá đủ 4 ấn thì nổ kiếm khí
+Tuyết Tàng Chân Thân	Băng tuyết đạo	4	55s	Hỗ trợ	TKC · ĐGH · Tứ chuyển	khối băng 2,5s, vỡ thì nổ hàn khí
+Vạn Âm Triều Tông	Âm đạo	4	60s	Khống chế	TKC · ĐGH · Tứ chuyển	khúc 8s, sóng âm, làm chậm hồi chiêu
+Vạn Độc Quy Tông	Độc đạo	4	45s	Công	TKC · ĐGH · Tứ chuyển	rút độc trên địch, nổ theo tối đa 6 tầng
+Vạn Lang Triều	Nô đạo	4	55s	Khống chế	TKC · ĐGH · Tứ chuyển	bầy sói rộng 8m dài 12m, xô và hoảng loạn

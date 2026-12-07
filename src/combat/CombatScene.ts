@@ -142,6 +142,27 @@ export function makeCombatScene(Phaser: Any) {
         return;
       }
 
+      if (ev.type === "status" && ev.hp != null && ev.target !== "ally") this.setHp(ev.target === "enemy" ? this.eHp : this.pHp, ev.hp);
+      if (ev.type === "attack" && (ev.actor === "ally" || ev.toAlly)) {
+        // thú nô dịch đánh / bị đánh: chỉ hiện chữ, không diễn hình
+        const onEnemy = ev.actor === "ally";
+        const x = onEnemy ? E.homeX : P.homeX - 70, y = (onEnemy ? E.homeY - E.height * 0.5 : P.homeY - P.height * 0.4) - 40;
+        const txt = ev.dodged ? `${ev.name} — né` : onEnemy ? `${ev.name}: −${ev.damage}` : `${ev.name} −${ev.damage}`;
+        this.floatText(x, y, txt, onEnemy ? "#8a4a5f" : "#5a5248", 26);
+        if (onEnemy && !ev.dodged) this.setHp(this.eHp, ev.targetHp);
+        this.time.delayedCall(520 / sp, () => this.playNext());
+        return;
+      }
+
+      if (ev.type === "move" || ev.type === "status") {
+        const text = ev.type === "move" ? (ev.fail ? `${ev.name} — thất bại` : ev.name) : ev.text;
+        const color = ev.type === "move" && !ev.fail ? "#7a1f12" : "#5a5248";
+        this.floatText(GAME_W / 2, GAME_H * 0.24, text, color, ev.type === "move" ? 40 : 26);
+        if (ev.type === "move" && !ev.fail) this.cameras.main.flash(120 / sp, 255, 240, 220);
+        this.time.delayedCall((ev.type === "move" ? 900 : 600) / sp, () => this.playNext());
+        return;
+      }
+
       if (ev.type === "end") {
         const win = ev.winner === "player";
         const loser = win ? E : P;
@@ -170,6 +191,13 @@ export function makeCombatScene(Phaser: Any) {
       const hitY = tgt.homeY - tgt.height * 0.5;
 
       const hit = () => {
+        if (ev.dodged) {
+          // né: mục tiêu lách sang bên, không mất máu
+          this.tweens.add({ targets: tgt.root, x: tgt.homeX + (isP ? 40 : -40), duration: 120 / sp, yoyo: true });
+          this.floatText(tgt.homeX, hitY - 40, "Né!", "#2f6f5e", 30);
+          this.time.delayedCall(520 / sp, () => this.playNext());
+          return;
+        }
         this.splash(tgt.root.x + (isP ? -10 : 10), hitY);
         this.tweens.add({ targets: tgt.root, x: tgt.homeX + (isP ? 16 : -16), duration: 70 / sp, yoyo: true, repeat: 1 });
         pose(this, tgt, "hit", 260 / sp);
@@ -179,6 +207,7 @@ export function makeCombatScene(Phaser: Any) {
         }
         this.floatText(tgt.homeX, hitY - 40, `−${ev.damage}`, ev.crit ? "#b8382a" : "#1c1a17", ev.crit ? 46 : 34);
         if (ev.crit) { this.floatText(tgt.homeX, hitY - 92, "Bạo kích", "#b8382a", 24); this.cameras.main.shake(160, 0.01); }
+        if (ev.status) this.floatText(tgt.homeX + 60, hitY - 70, ev.status, "#6a3a8a", 22);
         this.setHp(isP ? this.eHp : this.pHp, ev.targetHp);
         this.time.delayedCall(520 / sp, () => this.playNext());
       };

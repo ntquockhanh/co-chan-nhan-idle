@@ -1,10 +1,18 @@
+import { newLairState } from "./lair";
+import { migrateVitalMoves, newMoveState } from "./killerMoves";
+import { newPathState } from "./paths";
+import { newHome } from "./home";
+import { newPartyLocal, newTideLocal } from "./tidePenalty";
+import { maxTamLuc } from "./noDao";
+import { MAIN_STEPS } from "../data/mainQuest";
 import type { SaveData } from "./types";
-import { maxHpOf, maxStaminaOf } from "./vitality";
+import { maxHpOf, maxStaminaOf, rollBody } from "./vitality";
 import { newQuestState } from "./questBoard";
 import { DEFAULT_RECIPES } from "./trade";
 import { grantVitalRecipe } from "./guSystem";
 import { newMainQuest } from "./mainQuest";
 import { areaKeyOf, defaultZoneId } from "../data/exploreZones";
+import { OLD_SAVE_STRENGTH, PERMA_STRENGTH } from "../data/guGame";
 import type { RegionId } from "../data/regions";
 
 const KEY = "ccn-save-v1";
@@ -33,7 +41,20 @@ export function loadSave(): SaveData | null {
     p.healTimer ??= 0;
     p.deathCount ??= 0;
     p.lastDeath ??= null;
+    p.body ??= rollBody(); // save cũ: thân thể ngẫu nhiên một lần
+    p.home ??= newHome();
+    p.inherit ??= { list: [] };
+    p.party ??= newPartyLocal();
+    p.tide ??= newTideLocal();
+    p.lair ??= newLairState();
+    // Thỉ Cổ đổi sang tăng sức vĩnh viễn: Cổ đã luyện hóa từ bản cũ được tính sẵn một nửa tiến độ
+    p.strength ??= Object.fromEntries(Object.keys(PERMA_STRENGTH)
+      .filter((id) => p.gu?.some((g) => g.defId === id && g.refined))
+      .map((id) => [id, { gained: PERMA_STRENGTH[id] * OLD_SAVE_STRENGTH, day: "" }]));
+    p.home.house ??= 0;
+    p.home.rent ??= null;
     p.hp ??= maxHpOf(p);
+    p.hp = Math.min(p.hp, maxHpOf(p)); // khí huyết không còn nhân theo chuyển
     p.stamina ??= maxStaminaOf(p);
     p.autoExplore ??= true;
     p.resumeExplore ??= false;
@@ -56,6 +77,21 @@ export function loadSave(): SaveData | null {
     grantVitalRecipe(p, false);
     // nhiệm vụ chính tuyến: save cũ bắt đầu từ bước phù hợp cảnh giới hiện tại
     p.mainQuest ??= newMainQuest(p);
+    // sát chiêu: save cũ đã qua bước "Săn dã thú" / "Thăng luyện bản mệnh" thì nhận sát chiêu nhập môn tương ứng
+    if (!p.moves) {
+      p.moves = newMoveState();
+      const at = (id: string) => MAIN_STEPS.findIndex((s) => s.id === id);
+      migrateVitalMoves(p, p.mainQuest.step > at("san-thu"), p.mainQuest.step > at("thang-luyen"));
+    }
+    p.paths ??= newPathState();
+    p.paths.realm ??= {};
+    p.paths.xp ??= {};
+    p.paths.mix ??= 1;
+    p.pets ??= [];
+    p.tamLuc ??= maxTamLuc(p);
+    p.moves.insight ??= {};
+    p.moves.deduce ??= null;
+    if (p.activity === "suy-dien" && !p.moves.deduce) p.activity = "nghi";
     // nguyên thạch chỉ có một loại: "tinh thạch lưu phái" cũ đổi 1:1 thành nguyên thạch
     const PATH_KEYS = ["luc","phong","thuy","viem","bang","kim","tho","moc","nguyet","tri","hon","no","luyen","tin","quang","am","mong","van","tru","huyet","cot","tinh","vu","nhan","loi","khi","kiem","bien","doc","vandao"];
     const mats = (p.materials ?? {}) as Record<string, number>;

@@ -72,10 +72,20 @@ export const ZONE_LOOT: LootDef[] = [
   // khác
   { id: "twelve-eagle-nests", name: "Thập Nhị Ưng Sào", value: 9, weight: 0.6, path: "phong" },
   { id: "xuong-thu-cu", name: "Xương thú cũ", value: 2, weight: 5, path: "cot" },
+  // đường thương đội (tam chuyển)
+  { id: "rush-thunder-stone", name: "Bôn Lôi Thạch", value: 14, weight: 0.6, path: "loi" },
+  { id: "desolate-beast-bone", name: "Hoang thú cốt", value: 12, weight: 0.8, path: "cot" },
+  { id: "lightning-water", name: "Lôi thủy", value: 10, weight: 1.5, path: "loi" },
 ];
 
 /** Thu từ dã thú đánh bại */
 export const BEAST_LOOT: Record<string, { id: string; name: string; value: number; chance: number }[]> = {
+  // ── tứ chuyển (Tam Xoa sơn): vật liệu theo wiki Cổ Tiên Lộ, tỉ lệ game đặt ──
+  "ac-khuyen": [{ id: "fresh-beast-skins", name: "Da thú tươi", value: 2, chance: 0.6 }, { id: "nanh-thu", name: "Nanh thú", value: 2, chance: 0.5 }],
+  "soi-gio": [{ id: "long-bom-soi-gio", name: "Lông bờm sói Gió", value: 6, chance: 0.8 }, { id: "nanh-thu", name: "Nanh thú", value: 2, chance: 0.5 }],
+  "soi-rau-doc": [{ id: "tui-doc-soi-rau-doc", name: "Túi độc sói Râu Độc", value: 6, chance: 0.8 }, { id: "fresh-blood", name: "Máu tươi", value: 1, chance: 0.5 }],
+  "qua-anh": [{ id: "long-qua-anh", name: "Lông quạ Ảnh", value: 6, chance: 0.8 }],
+  "dia-thu": [{ id: "vuot-dia-thu", name: "Vuốt Địa Thử", value: 6, chance: 0.8 }, { id: "tinh-thiet", name: "Tinh thiết", value: 6, chance: 0.3 }],
   "da-lang": [
     { id: "fresh-beast-skins", name: "Da thú tươi", value: 2, chance: 0.7 },
     { id: "fresh-blood", name: "Máu tươi", value: 1, chance: 0.5 },
@@ -108,13 +118,35 @@ export const BEAST_LOOT: Record<string, { id: string; name: string; value: numbe
   "loi-quan-lang": [
     { id: "thunder-crown-wolf-fur", name: "Lông Lôi Quan Lang", value: 10, chance: 0.6 },
     { id: "thunder-crown-wolf-blood", name: "Máu Lôi Quan Lang", value: 12, chance: 0.4 },
+    { id: "thunder-crown-wolf-bones", name: "Xương Lôi Quan Lang", value: 12, chance: 0.3 },
+    { id: "thunder-crown-wolf-eyes", name: "Mắt Lôi Quan Lang", value: 15, chance: 0.15 },
     { id: "beast-soul", name: "Thú hồn", value: 8, chance: 0.15 },
   ],
 };
 
+/**
+ * Vật liệu tứ chuyển theo wiki Cổ Tiên Lộ (dùng trong cổ phương Cổ tứ chuyển — data/recipesTu.ts).
+ * Tên theo wiki đó; giá trị, nơi rơi do game đặt (thú tứ chuyển, Tam Xoa sơn).
+ */
+export const CTL_MATS: LootDef[] = [
+  { id: "tinh-thiet", name: "Tinh thiết", value: 6, weight: 3, path: "kim" },
+  { id: "long-qua-anh", name: "Lông quạ Ảnh", value: 6, weight: 3, path: "anh" },
+  { id: "long-bom-soi-gio", name: "Lông bờm sói Gió", value: 6, weight: 3, path: "phong" },
+  { id: "tui-doc-soi-rau-doc", name: "Túi độc sói Râu Độc", value: 6, weight: 3, path: "doc" },
+  { id: "vuot-dia-thu", name: "Vuốt Địa Thử", value: 6, weight: 3, path: "tho" },
+  { id: "bang-tuyen-tinh", name: "Băng tuyền tinh", value: 20, weight: 0.6, path: "bang" },
+  { id: "vay-thuy-mang", name: "Vảy thủy mãng", value: 12, weight: 1, path: "thuy" },
+  { id: "vay-ban-long", name: "Vảy Bàn Long", value: 30, weight: 0.3, path: "bien" },
+  { id: "mat-bach-thu-vuong", name: "Mắt Bách Thú Vương", value: 25, weight: 0 },
+  { id: "xich-nham-hoa-tuy", name: "Xích Nham Hỏa Tủy", value: 25, weight: 0.3, path: "viem" },
+  { id: "suong-truc-linh-lo", name: "Sương Trúc Linh Lộ", value: 25, weight: 0.3, path: "moc" },
+  { id: "hoang-tho-tinh-sa", name: "Hoàng Thổ Tinh Sa", value: 25, weight: 0.3, path: "tho" },
+  { id: "bac-phong-han-phach", name: "Bắc Phong Hàn Phách", value: 25, weight: 0.3, path: "bang" },
+];
+
 export const BEE_HIVE = { id: "frenzy-needle-bee-hives", name: "Tổ ong Cuồng Châm", value: 5 };
 
-const ALL = [...GATHER_LOOT, ...ZONE_LOOT, ...Object.values(BEAST_LOOT).flat(), BEE_HIVE];
+const ALL = [...GATHER_LOOT, ...ZONE_LOOT, ...Object.values(BEAST_LOOT).flat(), BEE_HIVE, ...CTL_MATS];
 export const LOOT_BY_ID: Record<string, { id: string; name: string; value: number }> =
   Object.fromEntries(ALL.map((l) => [l.id, l]));
 export const lootName = (id: string) => LOOT_BY_ID[id]?.name ?? id;

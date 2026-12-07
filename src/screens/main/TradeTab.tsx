@@ -14,6 +14,7 @@ import { itemHelp } from "../../game/gameStore";
 import { CONSIGN_MAX, cancelListing, sellGood, sellLeftToday, sellPrice } from "../../game/trade";
 import { ITEMS } from "../../data/guGame";
 import { lootName } from "../../data/exploreLoot";
+import { marketPenalty } from "../../game/tidePenalty";
 
 const SUBS: { id: TradeSub; label: string }[] = [
   { id: "cho", label: "Chợ" },
@@ -53,7 +54,10 @@ function priceTrend(id: string) {
     : f < 0.92 ? <span className="trend down" title="Hôm nay rẻ hơn thường">▼</span> : null;
 }
 
-function GoodRow({ g, p, multi = false, trend = false }: { g: Good; p: Progress; multi?: boolean; trend?: boolean }) {
+function GoodRow({ g: g0, p, multi = false, trend = false }: { g: Good; p: Progress; multi?: boolean; trend?: boolean }) {
+  // làng bị phá: thiếu lương thực / chợ ít hàng → giá cao hơn
+  const pm = marketPenalty(p, g0.kind === "item" && ITEMS[g0.id]?.heal != null);
+  const g = pm === 1 ? g0 : { ...g0, price: Math.ceil(g0.price * pm) };
   const left = leftOf(p, g);
   const sold = left <= 0;
   const owned = g.kind === "recipe" && p.knownRecipes.includes(g.id);
@@ -80,8 +84,9 @@ function GoodRow({ g, p, multi = false, trend = false }: { g: Good; p: Progress;
 }
 
 function Market({ c, p }: { c: Character; p: Progress }) {
-  const area = areaOfFaction(c.factionId);
-  const fixed = marketFixed(c);
+  const city = p.areaKey === "thuong-doi";
+  const area = city ? { ...areaOfFaction(c.factionId), name: "thành Thương gia" } : areaOfFaction(c.factionId);
+  const fixed = marketFixed(c, Date.now(), p.areaKey);
   const rot = marketRotating();
   const nextRot = MARKET_ROTATE_MS - (Date.now() % MARKET_ROTATE_MS);
   const groups: [string, Good[]][] = [

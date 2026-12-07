@@ -1,0 +1,155 @@
+import { useState } from "react";
+import type { Character, Progress } from "../../game/types";
+import { updateProgress } from "../../game/gameStore";
+import { ItemLink } from "./ItemHelpModal";
+import { GU_GAME, ITEMS } from "../../data/guGame";
+import { RANK_NAMES } from "../../data/gu";
+import {
+  DEDUCE_MAX_SUPPORTS, MOVE_BY_ID, TACTIC_LABEL, moveSlots, type KillerMoveDef, type MoveEffect, type Tactic,
+  TAM_TAM_COST,
+} from "../../data/killerMoves";
+import {
+  cancelDeduce, deduceSeconds, deduceStones, failChance, matchMove, moveCostRatio, reqStatus, setTactic, startDeduce, toggleEquip,
+} from "../../game/killerMoves";
+import { formatDuration } from "../../game/progression";
+import { essenceCostMult } from "../../game/vitality";
+
+/** Mô tả ngắn hiệu quả sát chiêu */
+export function effectText(e: MoveEffect) {
+  const out: string[] = [];
+  if (e.hits) out.push(e.hits > 1 ? `${e.hits} đòn × ${e.power} uy lực` : `1 đòn × ${e.power} uy lực`);
+  if (e.defPierce) out.push(`bỏ qua ${Math.round(e.defPierce * 100)}% phòng thủ`);
+  if (e.crit) out.push(`+${Math.round(e.crit * 100)}% bạo kích`);
+  if (e.stun) out.push(`choáng ${e.stun} lượt`);
+  if (e.slow) out.push(`trói chân ${e.slow} lượt`);
+  if (e.shield) out.push(`hộ thể ${Math.round(e.shield * 100)}% khí huyết`);
+  if (e.heal) out.push(`hồi ${Math.round(e.heal * 100)}% khí huyết`);
+  if (e.costCut) out.push(`${e.costCut.casts} sát chiêu sau −${Math.round(e.costCut.ratio * 100)}% chi phí`);
+  return out.join(" · ");
+}
+
+const CANON_TAG = { "nguyen-tac": "Tên nguyên tác", "tu-che": "Tự chế" } as const;
+
+function MoveRow({ p, def }: { p: Progress; def: KillerMoveDef }) {
+  const prof = p.moves.known[def.id] ?? 0;
+  const st = reqStatus(p, def);
+  const on = p.moves.equipped.includes(def.id);
+  const full = p.moves.equipped.length >= moveSlots(p.rank);
+  const parts = matchMove(def, p.gu);
+  const cost = parts ? Math.round(moveCostRatio(def, parts, prof, (r) => essenceCostMult(p, r)) * 100) : null;
+  return (
+    <div className={`move-row ${on ? "on" : ""}`}>
+      <div className="move-main">
+        <div className="gu-title">
+          <b className="move-name">{def.name}</b>
+          <span className="chip muted">{CANON_TAG[def.canon]}</span>
+        </div>
+        <small className="muted">{def.desc}</small>
+        {def.party
+          ? <small className="move-effect">Hợp kích {def.party.size} người · mỗi người tốn {Math.round(TAM_TAM_COST * 100)}% chân nguyên · bốn Cổ dưới đây do cả nhóm cùng giữ (dấu ✓ là Cổ ta đang giữ)</small>
+          : <small className="move-effect">{effectText(def.effect)} · hồi {def.cooldown} lượt{cost != null ? ` · tốn ${cost}% chân nguyên` : ""}</small>}
+        <ul className="small req-list">
+          <li className={st.core ? "ok" : ""}>Hạch tâm: <ItemLink kind="gu" id={def.core} short={!st.core} /></li>
+          {st.supports.map((s, i) => (
+            <li key={i} className={s.ok ? "ok" : ""}>Cổ phụ: {s.req.gu ? <ItemLink kind="gu" id={s.req.gu} short={!s.ok} /> : s.req.label}</li>
+          ))}
+          {st.items.map((x) => <li key={x.id} className={x.ok ? "ok" : ""}>Tiêu hao: <ItemLink kind="item" id={x.id} short={!x.ok}>{ITEMS[x.id].name} ×{x.n}</ItemLink></li>)}
+          {!st.rankOk && <li>Từ {RANK_NAMES[def.minRank]}</li>}
+          {st.mix && st.mix.count > 1 && <li className={st.mixOk ? "ok" : ""}>Trộn {st.mix.count} lưu phái{st.mixOk ? "" : " — cần bí pháp trộn lưu phái"}{st.mix.counter ? " · lưu phái tương khắc: tốn thêm, dễ thất bại" : ""}</li>}
+        </ul>
+        <div className="gu-stat">
+          <span>Thuần thục</span>
+          <div className="bar thin"><div className="bar-fill" style={{ width: `${prof}%`, background: "#7a1f12" }} /></div>
+          <b>{Math.floor(prof)}</b>
+        </div>
+        {!def.party && <small className="muted">{failChance(prof) > 0 ? `Tỉ lệ thất bại ${Math.round(failChance(prof) * 100)}% (hết thất bại từ thuần thục 60)` : "Đã thuần thục, không còn thất bại"}</small>}
+        {def.note && <small className="muted move-note">{def.note}</small>}
+      </div>
+      {!def.party && <button className="btn btn-sm" disabled={!on && full} onClick={() => updateProgress((_c, pp) => toggleEquip(pp, def.id))}>
+        {on ? "Cất" : full ? "Hết ô" : "Mang theo"}
+      </button>}
+    </div>
+  );
+}
+
+function DeducePanel({ c, p }: { c: Character; p: Progress }) {
+  const refined = p.gu.filter((g) => g.refined);
+  const [core, setCore] = useState<string>("");
+  const [sups, setSups] = useState<string[]>([]);
+  const job = p.moves.deduce;
+  if (job && p.activity === "suy-dien") {
+    const g = p.gu.find((x) => x.uid === job.core);
+    const pct = Math.min(100, (job.elapsed / job.need) * 100);
+    return (
+      <div className="deduce-box">
+        <p className="small">Đang suy diễn với <b>{g ? GU_GAME[g.defId].name : "?"}</b>{job.supports.length ? ` + ${job.supports.length} Cổ phụ` : ""} · còn {formatDuration(Math.max(0, job.need - job.elapsed))}</p>
+        <div className="bar"><div className="bar-fill" style={{ width: `${pct}%`, background: "#7a1f12" }} /></div>
+        <button className="btn btn-sm" onClick={() => updateProgress((_c, pp) => cancelDeduce(pp))}>Dừng suy diễn</button>
+      </div>
+    );
+  }
+  const coreG = refined.find((g) => g.uid === core);
+  const toggle = (uid: string) => setSups((s) => (s.includes(uid) ? s.filter((x) => x !== uid) : s.length >= DEDUCE_MAX_SUPPORTS ? s : [...s, uid]));
+  const stones = deduceStones(p);
+  const canStart = !!coreG && p.nguyenThach >= stones && !p.injured;
+  return (
+    <div className="deduce-box">
+      <p className="small muted">
+        Chọn một Cổ làm hạch tâm và tối đa {DEDUCE_MAX_SUPPORTS} Cổ phụ rồi ngồi suy diễn. Trúng tổ hợp thì có cơ hội ngộ ra sát chiêu, kể cả chiêu ẩn không có chiêu thư;
+        thất bại vẫn nhận gợi ý. Tốn {stones} nguyên thạch, trong lúc suy diễn không tu luyện hay thám hiểm được.
+      </p>
+      <label className="small">Hạch tâm:{" "}
+        <select value={core} onChange={(e) => { setCore(e.target.value); setSups((s) => s.filter((x) => x !== e.target.value)); }}>
+          <option value="">— chọn Cổ —</option>
+          {refined.map((g) => <option key={g.uid} value={g.uid}>{GU_GAME[g.defId].name}{g.vital ? " (bản mệnh)" : ""}</option>)}
+        </select>
+      </label>
+      {coreG && (
+        <div className="chips">
+          {refined.filter((g) => g.uid !== core).map((g) => (
+            <button key={g.uid} type="button" className={`chip ${sups.includes(g.uid) ? "picked" : "muted"}`} onClick={() => toggle(g.uid)}>
+              {sups.includes(g.uid) ? "✓ " : ""}{GU_GAME[g.defId].name}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="row-between">
+        <small className="muted">{coreG ? `Thời gian ${formatDuration(deduceSeconds(sups.length))}` : ""}</small>
+        <button className="btn btn-primary btn-sm" disabled={!canStart}
+          onClick={() => { updateProgress((_c, pp) => startDeduce(pp, core, sups)); setSups([]); }}>
+          {p.injured ? "Trọng thương" : p.nguyenThach < stones ? `Cần ${stones} ◆` : "Suy diễn"}
+        </button>
+      </div>
+      {c.aptitude.percent < 40 && <small className="muted">Tư chất thấp khiến suy diễn khó thành hơn.</small>}
+    </div>
+  );
+}
+
+/** Mục Sát chiêu trong tab Cổ trùng */
+export default function KillerMovesCard({ c, p }: { c: Character; p: Progress }) {
+  const known = Object.keys(p.moves.known).map((id) => MOVE_BY_ID[id]).filter(Boolean);
+  const slots = moveSlots(p.rank);
+  return (
+    <div className="card">
+      <div className="row-between">
+        <h4>Sát chiêu · mang theo {p.moves.equipped.length}/{slots}</h4>
+      </div>
+      <p className="muted small">
+        Phối hợp một Cổ hạch tâm với các Cổ phụ thành chiêu mạnh hơn hẳn đơn chiêu, tốn chân nguyên của mọi Cổ tham gia và hao độ bền cả các Cổ phụ.
+        Trong trận tự động ra chiêu theo chiến thuật.
+      </p>
+      <div className="segmented" role="group" aria-label="Chiến thuật">
+        {(Object.keys(TACTIC_LABEL) as Tactic[]).map((t) => (
+          <button key={t} className={p.moves.tactic === t ? "on" : ""} onClick={() => updateProgress((_c, pp) => setTactic(pp, t))}>{TACTIC_LABEL[t].name}</button>
+        ))}
+      </div>
+      <p className="small muted">{TACTIC_LABEL[p.moves.tactic].desc}.</p>
+      {known.length === 0 && (
+        <p className="small muted">Chưa học sát chiêu nào. Học đường truyền sát chiêu nhập môn ở bước chính tuyến "Săn dã thú"; chiêu thư có ở thương đoàn, đấu giá, đôi khi trên thi thể Cổ Sư; hoặc tự suy diễn bên dưới.</p>
+      )}
+      {known.map((d) => <MoveRow key={d.id} p={p} def={d} />)}
+      <h4 className="help-sub">Suy diễn</h4>
+      <DeducePanel c={c} p={p} />
+    </div>
+  );
+}

@@ -1,6 +1,7 @@
 import { guArtSrcs } from "./art";
 import type { PathId } from "./paths";
 import { CTL_GU, guNameKey } from "./guCtl";
+import { GU_HAN, SOG_GU_INFO } from "./guSog";
 
 /**
  * Cổ phổ — Cổ trùng chuyển 1–5 (Cổ Sư phàm nhân), tổng hợp từ Saga of Gu (https://sagaofgu.com/gu/).
@@ -44,6 +45,14 @@ export interface GuDef {
   desc: string;
   /** nguồn mục: sog = Saga of Gu (đầy đủ) · ctl = chỉ tên/chuyển/lưu phái từ wiki Cổ Tiên Lộ */
   src: "sog" | "ctl";
+  /** tên Hán tự (theo wiki Cổ Tiên Lộ) */
+  han?: string;
+  /** dữ kiện Saga of Gu: người sở hữu, chương đầu, loại hiệu quả, tên gốc khác, chuyển theo thời điểm */
+  owners?: string[];
+  chapter?: number;
+  effect?: string;
+  aka?: string[];
+  rankNote?: string;
 }
 
 // [tên Anh, tên Hán Việt, chuyển, loại, lưu phái, 1 = trang ghi rõ lưu phái, công dụng]
@@ -256,7 +265,7 @@ const ROWS: Row[] = [
   ["Water Curtain Skyflower Gu", "Thủy Mạc Thiên Hoa Cổ", 4, "thu", "thuy", 0, "Khiên nước khổng lồ phong kín hai bên, bất động."],
   ["Water Image Gu", "Thủy Ảnh Cổ", 4, "phu", "thuy", 0, "Tạo hình nước đứng thay người dùng."],
   ["Dried Pond Gu", "Kiệt Trạch Cổ", 4, "tang", "thuy", 1, "Tăng hiệu quả Cổ khác, đổi lại bị tổn hại."],
-  ["Overturn River", "Phiên Giang Cổ", 4, "cong", "thuy", 0, "Từng xuất hiện ở hội đấu giá Bắc Nguyên."],
+  ["Overturn River", "Phiên Giang Cổ", 4, "cong", "luc", 1, "Từng xuất hiện ở hội đấu giá Bắc Nguyên."],
   ["Chasing Wind Gu", "Truy Phong Cổ", 4, "dong", "phong", 0, "Tốc độ đủ đuổi kịp gió."],
   ["Fairy Wind Gu", "Tiên Phong Cổ", 4, "phu", "phong", 0, "Một khâu trong chuỗi luyện Định Tiên Du."],
   ["Golden Breeze Gu", "Kim Phong Cổ", 4, "tri", "phong", 0, "Lốc vàng trị thương với lực ngang ngũ chuyển."],
@@ -284,7 +293,7 @@ const ROWS: Row[] = [
   ["Tiger Roar Gu", "Hổ Khiếu Cổ", 4, "cong", "am", 0, "Phát sóng âm (dùng khi hóa hổ)."],
   ["Multiple Sword Shadow Gu", "Đa Trọng Kiếm Ảnh Cổ", 4, "cong", "kiem", 0, "Phóng nhiều kiếm ảnh cùng lúc."],
   ["Overlapping Shadow Gu", "Trùng Ảnh Cổ", 4, "cong", "kiem", 0, "Hợp kiếm ảnh thành một đòn nặng."],
-  ["Blood Frenzy Gu", "Huyết Cuồng Cổ", 4, "cong", "huyet", 0, "Cầu huyết tinh hút chân nguyên của Cổ bị nhiễm."],
+  ["Blood Frenzy Gu", "Huyết Cuồng Cổ", 4, "cong", "huyet", 1, "Cầu huyết tinh hút chân nguyên của Cổ bị nhiễm."],
   ["Chainsaw Killer Centipede", "Cứ Xỉ Sát Ngô", 4, "cong", "", 0, "Rết của Cứ Xỉ Cuồng Ma."],
   ["Oil Dragon Gu", "Du Long Cổ", 4, "cong", "", 0, "Rồng dầu đen không có thân thật."],
   ["Immobilization Gu", "Định Thân Cổ", 4, "phu", "", 0, "Trúng đòn thì không cử động được."],
@@ -311,7 +320,7 @@ const ROWS: Row[] = [
   ["Poison Swallowing Toad", "Thôn Độc Thiềm", 4, "tri", "", 0, "Hút độc để chữa cho người trúng độc."],
   ["Rising Dead Gu", "Khởi Tử Cổ", 4, "tri", "", 0, "Hồi sinh nếu thân nguyên vẹn trong mười bốn canh giờ."],
   ["Hopping Zombie Gu", "Khiêu Thi Cổ", 4, "tang", "bien", 0, "Dòng cương thi kinh điển, bản tứ chuyển."],
-  ["Old Earth Chief Zombie Gu", "Lão Địa Thủ Thi Cổ", 4, "tang", "bien", 0, "Cổ phi thi trong phần thưởng thi vương bị hạ cấp."],
+  ["Old Earth Chief Zombie Gu", "Lão Địa Thủ Thi Cổ", 5, "tang", "bien", 0, "Cổ phi thi trong phần thưởng thi vương bị hạ cấp."],
   ["Djinn Body Gu", "Ma Thần Thể Cổ", 4, "tang", "bien", 0, "Một trong ba Cổ biến thân của Cự Khải Bi."],
   ["Djinn Mind Gu", "Ma Thần Tâm Cổ", 4, "tang", "bien", 0, "Một trong ba Cổ biến thân của Cự Khải Bi."],
   ["Yang Gu", "Dương Cổ", 4, "phu", "bien", 0, "Chuyển âm thành dương, biến nữ thành nam."],
@@ -414,6 +423,64 @@ const ROWS: Row[] = [
   ["Good Deeds Gu", "Công Đức Cổ", 5, "phu", "", 0, "Đổi bằng năm mươi điểm công đức trên Công Đức Bia."],
   ["Open Door Gu", "Khai Môn Cổ", 5, "phu", "", 0, "Cho người hữu duyên vào Lạc Phách Cốc sau khi bị phong."],
   ["Dog Guts Above Heaven Gu", "Cẩu Đảm Thượng Thiên Cổ", 5, "phu", "", 0, "Đỉnh dòng Cẩu Đảm của truyền thừa Khuyển Vương."],
+  // ───────── Bổ sung 2026-12 theo Saga of Gu (đối chiếu docs/ref; mô tả tự viết) ─────────
+  ["Black and White Boar Gu", "Hắc Bạch Thỉ Cổ", 1, "tang", "luc", 0, "Thỉ Cổ hai màu, vĩnh viễn tăng sức lực như Bạch Thỉ và Hắc Thỉ."],
+  ["Bone Bamboo Gu", "Cốt Trúc Cổ", 1, "phu", "", 0, "Cổ hình đốt trúc bằng xương, bày bán ở chợ bộ tộc Bắc Nguyên."],
+  ["Cleansing Water Gu", "Tịnh Thủy Cổ", 1, "phu", "", 0, "Nước trong dùng gột rửa; từng được rao bán trên Thanh Mao sơn."],
+  ["Ghost Fire Gu", "Quỷ Hỏa Cổ", 1, "cong", "", 0, "Lửa ma, có bản nhất tới tam chuyển; Phương Nguyên dùng khi vây đánh Bùi bộ."],
+  ["Grass Puppet Gu", "Thảo Khôi Cổ", 1, "phu", "moc", 0, "Tạo con rối cỏ đánh thay người; có bản nhiều chuyển, Bắc bộ dùng làm thảo kiếm binh."],
+  ["Moonlight Crawling Mountain Tiger", "Nguyệt Quang Ba Sơn Hổ", 1, "chua", "", 0, "Saga of Gu xếp vào mục Cổ, ghi nhất chuyển; trang chưa có thêm thông tin."],
+  ["Second Aperture Gu", "Nhị Khiếu Cổ", 1, "tu", "", 0, "Cổ mở không khiếu thứ hai; cổ phương tìm thấy ở Tam Xoa sơn."],
+  ["Slavery Gu", "Nô Dịch Cổ", 1, "no", "no", 0, "Gieo vào người để khống chế; có bản nhất, tam và ngũ chuyển."],
+  ["Beggar Moth", "Khất Cái Nga", 2, "tru", "", 0, "Ngài chứa đồ, có bản nhị tới ngũ chuyển."],
+  ["Brown Bear Innate Strength Gu", "Tông Hùng Bản Lực Cổ", 2, "tang", "luc", 0, "Cho sức lực một con gấu nâu; Hùng Lực của Hùng gia từng dùng."],
+  ["Earth Treasury Flower Gu", "Địa Tạng Hoa Cổ", 2, "tru", "tho", 0, "Hoa chôn dưới đất làm kho cất đồ; Hoa Tửu Hành Giả dùng giấu truyền thừa."],
+  ["Monolith Gu", "Bia Thạch Cổ", 2, "thu", "tho", 0, "Cổ phòng ngự dòng da đá của Cổ Nguyệt Man Thạch, mất trong lang triều."],
+  ["Plunder Gu", "Cướp Đoạt Cổ", 2, "phu", "", 0, "Cổ của Hùng gia trên Thanh Mao sơn; Phương Nguyên luyện được và dùng đối phó Bạch Ngưng Băng."],
+  ["Star Arrow Gu", "Tinh Tiễn Cổ", 2, "cong", "tinh", 0, "Bắn tên sao; thường gặp kèm đá có tinh văn."],
+  ["Bone Flesh Unity Gu", "Cốt Nhục Đoàn Viên Cổ", 3, "tu", "", 0, "Phương Nguyên và Bạch Ngưng Băng luyện ở Bạch Cốt sơn; hai người dùng chung để cùng tu luyện."],
+  ["Charred Thunder Potato Mother Gu", "Tiêu Lôi Thổ Đậu Mẫu Cổ", 3, "phu", "", 0, "Cổ mẹ kết ra quả Tiêu Lôi Thổ Đậu; của Trần Thúy Hoa."],
+  ["Flash of Inspiration Gu", "Linh Quang Nhất Hiện Cổ", 3, "phu", "quang", 1, "Lóe lên linh cảm trong chốc lát; Phương Nguyên mua để suy diễn."],
+  ["Flying Bone Shield Gu", "Phi Cốt Thuẫn Cổ", 3, "thu", "cot", 0, "Khiên xương bay quanh người; gọi được ba khiên ghép thành tường chắn."],
+  ["Footless Bird", "Vô Túc Điểu", 3, "dong", "", 0, "Chim không chân, chở người bay mãi không đáp; Phương Nguyên dùng thoát khỏi Bạch Cốt sơn."],
+  ["Green Bull Labor Gu", "Thanh Ngưu Lao Lực Cổ", 3, "cong", "luc", 0, "Gọi hư ảnh trâu xanh rắn chắc lao vào địch; mất khi dung luyện."],
+  ["Heavenly Essence Treasure Lotus", "Thiên Nguyên Bảo Liên", 3, "tu", "", 0, "Sen sinh nguyên thạch, như suối nguyên thạch mang theo người; về sau tiến hóa tới cửu chuyển."],
+  ["Horizontal Charge Gu", "Hoành Trùng Cổ", 3, "dong", "", 0, "Lao ngang một đoạn rất nhanh; dung luyện thành Hoành Trùng Trực Xung Cổ."],
+  ["Iron Thorn Thistle Gu", "Thiết Thứ Kế Cổ", 3, "thu", "moc", 0, "Bản mệnh Cổ của Trần Thúy Hoa, hóa thành áo gai sắt."],
+  ["Lightning Eye Gu", "Điện Nhãn Cổ", 3, "tham", "loi", 0, "Mắt sét nhìn xuyên sương mù; Bạch Ngưng Băng dùng."],
+  ["Man-beast Burial Gu", "Nhân Thú Táng Sinh Cổ", 3, "tu", "", 0, "Cổ giúp đột phá cảnh giới, đổi bằng tổn hại tư chất."],
+  ["Photo-audio Gu", "Lưu Ảnh Tồn Thanh Cổ", 3, "phu", "", 0, "Ghi lại hình và tiếng; Hoa Tửu Hành Giả để lại, Cổ Nguyệt Bác giữ."],
+  ["Snowball Gu", "Tuyết Cầu Cổ", 3, "cong", "bang", 0, "Ném cầu tuyết; Bạch Ngưng Băng dùng."],
+  ["Starlight Firefly Gu", "Tinh Huỳnh Cổ", 3, "phu", "tinh", 0, "Đom đóm ánh sao; Phương Nguyên có được rồi đem trao đổi."],
+  ["Strength Qi Gu", "Lực Khí Cổ", 3, "cong", "luc", 0, "Đẩy sức lực thành khí đánh từ xa; hiếm ở Bắc Nguyên."],
+  ["Thunder Shield Gu", "Lôi Thuẫn Cổ", 3, "thu", "loi", 0, "Khiên sét chắn đòn."],
+  ["White Silver Relic Gu", "Bạch Ngân Xá Lợi Cổ", 3, "tu", "nhan", 0, "Giúp Cổ Sư tam chuyển tăng tu vi trong đại cảnh giới; dòng xá lợi sau Xích Thiết."],
+  ["Brain Explosion Gu", "Bạo Não Cổ", 4, "cong", "", 0, "Làm nổ đầu óc mục tiêu; Biện Tư Huyền đặt làm bẫy."],
+  ["Bright Pearl Gu", "Minh Châu Cổ", 4, "tru", "", 0, "Viên ngọc sáng dùng phong ấn và cất giữ."],
+  ["Charging Crash Gu", "Hoành Trùng Trực Xung Cổ", 4, "dong", "", 0, "Dung luyện từ Hoành Trùng Cổ; lao thẳng đâm địch."],
+  ["Djinn Heart Gu", "Thần Đăng Tâm Cổ", 4, "phu", "", 0, "Cổ Hoàng đình Bắc Nguyên dùng; có bản tứ và tam chuyển."],
+  ["Emotion Poetry Gu", "Tình Thi Cổ", 4, "phu", "tri", 1, "Dòng tình của trí đạo; Lý Tiểu Bạch định dùng để tu luyện."],
+  ["Expend Strength Gu", "Phí Lực Cổ", 4, "cong", "luc", 1, "Đốt sức lực để tăng uy; về sau thành tiên Cổ thất chuyển."],
+  ["Instant Success Gu", "Nhất Xúc Nhi Tựu Cổ", 4, "phu", "", 0, "Một lần là thành, đổi bằng thọ nguyên; Phương Nguyên mua ở đấu giá."],
+  ["Problem Nipped in the Bud Gu", "Phòng Hoạn Vị Nhiên Cổ", 4, "tham", "", 0, "Cảnh báo hiểm họa trước khi xảy ra; của Thiết Huyết Lãnh."],
+  ["Snow Wash Gu", "Tuyết Tẩy Cổ", 4, "phu", "bang", 0, "Cổ băng tuyết Phương Nguyên bắt được."],
+  ["Sole Blade Gu", "Đan Đao Cổ", 4, "cong", "dao", 0, "Một lưỡi đao duy nhất; Đao Ma, Phan Bình từng dùng."],
+  ["Sword Qi Gu", "Kiếm Khí Cổ", 4, "cong", "kiem", 0, "Phóng kiếm khí; về sau có bản tiên Cổ."],
+  ["Amplify Effect Gu", "Tăng Hiệu Cổ", 5, "phu", "", 0, "Khuếch đại hiệu quả Cổ khác; Cổ cốt lõi của Tứ Tý Địa Vương."],
+  ["Beast Strength Placenta Gu", "Thú Lực Thai Bàn Cổ", 5, "tang", "luc", 0, "Nhau thai nuôi thú lực, luyện thêm ở Tam Xoa sơn."],
+  ["Borrow Strength Gu", "Tá Lực Cổ", 5, "tang", "luc", 1, "Mượn sức ngoại vật; dùng làm lõi sát chiêu lực đạo."],
+  ["Close Door Gu", "Bế Môn Cổ", 5, "phu", "", 0, "Đóng lối vào chân truyền Lạc Phách Cốc, cặp với Khai Môn Cổ."],
+  ["Connecting Heaven Gu", "Thông Thiên Cổ", 5, "phu", "", 0, "Nối tới thiên lực; đổi được ở Lang Gia."],
+  ["Earth Treasury Flower King Gu", "Địa Tạng Hoa Vương Cổ", 5, "tru", "tho", 0, "Bản vương của Địa Tạng Hoa Cổ, chôn giữ được nhiều hơn."],
+  ["Jade Sky Gu", "Bích Không Cổ", 5, "phu", "", 0, "Cổ của Long Thanh Thiên; về sau Phương Nguyên đoạt được."],
+  ["Justice Gu", "Công Đạo Cổ", 5, "phu", "", 0, "Cổ ngũ chuyển xuất hiện ở hồi rất muộn."],
+  ["Kinship Bloodworm", "Huyết Thân Trùng", 5, "tham", "huyet", 0, "Truy tìm người cùng huyết thống; Thiên Hạc Thượng Nhân luyện."],
+  ["Life-burial Jade Gu", "Táng Sinh Ngọc Cổ", 5, "tri", "", 0, "Quan tài ngọc giữ mạng người sắp chết; của Thiên Hạc Thượng Nhân."],
+  ["Purple Crystal Relic Gu", "Tử Tinh Xá Lợi Cổ", 5, "tu", "nhan", 0, "Xá lợi giúp Cổ Sư ngũ chuyển tăng tu vi."],
+  ["Soul Explosion Gu", "Hồn Bạo Cổ", 5, "cong", "hon", 0, "Nổ hồn phách gây trọng thương; Biện Tư Huyền dùng."],
+  ["Spirit Peach Gu", "Linh Đào Cổ", 5, "phu", "moc", 0, "Cổ của Đào Tử."],
+  ["Stargate Gu", "Tinh Môn Cổ", 5, "dong", "tinh", 0, "Mở cổng sao dịch chuyển; địa linh Lang Gia mời Phương Nguyên luyện."],
+  ["White Form Immortal Snake", "Bạch Tướng Tiên Xà", 5, "tang", "", 0, "Rắn trắng được gọi là Đại Tiên trong truyền thừa, gắn với huyết mạch Bạch Ngưng Băng."],
 ];
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -429,6 +496,8 @@ const SOG_GU: GuDef[] = ROWS.map(([en, name, rank, kind, path, stated, desc]) =>
     path: usePath,
     pathSrc: path ? (stated ? "sog" : "suy") : usePath ? "ctl" : null,
     paths2: ctl && ctl.paths.length > 1 ? ctl.paths.filter((p) => p !== usePath) : undefined,
+    han: GU_HAN[guNameKey(name)],
+    ...SOG_GU_INFO[en],
   };
 });
 
@@ -442,6 +511,7 @@ const CTL_ONLY: GuDef[] = CTL_GU.filter((g) => !SOG_KEYS.has(guNameKey(g.name)))
   id: `ctl-${vnSlug(g.name)}`, name: g.name, en: "", rank: g.rank, kind: "chua" as GuKind, desc: "", src: "ctl",
   path: g.paths[0] ?? null, pathSrc: g.paths[0] ? "ctl" : null,
   paths2: g.paths.length > 1 ? g.paths.slice(1) : undefined,
+  han: GU_HAN[guNameKey(g.name)],
 }));
 
 // tên khác dấu có thể trùng slug (Diệp Dực / Điệp Dực) → thêm hậu tố

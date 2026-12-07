@@ -47,7 +47,9 @@ export const EXPLORE_EVENTS: ExploreEventDef[] = [
     text: "Một con dã thú chắn đường, mắt đỏ ngầu.",
     choices: [
       { id: "danh", label: "Chiến đấu", outcome: "Đánh tự động bằng Cổ chiến đấu. Thắng: thịt thú + vật liệu thú. Thua: thoát thân và trọng thương, hoặc tử vong." },
+      { id: "danh-tay", label: "Tự thao tác", outcome: "Tự chọn từng lượt: đơn chiêu, sát chiêu công / thủ, ăn đồ hồi khí huyết, bỏ chạy." },
       { id: "chay", label: "Bỏ chạy", outcome: "Tỉ lệ thoát theo tốc độ (30–90%). Thất bại: trúng một đòn, −10 thể lực." },
+      { id: "thu-phuc", label: "Thu phục", outcome: "Cần Nô đạo Cổ hợp loài và đủ hồn lực. Đánh gục rồi nô dịch (60% + 15% mỗi chuyển Cổ dư); Cổ trói buộc với con thú." },
     ],
     canon: "Dã lang, heo rừng nanh sắt, Lôi Quan Lang ở vùng Thanh Mao Sơn." },
   { id: "to-ong", name: "Tổ ong Cuồng Châm", kind: "choice", weight: 4,

@@ -14,8 +14,11 @@ import { guArtSrcs } from "../../data/art";
 import FusionGame from "./FusionGame";
 import { lootName } from "../../data/exploreLoot";
 import RefineStage from "./RefineStage";
+import KillerMovesCard from "./KillerMovesCard";
+import { usableCount } from "../../game/home";
+import PetsCard from "./PetsCard";
 
-const ROLE_LABEL = { combat: "Chiến đấu", passive: "Bị động", cultivate: "Tu luyện", heal: "Trị liệu" } as const;
+const ROLE_LABEL = { combat: "Chiến đấu", passive: "Bị động", cultivate: "Tu luyện", heal: "Trị liệu", enslave: "Nô đạo" } as const;
 const guArt = guArtSrcs;
 
 function Art({ def, size = "" }: { def: GuGameDef; size?: string }) {
@@ -142,6 +145,10 @@ export default function GuTab({ c, p }: { c: Character; p: Progress }) {
         {refined.map((g) => <GuCard key={g.uid} g={g} p={p} />)}
       </div>
 
+      <PetsCard p={p} />
+
+      <KillerMovesCard c={c} p={p} />
+
       <div className="card">
         <h4>Hợp luyện</h4>
         <p className="muted small">Mini game: ném nguyên thạch đúng lúc để giữ trạng thái hợp nhất. Tỉ lệ thành công tối đa 90%.</p>
@@ -193,7 +200,7 @@ export default function GuTab({ c, p }: { c: Character; p: Progress }) {
 function GuCard({ g, p }: { g: GuInstance; p: Progress }) {
   const def = defOf(g);
   const f = def.food;
-  const stock = p.items[f.item] ?? 0;
+  const stock = usableCount(p, f.item); // ở trong làng tính cả đồ cất ở nhà
   const eff = Math.round(effectiveness(g) * 100);
   const hoursLeft = (g.satiety / f.drainPerDay) * 24;
   return (
@@ -203,7 +210,7 @@ function GuCard({ g, p }: { g: GuInstance; p: Progress }) {
         <div className="gu-title"><b><ItemLink kind="gu" id={def.id} /></b>{g.vital && <span className="chip vital">Bản mệnh</span>}</div>
         <small className="muted">{RANK_NAMES[def.rank]} · {ROLE_LABEL[def.role]}{def.role !== "cultivate" ? ` · hiệu quả ${eff}%` : ""}</small>
         <Bar value={g.satiety} color="#3f7a4a" label="No" />
-        {def.role === "combat" && <Bar value={g.durability} color="#a87a12" label="Bền" />}
+        {(def.role === "combat" || g.durability < 100) && <Bar value={g.durability} color="#a87a12" label="Bền" />}
         <small className="muted">
           <ItemLink kind="item" id={f.item} short={stock < f.amount}>{foodLabel(def)}</ItemLink> · còn {stock} · {g.satiety > 0 ? `đói sau ~${hoursLeft >= 24 ? `${Math.floor(hoursLeft / 24)} ngày` : `${Math.max(1, Math.floor(hoursLeft))} giờ`}` : ""}
         </small>

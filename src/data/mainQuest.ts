@@ -24,7 +24,9 @@ export type MainObjective =
   | { type: "feed"; n: number; label: string }
   | { type: "family"; n: number; label: string };
 
-export interface MainReward { stones?: number; items?: Record<string, number>; mats?: Record<string, number>; vitalFood?: number }
+export interface MainReward { stones?: number; items?: Record<string, number>; mats?: Record<string, number>; vitalFood?: number;
+  /** học đường truyền sát chiêu ứng với bản mệnh Cổ hiện tại */
+  vitalMove?: boolean }
 
 export interface MainStep {
   id: string;
@@ -70,9 +72,9 @@ export const MAIN_STEPS: MainStep[] = [
     objectives: [{ type: "family", n: 1, label: "Trả 1 nhiệm vụ gia tộc" }],
     reward: { stones: 20 } },
   { id: "san-thu", chapter: 1, title: "Săn dã thú", skipAt: L(2, 0),
-    story: "Dã thú quanh núi là mối họa, cũng là nguồn thịt và vật liệu. Thử sức với chúng.",
+    story: "Dã thú quanh núi là mối họa, cũng là nguồn thịt và vật liệu. Thử sức với chúng. Ai làm được, học đường truyền cho một sát chiêu nhập môn hợp với bản mệnh Cổ.",
     objectives: [{ type: "kill", n: 3, label: "Hạ 3 dã thú" }],
-    reward: { stones: 25, items: { "thit-thu": 3 } } },
+    reward: { stones: 25, items: { "thit-thu": 3 }, vitalMove: true } },
   { id: "cao-giai", chapter: 1, title: "Cao giai", skipAt: L(2, 0),
     story: "Khiếu bích hóa thành màng nước. Thêm một bước nữa là chạm tới đỉnh phong nhất chuyển.",
     objectives: [{ type: "level", rank: 1, stage: 2, label: "Đạt Chuyển 1 Cao giai" }],
@@ -98,7 +100,7 @@ export const MAIN_STEPS: MainStep[] = [
   { id: "thang-luyen", chapter: 2, title: "Thăng luyện bản mệnh", skipAt: L(3, 0),
     story: "Hợp luyện là canh bạc: thất bại thì mất nguyên thạch, vật liệu và Cổ phụ. Bản mệnh Cổ chỉ bị thương, không chết.",
     objectives: [{ type: "vitalRank", n: 2, label: "Bản mệnh Cổ đạt nhị chuyển" }],
-    reward: { stones: 80 } },
+    reward: { stones: 80, vitalMove: true } },
   { id: "vung-hiem", chapter: 2, title: "Vùng nguy hiểm", skipAt: L(3, 0),
     story: "Cổ mạnh hơn thì đi xa hơn. Vùng nguy hiểm có vật liệu quý nhưng dã thú cũng dữ hơn.",
     objectives: [{ type: "explore", n: 10, minDanger: 2, label: "Thám hiểm 10 lượt ở vùng Nguy hiểm trở lên" }],

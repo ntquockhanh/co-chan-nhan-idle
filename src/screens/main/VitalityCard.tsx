@@ -1,3 +1,4 @@
+import { TAM_LUC_EXTRA_COST, TAM_LUC_PER_EXTRA_ACTION, extraActions, maxTamLuc } from "../../game/noDao";
 import type { Progress } from "../../game/types";
 import { ITEMS } from "../../data/guGame";
 import { updateProgress } from "../../game/gameStore";
@@ -48,6 +49,13 @@ export default function VitalityCard({ p, compact = false }: { p: Progress; comp
             {p.stamina >= maxStaminaOf(p) - 0.5 ? "Đang đầy." : staminaRegenOf(p) > 0
               ? `Hồi ${(staminaRegenOf(p) * 60).toFixed(0)}/phút${p.activity === "nghi" ? "" : " (nghỉ ngơi hồi nhanh gấp đôi)"}.`
               : "Đang thám hiểm — không hồi thể lực."}
+          </p>
+          <div className="bar-label" style={{ marginTop: 10 }}><span>Tâm lực</span><span>{Math.floor(p.tamLuc)}/{maxTamLuc(p)}</span></div>
+          <div className="bar"><div className="bar-fill" style={{ width: `${(p.tamLuc / maxTamLuc(p)) * 100}%`, background: "#8a4a5f" }} /></div>
+          <p className="muted small">
+            Tâm lực để điều khiển nhiều Cổ, nhiều thú cùng lúc: mỗi lượt chiến đấu làm được {1 + extraActions(p)} việc
+            {extraActions(p) > 0 ? ` (mỗi việc thêm tốn ${TAM_LUC_EXTRA_COST} tâm lực, ví dụ vừa ra chiêu vừa hồi khí huyết)` : ` (tâm lực tối đa đủ ${TAM_LUC_PER_EXTRA_ACTION} thì được thêm một việc)`};
+            thú nô dịch cũng tiêu tâm lực. Tăng theo chuyển, cảnh giới Trí đạo và Hồn đạo; nghỉ ngơi hồi nhanh nhất.
           </p>
         </>
       )}

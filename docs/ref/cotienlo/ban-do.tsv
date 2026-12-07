@@ -1,0 +1,35 @@
+# Nguồn: https://cotienlo.com/wiki/ban-do.html (lấy 2026-12-06). 23 bản đồ + 9 phó bản. Trang không có mục truyền thừa (chỉ có link "Tháp Thí luyện", "Truyền thừa thí luyện" ở menu).
+# Cảnh giới gợi ý chỉ là mức nên có. Dữ liệu game Cổ Tiên Lộ.
+loai	ten	canh_gioi_goi_y	loai_vung_hoac_cua_vao	so_nguoi	boss
+ban_do	Khê Cốc	Nhất chuyển	An toàn		
+ban_do	Mỏ Cũ	Nhất–Nhị chuyển	An toàn		
+ban_do	Tạ gia trại	Nhất–Tam chuyển	An toàn		
+ban_do	Vụ Lĩnh Hạ	Nhất chuyển	An toàn		
+ban_do	Bắc Lĩnh	Nhị chuyển	Cờ tự chọn		
+ban_do	Bến Thương	Nhị–Tam chuyển	An toàn		
+ban_do	Hắc Thủy Hồ	Nhị chuyển	Cờ tự chọn		
+ban_do	Lang Cốc	Nhị–Tam chuyển	Tranh chấp		
+ban_do	Lục Gia Biên	Nhị chuyển	Tranh chấp		
+ban_do	Đèo Bắc Phong	Tam chuyển	Cờ tự chọn		
+ban_do	Hoàng Thổ Lĩnh	Tam chuyển	Cờ tự chọn		
+ban_do	Mạch Sâu	Tam chuyển	Tranh chấp		
+ban_do	Sương Trúc Lâm	Tam chuyển	Cờ tự chọn		
+ban_do	Xích Nham Cốc	Tam chuyển	Cờ tự chọn		
+ban_do	Chợ giao hội	Tứ chuyển	An toàn		
+ban_do	Cốc Noãn Chiểu	Tứ chuyển	Cờ tự chọn		
+ban_do	Doanh trại tộc nhỏ	Tứ chuyển	An toàn		
+ban_do	Hồ Nguyệt Nha	Tứ chuyển	Cờ tự chọn		
+ban_do	Thảo nguyên tuyết	Tứ chuyển	Cờ tự chọn		
+ban_do	Vương Đình	Tứ chuyển	Cờ tự chọn		
+ban_do	Băng hồ Bắc Nguyên	Ngũ chuyển	Cờ tự chọn		
+ban_do	Cốt Lĩnh Ma Tu	Ngũ chuyển	Tranh chấp		
+ban_do	Lôi Nguyên Hắc Phong	Ngũ chuyển	Cờ tự chọn		
+pho_ban	Đầm Hắc Thủy	Nhị cao	Hắc Thủy Hồ	3–5	Thủy mãng
+pho_ban	Hầm mỏ cũ	Nhất cao–Nhị sơ	Mỏ Cũ	1–3	Thạch giáp thú già
+pho_ban	Hang Địa Thử	Tam đỉnh–Tứ đỉnh	Cốc Noãn Chiểu	1–5	Hang chủ Địa Thử
+pho_ban	Hang lợn rừng	Nhất trung–cao	Vụ Lĩnh Hạ	1–3	Lợn Rừng Vương
+pho_ban	Huyệt sói Tuyết	Ngũ sơ–đỉnh	Vương Đình	1–5	Sói Tuyết vương
+pho_ban	Long Mãng Hỏa Quật	Tam cao–Tứ đỉnh	Xích Nham Cốc	5	U Hỏa Long Mãng (Mẫu)
+pho_ban	Ổ sói Bắc Lĩnh	Nhị sơ–trung	Bắc Lĩnh	1–5	Tam Nha
+pho_ban	Sào huyệt Lang Phu	Tam sơ–đỉnh	Lang Cốc	3–5	Bóng Lang Phu
+pho_ban	Song U Báo	Nhị–Ngũ (theo chuyển cặp)	Sương Trúc Lâm	2	U Báo Hùng

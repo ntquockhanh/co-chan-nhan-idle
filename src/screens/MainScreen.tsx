@@ -1,3 +1,4 @@
+import { maxTamLuc } from "../game/noDao";
 import { useEffect, useState } from "react";
 import { stepReady } from "../game/mainQuest";
 import { combatAnimating, dismissOffline, game, nav, persist, updateProgress } from "../game/gameStore";
@@ -18,6 +19,7 @@ import CodexTab from "./main/CodexTab";
 import GuTab from "./main/GuTab";
 import TradeTab from "./main/TradeTab";
 import ItemHelpModal from "./main/ItemHelpModal";
+import PartyRoomDock from "./main/PartyRoomDock";
 import { caravanState } from "../game/trade";
 import { ITEMS } from "../data/guGame";
 import { hasVital } from "../game/guSystem";
@@ -97,6 +99,7 @@ export default function MainScreen() {
           {" "}Khí huyết {Math.floor(Math.min(p.hp, maxHpOf(p)))}/{maxHpOf(p)}
           {" · "}Thể lực {Math.floor(p.stamina)}/{maxStaminaOf(p)}
           {" · "}Chân nguyên {Math.floor(p.chanNguyen)}/{Math.floor(capacityOf(c, p))}
+          {" · "}Tâm lực {Math.floor(p.tamLuc)}/{maxTamLuc(p)}
         </span>
       </div>
 
@@ -123,6 +126,8 @@ export default function MainScreen() {
         ))}
       </nav>
 
+      <PartyRoomDock c={c} p={p} />
+
       {DEBUG_ENABLED && <DebugPanel />}
 
       <ItemHelpModal />
@@ -134,7 +139,9 @@ export default function MainScreen() {
             <p>{c.name} {p.lastDeath.cause}. Hồn phách được kéo về, nhưng cái giá phải trả:</p>
             <ul className="reward-list">
               <li>{p.lastDeath.stageLost ? <>Rơi khỏi <b>{p.lastDeath.stageLost}</b>, tu vi tiểu cảnh giới tiêu tán</> : <>Tu vi tiểu cảnh giới tiêu tán</>}</li>
-              <li>Mất <b>{p.lastDeath.stonesLost.toLocaleString("vi-VN")}</b> nguyên thạch ({Math.round(DEATH_STONE_LOSS * 100)}%)</li>
+              {p.lastDeath.carriedLost != null
+                ? <li>Chết khi thám hiểm: mất sạch đồ mang theo — <b>{p.lastDeath.stonesLost.toLocaleString("vi-VN")}</b> nguyên thạch và <b>{p.lastDeath.carriedLost}</b> món vật phẩm, vật liệu (đồ cất ở nhà vẫn còn)</li>
+                : <li>Mất <b>{p.lastDeath.stonesLost.toLocaleString("vi-VN")}</b> nguyên thạch ({Math.round(DEATH_STONE_LOSS * 100)}%)</li>}
               <li>{p.lastDeath.guLost.length ? <>Thất lạc Cổ: <b>{p.lastDeath.guLost.join(", ")}</b></> : <>Không mất Cổ nào (bản mệnh Cổ luôn đi theo; Cổ khác mất ~{Math.round(DEATH_GU_LOSS * 100)}%)</>}</li>
               <li>Hồi sinh trong trạng thái <b>trọng thương</b>, chân nguyên cạn kiệt</li>
             </ul>
@@ -156,6 +163,7 @@ export default function MainScreen() {
               {offline.summary.nguyenThach > 0 && <li>Nhận <b>+{offline.summary.nguyenThach.toLocaleString("vi-VN")}</b> nguyên thạch</li>}
               {offline.summary.explores > 0 && <li>Thám hiểm <b>{offline.summary.explores}</b> lượt</li>}
               {offline.summary.wildGu > 0 && <li>Bắt được <b>{offline.summary.wildGu}</b> Cổ hoang</li>}
+              {(offline.summary.clues ?? 0) > 0 && <li>Gặp <b>{offline.summary.clues}</b> manh mối truyền thừa</li>}
               {Object.keys(offline.summary.items).length > 0 && (
                 <li>Thu được {Object.entries(offline.summary.items).map(([id, n]) => `${ITEMS[id]?.name ?? id} ×${n}`).join(", ")}</li>
               )}

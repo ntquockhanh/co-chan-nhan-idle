@@ -1,0 +1,94 @@
+[
+{
+"name": "Northern Plains",
+"url": "https://sagaofgu.com/regions/northern-plains/",
+"info": {
+"Type": "One of the five regions of the Gu World",
+"Locations catalogued": "75",
+"First chapter": "Chapter 426"
+},
+"sections": [
+"Tribes on the grassland",
+"Tribe custom and entry",
+"Character of the region",
+"Locations in the Northern Plains"
+]
+},
+{
+"name": "Central Continent",
+"url": "https://sagaofgu.com/regions/central-continent/",
+"info": {
+"Type": "One of the five regions of the Gu World",
+"Locations catalogued": "36",
+"First chapter": "Chapter 281"
+},
+"sections": [
+"Geography",
+"Ten great sects roster",
+"Sects rather than clans",
+"Landmarks and sect territories",
+"The Heavenly Court",
+"The regional wall",
+"Regional conflicts",
+"Locations in the Central Continent"
+]
+},
+{
+"name": "Eastern Sea",
+"url": "https://sagaofgu.com/regions/eastern-sea/",
+"info": {
+"Type": "One of the five regions of the Gu World",
+"Locations catalogued": "21",
+"First chapter": "Chapter 334"
+},
+"sections": [
+"Named places",
+"Resources and cultivation",
+"Character of the region",
+"Sea areas and peoples",
+"Merman legend",
+"Locations in the Eastern Sea"
+]
+},
+{
+"name": "Western Desert",
+"url": "https://sagaofgu.com/regions/western-desert/",
+"info": {
+"Type": "One of the five regions of the Gu World",
+"Terrain": "Huge desert of yellow sand with moving dunes and rare greenery.",
+"Society": "Super force clans whose richest run long-distance trade.",
+"Regional wall": "raging flame",
+"Locations catalogued": "12",
+"First chapter": "Chapter 157"
+},
+"sections": [
+"Impassable dunes",
+"Trade and Xiao clan",
+"Super forces",
+"Distance from the Eastern Sea",
+"A featherman clan in a fragment world",
+"Regional wall",
+"Locations in the Western Desert"
+]
+},
+{
+"name": "Southern Border",
+"url": "https://sagaofgu.com/regions/southern-border/",
+"info": {
+"Type": "One of the five regions of the Gu World",
+"Terrain": "Hundred thousand mountains with deep forests between them.",
+"Society": "Mountain villages held by bloodline clans.",
+"Regional wall": "miasma",
+"Locations catalogued": "90",
+"First chapter": "Chapter 1"
+},
+"sections": [
+"Mountains and clans",
+"Gu Yue Awakening Ceremony",
+"Barriers between regions",
+"Three great rivers",
+"Regional walls",
+"Locations in the Southern Border"
+]
+}
+]

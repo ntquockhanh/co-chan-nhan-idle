@@ -1,0 +1,3877 @@
+[
+{
+"name": "Anti-Fang Alliance",
+"url": "https://sagaofgu.com/factions/anti-fang-alliance/",
+"info": {
+"Type": "alliance",
+"Region": [
+"Western Desert"
+],
+"First chapter": "Chapter 2256"
+},
+"sections": [
+"Appearance",
+"Desert battle",
+"Alliance leadership",
+"Emptied resource points",
+"Trap at ascending heavenly pit",
+"Chronicle"
+]
+},
+{
+"name": "Alliance of Seven Armies",
+"url": "https://sagaofgu.com/factions/alliance-of-seven-armies/",
+"info": {
+"Type": "alliance",
+"Region": [
+"Northern Plains"
+],
+"First chapter": "Chapter 525"
+},
+"sections": [
+"Aggressive momentum",
+"Night ambush",
+"Mid-July counterattack",
+"Chronicle"
+]
+},
+{
+"name": "Bai Clan of Qing Mao Mountain",
+"url": "https://sagaofgu.com/factions/bai-clan/",
+"info": {
+"Also known as": "Bai familyBai village",
+"Type": "clan",
+"Region": [
+"Southern Border"
+],
+"First chapter": "Chapter 1"
+},
+"sections": [
+"Appearance",
+"Where it sits",
+"Rise and rivalry",
+"Ruin of the clan",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Ancient Soul Sect",
+"url": "https://sagaofgu.com/factions/ancient-soul-sect/",
+"info": {
+"Type": "sect",
+"Region": [
+"Central Continent"
+],
+"First chapter": "Chapter 335"
+},
+"sections": [
+"Appearance",
+"Place in the ten-sect contest",
+"Gu Ting at Tian Ti",
+"Earth Abyss headquarters",
+"Named immortals beyond Gu Ting",
+"Longest history and Frost Dragon Manor",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Bai Clan of Bai Gu Mountain",
+"url": "https://sagaofgu.com/factions/bai-clan-bai-gu-mountain/",
+"info": {
+"Type": "clan",
+"Region": [
+"Southern Border"
+],
+"First chapter": "Chapter 214"
+},
+"sections": [
+"Memory of the move",
+"Hunting cover and the dying spring",
+"Leader and neighbours",
+"Youths and the twins",
+"Pursuit through the inheritance ground",
+"Arrest warrant",
+"Shang Clan City encounter",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Ba Clan",
+"url": "https://sagaofgu.com/factions/ba-clan/",
+"info": {
+"Type": "clan",
+"Region": [
+"Southern Border"
+],
+"First chapter": "Chapter 1214"
+},
+"sections": [
+"Dream realm station",
+"Formation share",
+"Pressure at the dream realm formation",
+"Trouble at the super Gu formation",
+"Ba De’s scheme against Wu Bei",
+"Wedding dress lake annexation",
+"River junction",
+"Super clan list",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Black and White Twin Demons",
+"url": "https://sagaofgu.com/factions/black-and-white-twin-demons/",
+"info": {
+"Type": "force",
+"Region": [
+"Southern Border"
+],
+"First chapter": "Chapter 337"
+},
+"sections": [
+"Appearance",
+"Hu Mei Er probe",
+"Ten Tyrants approach",
+"Mid-mountain cave battle",
+"Chronicle"
+]
+},
+{
+"name": "Black banner troops",
+"url": "https://sagaofgu.com/factions/black-banner-troops/",
+"info": {
+"Also known as": "black banner elite troops",
+"Type": "force",
+"Region": [
+"Northern Plains"
+],
+"First chapter": "Chapter 498"
+},
+"sections": [
+"Appearance",
+"Elite trump card",
+"Rivalry with grand white",
+"Chronicle"
+]
+},
+{
+"name": "Bloodwing Demon Sect",
+"url": "https://sagaofgu.com/factions/bloodwing-devil-sect/",
+"info": {
+"Type": "sect",
+"First chapter": "Chapter 26"
+},
+"sections": [
+"Influence and system",
+"Account books",
+"Bat symbol",
+"This life choice",
+"Central Continent war",
+"Chronicle"
+]
+},
+{
+"name": "Beggar Sect",
+"url": "https://sagaofgu.com/factions/beggar-sect/",
+"info": {
+"Type": "sect",
+"Leader": [
+"Fang Di Chang"
+],
+"First chapter": "Chapter 2065"
+},
+"sections": [
+"Appearance",
+"Chronicle"
+]
+},
+{
+"name": "Bei Tribe",
+"url": "https://sagaofgu.com/factions/bei-tribe/",
+"info": {
+"Type": "tribe",
+"Region": [
+"Northern Plains"
+],
+"First chapter": "Chapter 477"
+},
+"sections": [
+"Three-tribe alliance",
+"Camp assault",
+"Remaining leadership",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Bai Zu tribe",
+"url": "https://sagaofgu.com/factions/bai-zu-tribe/",
+"info": {
+"Type": "tribe",
+"Region": [
+"Northern Plains"
+],
+"Leader": [
+"Heavenly Lord Bai Zu"
+],
+"First chapter": "Chapter 1105"
+},
+"sections": [
+"Appearance",
+"Iron Eagle contest",
+"After Hei tribe falls",
+"Formation gained from Hei elders",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Blue Phoenix Tribe",
+"url": "https://sagaofgu.com/factions/blue-phoenix-tribe/",
+"info": {
+"Type": "tribe",
+"Leader": [
+"Lu Tong Lan"
+],
+"First chapter": "Chapter 2112"
+},
+"sections": [
+"Appearance",
+"Sacred Child cover",
+"Fire Blend clash",
+"Ceremony status",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Caravan",
+"url": "https://sagaofgu.com/factions/caravan/",
+"info": {
+"Type": "force",
+"Region": [
+"Southern Border"
+],
+"First chapter": "Chapter 11"
+},
+"sections": [
+"Appearance",
+"Early mention on Qing Mao Mountain",
+"Why caravans exist",
+"Jia Fu’s visit"
+]
+},
+{
+"name": "Chai Tribe",
+"url": "https://sagaofgu.com/factions/chai-tribe/",
+"info": {
+"Type": "tribe",
+"Region": [
+"Northern Plains"
+],
+"First chapter": "Chapter 494"
+},
+"sections": [
+"Beetles on the road",
+"Wolf King at the lake",
+"Leaving crescent lake",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Chai Clan",
+"url": "https://sagaofgu.com/factions/chai-clan/",
+"info": {
+"Type": "clan",
+"Region": [
+"Southern Border"
+],
+"First chapter": "Chapter 1024"
+},
+"sections": [
+"After Yi Tian Mountain",
+"Prior life memory",
+"Founding and population strategy",
+"Super clan list",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Chang Tribe",
+"url": "https://sagaofgu.com/factions/chang-tribe/",
+"info": {
+"Type": "tribe",
+"Region": [
+"Northern Plains"
+],
+"First chapter": "Chapter 426"
+},
+"sections": [
+"First naming",
+"Wolf King of Chang tribe",
+"Ge tribe ties",
+"Man tribe reputation",
+"Letter and past life",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Chanyu Tribe",
+"url": "https://sagaofgu.com/factions/chanyu-tribe/",
+"info": {
+"Type": "tribe",
+"Region": [
+"Northern Plains"
+],
+"First chapter": "Chapter 635"
+},
+"sections": [
+"Winged Blade at the wind veil",
+"Dong Fang transaction",
+"Auction competition",
+"Blood battle assembly",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Che Clan",
+"url": "https://sagaofgu.com/factions/che-clan/",
+"info": {
+"Type": "clan",
+"Region": [
+"Southern Border"
+],
+"First chapter": "Chapter 323"
+},
+"sections": [
+"San Cha mountain battle",
+"Troops into the blessed land",
+"Super force naming",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Cheng Tribe",
+"url": "https://sagaofgu.com/factions/cheng-tribe/",
+"info": {
+"Type": "tribe",
+"Region": [
+"Northern Plains"
+],
+"First chapter": "Chapter 489"
+},
+"sections": [
+"Heroes assembly council",
+"Alliance army",
+"Rank five fielding",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Chi Clan",
+"url": "https://sagaofgu.com/factions/chi-clan/",
+"info": {
+"Type": "clan",
+"Region": [
+"Southern Border"
+],
+"Leader": [
+"Chi Qu You"
+],
+"First chapter": "Chapter 1212"
+},
+"sections": [
+"First naming",
+"Formation path standing",
+"Formation path versus Wu clan",
+"Dream realm business",
+"Seat and four elements inheritance",
+"Succession politics",
+"Base at Myriad Snake Mountain",
+"War with Yang clan",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Chen Clan",
+"url": "https://sagaofgu.com/factions/chen-clan/",
+"info": {
+"Also known as": "Chen family",
+"Type": "clan",
+"Region": [
+"Southern Border"
+],
+"First chapter": "Chapter 234"
+},
+"sections": [
+"Caravan vice leader and laborers",
+"Prestige against Zhang",
+"Convoy strength and Jia ties",
+"Caravan leaders fall",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Chi Family",
+"url": "https://sagaofgu.com/factions/chi-family/",
+"info": {
+"Also known as": "Chi family branchChi faction",
+"Type": "clan",
+"Region": [
+"Southern Border"
+],
+"Leader": [
+"Gu Yue Chi Lian"
+],
+"First chapter": "Chapter 6"
+},
+"sections": [
+"Branch inside Gu Yue",
+"Heir name and rivalry",
+"Named Chi figures beyond the heir",
+"Wolf tide losses",
+"Chi Cheng against Bai Ning Bing",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Chu Sect",
+"url": "https://sagaofgu.com/factions/chu-sect/",
+"info": {
+"Also known as": "Chu Tribe",
+"Type": "sect",
+"Region": [
+"Northern Plains"
+],
+"Leader": [
+"Chu Du"
+],
+"First chapter": "Chapter 1166"
+},
+"sections": [
+"Appearance",
+"Become Dragon Mound raid",
+"Formal founding day",
+"Alliance with Bai Zu tribe",
+"Pressure from Huang Jin tribes",
+"Sect becomes tribe",
+"Allied pressure before the duel",
+"Contest with Fairy Black Moon",
+"Rank eight revealed",
+"Escape route talk",
+"Ostracized with Bai Zu",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Combat Beast Guild",
+"url": "https://sagaofgu.com/factions/combat-beast-guild/",
+"info": {
+"Type": "force",
+"First chapter": "Chapter 1824"
+},
+"sections": [
+"Appearance",
+"Warrior promotion",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Combat Immortal Sect",
+"url": "https://sagaofgu.com/factions/combat-immortal-sect/",
+"info": {
+"Type": "sect",
+"Region": [
+"Central Continent"
+],
+"First chapter": "Chapter 705"
+},
+"sections": [
+"Small sects protected",
+"Shi Lei affiliation",
+"Shi Lei at Starry Sky",
+"Starry Sky reinforcements",
+"Silence over Starry Sky",
+"Starry Sky raids",
+"Territory crossing",
+"River investigation",
+"Court reinforcement",
+"Combat entry rule",
+"Immortal Monkey King’s standing",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Defy",
+"url": "https://sagaofgu.com/factions/defy/",
+"info": {
+"Type": "alliance",
+"Region": [
+"Central Continent"
+],
+"First chapter": "Chapter 1030"
+},
+"sections": [
+"First naming",
+"Shadow Sect shell",
+"Hu Immortal membership",
+"Gong Sun Liang capture",
+"Organization eradication",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Dark Hall",
+"url": "https://sagaofgu.com/factions/dark-hall/",
+"info": {
+"Type": "force",
+"Region": [
+"Southern Border"
+],
+"Leader": "Dark Hall Elder",
+"First chapter": "Chapter 78"
+},
+"sections": [
+"Appearance",
+"Village interior",
+"Chronicle"
+]
+},
+{
+"name": "Demon Judgment Board",
+"url": "https://sagaofgu.com/factions/demon-judgment-board/",
+"info": {
+"Type": "force",
+"First chapter": "Chapter 700"
+},
+"sections": [
+"Heavenly Court issue",
+"Fang Yuan listing",
+"Blood path detection",
+"Lang Ya blood path risk",
+"Chronicle"
+]
+},
+{
+"name": "Dong clan",
+"url": "https://sagaofgu.com/factions/dong-clan/",
+"info": {
+"Type": "clan",
+"Region": [
+"Western Desert"
+],
+"First chapter": "Chapter 837"
+},
+"sections": [
+"Appearance",
+"Super clan",
+"House origin and upgrade",
+"Earth path specialty",
+"Against Western Desert demons",
+"Red River Wheel destroyed",
+"Earthly flame forest",
+"Dragon Roar Volcano and ascending heavenly pit",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Dong Fang Alliance",
+"url": "https://sagaofgu.com/factions/dong-fang-alliance/",
+"info": {
+"Type": "alliance",
+"Region": [
+"Northern Plains"
+],
+"Leader": [
+"Dong Fang Yu Liang"
+],
+"First chapter": "Chapter 501"
+},
+"sections": [
+"Alliance terms and Zhao tribe",
+"Zhao tribe’s flight",
+"Assassination plot against the Wolf King",
+"Enslavement Gu Masters and a killer move",
+"Vanguard clash",
+"War challenge and delay",
+"Wolf tide unleashed",
+"Trap for Hei Lou Lan",
+"Star thought cloud and retreat",
+"Covered retreat",
+"Battle merit tally",
+"Final stand",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Dou Tribe",
+"url": "https://sagaofgu.com/factions/dou-tribe/",
+"info": {
+"Type": "tribe",
+"Region": [
+"Northern Plains"
+],
+"First chapter": "Chapter 529"
+},
+"sections": [
+"Muddy swamp march"
+]
+},
+{
+"name": "Eastern Sea righteous path",
+"url": "https://sagaofgu.com/factions/eastern-sea-righteous-path/",
+"info": {
+"Also known as": "Eastern Sea's righteous pathEastern Sea righteous path forcesEastern Sea righteous path super forces",
+"Type": "force",
+"Region": [
+"Eastern Sea"
+],
+"Leader": [
+"Qi Sea Ancestor"
+],
+"First chapter": "Chapter 1690"
+},
+"sections": [
+"Dragon Palace contest",
+"Qi sea banquet",
+"Named leader",
+"Extortion and Heavenly Court",
+"Qi Sea Ancestor named alliance leader",
+"Ant plague and seats",
+"Chronicle"
+]
+},
+{
+"name": "Dong Fang Tribe",
+"url": "https://sagaofgu.com/factions/dong-fang-tribe/",
+"info": {
+"Type": "tribe",
+"Region": [
+"Northern Plains"
+],
+"First chapter": "Chapter 489"
+},
+"sections": [
+"Appearance",
+"Newest intel pass",
+"Tribe leadership",
+"Scale talk",
+"Hei tribe discussion",
+"After the campaign",
+"Downfall under Dong Fang Chang Fan",
+"Legacy behind Fang Yuan’s dragonfish",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Eight Extremities",
+"url": "https://sagaofgu.com/factions/eight-extremities/",
+"info": {
+"Also known as": "Four Desolations and Eight ExtremitiesEight Extremities formationeight extremities killer move",
+"Type": "force",
+"Leader": [
+"Heaven Extremity"
+],
+"First chapter": "Chapter 1180"
+},
+"sections": [
+"Appearance",
+"Ambition to rebuild Eighty-Eight True Yang Building",
+"Named roster",
+"Reverse Flow River formation",
+"Rank requirement",
+"Members in Myriad Beast Fusion Color Heaven",
+"Earth Extremity Gan Ni",
+"Ancient battle formation",
+"Losses in the eighth layer",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Eighteen Sons of Wine Village",
+"url": "https://sagaofgu.com/factions/eighteen-sons-of-wine-village/",
+"info": {
+"Also known as": "Eighteen Lads of Wine Village",
+"Type": "force",
+"Region": [
+"Southern Border"
+],
+"First chapter": "Chapter 1160"
+},
+"sections": [
+"Trade route contest",
+"Ye Fan recall",
+"Chronicle"
+]
+},
+{
+"name": "Fang Clan",
+"url": "https://sagaofgu.com/factions/fang-clan/",
+"info": {
+"Type": "clan",
+"Region": [
+"Western Desert"
+],
+"First chapter": "Chapter 1504"
+},
+"sections": [
+"Captives in the desert",
+"Occupying green ghost",
+"Inheritance hunt",
+"After the battle of Divine Bean Palace",
+"Steal dao on treasure moon oasis",
+"Burning firefly desert",
+"Relationship with Wan clan",
+"Declared stand",
+"Three resource points lost in a day",
+"Obstruction by other super clans",
+"Fang Di Chang’s replacement revealed",
+"Terms with Fang Yuan",
+"Deciding to tell Fang Yuan",
+"Secretly working with Fang Yuan",
+"Loss reported by Shi clan",
+"Final resource point emptied",
+"Earthly flame forest",
+"Raids in Western Desert",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Fang Tribe",
+"url": "https://sagaofgu.com/factions/fang-tribe/",
+"info": {
+"Type": "tribe",
+"Region": [
+"Northern Plains"
+],
+"First chapter": "Chapter 499"
+},
+"sections": [
+"Bet at Yu Tian",
+"Alliance seat",
+"Shark fin wolf capture",
+"Field command tent",
+"Chronicle"
+]
+},
+{
+"name": "Fei Clan",
+"url": "https://sagaofgu.com/factions/fei-clan/",
+"info": {
+"Type": "clan",
+"Region": [
+"Southern Border"
+],
+"First chapter": "Chapter 228"
+},
+"sections": [
+"Appearance",
+"Elder at the Shang clan auction",
+"Alliance scale for bone flesh unity Gu",
+"Top quality wine",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Fei Tribe",
+"url": "https://sagaofgu.com/factions/fei-tribe/",
+"info": {
+"Type": "tribe",
+"Region": [
+"Northern Plains"
+],
+"First chapter": "Chapter 488"
+},
+"sections": [
+"Ambush and destruction",
+"Heroes assembly talk",
+"Absorbed by Ma tribe",
+"Heroes assembly obstacle",
+"Fei Sheng Cheng the insider",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Fei Tribe (Fei Wu)",
+"url": "https://sagaofgu.com/factions/fei-tribe-fei-wu/",
+"info": {
+"Type": "tribe",
+"Region": [
+"Northern Plains"
+],
+"First chapter": "Chapter 2296"
+},
+"sections": [
+"A super tribe that ruined itself",
+"Fei Wu revived",
+"Fei Wu on the beast tide",
+"Yi Qi Zi and the seal",
+"Chronicle"
+]
+},
+{
+"name": "Feng Yu Manor",
+"url": "https://sagaofgu.com/factions/feng-yu-manor/",
+"info": {
+"Type": "force",
+"Region": [
+"Southern Border"
+],
+"Leader": [
+"Wei Yang"
+],
+"First chapter": "Chapter 264"
+},
+"sections": [
+"Selling information in Shang Clan City",
+"Clan ownership",
+"Intelligence charge",
+"Battle stage work",
+"Chronicle"
+]
+},
+{
+"name": "Fire Blend Tribe",
+"url": "https://sagaofgu.com/factions/fire-blend-tribe/",
+"info": {
+"Type": "tribe",
+"Leader": [
+"Jiao Huo"
+],
+"First chapter": "Chapter 2113"
+},
+"sections": [
+"Appearance",
+"Yellow Extremity cover",
+"Yellow Bell subsidiary",
+"Ceremony losses",
+"Chronicle"
+]
+},
+{
+"name": "Five Virtues Sect",
+"url": "https://sagaofgu.com/factions/five-virtues-sect/",
+"info": {
+"Type": "sect",
+"Region": [
+"Central Continent"
+],
+"First chapter": "Chapter 828"
+},
+"sections": [
+"Appearance",
+"Size and backing",
+"Convention sign-up",
+"Sect leader greeting",
+"East coast contests",
+"Local standing",
+"Chronicle"
+]
+},
+{
+"name": "Four Desolations",
+"url": "https://sagaofgu.com/factions/four-desolations/",
+"info": {
+"Type": "force",
+"First chapter": "Chapter 1180"
+},
+"sections": [
+"Appearance",
+"Named roster",
+"Rank and holders",
+"Around the altar",
+"Chronicle"
+]
+},
+{
+"name": "Four Great Doctors",
+"url": "https://sagaofgu.com/factions/four-great-doctors/",
+"info": {
+"Also known as": "four great doctors of southern border",
+"Type": "force",
+"Region": [
+"Southern Border"
+],
+"First chapter": "Chapter 271"
+},
+"sections": [
+"Appearance",
+"Named healers of Southern Border",
+"Alternate fourth seat",
+"Head of the four",
+"Peculiarities among the four",
+"Jade sky Gu poison",
+"Chronicle"
+]
+},
+{
+"name": "Four Great Obscenities",
+"url": "https://sagaofgu.com/factions/four-great-obscenities/",
+"info": {
+"Also known as": "Central Continent four great obscenities",
+"Type": "force",
+"Region": [
+"Central Continent"
+],
+"First chapter": "Chapter 336"
+},
+"sections": [
+"Named on the crane route",
+"Sorrowful Wind search",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Ge Tribe",
+"url": "https://sagaofgu.com/factions/ge-tribe/",
+"info": {
+"Type": "tribe",
+"Region": [
+"Northern Plains"
+],
+"First chapter": "Chapter 426"
+},
+"sections": [
+"Appearance",
+"First naming",
+"Migration and pressure",
+"External elder offer",
+"Camp welcome",
+"Former scale named",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Four races alliance",
+"url": "https://sagaofgu.com/factions/four-races-alliance/",
+"info": {
+"Type": "alliance",
+"First chapter": "Chapter 1146"
+},
+"sections": [
+"Appearance",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Grand white troops",
+"url": "https://sagaofgu.com/factions/grand-white-troops/",
+"info": {
+"Also known as": "grand white elite",
+"Type": "force",
+"Region": [
+"Northern Plains"
+],
+"First chapter": "Chapter 532"
+},
+"sections": [
+"Appearance",
+"Deadlock and wolf strike",
+"Chronicle"
+]
+},
+{
+"name": "Gong Clan",
+"url": "https://sagaofgu.com/factions/gong-clan/",
+"info": {
+"Type": "clan",
+"Region": [
+"Western Desert"
+],
+"First chapter": "Chapter 1436"
+},
+"sections": [
+"Appearance",
+"Against Fang clan",
+"Chronicle"
+]
+},
+{
+"name": "Great Heavenly Sword Sect",
+"url": "https://sagaofgu.com/factions/great-heavenly-sword-sect/",
+"info": {
+"Type": "sect",
+"Region": [
+"Central Continent"
+],
+"First chapter": "Chapter 696"
+},
+"sections": [
+"Under Immortal Crane Sect",
+"Immortal Crane meeting",
+"Outside assessment",
+"Vassal example",
+"Independence bid outcome",
+"Defy contact",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Gong tribe",
+"url": "https://sagaofgu.com/factions/gong-tribe/",
+"info": {
+"Type": "tribe",
+"Region": [
+"Northern Plains"
+],
+"First chapter": "Chapter 749"
+},
+"sections": [
+"Appearance",
+"External elder grievance",
+"Hidden Central Continent role",
+"Bid for righteous path leadership",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Gu Masters",
+"url": "https://sagaofgu.com/factions/gu-masters/",
+"info": {
+"Type": "force",
+"First chapter": "Chapter 4"
+},
+"sections": [
+"Appearance",
+"Talent and awakening",
+"Ranks"
+]
+},
+{
+"name": "Gu Tribe",
+"url": "https://sagaofgu.com/factions/gu-tribe/",
+"info": {
+"Type": "tribe",
+"Region": [
+"Northern Plains"
+],
+"First chapter": "Chapter 523"
+},
+"sections": [
+"Appearance",
+"First clash and stone mountain",
+"Earth path mountain",
+"Liu Wen Wu’s letter",
+"Contest of experts",
+"Flying bear phantom",
+"Aperture breaking watched",
+"True inheritance domain",
+"Giant Sun’s will standoff",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Gu Yue Clan",
+"url": "https://sagaofgu.com/factions/gu-yue-clan/",
+"info": {
+"Type": "clan",
+"Region": [
+"Southern Border"
+],
+"First chapter": "Chapter 1"
+},
+"sections": [
+"Appearance",
+"Settlement and neighbours",
+"Awakening Ceremony and clan logic",
+"Who the clan produces",
+"Clan conflict and exit",
+"Fang Zheng after Qing Mao",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Gu Tribe (Eastern Sea)",
+"url": "https://sagaofgu.com/factions/gu-tribe-eastern-sea/",
+"info": {
+"Type": "tribe",
+"Region": [
+"Eastern Sea"
+],
+"First chapter": "Chapter 1850"
+},
+"sections": [
+"Blessed land headquarters",
+"Leaders through the generations",
+"Dragonman clone’s progress",
+"Preserved inheritance",
+"Dragonman conversions",
+"Allies and trade",
+"Further dragonman conversions",
+"Luck reading",
+"Banquet and inheritance exchange",
+"Support for the army ants",
+"Seclusion and the merfolk",
+"Refuge after Heavenly Court",
+"Testimony for Wu Shuai",
+"Two heavens alliance",
+"Attack council",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Guan Tribe",
+"url": "https://sagaofgu.com/factions/guan-tribe/",
+"info": {
+"Type": "tribe",
+"Region": [
+"Northern Plains"
+],
+"First chapter": "Chapter 657"
+},
+"sections": [
+"Named at Jade Pool",
+"Headquarters among peer forces",
+"Fierce area to the southeast",
+"Super force standing",
+"Huang Jin gathering",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Heaven and Earth Great Love Alliance",
+"url": "https://sagaofgu.com/factions/heaven-and-earth-great-love-alliance/",
+"info": {
+"Type": "alliance",
+"First chapter": "Chapter 2219"
+},
+"sections": [
+"First members",
+"Super force members",
+"Membership access",
+"Regional agreements",
+"Membership terms",
+"Membership fees",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Heaven's Envy Sect",
+"url": "https://sagaofgu.com/factions/heavens-envy-sect/",
+"info": {
+"Also known as": "Heaven's Envy Manor",
+"Type": "sect",
+"Region": [
+"Central Continent"
+],
+"First chapter": "Chapter 335"
+},
+"sections": [
+"Place in the ten-sect contest",
+"Wei Wu Shang at Tian Ti",
+"Spar outcome and injury wind Gu",
+"Cuts open the regional wall",
+"Wei Wu Shang among later elites",
+"Qin Ding Ling’s origin",
+"Profound jade snake cave",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Heaven Surveying Five Xiangs",
+"url": "https://sagaofgu.com/factions/heaven-surveying-five-xiangs/",
+"info": {
+"Also known as": "the Five Xiangs",
+"Type": "force",
+"Region": [
+"Southern Border"
+],
+"First chapter": "Chapter 1035"
+},
+"sections": [
+"Named experts",
+"Ancient bet pressure",
+"Paths and gatehouse",
+"Public grotto-heaven",
+"Two heavens fame",
+"Heaven form prize",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Heavenly Court",
+"url": "https://sagaofgu.com/factions/heavenly-court/",
+"info": {
+"Type": "court",
+"First chapter": "Chapter 407"
+},
+"sections": [
+"Appearance",
+"Early weight",
+"Pursuit titles and leadership",
+"Legacy after her death",
+"Restoring fate Gu",
+"Reach across the regions",
+"A merchant’s true master",
+"Entry and creed",
+"Traitor exposed",
+"Sleeping rank eights",
+"Rank eight leadership",
+"Defeat in Northern Plains",
+"Court as actor",
+"Star Constellation heaven’s will’s guidance",
+"Yun Liang’s death",
+"Status of a newcomer",
+"Framing Fang Yuan",
+"The star cast teleport",
+"Recruiting otherworldly demons",
+"Taking in rank eights",
+"Three wisdom path Gu Immortals and the Three Dukes",
+"Ten great ancient sects beneath the Court",
+"Dragonfish business",
+"Giant Sun’s hidden path found",
+"Founding and later arrangements",
+"Seen as weak",
+"Qi harvest fruit crisis",
+"Allying with Qi Sea Ancestor",
+"Courting Qi Sea Ancestor and Xia clan",
+"Information in treasure yellow heaven",
+"Stalling the Righteous Qi Alliance",
+"Human path immortal seeds",
+"Devouring Yellow Earth Great World",
+"Heaven vein node in the fusion",
+"Concealed heaven vein node",
+"Derivation formation seen by heaven’s will",
+"Foundation at rock bottom",
+"The final war",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Heavenly Lotus Sect",
+"url": "https://sagaofgu.com/factions/heavenly-lotus-sect/",
+"info": {
+"Type": "sect",
+"Region": [
+"Central Continent"
+],
+"First chapter": "Chapter 335"
+},
+"sections": [
+"Appearance",
+"Road to Tian Ti rescue",
+"Place in the ten-sect contest",
+"Named later figures",
+"Founder and standing",
+"Shadow Sect attack",
+"Supreme elders",
+"Immortal Gu Houses",
+"Recruits",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Hei Tribe",
+"url": "https://sagaofgu.com/factions/hei-tribe/",
+"info": {
+"Type": "tribe",
+"Region": [
+"Northern Plains"
+],
+"First chapter": "Chapter 427"
+},
+"sections": [
+"Appearance",
+"First naming",
+"A super tribe",
+"Yu Tian contest",
+"Black banner commander",
+"Wolf King joins",
+"Alliance expansion",
+"Huang Jin family and Gu Immortal elders",
+"Super tribe with several Gu Immortals",
+"Supreme elder Hei Bai and Tai Bai Yun Sheng",
+"Supreme elders Hei Cheng and Hei Bai",
+"Huang Jin super tribe",
+"Forcing Ma tribe to surrender",
+"Tribesmen in the True Yang Building",
+"Enslavement path Gu Masters",
+"Opening the building for a fee",
+"The building falters",
+"Ma tribe taken over",
+"A force Fang Yuan cannot provoke",
+"Hei Lou Lan as tribe leader",
+"Blamed for the Imperial Court’s fall",
+"Blaming Hei Cheng",
+"Plundered by all three factions",
+"Final battle and submission",
+"Surnames changed to Bai Zu",
+"Hei Fan grotto-heaven’s people",
+"Annexed by Bai Zu tribe",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Hou Clan",
+"url": "https://sagaofgu.com/factions/hou-clan/",
+"info": {
+"Type": "clan",
+"Region": [
+"Southern Border"
+],
+"First chapter": "Chapter 1072"
+},
+"sections": [
+"Named at Shang succession",
+"Golden Cloud Canyon",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Hua Hai Three Immortals",
+"url": "https://sagaofgu.com/factions/hua-hai-three-immortals/",
+"info": {
+"Type": "force",
+"Region": [
+"Northern Plains"
+],
+"First chapter": "Chapter 446"
+},
+"sections": [
+"Appearance",
+"Recruited against Lang Ya",
+"Named at Crescent Lake",
+"Captives in Lang Ya",
+"Wood path trade",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Hua Clan",
+"url": "https://sagaofgu.com/factions/hua-clan/",
+"info": {
+"Type": "clan",
+"Region": [
+"Eastern Sea"
+],
+"First chapter": "Chapter 1472"
+},
+"sections": [
+"Appearance",
+"First supreme elder",
+"Banquet gift of heaven qi",
+"Super force list",
+"Flagship Immortal Gu House",
+"True inheritance",
+"Two heavens",
+"Contribution to the immortal aperture project",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Huang Clan",
+"url": "https://sagaofgu.com/factions/huang-clan/",
+"info": {
+"Type": "clan",
+"Region": [
+"Southern Border"
+],
+"First chapter": "Chapter 241"
+},
+"sections": [
+"Appearance",
+"Rival on a gold mountain",
+"Jinzan grass and later rule",
+"A namesake clan at Sha Jing oasis",
+"Chronicle"
+]
+},
+{
+"name": "Hua Tribe",
+"url": "https://sagaofgu.com/factions/hua-tribe/",
+"info": {
+"Type": "tribe",
+"Region": [
+"Northern Plains"
+],
+"First chapter": "Chapter 510"
+},
+"sections": [
+"Blue butterfly charge"
+]
+},
+{
+"name": "Huang Clan (Western Desert)",
+"url": "https://sagaofgu.com/factions/huang-clan-western-desert/",
+"info": {
+"Type": "clan",
+"Region": [
+"Western Desert"
+],
+"First chapter": "Chapter 673"
+},
+"sections": [
+"Near Han Li’s hamlet",
+"Upper tier force at Sha Jing oasis",
+"Chronicle"
+]
+},
+{
+"name": "Huang Jin Bloodline",
+"url": "https://sagaofgu.com/factions/huang-jin-bloodline/",
+"info": {
+"Also known as": "Huang Jin TribesHuang Jin clanHuang Jin family",
+"Type": "force",
+"Region": [
+"Northern Plains"
+],
+"First chapter": "Chapter 440"
+},
+"sections": [
+"Refuge and imperial court",
+"Bloodline naming",
+"Family name and authority",
+"Multi-tribe rule",
+"Super forces",
+"Righteous path pressure",
+"Named tribes and unity",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Hui Shi Tribe",
+"url": "https://sagaofgu.com/factions/hui-shi-tribe/",
+"info": {
+"Type": "tribe",
+"Region": [
+"Central Continent"
+],
+"Leader": [
+"Yan Yong"
+],
+"First chapter": "Chapter 412"
+},
+"sections": [
+"Beneath Hu Immortal blessed land",
+"Yan Yong’s succession and the eight tribes",
+"Population growth from gutstones",
+"Enslavement and partition",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Huo Tribe",
+"url": "https://sagaofgu.com/factions/huo-tribe/",
+"info": {
+"Type": "tribe",
+"Region": [
+"Northern Plains"
+],
+"First chapter": "Chapter 691"
+},
+"sections": [
+"Hei tribe vassals"
+]
+},
+{
+"name": "Immortal Crane Sect",
+"url": "https://sagaofgu.com/factions/immortal-crane-sect/",
+"info": {
+"Type": "sect",
+"Region": [
+"Central Continent"
+],
+"First chapter": "Chapter 192"
+},
+"sections": [
+"Appearance",
+"First naming and seat",
+"Sect system and ranks",
+"People and contests",
+"Secret weapon in the Hu Immortal contest",
+"Against Southern Border clans",
+"Claim on Fang Yuan",
+"Rockmen trade",
+"Traitor threat",
+"Fei He council",
+"Old Lord Can Yang sent north",
+"Pressure from guts Gu profits",
+"Possession technique trade",
+"Guts Gu wager",
+"Blood path for Fang Zheng",
+"Stolen immemorial immortal material",
+"Floating life fire sale",
+"Fang Zheng among the higher-ups",
+"Gu Immortals before the five regions became one",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Jia Family",
+"url": "https://sagaofgu.com/factions/jia-family/",
+"info": {
+"Also known as": "Jia clan",
+"Type": "clan",
+"Region": [
+"Southern Border"
+],
+"First chapter": "Chapter 39"
+},
+"sections": [
+"Appearance",
+"Caravan arrival",
+"Family head and scale",
+"Asset contest",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Internal Affairs Hall",
+"url": "https://sagaofgu.com/factions/internal-affairs-hall/",
+"info": {
+"Type": "force",
+"Region": [
+"Southern Border"
+],
+"Leader": "Internal Affairs Hall Elder",
+"First chapter": "Chapter 88"
+},
+"sections": [
+"Appearance",
+"Mission turn-in and clan evaluation",
+"Family assets and interrogation rooms",
+"Hall elder under Gu Yue Bo",
+"Chronicle"
+]
+},
+{
+"name": "Jin Clan",
+"url": "https://sagaofgu.com/factions/jin-clan/",
+"info": {
+"Type": "clan",
+"Region": [
+"Southern Border"
+],
+"First chapter": "Chapter 241"
+},
+"sections": [
+"Appearance",
+"Seat on Huang Jin mountain",
+"Jinzan grass and golden silkworm",
+"Chronicle"
+]
+},
+{
+"name": "Ju Clan",
+"url": "https://sagaofgu.com/factions/ju-clan/",
+"info": {
+"Type": "clan",
+"First chapter": "Chapter 304"
+},
+"sections": [
+"Appearance",
+"Hurricane disaster and exodus",
+"Auction of clan assets"
+]
+},
+{
+"name": "Lan Clan",
+"url": "https://sagaofgu.com/factions/lan-clan/",
+"info": {
+"Type": "clan",
+"Region": [
+"Western Desert"
+],
+"First chapter": "Chapter 694"
+},
+"sections": [
+"Appearance",
+"No-fly zone claim",
+"Fang Yuan’s strike",
+"Underground treasuries",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Lang Ya Sect",
+"url": "https://sagaofgu.com/factions/lang-ya-sect/",
+"info": {
+"Type": "sect",
+"Region": [
+"Northern Plains"
+],
+"Leader": [
+"Lang Ya Land Spirit"
+],
+"First chapter": "Chapter 900"
+},
+"sections": [
+"Establishment",
+"External supreme elder",
+"Reward for a Thieving Heaven inheritance",
+"Dang Hun Mountain and Luo Po Valley on loan",
+"Standby role announced",
+"Standing invoked before other variant humans",
+"Standing among the hairy men",
+"Northern Plains standing",
+"Paths and contribution",
+"Guts Gu monopoly",
+"Easier terms after Yi Tian Mountain",
+"The whole sect refines for Fang Yuan",
+"Refinement path Gu and the seven kill method",
+"Wisdom Gu method and compensation",
+"Long Hair formation refines myriad self",
+"Strength against Heavenly Court",
+"Refuge with Longevity Heaven",
+"Longevity Heaven absorbs the sect",
+"Gone to Longevity Heaven",
+"Rebirth and the previous life",
+"Modifying the aperture’s cities",
+"Hairy man Gu Immortals under Fang Yuan",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Li Clan",
+"url": "https://sagaofgu.com/factions/li-clan/",
+"info": {
+"Type": "clan",
+"Region": [
+"Southern Border"
+],
+"First chapter": "Chapter 375"
+},
+"sections": [
+"Named among San Cha arrivals",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Lei Clan",
+"url": "https://sagaofgu.com/factions/lei-clan/",
+"info": {
+"Type": "clan",
+"First chapter": "Chapter 252"
+},
+"sections": [
+"Named in the caravan",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Lightning wolves",
+"url": "https://sagaofgu.com/factions/lightning-wolves/",
+"info": {
+"Also known as": "lightning wolflightning wolf pack",
+"Type": "force",
+"Region": [
+"Southern Border"
+],
+"First chapter": "Chapter 95"
+},
+"sections": [
+"Appearance",
+"Small beast tide attack",
+"Pack hierarchy on the walls",
+"Post-tide recovery",
+"Chronicle"
+]
+},
+{
+"name": "Lin Clan",
+"url": "https://sagaofgu.com/factions/lin-clan/",
+"info": {
+"Type": "clan",
+"Region": [
+"Southern Border"
+],
+"First chapter": "Chapter 240"
+},
+"sections": [
+"Mediation and losses",
+"Monkey checkpoint"
+]
+},
+{
+"name": "Lin Clan (Western Desert)",
+"url": "https://sagaofgu.com/factions/lin-clan-western-desert/",
+"info": {
+"Type": "clan",
+"Region": [
+"Western Desert"
+],
+"First chapter": "Chapter 2255"
+},
+"sections": [
+"One of fourteen super forces",
+"Two Gu Masters ascend",
+"First supreme elder",
+"Resource points attacked and the headquarters raided",
+"Public blessed land headquarters",
+"The fight leaves the headquarters",
+"Accusation of collusion",
+"Silence and a wait and see attitude",
+"Expansion as a demonic path force",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Liu Tribe",
+"url": "https://sagaofgu.com/factions/liu-tribe/",
+"info": {
+"Type": "tribe",
+"Region": [
+"Northern Plains"
+],
+"First chapter": "Chapter 470"
+},
+"sections": [
+"Appearance",
+"Super tribe",
+"In-laws named again",
+"Inkman protection in the first life",
+"Battle with Chu Du",
+"Fierce area to the northwest",
+"The Longevity Edict at Xuan Bai blessed land",
+"Bone Burial Field’s rebuild cost",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Longevity Heaven",
+"url": "https://sagaofgu.com/factions/longevity-heaven/",
+"info": {
+"Type": "force",
+"First chapter": "Chapter 426"
+},
+"sections": [
+"First naming",
+"Four resting chambers",
+"Final years",
+"Rank nine grotto-heaven",
+"Northern Plains naming",
+"Huang Jin tribes authority",
+"Comparison to Heavenly Court",
+"Twelve positions",
+"A new secluded domain",
+"Sending aid to Reverse Flow River",
+"Assumed to be studying reverse flow protection seal",
+"Northern Plains left better placed",
+"Northern Plains scene",
+"Yun Liang’s death",
+"Uniting the Huang Jin tribes",
+"Absorbing Lang Ya Sect",
+"West Desolation Immortal",
+"Bing Sai Chuan’s proposal unanswered",
+"Age of Longevity Heaven",
+"Lang Ya lost",
+"Little progress in Northern Plains",
+"Giant Sun’s hidden path",
+"Desolation Immortals and Extremities",
+"Contacting Fang Yuan",
+"Creation in Northern Plains",
+"The other force with a venerable",
+"Forces in Myriad Beast Fusion Color Heaven",
+"Savage Wilderness Great World",
+"Uniting Northern Plains after the fate war",
+"Forceful recruitment of lone immortals",
+"Breaking in two",
+"Nurturing a second venerable",
+"Giant Sun’s base",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Living Treasure Door",
+"url": "https://sagaofgu.com/factions/living-treasure-door/",
+"info": {
+"Type": "force",
+"Region": [
+"Southern Border"
+],
+"First chapter": "Chapter 273"
+},
+"sections": [
+"Appearance",
+"Walkway and red door",
+"Rules even the clan leader obeys",
+"Living Treasure blessed land",
+"Treasure realm’s true nature",
+"Chronicle"
+]
+},
+{
+"name": "Luo Tribe",
+"url": "https://sagaofgu.com/factions/luo-tribe/",
+"info": {
+"Type": "tribe",
+"Region": [
+"Northern Plains"
+],
+"Leader": [
+"Luo Bo Jun"
+],
+"First chapter": "Chapter 523"
+},
+"sections": [
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Ma Tribe",
+"url": "https://sagaofgu.com/factions/ma-tribe/",
+"info": {
+"Type": "tribe",
+"Region": [
+"Northern Plains"
+],
+"First chapter": "Chapter 441"
+},
+"sections": [
+"Huang Jin bloodline and expansion",
+"Warm pond valley taken from Fei tribe",
+"Ambition to enter the Imperial Court",
+"Fei tribe absorbed and the Imperial Court contest",
+"Zhao tribe’s leader persuaded",
+"Zhao tribe’s alignment",
+"Support from the Snowy Mountain blessed land",
+"Alliance leader on the march to Mirror Lake",
+"Head of a huge army",
+"Opening bouts at Mirror Lake",
+"Song tribe at Mirror Lake",
+"Secret alliance with demonic path Gu Immortals",
+"The final battle with Hei tribe",
+"Request to Xue Song Zi",
+"Bouts against Hei tribe",
+"Allied tribes and enslavement masters",
+"Snowmen elite troop and Green Bat",
+"Staking lives against Chang Shan Yin",
+"Death of Ma Zun",
+"Defeat by Hei tribe",
+"Surrender to Hei tribe",
+"Presence in Imperial Court blessed land",
+"Taken over by Hei tribe",
+"A mid-sized tribe",
+"Ma tribe at Chang tribe’s banquet",
+"Ties to Chang Biao and Pan Ping",
+"Life under Hei tribe in Imperial Court blessed land",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Man Tribe",
+"url": "https://sagaofgu.com/factions/man-tribe/",
+"info": {
+"Type": "tribe",
+"Region": [
+"Northern Plains"
+],
+"First chapter": "Chapter 427"
+},
+"sections": [
+"Scale beside Ge tribe",
+"Marriage as valley leverage",
+"Ownership and Shi tribe",
+"Pressure on Ge tribe",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Luo Clan",
+"url": "https://sagaofgu.com/factions/luo-clan/",
+"info": {
+"Type": "clan",
+"Region": [
+"Southern Border"
+],
+"First chapter": "Chapter 966"
+},
+"sections": [
+"Clan leader’s battlefield appearance",
+"Super force standing",
+"Dream realm exploration",
+"Praise for Chi Shang’s talent",
+"Letter and movement",
+"Super clan list",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Medicine Hall",
+"url": "https://sagaofgu.com/factions/medicine-hall/",
+"info": {
+"Also known as": "medical hall",
+"Type": "force",
+"Region": [
+"Southern Border"
+],
+"Leader": [
+"Gu Yue Yao Ji"
+],
+"First chapter": "Chapter 96"
+},
+"sections": [
+"Appearance",
+"Elder and department weight",
+"After a failed group mission",
+"Hall seat under wolf tide",
+"Chronicle"
+]
+},
+{
+"name": "Medicine faction",
+"url": "https://sagaofgu.com/factions/medicine-faction/",
+"info": {
+"Type": "force",
+"Region": [
+"Southern Border"
+],
+"Leader": [
+"Gu Yue Yao Ji"
+],
+"First chapter": "Chapter 152"
+},
+"sections": [
+"Inheritor and hall pressure",
+"Rising after the wolf tide",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Meng Tribe",
+"url": "https://sagaofgu.com/factions/meng-tribe/",
+"info": {
+"Type": "tribe",
+"Region": [
+"Northern Plains"
+],
+"First chapter": "Chapter 762"
+},
+"sections": [
+"Wood path offer",
+"Fighting competition",
+"Righteous path watch",
+"Rank seven clash",
+"Territorial listing",
+"Edge Gu ground",
+"Intrusion response",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Merman Imperial Court",
+"url": "https://sagaofgu.com/factions/merman-imperial-court/",
+"info": {
+"Also known as": "Eastern Sea's Merman Imperial Court",
+"Type": "court",
+"Region": [
+"Eastern Sea"
+],
+"First chapter": "Chapter 1862"
+},
+"sections": [
+"Appearance",
+"Deep foundations",
+"Elder representative",
+"Banquet contest",
+"Territorial neighbors",
+"Named with others",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Merman Sacred Court",
+"url": "https://sagaofgu.com/factions/merman-sacred-court/",
+"info": {
+"Type": "court",
+"First chapter": "Chapter 1661"
+},
+"sections": [
+"Appearance",
+"Investigator and token",
+"Ceremony and elders",
+"Grand elder",
+"Largest faction",
+"Grotto-heaven city",
+"Saintess mission",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Mo Clan",
+"url": "https://sagaofgu.com/factions/mo-clan/",
+"info": {
+"Type": "clan",
+"Region": [
+"Western Desert"
+],
+"First chapter": "Chapter 675"
+},
+"sections": [
+"Western Desert super force",
+"Caravan under the name",
+"Super force listing",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Mo Family",
+"url": "https://sagaofgu.com/factions/mo-family/",
+"info": {
+"Also known as": "Mo family branchMo faction",
+"Type": "clan",
+"Region": [
+"Southern Border"
+],
+"Leader": [
+"Gu Yue Mo Chen"
+],
+"First chapter": "Chapter 21"
+},
+"sections": [
+"Appearance",
+"Branch inside Gu Yue",
+"Academy hostel standoff",
+"Juniors on the exam stage",
+"Wolf tide losses",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Murong Tribe",
+"url": "https://sagaofgu.com/factions/murong-tribe/",
+"info": {
+"Type": "tribe",
+"Region": [
+"Northern Plains"
+],
+"First chapter": "Chapter 657"
+},
+"sections": [
+"Named at Jade Pool",
+"Eastern Sea connections",
+"Recipe bid",
+"Yin-Yang camp",
+"Huang Jin listing",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Myriad Dragon Dock",
+"url": "https://sagaofgu.com/factions/myriad-dragon-dock/",
+"info": {
+"Type": "sect",
+"Region": [
+"Central Continent"
+],
+"First chapter": "Chapter 365"
+},
+"sections": [
+"Elite disciple standing",
+"Secret chess piece talk",
+"Song Zi Xing betrayal",
+"Territory beside Immortal Crane",
+"Vicious Lightning Fiend exposure",
+"Lightning deity funding",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Nan Gong Clan",
+"url": "https://sagaofgu.com/factions/nan-gong-clan/",
+"info": {
+"Type": "clan",
+"Region": [
+"Eastern Sea"
+],
+"First chapter": "Chapter 899"
+},
+"sections": [
+"Appearance",
+"Hua An’s refuge",
+"Territory and messenger",
+"Chronicle"
+]
+},
+{
+"name": "Ni Clan",
+"url": "https://sagaofgu.com/factions/ni-clan/",
+"info": {
+"Type": "clan",
+"Region": [
+"Southern Border"
+],
+"Leader": [
+"Ni Kun"
+],
+"First chapter": "Chapter 1034"
+},
+"sections": [
+"Earth path specialty",
+"Immortal status",
+"Bloodline awakening",
+"Brown light at the Five Xiangs’ seal",
+"Mini Yellow Heaven",
+"Gold fragment current",
+"Bloodline condensation",
+"Year essence sub-pool",
+"Meteor calamity",
+"Aptitude formation",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Nian Er Tribe",
+"url": "https://sagaofgu.com/factions/nian-er-tribe/",
+"info": {
+"Type": "tribe",
+"Region": [
+"Northern Plains"
+],
+"First chapter": "Chapter 1105"
+},
+"sections": [
+"Appearance",
+"Sword Saint inheritance",
+"Huang Jin gathering",
+"Duel with Granny Yin",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Nie Tribe",
+"url": "https://sagaofgu.com/factions/nie-tribe/",
+"info": {
+"Type": "tribe",
+"Region": [
+"Northern Plains"
+],
+"First chapter": "Chapter 606"
+},
+"sections": [
+"Leader at the sacred palace",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Nu Er Tribe",
+"url": "https://sagaofgu.com/factions/nu-er-tribe/",
+"info": {
+"Type": "tribe",
+"Region": [
+"Northern Plains"
+],
+"First chapter": "Chapter 489"
+},
+"sections": [
+"Newest intel pass",
+"Meng Qiu representative",
+"Defeat by Yang tribe",
+"Iron crown eagle field",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Ou Clan",
+"url": "https://sagaofgu.com/factions/ou-clan/",
+"info": {
+"Type": "clan",
+"First chapter": "Chapter 251"
+},
+"sections": [
+"Appearance",
+"Caravan standing",
+"Father and son",
+"Survivors",
+"Camp talk",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Painted Faces",
+"url": "https://sagaofgu.com/factions/painted-faces/",
+"info": {
+"Also known as": "Painted Face organization",
+"Type": "force",
+"Leader": [
+"Sly Heart Old Man"
+],
+"First chapter": "Chapter 2095"
+},
+"sections": [
+"Appearance",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Pei Tribe",
+"url": "https://sagaofgu.com/factions/pei-tribe/",
+"info": {
+"Type": "tribe",
+"Region": [
+"Northern Plains"
+],
+"First chapter": "Chapter 477"
+},
+"sections": [
+"Three-tribe alliance",
+"Night campaign",
+"After the pullback",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Qi Clan",
+"url": "https://sagaofgu.com/factions/qi-clan/",
+"info": {
+"Type": "clan",
+"Region": [
+"Southern Border"
+],
+"First chapter": "Chapter 1035"
+},
+"sections": [
+"Appearance",
+"Heaven Surveying Five Xiangs",
+"Ancient bet",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Qi Lian Tribe",
+"url": "https://sagaofgu.com/factions/qi-lian-tribe/",
+"info": {
+"Type": "tribe",
+"Region": [
+"Northern Plains"
+],
+"First chapter": "Chapter 536"
+},
+"sections": [
+"Hidden elder at Du Jiao",
+"Ma tribe allegiance",
+"Large tribe roster",
+"Assassin reputation",
+"Contest aftermath",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Qiao Clan",
+"url": "https://sagaofgu.com/factions/qiao-clan/",
+"info": {
+"Type": "clan",
+"Region": [
+"Southern Border"
+],
+"Leader": [
+"Qiao Zhi Cai"
+],
+"First chapter": "Chapter 1214"
+},
+"sections": [
+"Wu clan client reputation",
+"Headquarters and marriage plan",
+"Super force among Wu clan’s allies",
+"Bewitching tea named the clan’s signature",
+"Bewitching tea and deeper alliance",
+"Rumors of a match with Wu Yi Hai",
+"First supreme elder Qiao Zhi Cai",
+"Central Southern Border seat",
+"Thirteen super clans list",
+"Specialty tea ranking",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Qiao Tribe",
+"url": "https://sagaofgu.com/factions/qiao-tribe/",
+"info": {
+"Type": "tribe",
+"Region": [
+"Northern Plains"
+],
+"First chapter": "Chapter 691"
+},
+"sections": [
+"Suppression under Hei Cheng",
+"Claim and defection",
+"First elder death",
+"Hei Fan suppression",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Qing Clan",
+"url": "https://sagaofgu.com/factions/qing-clan/",
+"info": {
+"Type": "clan",
+"Region": [
+"Western Desert"
+],
+"First chapter": "Chapter 1507"
+},
+"sections": [
+"Sealed inheritance",
+"Cause of the slaughter",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Qing Yue Clan",
+"url": "https://sagaofgu.com/factions/qing-yue-clan/",
+"info": {
+"Type": "clan",
+"Region": [
+"Eastern Sea"
+],
+"Leader": [
+"Qing Yue An"
+],
+"First chapter": "Chapter 1488"
+},
+"sections": [
+"Appearance",
+"Seeking wisdom help",
+"Rank eight presence",
+"Chronicle"
+]
+},
+{
+"name": "Righteous Qi Alliance",
+"url": "https://sagaofgu.com/factions/righteous-qi-alliance/",
+"info": {
+"Also known as": "Eastern Sea's Righteous Qi AllianceEastern Sea Righteous Qi Alliance",
+"Type": "alliance",
+"Region": [
+"Eastern Sea"
+],
+"Leader": [
+"Qi Sea Ancestor"
+],
+"First chapter": "Chapter 2074"
+},
+"sections": [
+"Appearance",
+"True inheritance drive",
+"Headquarters and members",
+"Slaughter within its limits",
+"Limit of its remedy for the ant plague",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Rockman Tribe",
+"url": "https://sagaofgu.com/factions/rockman-tribe/",
+"info": {
+"Type": "tribe",
+"Region": [
+"Northern Plains"
+],
+"Leader": [
+"Shi Zong"
+],
+"First chapter": "Chapter 1143"
+},
+"sections": [
+"Wine hall beneath the icy plain",
+"Four races alliance",
+"Standing among the icy plain tribes",
+"Moli Region dispute",
+"Engagement banquet",
+"Submission to Lang Ya Sect",
+"Plunder for profit",
+"Fire Plain grotto-heaven",
+"Fire Bird Mountain",
+"Third grand tribulation",
+"Trade at Human Smoke Mountain",
+"A rockman on mountain relocation duty",
+"Rank eight losses",
+"Death",
+"Revival",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Secret Hall",
+"url": "https://sagaofgu.com/factions/secret-hall/",
+"info": {
+"Type": "force",
+"Region": [
+"Southern Border"
+],
+"Leader": "Secret Hall Clan Elder",
+"First chapter": "Chapter 156"
+},
+"sections": [
+"Appearance",
+"Recipe room under the village",
+"Digital Shade Gu color coding",
+"Access by elder will",
+"Moonlight Gu recipe secrecy",
+"Chronicle"
+]
+},
+{
+"name": "Seven Rainbows",
+"url": "https://sagaofgu.com/factions/seven-rainbows/",
+"info": {
+"Type": "force",
+"First chapter": "Chapter 937"
+},
+"sections": [
+"Appearance"
+]
+},
+{
+"name": "Shadow Sect",
+"url": "https://sagaofgu.com/factions/shadow-sect/",
+"info": {
+"Type": "sect",
+"First chapter": "Chapter 384"
+},
+"sections": [
+"Appearance",
+"First naming on San Cha mountain",
+"Chou Jiu’s account of the disciples",
+"Old Man Yan Shi and Chou Jiu",
+"Old Man Yan Shi’s organization and Bai Ning Bing",
+"Qin Bai Sheng, Lord Vice Envoy",
+"A hundred thousand year plan against heaven",
+"Fang Yuan’s rebirth and the plan talk",
+"Immortals around Falling Heavenly River",
+"Refinement path formation",
+"Zombie Alliance as a subordinate force",
+"Behind the sect",
+"Founding and strategy",
+"A spy in Lang Ya blessed land",
+"A traitor inside Lang Ya blessed land",
+"Emptied treasuries",
+"How the sect knew of stargate Gu",
+"Guarding against heaven’s will",
+"Sixth Hair’s restraint",
+"Attack on the Southern Border super Gu formation",
+"Recruited demonic path and lone immortals",
+"Failed second layer of the super Gu formation",
+"Black Tigress and the sect’s food path true inheritances",
+"Purple Mountain True Monarch’s offer",
+"Western Desert inheritance",
+"Leadership and Southern Border ground",
+"Complete inheritance",
+"Formation hiding a River of Time tributary",
+"Bai Ning Bing’s pledge to join",
+"Spectral Soul’s true inheritance",
+"The clone’s rebirth",
+"Fairy Zi Wei on the hidden time path formation",
+"Rebuilding the sect",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Shan Chuan Hall",
+"url": "https://sagaofgu.com/factions/shan-chuan-hall/",
+"info": {
+"Type": "force",
+"Region": [
+"Central Continent"
+],
+"First chapter": "Chapter 833"
+},
+"sections": [
+"Appearance"
+]
+},
+{
+"name": "Shang Clan",
+"url": "https://sagaofgu.com/factions/shang-clan/",
+"info": {
+"Type": "clan",
+"Region": [
+"Southern Border"
+],
+"Leader": [
+"Shang Yan Fei"
+],
+"First chapter": "Chapter 228"
+},
+"sections": [
+"Appearance",
+"Southern Border standing",
+"Seat and wealth",
+"Leadership and young masters",
+"Elders and battle stage names",
+"Founding story",
+"Blood Sea inheritance rumor",
+"Succession ceremony",
+"Neutrality holds under pressure",
+"Rank eight strength",
+"Neutral voice among the first supreme elders",
+"Eight-parts jade demand",
+"Cheap towers, first supreme elder",
+"Weak chicken Gu at the tribulation",
+"Treasure realm on Shang Liang Mountain",
+"Discount sale and the Fur blessed land contest",
+"Shang Tao Fan joins the alliance",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Shen Clan",
+"url": "https://sagaofgu.com/factions/shen-clan/",
+"info": {
+"Also known as": "Eastern Sea Shen clan",
+"Type": "clan",
+"Region": [
+"Eastern Sea"
+],
+"Leader": [
+"Shen Cong Sheng"
+],
+"First chapter": "Chapter 1046"
+},
+"sections": [
+"Named against Tang clan",
+"Headquarters and six sound tea",
+"Dragon Whale Paradise cooperation",
+"Xia clan aid request",
+"Rosewood island after Crazed Demon Cave",
+"First to join Fang Yuan",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Sheng Tribe",
+"url": "https://sagaofgu.com/factions/sheng-tribe/",
+"info": {
+"Type": "tribe",
+"Region": [
+"Northern Plains"
+],
+"First chapter": "Chapter 441"
+},
+"sections": [
+"Tribe rules",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Shi Clan",
+"url": "https://sagaofgu.com/factions/shi-clan/",
+"info": {
+"Type": "clan",
+"Region": [
+"Western Desert"
+],
+"First chapter": "Chapter 1474"
+},
+"sections": [
+"Myriad ore desert",
+"Shi Zhong and first supreme elder",
+"Sand Heap restraint",
+"Wan clan alliance",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Shi Tribe",
+"url": "https://sagaofgu.com/factions/shi-tribe/",
+"info": {
+"Type": "tribe",
+"Region": [
+"Northern Plains"
+],
+"First chapter": "Chapter 442"
+},
+"sections": [
+"Absorbed by Man tribe",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Snowy Mountain Alliance",
+"url": "https://sagaofgu.com/factions/snowy-mountain-alliance/",
+"info": {
+"Type": "alliance",
+"Region": [
+"Northern Plains"
+],
+"First chapter": "Chapter 660"
+},
+"sections": [
+"Oath on Snowy Mountain",
+"Alliance terms",
+"Signatory outcomes",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Song Tribe",
+"url": "https://sagaofgu.com/factions/song-tribe/",
+"info": {
+"Type": "tribe",
+"Region": [
+"Northern Plains"
+],
+"First chapter": "Chapter 520"
+},
+"sections": [
+"First defense line",
+"Defense lines and Su Yi",
+"Counterattack fallout",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Song Clan",
+"url": "https://sagaofgu.com/factions/song-clan/",
+"info": {
+"Type": "clan",
+"Region": [
+"Eastern Sea"
+],
+"Leader": [
+"Song Qi Yuan"
+],
+"First chapter": "Chapter 892"
+},
+"sections": [
+"Appearance",
+"Eastern Sea standing",
+"Reputation pressure",
+"Clan headquarters",
+"Xing Xiang Zi settlement",
+"Inheritance rivalry",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Southern Alliance",
+"url": "https://sagaofgu.com/factions/southern-alliance/",
+"info": {
+"Also known as": "Southern Border alliance",
+"Type": "alliance",
+"Region": [
+"Southern Border"
+],
+"First chapter": "Chapter 1620"
+},
+"sections": [
+"Righteous path union",
+"Leader seat",
+"Alliance gains",
+"Leadership confirmed",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Song Tribe Alliance Army",
+"url": "https://sagaofgu.com/factions/song-tribe-alliance-army/",
+"info": {
+"Type": "force",
+"Region": [
+"Northern Plains"
+],
+"First chapter": "Chapter 520"
+},
+"sections": [
+"First defense line",
+"Defense lines and Su Yi",
+"Counterattack fallout",
+"Chronicle"
+]
+},
+{
+"name": "Spirit Affinity House",
+"url": "https://sagaofgu.com/factions/spirit-affinity-house/",
+"info": {
+"Type": "sect",
+"Region": [
+"Central Continent"
+],
+"First chapter": "Chapter 366"
+},
+"sections": [
+"Appearance",
+"Feng Jin Huang in the great competition",
+"Immortal Crane cannot match on open strength",
+"Inheritance claim outside the blessed land",
+"Fairy Bai Qing and Feng Jiu Ge",
+"Feng Jin Huang’s challenge",
+"Giant Sun and an earlier fairy",
+"Founder, fairies, and Water Pavilion",
+"Mo Yao’s will and the house’s inside information",
+"Feng Jiu Ge’s missions in Northern Plains",
+"Vaguely familiar face",
+"Wager of the revival method",
+"Thieving Heaven true inheritance",
+"Thieving Heaven inheritance for Zhao Lian Yun",
+"Rescue sent for Feng Jiu Ge",
+"Feng Jiu Ge’s death",
+"Ghostly concealment and the news sent home",
+"The sect’s response to the death",
+"Falling Heavenly River",
+"Feng Jiu Ge in this life",
+"Hui Feng Zi’s warning to the other sects",
+"Signature Immortal Gu named",
+"Qingpu tea",
+"Love Gu and the sect’s values",
+"Love Gu chooses a fairy",
+"The wall of life tablets",
+"Thieving Heaven research",
+"Lifespan Gu for the fairy",
+"Secret inheritance peak",
+"Prince Feng Xian and Feng Jiu Ge",
+"Zhao Lian Yun as a pawn",
+"Factions inside the house",
+"Fairy Liu Fang’s death",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Su Clan",
+"url": "https://sagaofgu.com/factions/su-clan/",
+"info": {
+"Type": "clan",
+"Region": [
+"Eastern Sea"
+],
+"First chapter": "Chapter 1046"
+},
+"sections": [
+"Eastern Sea standing",
+"Named healers and inheritances",
+"Icy sea levy work",
+"Light ripple sea",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Tang Clan",
+"url": "https://sagaofgu.com/factions/tang-clan/",
+"info": {
+"Type": "clan",
+"Region": [
+"Western Desert"
+],
+"Leader": [
+"Tang Yang"
+],
+"First chapter": "Chapter 775"
+},
+"sections": [
+"Western Desert standing",
+"Previous life standing",
+"Present-day standing and the River of Time",
+"Tang Fang Ming’s near-fatal exploration",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Sun Clan",
+"url": "https://sagaofgu.com/factions/sun-clan/",
+"info": {
+"Type": "clan",
+"Region": [
+"Western Desert"
+],
+"First chapter": "Chapter 1923"
+},
+"sections": [
+"Western Desert assembly",
+"Most timid super force",
+"Wan clan expedition",
+"Conservative flight",
+"Chronicle"
+]
+},
+{
+"name": "Tang Tribe",
+"url": "https://sagaofgu.com/factions/tang-tribe/",
+"info": {
+"Type": "tribe",
+"Region": [
+"Northern Plains"
+],
+"First chapter": "Chapter 509"
+},
+"sections": [
+"Wang Jiang on the field",
+"Fox challenge",
+"Fire path Gu",
+"Challenge at the wall",
+"True Yang Building talk",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Tao Tribe",
+"url": "https://sagaofgu.com/factions/tao-tribe/",
+"info": {
+"Type": "tribe",
+"Region": [
+"Northern Plains"
+],
+"First chapter": "Chapter 536"
+},
+"sections": [
+"Facing Leopard King",
+"Annexation chain",
+"Contest aftermath",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Ten Great Sects",
+"url": "https://sagaofgu.com/factions/ten-great-sects/",
+"info": {
+"Also known as": "Top Ten Sectsten great sects of Central Continent",
+"Type": "force",
+"Region": [
+"Central Continent"
+],
+"First chapter": "Chapter 334"
+},
+"sections": [
+"Immortal Crane at Fei He",
+"Hu Immortal contest briefing",
+"Recognition as sect elites",
+"Disciple ranking at Tian Ti",
+"Named member sects",
+"Chronicle"
+]
+},
+{
+"name": "Ten Great Ancient Sects",
+"url": "https://sagaofgu.com/factions/ten-great-ancient-sects/",
+"info": {
+"Also known as": "ten great ancient sects of Central ContinentCentral Continent's ten great ancient sects",
+"Type": "force",
+"Region": [
+"Central Continent"
+],
+"First chapter": "Chapter 654"
+},
+"sections": [
+"Immortal Crane among the ten",
+"Plot on True Yang Building",
+"Feng Jiu Ge’s standing",
+"Named member sects",
+"Refinement Path Convention",
+"Heavenly Court superior",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Tu Clan",
+"url": "https://sagaofgu.com/factions/tu-clan/",
+"info": {
+"Also known as": "Tu clan village",
+"Type": "clan",
+"Region": [
+"Southern Border"
+],
+"First chapter": "Chapter 1322"
+},
+"sections": [
+"Formation path dream",
+"Mortal village",
+"Previous life super clan",
+"Village defeat",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Ten Tyrants",
+"url": "https://sagaofgu.com/factions/ten-tyrants/",
+"info": {
+"Also known as": "Nan mountain's Ten Tyrants",
+"Type": "force",
+"Region": [
+"Southern Border"
+],
+"First chapter": "Chapter 337"
+},
+"sections": [
+"Appearance",
+"Hu Mei Er ambush",
+"Heng Mei visit plan",
+"Death of Tyrant Heng Mei",
+"Goodwill visit recount",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Three Crazed Demon Eccentrics",
+"url": "https://sagaofgu.com/factions/three-crazed-demon-eccentrics/",
+"info": {
+"Type": "force",
+"Region": [
+"Northern Plains"
+],
+"First chapter": "Chapter 1174"
+},
+"sections": [
+"Appearance",
+"Eternal life search",
+"Outside world ignored",
+"Rock transformation",
+"Agreement shed",
+"Bond among the three",
+"Reunion after the demonic sounds",
+"Promise to join the fate war",
+"Members and entry of Chu Du",
+"Chronicle"
+]
+},
+{
+"name": "Three Kings",
+"url": "https://sagaofgu.com/factions/three-kings/",
+"info": {
+"Also known as": "Three Kings Inheritance",
+"Type": "force",
+"Region": [
+"Southern Border"
+],
+"First chapter": "Chapter 273"
+},
+"sections": [
+"Appearance",
+"Named in Shang Clan City",
+"Strength path prizes",
+"Opening on San Cha mountain",
+"Kings, pillars, and entry",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Tie Clan",
+"url": "https://sagaofgu.com/factions/tie-clan/",
+"info": {
+"Also known as": "Tie family",
+"Type": "clan",
+"Region": [
+"Southern Border"
+],
+"First chapter": "Chapter 170"
+},
+"sections": [
+"Appearance",
+"Southern Border standing",
+"Demon Suppression Tower and investigation",
+"After Tie Xue Leng’s death",
+"Young masters",
+"Beacon Towers",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Traveling Three Elites",
+"url": "https://sagaofgu.com/factions/traveling-three-elites/",
+"info": {
+"Type": "force",
+"Region": [
+"Northern Plains"
+],
+"First chapter": "Chapter 782"
+},
+"sections": [
+"Appearance",
+"Phantom beasts",
+"Rank",
+"Member death",
+"Golden wheat field",
+"Hei tribe scramble",
+"Cultivator standing",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Two Heavens Alliance",
+"url": "https://sagaofgu.com/factions/two-heavens-alliance/",
+"info": {
+"Also known as": "allied army of the two heavensallied forces of two heavens",
+"Type": "alliance",
+"Leader": [
+"Wu Shuai"
+],
+"First chapter": "Chapter 1987"
+},
+"sections": [
+"Leadership and invasion",
+"Variant human majority",
+"Seating and qi harvest",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Wang Tribe",
+"url": "https://sagaofgu.com/factions/wang-tribe/",
+"info": {
+"Type": "tribe",
+"Region": [
+"Northern Plains"
+],
+"First chapter": "Chapter 477"
+},
+"sections": [
+"Shock at the lake",
+"Hosting talk",
+"Battle report",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Wei Clan",
+"url": "https://sagaofgu.com/factions/wei-clan/",
+"info": {
+"Also known as": "Wei family",
+"Type": "clan",
+"Region": [
+"Southern Border"
+],
+"First chapter": "Chapter 329"
+},
+"sections": [
+"Slave market and Shang puppet",
+"Guard duty assignment",
+"Foundation and prior life",
+"Wei De Xin continuity",
+"Counterfeit Master talk",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Wind Cloud Manor",
+"url": "https://sagaofgu.com/factions/wind-cloud-manor/",
+"info": {
+"Type": "sect",
+"Region": [
+"Central Continent"
+],
+"First chapter": "Chapter 811"
+},
+"sections": [
+"Appearance",
+"Jade Pool counsel",
+"Sect standing and disciples",
+"Territory and treasure",
+"Wind Sweeping Building deployments",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Variant Human Alliance",
+"url": "https://sagaofgu.com/factions/variant-human-alliance/",
+"info": {
+"Also known as": "Northern Plains variant human allianceNorthern Plains' variant human alliancefour races alliancefour races variant human alliance",
+"Type": "alliance",
+"Region": [
+"Northern Plains"
+],
+"First chapter": "Chapter 1146"
+},
+"sections": [
+"Appearance",
+"Variant human alliance name",
+"Northern Plains title",
+"Engagement standing",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Wang Clan",
+"url": "https://sagaofgu.com/factions/wang-clan/",
+"info": {
+"Type": "clan",
+"Region": [
+"Southern Border"
+],
+"First chapter": "Chapter 324"
+},
+"sections": [
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Wan Clan",
+"url": "https://sagaofgu.com/factions/wan-clan/",
+"info": {
+"Type": "clan",
+"Region": [
+"Southern Border"
+],
+"First chapter": "Chapter 393"
+},
+"sections": [
+"Appearance",
+"Among the righteous path at San Cha",
+"Wan Liang Han’s death",
+"Pressure on Fang clan",
+"Gathering against Fang clan",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "White Ape Gang",
+"url": "https://sagaofgu.com/factions/white-ape-gang/",
+"info": {
+"Also known as": "white ape group",
+"Type": "force",
+"Region": [
+"Southern Border"
+],
+"First chapter": "Chapter 207"
+},
+"sections": [
+"Appearance",
+"Scouting the valley rim",
+"After the pheasant passes"
+]
+},
+{
+"name": "Xi Clan",
+"url": "https://sagaofgu.com/factions/xi-clan/",
+"info": {
+"Type": "clan",
+"Region": [
+"Western Desert"
+],
+"First chapter": "Chapter 673"
+},
+"sections": [
+"Seized after the battle",
+"Western Desert deployment",
+"Chronicle"
+]
+},
+{
+"name": "Xia Clan",
+"url": "https://sagaofgu.com/factions/xia-clan/",
+"info": {
+"Type": "clan",
+"Region": [
+"Southern Border"
+],
+"First chapter": "Chapter 966"
+},
+"sections": [
+"Named in battle",
+"Timeline undone by Fang Yuan’s rebirth",
+"The unknown force behind Yan Huang",
+"Recorded fight",
+"Renewed plotting toward Frosty Peak",
+"Frosty Peak contest",
+"Spar stake agreed",
+"Peak spar",
+"Empty origin pit annexation",
+"River junction",
+"Qiao territory returned",
+"Earth vein scramble ambush",
+"Super clan list",
+"Tracing Fang Yuan by formation",
+"Timeline undone by the clone’s rebirth",
+"Fire thunder river contest",
+"Dispute with Ba clan and Chai clan",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Xiao Clan",
+"url": "https://sagaofgu.com/factions/xiao-clan/",
+"info": {
+"Type": "clan",
+"Region": [
+"Southern Border"
+],
+"First chapter": "Chapter 335"
+},
+"sections": [
+"Appearance and first naming",
+"Xiao Mang",
+"Western Desert origin rumor",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Wolf Killing Alliance",
+"url": "https://sagaofgu.com/factions/wolf-killing-alliance/",
+"info": {
+"Type": "alliance",
+"Region": [
+"Northern Plains"
+],
+"First chapter": "Chapter 576"
+},
+"sections": [
+"Secret organisation",
+"More recruits",
+"Founders’ deaths",
+"Chronicle"
+]
+},
+{
+"name": "Xiao Tribe",
+"url": "https://sagaofgu.com/factions/xiao-tribe/",
+"info": {
+"Type": "tribe",
+"Region": [
+"Western Desert"
+],
+"First chapter": "Chapter 775"
+},
+"sections": [
+"Appearance"
+]
+},
+{
+"name": "Xiao Clan (Western Desert)",
+"url": "https://sagaofgu.com/factions/xiao-clan-western-desert/",
+"info": {
+"Type": "clan",
+"Region": [
+"Western Desert"
+],
+"First chapter": "Chapter 836"
+},
+"sections": [
+"Impassable dunes campaign",
+"Doing business in Western Desert",
+"Brains and brawn at the corridor",
+"Main buyer of regretful spiders",
+"Xiao Ye Hu joins the anti-Fang alliance",
+"Anti-Fang alliance and standing",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Xie Clan",
+"url": "https://sagaofgu.com/factions/xie-clan/",
+"info": {
+"Type": "clan",
+"Region": [
+"Eastern Sea"
+],
+"First chapter": "Chapter 1910"
+},
+"sections": [
+"Shen clan rival list",
+"Seat beside Xia clan",
+"Alliance army elder",
+"Contributes a true inheritance",
+"Chronicle"
+]
+},
+{
+"name": "Xiong Clan",
+"url": "https://sagaofgu.com/factions/xiong-clan/",
+"info": {
+"Also known as": "Xiong familyXiong village",
+"Type": "clan",
+"Region": [
+"Southern Border"
+],
+"First chapter": "Chapter 1"
+},
+"sections": [
+"Appearance",
+"Where it sits",
+"Place among the three clans",
+"Named clansmen around the wolf tide",
+"Wolf tide and tournament",
+"End of the Qing Mao stretch",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Wu Clan",
+"url": "https://sagaofgu.com/factions/wu-clan/",
+"info": {
+"Type": "clan",
+"Region": [
+"Southern Border"
+],
+"Leader": [
+"Empress Wu Ji"
+],
+"First chapter": "Chapter 228"
+},
+"sections": [
+"Southern Border standing",
+"Empress Wu Ji and strength path",
+"Breaking Shang clan’s blockade",
+"Wu Shen Tong on San Cha mountain",
+"Action around San Cha mountain",
+"No loss Gu",
+"Elder’s demand at Xiao clan",
+"First wave collapses",
+"Wu Dang Zhi’s gambit at Yi Tian Mountain",
+"Wu Dang Zhi’s loss",
+"Wei Shen Jing’s position",
+"First supreme elder line",
+"Dragonfish supply turns internal",
+"Restraint toward other Gu Immortals",
+"Standing and support for Wu Yi Hai",
+"Wu Yi Mountain and named elders",
+"Resource points lost",
+"Proposal to Chai clan against Xia and Ba clan",
+"Gu Immortal losses",
+"Reward for killing Fang Yuan",
+"Headquarters and territory",
+"Dead sea life retrieval formation and wind path",
+"Promoting external elders",
+"Hu Land taken",
+"Immortal ascension for outsiders",
+"Fan wind Gu advanced",
+"Dealing with Fang Yuan",
+"Moon Bowl sold",
+"Joining the Heaven and Earth Great Love Alliance",
+"Nine Gu Immortals ascend",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Xue Clan",
+"url": "https://sagaofgu.com/factions/xue-clan/",
+"info": {
+"Also known as": "Xue Xiang's Xue clan",
+"Type": "clan",
+"Region": [
+"Southern Border"
+],
+"First chapter": "Chapter 1636"
+},
+"sections": [
+"Blood path line",
+"Gatehouse red light",
+"Bloodline recognition",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Yan Clan",
+"url": "https://sagaofgu.com/factions/yan-clan/",
+"info": {
+"Type": "clan",
+"Region": [
+"Southern Border"
+],
+"First chapter": "Chapter 364"
+},
+"sections": [
+"Appearance",
+"Young master and phantom path",
+"At San Cha mountain",
+"Yi Tian Mountain war",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Yang Clan",
+"url": "https://sagaofgu.com/factions/yang-clan/",
+"info": {
+"Type": "clan",
+"Region": [
+"Southern Border"
+],
+"First chapter": "Chapter 1321"
+},
+"sections": [
+"Super force standing",
+"Border pressure",
+"Ghost Hand Mountain",
+"Named experts",
+"Soul path expert",
+"Chronicle"
+]
+},
+{
+"name": "Yang Tribe",
+"url": "https://sagaofgu.com/factions/yang-tribe/",
+"info": {
+"Type": "tribe",
+"Region": [
+"Northern Plains"
+],
+"First chapter": "Chapter 529"
+},
+"sections": [
+"Battle report to Ma",
+"Contender stretch",
+"Among Ma’s gains",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Yao Clan",
+"url": "https://sagaofgu.com/factions/yao-clan/",
+"info": {
+"Type": "clan",
+"Region": [
+"Southern Border"
+],
+"First chapter": "Chapter 966"
+},
+"sections": [
+"Joining the war",
+"Corpse Emperor peak",
+"Dragon Return Valley",
+"Assessment of Fang Yuan",
+"Thirteen super clans",
+"Paradise Earth inheritance",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Yao Tribe",
+"url": "https://sagaofgu.com/factions/yao-tribe/",
+"info": {
+"Type": "tribe",
+"Region": [
+"Northern Plains"
+],
+"First chapter": "Chapter 742"
+},
+"sections": [
+"Mission meeting",
+"First supreme elder",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Ye Lui Tribe",
+"url": "https://sagaofgu.com/factions/ye-lui-tribe/",
+"info": {
+"Type": "tribe",
+"Region": [
+"Northern Plains"
+],
+"First chapter": "Chapter 514"
+},
+"sections": [
+"Immortal Gu talk",
+"Ma tribe pursuit",
+"Named tribe leader",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Ye Tribe",
+"url": "https://sagaofgu.com/factions/ye-tribe/",
+"info": {
+"Type": "tribe",
+"Region": [
+"Northern Plains"
+],
+"First chapter": "Chapter 499"
+},
+"sections": [
+"Camp split at Yu Tian",
+"Choice cascade",
+"Alliance seat",
+"Marching tent",
+"Elite troop cry",
+"Chronicle"
+]
+},
+{
+"name": "Yan Tribe",
+"url": "https://sagaofgu.com/factions/yan-tribe/",
+"info": {
+"Type": "tribe",
+"Region": [
+"Northern Plains"
+],
+"First chapter": "Chapter 469"
+},
+"sections": [
+"Visit to Ge tribe",
+"Ambush beside the lake",
+"Higher-ups fall",
+"Camp surrender",
+"Spoils counted",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Yellow Bell Tribe",
+"url": "https://sagaofgu.com/factions/yellow-bell-tribe/",
+"info": {
+"Type": "tribe",
+"First chapter": "Chapter 2114"
+},
+"sections": [
+"Ceremony tribute",
+"Fire Blend subsidiary",
+"Myriad Life Road",
+"Ability Gu clash",
+"Chronicle"
+]
+},
+{
+"name": "Yu Clan",
+"url": "https://sagaofgu.com/factions/yu-clan/",
+"info": {
+"Type": "clan",
+"Region": [
+"Southern Border"
+],
+"First chapter": "Chapter 367"
+},
+"sections": [
+"Appearance",
+"Strength path death",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Yi Clan",
+"url": "https://sagaofgu.com/factions/yi-clan/",
+"info": {
+"Type": "clan",
+"Region": [
+"Southern Border"
+],
+"First chapter": "Chapter 260"
+},
+"sections": [
+"Appearance",
+"Eastern Sea ties",
+"Elders at Shang auctions",
+"Trade reach and Eastern Sea goods",
+"Blue sea cloud tea bricks",
+"Headquarters and long-range travel",
+"Water path skill",
+"Yi Yang held for ransom",
+"Yi Yang’s body found",
+"Yi Yang’s body released",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Yun Clan",
+"url": "https://sagaofgu.com/factions/yun-clan/",
+"info": {
+"Type": "clan",
+"Region": [
+"Southern Border"
+],
+"First chapter": "Chapter 375",
+"Yun Luo Tian is a wind path Gu Master.": "Chapter 375, the San Cha mountain arrival list."
+},
+"sections": [
+"Appearance",
+"Rank, entrance, and standing",
+"Inside the inheritance",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Zhang Clan",
+"url": "https://sagaofgu.com/factions/zhang-clan/",
+"info": {
+"Type": "clan",
+"Region": [
+"Southern Border"
+],
+"First chapter": "Chapter 235"
+},
+"sections": [
+"Seed, surname, and caravan",
+"Standing and enmity with Shang",
+"Wu clan tie",
+"Political weakness with Wu",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Zhao Clan",
+"url": "https://sagaofgu.com/factions/zhao-clan/",
+"info": {
+"Type": "clan",
+"Region": [
+"Southern Border"
+],
+"First chapter": "Chapter 247"
+},
+"sections": [
+"Appearance",
+"After Xiang Ya mountain",
+"After Shuang Jiang mountain",
+"Chronicle"
+]
+},
+{
+"name": "Yuan Tribe",
+"url": "https://sagaofgu.com/factions/yuan-tribe/",
+"info": {
+"Type": "tribe",
+"Region": [
+"Northern Plains"
+],
+"First chapter": "Chapter 742"
+},
+"sections": [
+"Appearance",
+"Recovery mission",
+"Auction leader",
+"Territorial listing",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Zhao Tribe",
+"url": "https://sagaofgu.com/factions/zhao-tribe/",
+"info": {
+"Type": "tribe",
+"Region": [
+"Northern Plains"
+],
+"First chapter": "Chapter 489"
+},
+"sections": [
+"Newest intel pass",
+"Fang Yuan’s recall",
+"Alliance pressure",
+"Study talk",
+"Camp talk",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Zheng Tribe",
+"url": "https://sagaofgu.com/factions/zheng-tribe/",
+"info": {
+"Type": "tribe",
+"Region": [
+"Northern Plains"
+],
+"First chapter": "Chapter 477"
+},
+"sections": [
+"Appearance",
+"Alliance talk",
+"Field judgment",
+"Camp clash",
+"Night aftermath",
+"Chronicle"
+]
+},
+{
+"name": "Zhou Clan",
+"url": "https://sagaofgu.com/factions/zhou-clan/",
+"info": {
+"Type": "clan",
+"First chapter": "Chapter 325"
+},
+"sections": [
+"Zhou Quan in Shang clan city",
+"Zhou Quan under Shang Xin Ci",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Zhuo Tribe",
+"url": "https://sagaofgu.com/factions/zhuo-tribe/",
+"info": {
+"Type": "tribe",
+"Region": [
+"Northern Plains"
+],
+"First chapter": "Chapter 691"
+},
+"sections": [
+"Hei tribe vassals"
+]
+},
+{
+"name": "Zhong Tribe",
+"url": "https://sagaofgu.com/factions/zhong-tribe/",
+"info": {
+"Type": "tribe",
+"Region": [
+"Northern Plains"
+],
+"First chapter": "Chapter 494"
+},
+"sections": [
+"Boundary at the lake",
+"Wolf King at the lake",
+"Leaving crescent lake",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Zombie Alliance",
+"url": "https://sagaofgu.com/factions/zombie-alliance/",
+"info": {
+"Type": "alliance",
+"Region": [
+"Eastern Sea"
+],
+"First chapter": "Chapter 653"
+},
+"sections": [
+"Appearance",
+"Spread and membership",
+"Central Continent branch",
+"Eastern Sea headquarters",
+"Northern Plains city",
+"Earth Trench headquarters",
+"Its dead stay buried",
+"Rising status in Northern Plains",
+"Eastern Sea’s Immortal Gu Houses",
+"Only branch open to the living",
+"Undying Kingdom",
+"Mandatory graveyard formation",
+"Branch in Southern Border",
+"True allegiance and destruction",
+"Held in reserve",
+"Founded by Spectral Soul Demon Venerable",
+"Empty shells after Yi Tian Mountain",
+"Yellow spring sea area",
+"A pretext to hold them",
+"Corpse Emperor Yu Ding Tian rejected",
+"Western Desert branch base",
+"Other branches’ inheritances",
+"Black oil business",
+"Hiding under the alliance",
+"Uprooted by Fairy Zi Wei",
+"Inventory list in Shadow Sect’s inheritance",
+"Chronicle",
+"Members"
+]
+},
+{
+"name": "Zuo Clan",
+"url": "https://sagaofgu.com/factions/zuo-clan/",
+"info": {
+"Type": "clan",
+"Region": [
+"Southern Border"
+],
+"First chapter": "Chapter 323"
+},
+"sections": [
+"Battle over San Cha Mountain",
+"Troops into the blessed land",
+"Chronicle",
+"Members"
+]
+}
+]

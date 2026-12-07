@@ -7,6 +7,13 @@
  * Phần ghi "game" là luật / số liệu do game tự đặt.
  */
 import type { PathId } from "./paths";
+import { KILLER_MOVES, bookId } from "./killerMoves";
+import type { Species } from "./beastTraits";
+import { INHERIT_PATHS } from "./pathTraits";
+import { PATHS } from "./paths";
+import { buildTam } from "./guTam";
+import { RECIPES_TU_CTL } from "./recipesTu";
+import { RECIPES_TU_CANON } from "./recipesTuCanon";
 
 // ── Thức ăn / vật phẩm ──
 export interface ItemDef {
@@ -16,6 +23,8 @@ export interface ItemDef {
   desc: string;
   materialId?: string;    // id bên Vật liệu phổ (để xem hình / thông tin)
   heal?: number;          // game: ăn để hồi khí huyết (tỉ lệ khí huyết tối đa)
+  /** game: ném trong trận — sát thương = đơn vị Cổ × phẩm chân nguyên × mult, choáng `stun` lượt */
+  bomb?: { mult: number; stun: number; path: PathId };
 }
 
 export const ITEMS: Record<string, ItemDef> = {
@@ -35,16 +44,35 @@ export const ITEMS: Record<string, ItemDef> = {
   "nam-rung": { id: "nam-rung", name: "Nấm rừng", price: 1, heal: 0.06, desc: "Nấm ăn được mọc dưới tán rừng ẩm (game)." },
   "qua-dai": { id: "qua-dai", name: "Quả dại", price: 1, heal: 0.05, desc: "Quả mọng hái ven đường (game)." },
   "hai-san": { id: "hai-san", name: "Hải sản", price: 2, heal: 0.12, desc: "Tôm cá, sò ốc nhặt ở bãi biển (game)." },
+  "gao": { id: "gao", name: "Bao gạo 500g", price: 1, heal: 0.08, desc: "Gạo đổi bằng công trạng thời lang triều (nguyên tác: 5 điểm một bao)." },
+  "mat-dien-lang": { id: "mat-dien-lang", name: "Mắt Điện Lang", price: 1, desc: "Nộp cho gia tộc đổi 10 điểm công trạng (nguyên tác)." },
+  "mat-dung-dien-lang": { id: "mat-dung-dien-lang", name: "Mắt Dũng Điện Lang", price: 4, desc: "Mắt bách thú vương; nộp đổi 40 điểm công trạng (game)." },
+  "tieu-loi-tho-dau": { id: "tieu-loi-tho-dau", name: "Tiêu Lôi Thổ Đậu", price: 30, bomb: { mult: 3, stun: 1, path: "loi" },
+    desc: "Quả do Tiêu Lôi Thổ Đậu Mẫu Cổ kết ra (nguyên tác). Game: ném trong trận, nổ sét gây sát thương ×3, choáng 1 lượt." },
   "cha-la": { id: "cha-la", name: "Chà là ốc đảo", price: 2, heal: 0.1, desc: "Quả chà là ngọt của ốc đảo Tây Mạc (game)." },
   // vật liệu hợp luyện
   "kho-tuu": { id: "kho-tuu", name: "Khổ tửu", price: 15, materialId: "bitter-wine", desc: "Vị đắng trong bốn vị rượu." },
   "hong-mau-tuu": { id: "hong-mau-tuu", name: "Hồng Mẫu Tửu", price: 15, materialId: "redberry-wine", desc: "Vị chua trong bốn vị rượu." },
   "mat-tuu": { id: "mat-tuu", name: "Mật tửu", price: 20, materialId: "honey-wine", desc: "Vị ngọt trong bốn vị rượu." },
   "bach-coc-dich": { id: "bach-coc-dich", name: "Bạch Cốc Dịch", price: 15, materialId: "white-grains-liquid", desc: "Rượu cay của trại Bạch gia." },
+  // bí pháp trộn lưu phái (nguồn: bí cảnh, nhiệm vụ khó — sẽ mở sau)
+  "bi-phap-tron-2": { id: "bi-phap-tron-2", name: "Bí pháp trộn 2 lưu phái", price: 800, desc: "Lĩnh ngộ cách điều hòa đạo ngân của hai lưu phái trong một sát chiêu." },
+  "bi-phap-tron-3": { id: "bi-phap-tron-3", name: "Bí pháp trộn 3 lưu phái", price: 2000, desc: "Lĩnh ngộ cách điều hòa đạo ngân của ba lưu phái trong một sát chiêu." },
+  "bi-phap-tron-4": { id: "bi-phap-tron-4", name: "Bí pháp trộn 4 lưu phái", price: 5000, desc: "Lĩnh ngộ cách điều hòa đạo ngân của bốn lưu phái trong một sát chiêu." },
+  // chân truyền / mộng cảnh theo lưu phái (nguồn: bí cảnh — sẽ mở sau)
+  ...Object.fromEntries(INHERIT_PATHS.flatMap((x) => [
+    [`chan-truyen-${x}`, { id: `chan-truyen-${x}`, name: `Chân truyền ${PATHS[x].name}`, price: 3000, desc: `Truyền thừa của tiền bối ${PATHS[x].name}. Đọc: cảnh giới ${PATHS[x].name} tăng một bậc (vượt trần Chuẩn đại sư).` }],
+    [`mong-canh-${x}`, { id: `mong-canh-${x}`, name: `Mộng cảnh ${PATHS[x].name}`, price: 1500, desc: `Mảnh mộng cảnh chứa lĩnh ngộ ${PATHS[x].name}. Nhập mộng: 50% tăng một bậc cảnh giới; thất bại tổn hồn phách, trọng thương.` }],
+  ])),
+  // chiêu thư: đọc để học sát chiêu (game)
+  ...Object.fromEntries(KILLER_MOVES.filter((m) => m.bookPrice).map((m) => [bookId(m.id), {
+    id: bookId(m.id), name: `Chiêu thư: ${m.name}`, price: m.bookPrice!,
+    desc: `Ghi cách thi triển sát chiêu ${m.name} (từ ${["", "nhất", "nhị", "tam", "tứ", "ngũ"][m.minRank]} chuyển). Đọc để học.`,
+  }])),
 };
 
 // ── Cổ trong game ──
-export type GuRole = "combat" | "passive" | "cultivate" | "heal";
+export type GuRole = "combat" | "passive" | "cultivate" | "heal" | "enslave";
 
 export interface GuGameDef {
   id: string;             // trùng id Cổ phổ nếu có (để lấy hình)
@@ -58,16 +86,31 @@ export interface GuGameDef {
   /** Thức ăn: mỗi bữa ăn `amount` món, hồi `restores` điểm no; no tụt `drainPerDay` điểm / ngày */
   food: { item: string; amount: number; restores: number; drainPerDay: number };
   /** power: hệ số sát thương · costRatio: % chân nguyên mỗi lần dùng · wear: độ bền mất mỗi lần · crit: cộng tỉ lệ bạo kích */
-  combat?: { skill: string; power: number; costRatio: number; wear: number; crit?: number; trait: string };
-  passive?: { hp?: number; atk?: number; def?: number; moonBoost?: number };
+  /** ctrl (game, Cổ khống chế): không gây sát thương; trói chân (slow) hoặc thêm né (dodge) trong `turns` lượt */
+  combat?: { skill: string; power: number; costRatio: number; wear: number; crit?: number; trait: string; ctrl?: { slow?: number; dodge?: number; turns: number } };
+  passive?: { hp?: number; atk?: number; def?: number; moonBoost?: number; speed?: number };
+  /** Cổ phòng ngự (nguyên tác: kích hoạt mỗi lần đỡ đòn, tốn chân nguyên; Cổ chuyển cao hơn đánh vào thì bị xuyên thủng).
+   *  block: lượng sát thương đỡ mỗi đòn (nhân hệ số tiểu cảnh giới) · costRatio: % chân nguyên mỗi lần đỡ · wear: độ bền mất mỗi lần */
+  guard?: { block: number; costRatio: number; wear: number };
   cultivate?: { nurture: number };   // +% tốc độ ôn dưỡng khiếu bích
   /** regen: +% tốc độ hồi khí huyết · leafPerHour: số lá sinh cơ mọc ra mỗi giờ */
   heal?: { regen: number; leafPerHour: number };
+  /** Nô đạo: loài nô dịch được; Cổ chuyển R nô dịch thú chuyển ≤ R, thú vương cần Cổ chuyển ≥ R+1 */
+  enslave?: { species: Species[] };
+  /** Giá gốc ở chợ (Cổ sinh theo khuôn — data/guTam.ts) */
+  price?: number;
+  /** Cổ tiện ích nhóm A–K (game): xem data/guTam.ts */
+  util?: {
+    vault?: number; storage?: number; houseRegen?: number; stealth?: number;
+    deduce?: { speed: number; chance: number; oneUse?: boolean };
+    brood?: { item: string; hours: number }; soulClue?: number; light?: boolean;
+    scout?: { find: number; avoid: number };
+  };
 }
 
 const W1 = 2500; // ý chí Cổ nhất chuyển (game): Bính 50% ≈ 10 phút luyện hóa
 
-export const GU_GAME: Record<string, GuGameDef> = {
+const GU_BASE: Record<string, GuGameDef> = {
   "moonlight-gu": {
     id: "moonlight-gu", name: "Nguyệt Quang Cổ", rank: 1, path: "nguyet", role: "combat",
     desc: "Phóng nguyệt nhận. Cổ đặc trưng của Cổ Nguyệt gia.", will: W1,
@@ -118,27 +161,61 @@ export const GU_GAME: Record<string, GuGameDef> = {
   },
   "jade-skin-gu": {
     id: "jade-skin-gu", name: "Ngọc Bì Cổ", rank: 1, path: null, role: "passive",
-    desc: "Màng ngọc bảo vệ thân.", will: W1,
+    desc: "Phủ da thành ngọc xanh để chống đòn; mỗi lần đỡ tốn chân nguyên.", will: W1,
     food: { item: "ngoc-thach", amount: 1, restores: 100, drainPerDay: 34 },
-    passive: { def: 4, hp: 20 },
+    passive: {}, guard: { block: 5, costRatio: 0.03, wear: 0.5 },
   },
   "white-boar-gu": {
     id: "white-boar-gu", name: "Bạch Thỉ Cổ", rank: 1, path: "luc", role: "passive",
-    desc: "Vĩnh viễn tăng sức lực ngang một con heo rừng.", will: W1,
+    desc: "Mỗi ngày dùng một lúc, sức lực tăng dần tới đúng sức một con heo rừng; sức ấy thuộc về thân thể, mất Cổ vẫn còn.", will: W1,
     food: { item: "thit-heo", amount: 1, restores: 100, drainPerDay: 10 },
-    passive: { atk: 4, hp: 15 },
+    passive: {},
   },
   "black-boar-gu": {
     id: "black-boar-gu", name: "Hắc Thỉ Cổ", rank: 1, path: "luc", role: "passive",
-    desc: "Tăng sức lực, cộng dồn với Bạch Thỉ Cổ.", will: W1,
+    desc: "Như Bạch Thỉ Cổ, thêm sức một con heo nữa, cộng chồng lên sức Bạch Thỉ Cổ đã cho.", will: W1,
     food: { item: "thit-heo", amount: 1, restores: 100, drainPerDay: 10 },
-    passive: { atk: 4, hp: 15 },
+    passive: {},
   },
   "beast-skin-gu": {
     id: "beast-skin-gu", name: "Thú Bì Cổ", rank: 1, path: null, role: "passive",
-    desc: "Cổ phòng ngự dòng da phổ biến nhất.", will: W1 * 0.8,
+    desc: "Cổ phòng ngự dòng da phổ biến nhất; mỗi lần đỡ tốn chân nguyên.", will: W1 * 0.8,
     food: { item: "thit-thu", amount: 1, restores: 50, drainPerDay: 50 },
-    passive: { def: 3 },
+    passive: {}, guard: { block: 3.5, costRatio: 0.02, wear: 0.5 },
+  },
+  // Cổ phòng ngự cao chuyển (tên nguyên tác; chỉ số, thức ăn do game đặt)
+  // ── Cổ của sát chiêu hợp kích Tam Tâm Hợp Hồn (data/killerMoves.ts) — chỉ có tác dụng khi đánh tổ đội ──
+  "heart-sound-gu": {
+    id: "heart-sound-gu", name: "Tâm Âm Cổ", rank: 2, path: "am", role: "passive",
+    desc: "Nguyên tác: cặp Cổ cho hai người mật đàm trong vòng trăm bước; một trong bốn Cổ của Tam Tâm Hợp Hồn. Game: chỉ dùng trong sát chiêu đó.", will: W1 * 4,
+    food: { item: "thit-thu", amount: 1, restores: 100, drainPerDay: 34 }, passive: {}, price: 300,
+  },
+  "harmony-gu": {
+    id: "harmony-gu", name: "Hòa Âm Cổ", rank: 2, path: "am", role: "passive",
+    desc: "Nguyên tác: hòa hợp tâm và tiếng, một trong sáu Cổ của Tam Tâm Hợp Hồn. Game: chưa có tác dụng (bản game của sát chiêu dùng bốn Cổ chính).", will: W1 * 4,
+    food: { item: "thit-thu", amount: 1, restores: 100, drainPerDay: 34 }, passive: {},
+  },
+  "soul-combination-gu": {
+    id: "soul-combination-gu", name: "Hợp Hồn Cổ", rank: 4, path: "hon", role: "passive",
+    desc: "Nguyên tác: liên kết và hợp ba hồn làm một — Cổ hạch tâm của Tam Tâm Hợp Hồn. Game: chỉ dùng trong sát chiêu đó.", will: W1 * 40,
+    food: { item: "thit-thu", amount: 3, restores: 100, drainPerDay: 34 }, passive: {},
+  },
+  "djinn-heart-gu": {
+    id: "djinn-heart-gu", name: "Thần Đăng Tâm Cổ", rank: 4, path: null, role: "passive",
+    desc: "Nguyên tác: Cổ Hoàng đình Bắc Nguyên dùng, có bản tứ và tam chuyển. Game: chưa có tác dụng.", will: W1 * 40,
+    food: { item: "thit-thu", amount: 3, restores: 100, drainPerDay: 34 }, passive: {},
+  },
+  "white-jade-gu": {
+    id: "white-jade-gu", name: "Bạch Ngọc Cổ", rank: 2, path: null, role: "passive",
+    desc: "Nguyên tác: hợp luyện từ Bạch Thỉ Cổ và Ngọc Bì Cổ; lớp sáng bạch ngọc mỏng hơn Ngọc Bì Cổ nhưng phòng ngự gấp đôi, liên tục hút chân nguyên.", will: W1 * 4,
+    food: { item: "ngoc-thach", amount: 1, restores: 100, drainPerDay: 34 },
+    passive: {}, guard: { block: 10, costRatio: 0.04, wear: 0.4 },
+  },
+  "sky-canopy-gu": {
+    id: "sky-canopy-gu", name: "Thiên Bồng Cổ", rank: 3, path: null, role: "passive",
+    desc: "Nguyên tác: Cổ tam chuyển, rót chân nguyên vào thì tạo bộ giáp trắng hộ thân.", will: W1 * 12,
+    food: { item: "ngoc-thach", amount: 2, restores: 100, drainPerDay: 34 },
+    passive: {}, guard: { block: 24, costRatio: 0.05, wear: 0.3 },
   },
   "nine-leaf-vitality-grass": {
     id: "nine-leaf-vitality-grass", name: "Cửu Diệp Sinh Cơ Thảo", rank: 2, path: "moc", role: "heal",
@@ -172,6 +249,39 @@ export const GU_GAME: Record<string, GuGameDef> = {
     food: { item: "tre-ten", amount: 3, restores: 50, drainPerDay: 100 },
     combat: { skill: "Tinh Tiễn", power: 2.4, costRatio: 0.08, wear: 1.2, crit: 0.35, trait: "Chí mạng nhị chuyển — dễ bạo kích" },
   },
+  // ── Nô đạo: mỗi con Cổ trói buộc với một con thú (nguyên tác: Phương Nguyên chỉ có một Nô Lang Cổ tam chuyển,
+  //    một nhị chuyển nên phải dùng dè sẻn; Nô Lang Cổ tam chuyển nô dịch được thiên lang vương). Nô Lang / Nô Khuyển
+  //    là tên nguyên tác; bản nhất chuyển, Nô Trư Cổ và chỉ số do game đặt. ──
+  "dog-enslave-gu": {
+    id: "dog-enslave-gu", name: "Nô Khuyển Cổ", rank: 1, path: "no", role: "enslave",
+    desc: "Nô dịch một con chó. Cổ trói buộc với con thú: thú chết thì Cổ chết theo.", will: W1 * 0.8,
+    food: { item: "thit-thu", amount: 1, restores: 50, drainPerDay: 50 },
+    enslave: { species: ["khuyen"] },
+  },
+  "wolf-enslave-gu": {
+    id: "wolf-enslave-gu", name: "Nô Lang Cổ", rank: 1, path: "no", role: "enslave",
+    desc: "Nô dịch một con sói nhất chuyển. Game: bản nhất chuyển.", will: W1,
+    food: { item: "thit-thu", amount: 1, restores: 50, drainPerDay: 50 },
+    enslave: { species: ["lang"] },
+  },
+  "wolf-enslave-gu-2": {
+    id: "wolf-enslave-gu-2", name: "Nô Lang Cổ (nhị chuyển)", rank: 2, path: "no", role: "enslave",
+    desc: "Nô dịch sói đến nhị chuyển, hoặc lang vương nhất chuyển.", will: W1 * 4,
+    food: { item: "thit-thu", amount: 2, restores: 50, drainPerDay: 50 },
+    enslave: { species: ["lang"] },
+  },
+  "wolf-enslave-gu-3": {
+    id: "wolf-enslave-gu-3", name: "Nô Lang Cổ (tam chuyển)", rank: 3, path: "no", role: "enslave",
+    desc: "Nguyên tác: nô dịch được thiên lang vương. Game: sói đến tam chuyển, hoặc lang vương nhị chuyển.", will: W1 * 12,
+    food: { item: "thit-thu", amount: 3, restores: 50, drainPerDay: 50 },
+    enslave: { species: ["lang"] },
+  },
+  "boar-enslave-gu": {
+    id: "boar-enslave-gu", name: "Nô Trư Cổ", rank: 1, path: "no", role: "enslave",
+    desc: "Nô dịch một con heo rừng (game).", will: W1,
+    food: { item: "thit-heo", amount: 1, restores: 100, drainPerDay: 20 },
+    enslave: { species: ["tru"] },
+  },
   "bone-spear-gu": {
     id: "bone-spear-gu", name: "Cốt Thương Cổ", rank: 1, path: "cot", role: "combat",
     desc: "Phóng mũi giáo xương.", will: W1,
@@ -180,7 +290,26 @@ export const GU_GAME: Record<string, GuGameDef> = {
   },
 };
 
+/** Cổ trong game: định nghĩa riêng ở trên + Cổ tam chuyển sinh theo khuôn (data/guTam.ts) */
+export const GU_GAME: Record<string, GuGameDef> = {
+  ...GU_BASE,
+  ...buildTam(new Set(Object.keys(GU_BASE)), new Set(Object.values(GU_BASE).map((g) => g.name))),
+};
 export const guGame = (id: string) => GU_GAME[id];
+
+/**
+ * Tăng sức vĩnh viễn (nguyên tác, Saga of Gu ch. 62–111): Thỉ Cổ tăng sức dần qua mỗi ngày dùng, an toàn khoảng
+ * 15 phút / ngày, quá giờ thì đau đớn, cố nữa có thể chết; trần = sức một con heo; cùng loài dùng thêm không cộng,
+ * Hắc Thỉ cộng chồng lên Bạch Thỉ; sức thuộc về thân thể (Cổ chết / đem dung luyện vẫn giữ). Cổ không mất khi dùng.
+ * Số liệu dưới đây do game đặt (người chơi đã chốt 2026-12-06).
+ */
+export const PERMA_STRENGTH: Record<string, number> = { "white-boar-gu": 6, "black-boar-gu": 6 }; // sức một con heo
+export const STRENGTH_SESSIONS = 10;      // số buổi (ngày) để đạt trần
+export const STRENGTH_STAMINA = 15;       // thể lực mỗi buổi (~15 phút)
+export const OVERTRAIN_MULT = 2;          // tập quá giờ: tăng gấp đôi…
+export const OVERTRAIN_HP = 0.4;          // …mất 40% khí huyết tối đa
+export const OVERTRAIN_INJURE = 0.1;      // …10% bị trọng thương
+export const OLD_SAVE_STRENGTH = 0.5;     // save cũ đã có Thỉ Cổ luyện hóa: tính sẵn 50% tiến độ
 
 /**
  * Cổ chiến đấu học đường trao sau lễ khai khiếu (thành bản mệnh Cổ):
@@ -211,6 +340,9 @@ export interface RecipeDef {
   stones: number;
   minRank: number;
   note: string;
+  /** Tỉ lệ thành công gốc riêng của cổ phương (không có thì theo FUSION_BASE của chuyển Cổ kết quả) */
+  rate?: number;
+  src?: "nguyen-tac" | "ctl" | "tu-che";
 }
 
 export const RECIPES: RecipeDef[] = [
@@ -240,11 +372,18 @@ export const RECIPES: RecipeDef[] = [
     note: "Game: hai Tinh Phiêu Cổ hợp làm một, ngưng tụ thành tên sao.",
   },
   {
+    id: "white-jade", name: "Bạch Ngọc Cổ", result: "white-jade-gu",
+    gu: ["white-boar-gu", "jade-skin-gu"], items: {}, stones: 50, minRank: 2,
+    note: "Nguyên tác: Cổ phương hợp Bạch Thỉ Cổ với Ngọc Bì Cổ thành Bạch Ngọc Cổ lưu truyền hơn nghìn năm.",
+  },
+  {
     id: "four-flavors", name: "Tứ Vị Tửu Trùng", result: "four-flavors-liquor-worm",
     gu: ["liquor-worm", "liquor-worm"], items: { "kho-tuu": 1, "hong-mau-tuu": 1, "mat-tuu": 1, "bach-coc-dich": 1 }, stones: 400, minRank: 2,
     note: "Nguyên tác: hai Tửu Trùng qua bốn vị rượu chua, ngọt, đắng, cay; tốn hơn bốn trăm nguyên thạch.",
   },
 ];
+
+RECIPES.push(...RECIPES_TU_CTL, ...RECIPES_TU_CANON);
 
 /** Cổ phương thăng luyện bản mệnh nhị chuyển cho từng Cổ học đường — học đường trao khi đạt nhị chuyển */
 export const VITAL_UPGRADE: Record<string, string> = {

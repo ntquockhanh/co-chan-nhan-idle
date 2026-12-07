@@ -4,16 +4,29 @@
  * Nhờ vậy: tính được combat offline, bỏ qua animation, và sau này server kiểm tra chống hack.
  */
 import { factionById } from "../data/factions";
+import { permaStrength } from "../game/strength";
+import { GU_GAME, ITEMS, type GuGameDef } from "../data/guGame";
+import { WILD_GU_EVERY, WILD_GU_HEAL, WILD_GU_HP, WILD_GU_POWER, WILD_GU_SHIELD } from "../data/wildGuHost";
 import { PATHS } from "../data/paths";
 import type { BeastKind } from "../art/ink";
 import { essenceCapacity } from "../data/realms";
 import { randInt } from "../game/rng";
 import type { Character, Progress } from "../game/types";
 import { combatGu, defOf, effectiveness, guBonus } from "../game/guSystem";
-import { INJURED_BELOW, maxHpOf, powerOf } from "../game/vitality";
+import { INJURED_BELOW, bodyOf, essenceCostMult, maxHpOf, powerOf } from "../game/vitality";
+import { CRIT_BASE, defReduction, resolveHit } from "./formulas";
+import { MIX_COUNTER_COST, MIX_COUNTER_FAIL, PATH_TRAITS, XP_GU_USE, XP_MOVE_CORE, XP_MOVE_FAIL, XP_MOVE_SUPPORT, STATUS_LABEL, counterMult, pathTrait, type OnHit, type StatusId } from "../data/pathTraits";
+import { beastTrait } from "../data/beastTraits";
+import type { PathId } from "../data/paths";
+import { mainPath, realmMult } from "../game/paths";
+import { PET_ATK_MULT, bypassCount, TAM_LUC_EXTRA_COST, beastStats, extraActions, maxTamLuc, petActCost } from "../game/noDao";
+import { MOVE_BY_ID, MOVE_FAIL_COST, MOVE_SUPPORT_WEAR, TAM_TAM_COST, TAM_TAM_ID, TAM_TAM_LEAVE_TURNS, TAM_TAM_SHOCK_TURNS, type KillerMoveDef } from "../data/killerMoves";
+import { failChance, matchMove, mixInfo, moveCostRatio, moveWear, profPower } from "../game/killerMoves";
+import type { GuInstance } from "../game/types";
 
 export interface Fighter {
   name: string;
+  rank: number;
   hp: number;
   atk: number;
   def: number;
@@ -26,6 +39,14 @@ export interface EnemyDef extends Fighter {
   reward: [number, number]; // nguyên thạch
   color: string;
   art: { kind: BeastKind; tone: string; scale: number };
+  king?: boolean;           // thú vương (chỉ số đã nhân — xem noDao.beastStats)
+  /**
+   * Bầy có thủ lĩnh (data/packs.ts): máu = máu thủ lĩnh + `packHp`. Máu tụt xuống `packHp` → thủ lĩnh ngã:
+   * công còn `brokenAtk`, `flee` phần máu bầy còn lại bỏ chạy.
+   */
+  pack?: { leaderName: string; packHp: number; brokenAtk: number; flee: number; size: number };
+  /** Dã Cổ ký sinh (id GU_GAME) — thú vương mang theo, bị tấn công thì chui ra trợ giúp (data/wildGuHost.ts) */
+  wildGu?: string[];
 }
 
 export const ENEMIES: EnemyDef[] = [
@@ -53,15 +74,27 @@ export const ENEMIES: EnemyDef[] = [
   { id: "da-tru-vuong", name: "Dã Trư Vương", rank: 3, hp: 520, atk: 38, def: 16, speed: 5, reward: [35, 55], color: "#6a4a2a", art: { kind: "boar", tone: "#3a2a1a", scale: 1.4 } },
   { id: "cuong-dien-lang", name: "Cuồng Điện Lang", rank: 3, hp: 450, atk: 42, def: 12, speed: 11, reward: [35, 55], color: "#3a3aaa", art: { kind: "thunder-wolf", tone: "#26264a", scale: 1.25 } },
   { id: "anh-bao", name: "Ảnh Báo", rank: 3, hp: 400, atk: 45, def: 10, speed: 13, reward: [38, 60], color: "#2a2a2a", art: { kind: "wolf", tone: "#151515", scale: 1.0 } },
+  // ── tứ chuyển (Tam Xoa sơn): tên loài theo wiki Cổ Tiên Lộ / nguyên tác; chỉ số game đặt ──
+  { id: "ac-khuyen", name: "Ác khuyển", rank: 3, hp: 380, atk: 40, def: 10, speed: 12, reward: [28, 45], color: "#4a3a2a", art: { kind: "wolf", tone: "#2a2018", scale: 0.9 } },
+  { id: "soi-gio", name: "Sói Gió", rank: 4, hp: 950, atk: 88, def: 22, speed: 15, reward: [80, 120], color: "#5a7a8a", art: { kind: "wolf", tone: "#3a5060", scale: 1.15 } },
+  { id: "soi-rau-doc", name: "Sói Râu Độc", rank: 4, hp: 900, atk: 84, def: 20, speed: 13, reward: [80, 120], color: "#4a6a3a", art: { kind: "wolf", tone: "#2f4a24", scale: 1.1 } },
+  { id: "qua-anh", name: "Quạ Ảnh", rank: 4, hp: 700, atk: 80, def: 15, speed: 17, reward: [75, 115], color: "#2a2a35", art: { kind: "wolf", tone: "#15151d", scale: 0.6 } },
+  { id: "dia-thu", name: "Chuột Địa Thử", rank: 4, hp: 1050, atk: 78, def: 32, speed: 9, reward: [85, 125], color: "#6a5a40", art: { kind: "boar", tone: "#4a3d2a", scale: 0.8 } },
   { id: "phi-hung", name: "Phi Hùng", rank: 3, hp: 600, atk: 40, def: 18, speed: 6, reward: [40, 62], color: "#5a3a2a", art: { kind: "boar", tone: "#2f1f15", scale: 1.4 } },
 ];
 
 /** win: thắng · retreat: thua nhưng thoát thân · death: tử vong · draw: bất phân thắng bại */
 export type BattleOutcome = "win" | "retreat" | "death" | "draw";
 
+export type Side = "player" | "enemy" | "ally";
 export type BattleEvent =
-  | { type: "attack"; actor: "player" | "enemy"; skill: string; damage: number; crit: boolean; targetHp: number }
-  | { type: "escape"; success: boolean; chance: number }
+  /** actor "ally": thú nô dịch đánh (name = tên thú); toAlly: địch đánh vào thú của ta (name = tên thú, targetHp = máu thú) */
+  | { type: "attack"; actor: Side; skill: string; damage: number; crit: boolean; dodged?: boolean; targetHp: number; name?: string; toAlly?: boolean; status?: string; who?: string }
+  | { type: "escape"; success: boolean; chance: number; who?: string }
+  /** thi triển sát chiêu; các đòn đánh của nó theo sau dưới dạng "attack" mang tên chiêu */
+  | { type: "move"; name: string; fail: boolean; heal?: number; shield?: number; playerHp: number; who?: string }
+  /** trạng thái: choáng mất lượt, sát thương / hồi máu theo lượt (hp = máu sau đó của `target`) */
+  | { type: "status"; text: string; target?: Side; hp?: number }
   | { type: "end"; winner: "player" | "enemy"; outcome: BattleOutcome; reward: number; essenceUsed: number };
 
 export interface BattleResult {
@@ -75,86 +108,826 @@ export interface BattleResult {
   hpAfter: number;   // khí huyết sau trận
   reward: number;
   essenceUsed: number;
-  guUses: Record<string, number>; // uid Cổ → số lần dùng (trừ độ bền sau trận)
+  guWear: Record<string, number>; // uid Cổ → độ bền mất trong trận
+  moveUses: Record<string, { ok: number; fail: number }>; // sát chiêu → số lần thành công / thất bại (thuần thục)
+  itemsUsed: Record<string, number>; // vật phẩm sát chiêu đã tiêu
+  petHp: Record<string, number>;     // thú nô dịch → khí huyết sau trận (≤ 0: tử trận)
+  pathXp: Record<string, number>;    // lĩnh ngộ lưu phái từ trận này (thực hành)
+  tamUsed: number;                   // tâm lực đã tiêu (điều khiển thú)
 }
 
+/** Lưu phái của các Cổ đã luyện hóa (mỗi lưu phái tính một lần) → tốc độ, né cộng thêm */
+function pathBonuses(p: Progress) {
+  const paths = new Set<PathId>();
+  for (const g of p.gu ?? []) if (g.refined && defOf(g).path) paths.add(defOf(g).path!);
+  let speed = 0, dodge = 0;
+  for (const x of paths) { speed += PATH_TRAITS[x]?.speed ?? 0; dodge += PATH_TRAITS[x]?.dodge ?? 0; }
+  return { speed, dodge };
+}
+
+/**
+ * Chỉ số thân thể khi chiến đấu. Nguyên tác: thân thể Cổ Sư không có Cổ cải tạo thì như người thường →
+ * khí huyết, sức (quyền cước), thủ, tốc độ lấy từ thân thể + Cổ (Thỉ Cổ thêm sức, Cổ thân pháp thêm tốc độ), không tăng theo chuyển.
+ * Uy lực Cổ mới theo phẩm chân nguyên (powerOf).
+ */
 export function playerFighter(c: Character, p: Progress): Fighter {
-  const mult = c.aptitude.percent / 40; // tư chất cao → chân nguyên dồi dào, ra đòn mạnh hơn
-  const power = powerOf(p);
-  const b = guBonus(p); // Cổ bị động (Thỉ Cổ, Ngọc Bì Cổ…), đã nhân hiệu quả theo độ bền
+  const body = bodyOf(p);
+  const b = guBonus(p); // Cổ bị động (Thỉ Cổ…), đã nhân hiệu quả theo độ bền
   return {
     name: c.name,
-    hp: maxHpOf(p), // khí huyết tối đa
-    atk: Math.round(10 * power * (0.9 + mult * 0.1) + b.atk * power),
-    def: Math.round(3 * power + b.def * power),
-    speed: 5 + p.rank,
+    rank: p.rank,
+    hp: maxHpOf(p),
+    atk: Math.round(body.str + permaStrength(p) + b.atk),
+    def: Math.round(body.def + b.def),
+    speed: body.speed + pathBonuses(p).speed + Math.round(b.speed),
   };
 }
+/** Sát thương gốc một đòn Cổ (nhân với uy lực Cổ, phẩm chân nguyên) */
+export const GU_DMG_UNIT = 10;
+/** Cổ phòng ngự: sức đỡ do chính con Cổ quyết định, chân nguyên tiểu cảnh giới cao hơn đỡ chắc hơn (game) */
+export const GUARD_STAGE_BONUS = 0.25;
 
 const MAX_TURNS = 40;
+/** Địch nhắm vào thú nô dịch thay vì chủ */
 
 /** Tỉ lệ thoát thân khi khí huyết tụt xuống ngưỡng trọng thương: nhanh hơn đối thủ thì dễ thoát */
 export const escapeChance = (playerSpeed: number, enemySpeed: number) =>
   Math.max(0.3, Math.min(0.9, 0.6 + (playerSpeed - enemySpeed) * 0.05));
 
-export function simulateBattle(c: Character, p: Progress, enemyDef: EnemyDef): BattleResult {
-  const player = playerFighter(c, p);
+/** Sát chiêu mang vào trận cùng Cổ đã ghép */
+interface Armed { def: KillerMoveDef; parts: GuInstance[]; prof: number; ratio: number; cd: number; failAdd: number }
+export const SLOW_MULT = 0.7; // địch bị trói chân: −30% sát thương
+const isGuard = (d: KillerMoveDef) => !!(d.effect.shield || d.effect.heal);
+const isAttack = (d: KillerMoveDef) => d.effect.hits > 0;
+const isBuff = (d: KillerMoveDef) => !!d.effect.costCut;
+
+/** Sát chiêu mang theo đủ điều kiện thi triển (đủ chuyển, đủ Cổ, đủ bí pháp trộn lưu phái) */
+export function armedMoves(p: Progress): Armed[] {
+  const out: Armed[] = [];
+  for (const id of p.moves?.equipped ?? []) {
+    const def = MOVE_BY_ID[id];
+    if (!def || def.party || p.rank < def.minRank) continue; // hợp kích nhiều người: không mang theo một mình
+    const parts = matchMove(def, p.gu ?? []);
+    if (!parts) continue;
+    const mix = mixInfo(parts);
+    if (mix.count > (p.paths?.mix ?? 1)) continue;
+    const prof = p.moves.known[id] ?? 0;
+    out.push({ def, parts, prof, ratio: moveCostRatio(def, parts, prof, (r) => essenceCostMult(p, r)) * (mix.counter ? 1 + MIX_COUNTER_COST : 1), cd: 0, failAdd: mix.counter ? MIX_COUNTER_FAIL : 0 });
+  }
+  return out;
+}
+
+// ── Đơn vị trong trận ──
+interface Unit {
+  side: Side; name: string; rank: number; king?: boolean;
+  hp: number; maxHp: number; atk: number; def: number; speed: number;
+  path: PathId | null; crit: number; dodgeAdd: number; onHit?: OnHit; skill: string;
+  st: Partial<Record<StatusId, { turns: number; power: number; src: number }>>;
+  shield: number; petUid?: string; tamCost?: number;
+}
+const SELF_STATUS: StatusId[] = ["regen", "shield"];
+const DOT: StatusId[] = ["burn", "poison", "bleed"];
+
+function beastUnit(e: EnemyDef, side: Side, hp?: number, petUid?: string): Unit {
+  const t = beastTrait(e.id);
+  return {
+    side, name: e.name, rank: e.rank, king: e.king, hp: hp ?? e.hp, maxHp: e.hp, atk: e.atk, def: e.def, speed: e.speed,
+    path: t.path, crit: CRIT_BASE + (t.crit ?? 0), dodgeAdd: pathTrait(t.path)?.dodge ?? 0,
+    onHit: t.onHit ?? pathTrait(t.path)?.onHit, skill: t.skill, st: {}, shield: 0, petUid,
+  };
+}
+
+/** Hành động người chơi chọn trong một lượt (chế độ tự thao tác) */
+export type PlayerAction =
+  | { type: "auto" }                 // để Cổ Sư tự chọn theo chiến thuật
+  | { type: "gu"; uid: string }      // đơn chiêu bằng một Cổ chiến đấu
+  | { type: "move"; id: string }     // sát chiêu (công / thủ / hồi phục)
+  | { type: "fist" }                 // quyền cước
+  | { type: "item"; id: string }     // ăn vật phẩm hồi khí huyết
+  | { type: "escape" }               // bỏ chạy
+  | { type: "fuse" }                 // tổ đội: Tam Tâm Hợp Hồn
+  | { type: "unfuse" };              // tổ đội: tách hồn (mất TAM_TAM_LEAVE_TURNS lượt)
+
+/** Hồi khí huyết bằng vật phẩm giữa trận */
+export const BATTLE_HEAL_ITEMS = () => Object.values(ITEMS).filter((i) => i.heal || i.bomb);
+
+export type BattleSession = ReturnType<typeof createBattle>;
+
+/** Mô phỏng tự động toàn trận (thám hiểm, khiêu chiến tự động) */
+export function simulateBattle(c: Character, p: Progress, enemyDef: EnemyDef, rand: () => number = Math.random): BattleResult {
+  const s = createBattle(c, p, enemyDef, rand, false);
+  while (!s.done()) s.act({ type: "auto" });
+  return s.result();
+}
+
+/**
+ * Phiên trận đấu theo lượt. `manual`: người chơi tự chọn hành động mỗi lượt của mình (không tự bỏ chạy).
+ * Gọi act() khi waiting() = true; result() khi done().
+ */
+/**
+ * Kẻ địch dùng chung trong trận (một mình hay tổ đội): thú, dã Cổ ký sinh, trạng thái bầy, nhật ký trận.
+ * Tổ đội: mọi thành viên cùng đánh một `Foe`; số người không đổi chỉ số thú.
+ */
+export interface Foe { enemy: EnemyDef; E: Unit; wild: GuGameDef[]; wildTurn: number; packBroken: boolean; events: BattleEvent[] }
+export function makeFoe(enemyDef: EnemyDef): Foe {
   const enemy = { ...enemyDef };
+  const E = beastUnit(enemy, "enemy");
+  // ── Dã Cổ ký sinh: tăng cường ngay, phòng ngự thành hộ thể đầu trận; công kích / trị liệu ra tay trong lượt thú ──
+  const wild = (enemy.wildGu ?? []).map((id) => GU_GAME[id]).filter(Boolean);
+  for (const g of wild) {
+    if (g.passive?.atk) E.atk += Math.round(g.passive.atk);
+    if (g.passive?.hp) { const h = Math.round(g.passive.hp * WILD_GU_HP); E.hp += h; E.maxHp += h; }
+    if (g.passive?.speed) E.speed += g.passive.speed;
+    if (g.guard) E.shield += Math.round(g.guard.block * WILD_GU_SHIELD);
+  }
+  const events: BattleEvent[] = [];
+  if (wild.length) events.push({ type: "status", text: `${E.name} mang dã Cổ ký sinh: ${wild.map((g) => g.name).join(", ")}${E.shield ? ` · hộ thể ${E.shield}` : ""}`, target: "enemy", hp: E.hp });
+  return { enemy, E, wild, wildTurn: 0, packBroken: false, events };
+}
+/** Nối một Cổ Sư vào trận tổ đội: lượt địch do bên điều phối (createPartyBattle) chạy */
+interface PartyLink { foe: Foe; first: "player" | "enemy"; idx: number; shared: PartyShared }
+/** Trạng thái hợp hồn (Tam Tâm Hợp Hồn) của cả tổ */
+interface Fusion { on: boolean; members: number[]; leaving: number; used: boolean; pending: number[] /* đã ra chiêu lượt này, chờ đủ người */ }
+/** Phần chung giữa các thành viên tổ đội, do createPartyBattle giữ */
+interface PartyShared {
+  fusion: Fusion;
+  /** tâm lực chung của những người đang hợp hồn (thú nô dịch dùng chung) */
+  poolTam(): number;
+  spendPool(n: number): void;
+  /** thú che chắn của cả nhóm hợp hồn */
+  poolScreen(): Unit[];
+  fuseCheck(i: number): string | null;
+  /** tên những người đã ra chiêu hợp kích lượt này */
+  pendingNames(): string[];
+  tryFuse(i: number): string | null;
+  unfuse(i: number): void;
+  /** rút lui cùng nhau theo tốc độ người nhanh nhất */
+  groupEscape(i: number): void;
+}
+
+export function createBattle(c: Character, p: Progress, enemyDef: EnemyDef, rand: () => number = Math.random, manual = false, link?: PartyLink) {
+  const player = playerFighter(c, p);
+  const foe = link?.foe ?? makeFoe(enemyDef);
+  const { enemy, E, wild } = foe;
   const startHp = Math.max(1, Math.min(player.hp, Math.round(p.hp ?? player.hp)));
-  let php = startHp, ehp = enemy.hp;
+  const P: Unit = {
+    side: "player", name: player.name, rank: p.rank, hp: startHp, maxHp: player.hp, atk: player.atk, def: player.def, speed: player.speed,
+    path: mainPath(p), crit: CRIT_BASE, dodgeAdd: pathBonuses(p).dodge, skill: "Quyền cước", st: {}, shield: 0,
+  };
+  const allies: Unit[] = (p.pets ?? []).filter((x) => x.hp > 1).map((x) => {
+    const base = ENEMIES.find((e) => e.id === x.enemyId);
+    if (!base) return null;
+    const u = beastUnit(beastStats(base, x.king), "ally", x.hp, x.uid);
+    u.atk = Math.round(u.atk * PET_ATK_MULT);
+    u.tamCost = petActCost(base.rank, x.king);
+    return u;
+  }).filter((u): u is Unit => !!u);
+
   let outcome: BattleOutcome | null = null;
   let triedEscape = false;
+  let tam = p.tamLuc ?? maxTamLuc(p), tamUsed = 0;
   let essence = p.chanNguyen;
   const cap = essenceCapacity(c.aptitude.percent, p.rank);
   const gus = combatGu(p);           // Cổ chiến đấu, mạnh nhất trước
   const moonBoost = guBonus(p).moonBoost;
-  const guUses: Record<string, number> = {};
+  const guWear: Record<string, number> = {};
+  const moveUses: Record<string, { ok: number; fail: number }> = {};
+  const itemsUsed: Record<string, number> = {};
+  const armed = armedMoves(p);
+  const tactic = p.moves?.tactic ?? "toan-luc";
+  let cutLeft = 0, cutRatio = 0;
   let essenceUsed = 0;
-  const events: BattleEvent[] = [];
-  let playerTurn = player.speed >= enemy.speed;
+  const events = foe.events;
+  const pathXp: Record<string, number> = {};
+  const addXp = (path: PathId | null | undefined, n: number) => { if (path) pathXp[path] = (pathXp[path] ?? 0) + n; };
+  const wearLeft = (g: GuInstance, w: number) => (guWear[g.uid] ?? 0) + w <= g.durability;
+  const boostOf = (g: GuInstance) => (defOf(g).path === "nguyet" ? 1 + moonBoost : 1);
+  const quality = powerOf(p);
+  /** Uy lực gốc của Cổ theo phẩm chân nguyên; Cổ Lực đạo cộng thêm sức thân thể */
+  const guBase = (g: GuInstance) => GU_DMG_UNIT * quality + (defOf(g).path === "luc" ? P.atk : 0);
+  const guards = (p.gu ?? []).filter((g) => g.refined && defOf(g).guard).sort((a, b) => defOf(b).guard!.block - defOf(a).guard!.block);
+  /** Cổ phòng ngự đỡ đòn: con mạnh nhất còn đủ chân nguyên, cùng chuyển trở lên so với kẻ đánh (thấp hơn thì bị xuyên thủng) */
+  const guardBlock = (attackerRank: number, dmg: number) => {
+    for (const g of guards) {
+      const gd = defOf(g).guard!;
+      if (attackerRank > defOf(g).rank) continue;
+      const cost = cap * gd.costRatio * essenceCostMult(p, defOf(g).rank);
+      if (essence < cost || !wearLeft(g, gd.wear)) continue;
+      essence -= cost; essenceUsed += cost;
+      guWear[g.uid] = (guWear[g.uid] ?? 0) + gd.wear;
+      return { by: defOf(g).name, absorbed: Math.min(dmg, Math.round(gd.block * (1 + GUARD_STAGE_BONUS * p.stage) * effectiveness(g))) };
+    }
+    return null;
+  };
+  const hpEventOf = (u: Unit): Side => u.side;
+  /** Bầy có thủ lĩnh: đánh tụt hết phần máu của thủ lĩnh thì bầy rối loạn */
+  const checkPack = (u: Unit) => {
+    const pk = enemy.pack;
+    if (!pk || u !== E || foe.packBroken || E.hp <= 0 || E.hp > pk.packHp) return;
+    foe.packBroken = true;
+    E.hp = Math.max(1, E.hp - Math.round(E.hp * pk.flee));
+    E.atk = pk.brokenAtk;
+    events.push({ type: "status", text: `${pk.leaderName} ngã xuống — bầy rối loạn, ${Math.round(pk.flee * 100)}% bỏ chạy`, target: "enemy", hp: E.hp });
+  };
 
-  for (let turn = 0; turn < MAX_TURNS && php > 0 && ehp > 0; turn++) {
-    if (playerTurn) {
-      // dùng Cổ chiến đấu mạnh nhất còn đủ chân nguyên; không có thì quyền cước
-      const g = gus.find((x) => essence >= cap * defOf(x).combat!.costRatio && (guUses[x.uid] ?? 0) * defOf(x).combat!.wear < x.durability);
-      let base = player.atk;
-      let critBonus = 0;
-      if (g) {
-        const cb = defOf(g).combat!;
-        const boost = defOf(g).path === "nguyet" ? 1 + moonBoost : 1;
-        base = player.atk * cb.power * effectiveness(g) * boost;
-        const cost = cap * cb.costRatio;
-        essence -= cost; essenceUsed += cost;
-        guUses[g.uid] = (guUses[g.uid] ?? 0) + 1;
-        critBonus = cb.crit ?? 0;
-      }
-      const crit = Math.random() < 0.12 + critBonus;
-      const dmg = Math.max(1, Math.round((base - enemy.def) * (crit ? 1.6 : 1) * (0.9 + Math.random() * 0.2)));
-      ehp = Math.max(0, ehp - dmg);
-      events.push({ type: "attack", actor: "player", skill: g ? defOf(g).combat!.skill : "Quyền cước", damage: dmg, crit, targetHp: ehp });
-    } else {
-      const crit = Math.random() < 0.08;
-      const dmg = Math.max(1, Math.round((enemy.atk - player.def) * (crit ? 1.5 : 1) * (0.9 + Math.random() * 0.2)));
-      php = Math.max(0, php - dmg);
-      events.push({ type: "attack", actor: "enemy", skill: "Vồ cắn", damage: dmg, crit, targetHp: php });
-      if (php <= 0) { outcome = "death"; break; }
-      // khí huyết tụt tới ngưỡng trọng thương → thử thoát thân một lần; thất bại thì phải liều chết
-      if (!triedEscape && php <= player.hp * INJURED_BELOW) {
-        triedEscape = true;
-        const chance = escapeChance(player.speed, enemy.speed);
-        const success = Math.random() < chance;
-        events.push({ type: "escape", success, chance });
-        if (success) { outcome = "retreat"; break; }
+  const putStatus = (target: Unit, self: Unit, oh: OnHit) => {
+    const who = SELF_STATUS.includes(oh.status) ? self : target;
+    if (oh.status === "shield") { who.shield += Math.round(who.maxHp * oh.power); return; }
+    who.st[oh.status] = { turns: Math.max(oh.turns, who.st[oh.status]?.turns ?? 0), power: oh.power, src: self.atk };
+  };
+  /** Đầu lượt: hiệu ứng theo lượt, trừ thời gian; trả về true nếu mất lượt */
+  const startTurn = (u: Unit): boolean => {
+    for (const id of DOT) {
+      const s = u.st[id];
+      if (!s) continue;
+      const raw = s.power * s.src * (id === "poison" ? 1 : 1 - defReduction(u.def, u.rank) * 0.5);
+      const dmg = Math.max(1, Math.round(raw));
+      u.hp = Math.max(0, u.hp - dmg);
+      events.push({ type: "status", text: `${u.name} ${STATUS_LABEL[id].toLowerCase()} −${dmg}`, target: hpEventOf(u), hp: u.hp });
+      checkPack(u);
+    }
+    if (u.st.regen && u.hp > 0) {
+      const h = Math.round(u.maxHp * u.st.regen.power);
+      u.hp = Math.min(u.maxHp, u.hp + h);
+      events.push({ type: "status", text: `${u.name} hồi phục +${h}`, target: hpEventOf(u), hp: u.hp });
+    }
+    const stunned = !!u.st.stun && u.hp > 0;
+    for (const k of Object.keys(u.st) as StatusId[]) { const s = u.st[k]!; s.turns--; if (s.turns <= 0) delete u.st[k]; }
+    if (stunned) events.push({ type: "status", text: `${u.name} choáng váng, mất lượt`, target: hpEventOf(u) });
+    return stunned;
+  };
+  const weakened = (u: Unit) => 1 - (u.st.slow?.power ?? 0) - (u.st.freeze?.power ?? 0);
+
+  /** Một đòn: né / bạo kích / thủ / áp chế / khắc chế; trúng thì có thể gây hiệu ứng */
+  const strike = (att: Unit, tgt: Unit, base: number, o: { skill: string; crit: number; pierce?: number; guRank?: number; path: PathId | null; mult?: number; accuracy?: number; onHit?: OnHit }) => {
+    const h = resolveHit({
+      base: base * weakened(att), def: tgt.def * (1 - (tgt.st.defDown?.power ?? 0)), pierce: o.pierce, attackerRank: att.rank, defenderRank: tgt.rank,
+      guRank: o.guRank, critChance: o.crit, atkSpeed: att.speed, defSpeed: tgt.speed, accuracy: o.accuracy,
+      dodgeAdd: tgt.dodgeAdd - (tgt.st.freeze?.power ?? 0), mult: (o.mult ?? 1) * counterMult(o.path, tgt.path),
+      attackerKing: att.king, defenderKing: tgt.king,
+    }, rand);
+    let dmg = h.damage;
+    let blocked: string | undefined;
+    if (dmg > 0 && tgt.side === "player") {
+      const gb = guardBlock(att.rank, dmg);
+      if (gb && gb.absorbed > 0) { dmg -= gb.absorbed; blocked = `${gb.by} đỡ ${gb.absorbed}`; }
+    }
+    if (dmg > 0 && tgt.shield > 0) { const a = Math.min(tgt.shield, dmg); tgt.shield -= a; dmg -= a; }
+    tgt.hp = Math.max(0, tgt.hp - dmg);
+    let status: string | undefined;
+    if (!h.dodged && o.onHit && tgt.hp > 0 && rand() < o.onHit.chance) { putStatus(tgt, att, o.onHit); status = STATUS_LABEL[o.onHit.status]; }
+    events.push({
+      type: "attack", actor: att.side, skill: o.skill, damage: dmg, crit: h.crit, dodged: h.dodged || undefined, targetHp: tgt.hp, status: [blocked, status].filter(Boolean).join(" · ") || undefined,
+      name: att.side === "ally" ? att.name : tgt.side === "ally" ? tgt.name : undefined, toAlly: tgt.side === "ally" || undefined,
+      who: link ? P.name : undefined, // tổ đội: Cổ Sư của đòn này (người đánh, chủ thú, hoặc người bị đánh)
+    });
+    checkPack(tgt);
+  };
+
+  /** Đòn của người chơi bằng Cổ `g` (hoặc quyền cước) */
+  const playerHit = (base: number, skill: string, g?: GuInstance, extra: { crit?: number; pierce?: number } = {}) => {
+    const path = g ? defOf(g).path : null;
+    const t = pathTrait(path);
+    strike(P, E, base, {
+      skill, path, guRank: g ? defOf(g).rank : undefined, crit: CRIT_BASE + (g ? defOf(g).combat?.crit ?? 0 : 0) + (t?.crit ?? 0) + (extra.crit ?? 0),
+      pierce: Math.min(0.9, (t?.pierce ?? 0) + (extra.pierce ?? 0)), accuracy: t?.accuracy, mult: realmMult(p, path), onHit: t?.onHit,
+    });
+  };
+
+  /** Chọn sát chiêu theo chiến thuật; null = đánh đơn chiêu */
+  const chooseMove = (): Armed | null => {
+    const costNow = (m: Armed) => cap * m.ratio * (cutLeft > 0 ? 1 - cutRatio : 1);
+    const ready = armed.filter((m) => m.cd <= 0 && essence >= costNow(m)
+      && m.parts.every((g) => wearLeft(g, moveWear(m.def, g)))
+      && Object.entries(m.def.items ?? {}).every(([k, n]) => (p.items[k] ?? 0) - (itemsUsed[k] ?? 0) >= n));
+    if (!ready.length) return null;
+    const low = P.hp < P.maxHp * (tactic === "thu-vung" ? 0.6 : 0.4);
+    const guards = ready.filter((m) => isGuard(m.def)).sort((a, b) => ((b.def.effect.heal ?? 0) + (b.def.effect.shield ?? 0)) - ((a.def.effect.heal ?? 0) + (a.def.effect.shield ?? 0)));
+    if (low && guards.length) return guards[0];
+    const buff = ready.find((m) => isBuff(m.def));
+    if (buff && tactic === "toan-luc" && cutLeft <= 0 && armed.some((m) => isAttack(m.def))) return buff;
+    const allowAttack = tactic === "toan-luc" || enemy.rank >= p.rank || E.hp <= E.maxHp * 0.35;
+    if (!allowAttack) return null;
+    const dmgOf = (m: Armed) => m.def.effect.hits * m.def.effect.power * (defOf(m.parts[0]).combat?.power ?? 1) * effectiveness(m.parts[0]) * boostOf(m.parts[0]);
+    const attacks = ready.filter((m) => isAttack(m.def)).sort((a, b) => dmgOf(b) - dmgOf(a));
+    return attacks[0] ?? null;
+  };
+
+  const castMove = (mv: Armed) => {
+    const d = mv.def;
+    for (const g of mv.parts) usedThisTurn.add(g.uid);
+    const fail = rand() < failChance(mv.prof) + mv.failAdd;
+    const cost = cap * mv.ratio * (cutLeft > 0 ? 1 - cutRatio : 1) * (fail ? MOVE_FAIL_COST : 1);
+    if (cutLeft > 0) cutLeft--;
+    essence -= cost; essenceUsed += cost;
+    for (const g of mv.parts) guWear[g.uid] = (guWear[g.uid] ?? 0) + moveWear(d, g);
+    for (const [k, n] of Object.entries(d.items ?? {})) itemsUsed[k] = (itemsUsed[k] ?? 0) + n;
+    mv.cd = d.cooldown;
+    const u = (moveUses[d.id] ??= { ok: 0, fail: 0 });
+    if (fail) { u.fail++; addXp(defOf(mv.parts[0]).path, XP_MOVE_FAIL); events.push({ type: "move", name: d.name, fail: true, playerHp: P.hp, who: link ? P.name : undefined }); return; }
+    u.ok++;
+    const corePath = defOf(mv.parts[0]).path;
+    addXp(corePath, XP_MOVE_CORE);
+    for (const sp of new Set(mv.parts.slice(1).map((g) => defOf(g).path).filter((x) => x && x !== corePath))) addXp(sp, XP_MOVE_SUPPORT);
+    const e = d.effect;
+    const heal = e.heal ? Math.round(P.maxHp * e.heal) : 0;
+    const sh = e.shield ? Math.round(P.maxHp * e.shield) : 0;
+    P.hp = Math.min(P.maxHp, P.hp + heal); P.shield += sh;
+    events.push({ type: "move", name: d.name, fail: false, heal: heal || undefined, shield: sh || undefined, playerHp: P.hp, who: link ? P.name : undefined });
+    const core = mv.parts[0]; const cb = defOf(core).combat;
+    const base = guBase(core) * (cb?.power ?? 1) * effectiveness(core) * boostOf(core) * e.power * profPower(mv.prof);
+    for (let h = 0; h < e.hits && E.hp > 0; h++) playerHit(base, d.name, core, { crit: e.crit, pierce: e.defPierce });
+    if (e.stun) E.st.stun = { turns: Math.max(e.stun, E.st.stun?.turns ?? 0), power: 0, src: 0 };
+    if (e.slow) E.st.slow = { turns: Math.max(e.slow, E.st.slow?.turns ?? 0), power: 1 - SLOW_MULT, src: 0 };
+    if (e.costCut) { cutLeft = e.costCut.casts; cutRatio = e.costCut.ratio; }
+  };
+  const usedThisTurn = new Set<string>(); // mỗi con Cổ / sát chiêu chỉ dùng một lần trong một lượt
+  const guCost = (g: GuInstance) => cap * defOf(g).combat!.costRatio * essenceCostMult(p, defOf(g).rank);
+  const guUsable = (g: GuInstance) => !usedThisTurn.has(g.uid) && essence >= guCost(g) && wearLeft(g, defOf(g).combat!.wear);
+  const useGu = (g: GuInstance) => {
+    usedThisTurn.add(g.uid);
+    const cb = defOf(g).combat!;
+    const cost = guCost(g);
+    essence -= cost; essenceUsed += cost;
+    guWear[g.uid] = (guWear[g.uid] ?? 0) + cb.wear;
+    addXp(defOf(g).path, XP_GU_USE);
+    if (cb.ctrl) return useCtrl(g, cb.ctrl);
+    playerHit(guBase(g) * cb.power * effectiveness(g) * boostOf(g), cb.skill, g);
+  };
+  // ── Cổ khống chế (Quang Lan, Huyễn Nguyệt…): không gây sát thương ──
+  let dodgeLeft = 0, dodgeBuff = 0;
+  const ctrlUsed = new Set<string>();
+  const useCtrl = (g: GuInstance, c: NonNullable<GuGameDef["combat"]>["ctrl"] & {}) => {
+    ctrlUsed.add(g.defId);
+    const name = defOf(g).combat!.skill;
+    if (c.slow) {
+      E.st.slow = { turns: Math.max(c.turns, E.st.slow?.turns ?? 0), power: 1 - SLOW_MULT, src: 0 };
+      events.push({ type: "status", text: `${name}: ${E.name} bị trói chân ${c.turns} lượt`, target: "enemy", hp: E.hp });
+    }
+    if (c.dodge) {
+      if (dodgeLeft <= 0) { P.dodgeAdd += c.dodge; dodgeBuff = c.dodge; }
+      dodgeLeft = c.turns;
+      events.push({ type: "status", text: `${name}: phân thân hút đòn, +${Math.round(c.dodge * 100)}% né ${c.turns} lượt`, target: "player", hp: P.hp });
+    }
+  };
+  const tickDodge = () => { if (dodgeLeft > 0 && --dodgeLeft === 0) { P.dodgeAdd -= dodgeBuff; dodgeBuff = 0; } };
+  // ── Vật phẩm ném (Tiêu Lôi Thổ Đậu…) ──
+  let bombUsed = false;
+  const throwBomb = (id: string) => {
+    const it = ITEMS[id]; const bm = it.bomb!;
+    itemsUsed[id] = (itemsUsed[id] ?? 0) + 1; bombUsed = true;
+    strike(P, E, GU_DMG_UNIT * quality * bm.mult, { skill: it.name, path: bm.path, crit: 0, mult: 1 });
+    if (bm.stun && E.hp > 0) E.st.stun = { turns: Math.max(bm.stun, E.st.stun?.turns ?? 0), power: 0, src: 0 };
+  };
+  const moveReadyNow = (m: Armed) => m.cd <= 0 && m.parts.every((g) => !usedThisTurn.has(g.uid)) && essence >= cap * m.ratio * (cutLeft > 0 ? 1 - cutRatio : 1)
+    && m.parts.every((g) => wearLeft(g, moveWear(m.def, g)))
+    && Object.entries(m.def.items ?? {}).every(([k, n]) => (p.items[k] ?? 0) - (itemsUsed[k] ?? 0) >= n);
+  const itemLeft = (id: string) => (p.items[id] ?? 0) - (itemsUsed[id] ?? 0);
+
+  /** Lượt của người chơi */
+  const playerAct = (a: PlayerAction) => {
+    tickDodge();
+    if (a.type === "auto") {
+      // mở màn với thú không yếu hơn mình: ném vật phẩm nổ, dùng Cổ khống chế (mỗi loại một lần)
+      const bomb = !bombUsed && enemy.rank >= p.rank ? Object.keys(p.items).find((k) => ITEMS[k]?.bomb && itemLeft(k) > 0) : undefined;
+      if (bomb) return throwBomb(bomb);
+      const ctrl = enemy.rank >= p.rank ? gus.find((g) => defOf(g).combat?.ctrl && !ctrlUsed.has(g.defId) && guUsable(g)) : undefined;
+      if (ctrl) return useGu(ctrl);
+      const mv = chooseMove();
+      if (mv) return castMove(mv);
+      const g = gus.find((x) => guUsable(x) && !defOf(x).combat?.ctrl);
+      return g ? useGu(g) : playerHit(P.atk, "Quyền cước");
+    }
+    if (a.type === "move") {
+      const mv = armed.find((m) => m.def.id === a.id);
+      if (mv && moveReadyNow(mv)) return castMove(mv);
+    }
+    if (a.type === "gu") {
+      const g = gus.find((x) => x.uid === a.uid);
+      if (g && guUsable(g)) return useGu(g);
+    }
+    if (a.type === "item") {
+      const it = ITEMS[a.id];
+      if (it?.bomb && itemLeft(a.id) > 0) return throwBomb(a.id);
+      if (it?.heal && itemLeft(a.id) > 0) {
+        itemsUsed[a.id] = (itemsUsed[a.id] ?? 0) + 1;
+        const h = Math.round(P.maxHp * it.heal);
+        P.hp = Math.min(P.maxHp, P.hp + h);
+        events.push({ type: "status", text: `${P.name} dùng ${it.name} +${h} khí huyết`, target: "player", hp: P.hp });
+        return;
       }
     }
-    playerTurn = !playerTurn;
-  }
+    if (a.type === "fuse" && sh) {
+      const why = sh.tryFuse(myIdx);
+      if (!why) return;
+      events.push({ type: "status", text: `${P.name}: ${why}`, target: "player", hp: P.hp });
+    }
+    if (a.type === "unfuse" && sh && fused()) return sh.unfuse(myIdx);
+    if (a.type === "escape" && fused()) return sh!.groupEscape(myIdx);
+    if (a.type === "escape") {
+      const chance = escapeChance(P.speed, E.speed);
+      const success = rand() < chance;
+      events.push({ type: "escape", success, chance, who: link ? P.name : undefined });
+      if (success) outcome = "retreat";
+      return;
+    }
+    playerHit(P.atk, "Quyền cước");
+  };
 
-  if (!outcome) outcome = ehp <= 0 ? "win" : "draw";
-  const winner = outcome === "win" ? "player" : "enemy";
-  const reward = winner === "player" ? randInt(enemy.reward[0], enemy.reward[1]) : 0;
-  events.push({ type: "end", winner, outcome, reward, essenceUsed });
-  const path = factionById(c.factionId)?.paths[0];
-  const look = { gender: c.gender, accent: path ? PATHS[path].color : "#2f6f5e" };
-  return { player, look, enemy, events, winner, outcome, startHp, hpAfter: php, reward, essenceUsed, guUses };
+  const beastHit = (att: Unit, tgt: Unit) =>
+    strike(att, tgt, att.atk, { skill: att.skill, crit: att.crit, path: att.path, accuracy: pathTrait(att.path)?.accuracy, pierce: pathTrait(att.path)?.pierce, onHit: att.onHit });
+
+  // ── Nhiều việc trong một lượt (tâm lực) ──
+  let actionsThisTurn = 0;
+  const maxActions = 1 + extraActions(p);
+  const canExtra = () => actionsThisTurn < maxActions && tam >= TAM_LUC_EXTRA_COST;
+  /** Việc phụ khi tự đánh: sát chiêu thủ khi máu thấp, rồi sát chiêu / Cổ chiến đấu chưa dùng lượt này */
+  const autoExtra = (): PlayerAction | null => {
+    const ready = armed.filter(moveReadyNow);
+    const guard = ready.find((m) => isGuard(m.def));
+    if (guard && P.hp < P.maxHp * 0.5) return { type: "move", id: guard.def.id };
+    const atk = ready.find((m) => isAttack(m.def));
+    if (atk && (tactic === "toan-luc" || enemy.rank >= p.rank)) return { type: "move", id: atk.def.id };
+    const g = gus.find((x) => guUsable(x) && !defOf(x).combat?.ctrl);
+    return g ? { type: "gu", uid: g.uid } : null;
+  };
+
+  // ── luồng lượt ──
+  let phase: "player" | "enemy" = link?.first ?? (P.speed >= E.speed ? "player" : "enemy");
+  let waitFoe = false; // tổ đội: xong lượt mình, chờ bên điều phối chạy lượt địch
+  let halfTurns = 0;
+  let awaiting = false;
+  let final: BattleResult | null = null;
+
+  /** Thú còn nghe lệnh: chủ không bị hồn chấn và còn đủ tâm lực */
+  const sh = link?.shared;
+  const myIdx = link?.idx ?? 0;
+  /** Đang hợp hồn cùng tổ */
+  const fused = () => !!sh && sh.fusion.on && sh.fusion.members.includes(myIdx);
+  const spendOwn = (n: number) => { tam -= n; tamUsed += n; };
+  const spendTam = (n: number) => (fused() ? sh!.spendPool(n) : spendOwn(n));
+  const controlled = (a: Unit) => a.hp > 0 && !P.st.soulShock && (fused() ? sh!.poolTam() : tam) >= (a.tamCost ?? 0);
+  let lostNoticed = false;
+  const alliesAct = () => {
+    for (const a of allies) {
+      if (a.hp <= 0 || E.hp <= 0) continue;
+      if (!controlled(a)) {
+        if (!lostNoticed) { lostNoticed = true; events.push({ type: "status", text: P.st.soulShock ? "Hồn chấn: bầy thú mất kiểm soát" : "Cạn tâm lực: bầy thú không nghe lệnh", target: "ally" }); }
+        continue;
+      }
+      lostNoticed = false;
+      spendTam(a.tamCost ?? 0);
+      if (!startTurn(a) && a.hp > 0) beastHit(a, E);
+    }
+  };
+  /** Chém đầu: lách qua tối đa BYPASS_BASE con thú che chắn; đông hơn thì phải đánh thú (con yếu nhất) trước */
+  const screenNow = () => (fused() ? sh!.poolScreen() : allies.filter(controlled));
+  const bypassNow = () => bypassCount({ atkSpeed: E.speed, atkPath: E.path, atkRank: E.rank, masterSpeed: P.speed, screen: screenNow() });
+  const pickTarget = (): Unit => {
+    const screen = screenNow();
+    if (screen.length <= bypassNow()) return P;
+    return screen.sort((x, y) => x.hp - y.hp)[0];
+  };
+  /** Đầu lượt địch (trạng thái theo lượt); true = mất lượt */
+  const foeStart = () => { const skip = startTurn(E); if (E.hp <= 0) outcome = "win"; return skip; };
+  /** Địch ra đòn vào Cổ Sư này (hoặc thú che chắn của người này) */
+  const foeAttack = (skip = false) => {
+    if (outcome) return;
+    if (!skip) {
+      beastHit(E, pickTarget());
+      // dã Cổ ký sinh ra tay
+      foe.wildTurn++;
+      for (const g of wild) {
+        if (E.hp <= 0 || P.hp <= 0) break;
+        if (g.heal && E.hp < E.maxHp) {
+          const h = Math.round(E.maxHp * WILD_GU_HEAL); E.hp = Math.min(E.maxHp, E.hp + h);
+          events.push({ type: "status", text: `Dã Cổ ${g.name} trong người ${E.name} hồi +${h}`, target: "enemy", hp: E.hp });
+        }
+        if (g.combat && g.combat.power > 0 && foe.wildTurn % WILD_GU_EVERY === 0) {
+          // sức dã Cổ theo sức thú chủ: Cổ uy lực 5 ≈ một cú vồ × WILD_GU_POWER
+          strike(E, pickTarget(), enemy.atk * (g.combat.power / 5) * WILD_GU_POWER, { skill: `Dã Cổ · ${g.name}`, path: g.path, crit: CRIT_BASE + (g.combat.crit ?? 0) });
+        }
+      }
+    }
+    if (P.hp <= 0) { outcome = "death"; return; }
+    // tự động: khí huyết tụt tới ngưỡng trọng thương → thử thoát thân một lần (tự thao tác thì người chơi tự quyết)
+    if (!manual && !triedEscape && P.hp <= P.maxHp * INJURED_BELOW) {
+      triedEscape = true;
+      if (fused()) { sh!.groupEscape(myIdx); return; }
+      const chance = escapeChance(P.speed, E.speed);
+      const success = rand() < chance;
+      events.push({ type: "escape", success, chance, who: link ? P.name : undefined });
+      if (success) outcome = "retreat";
+    }
+  };
+  const enemyPhase = () => { const skip = foeStart(); foeAttack(skip); };
+  const endPlayerPhase = () => {
+    if (!outcome && E.hp <= 0) outcome = "win";
+    if (!outcome) { alliesAct(); if (E.hp <= 0) outcome = "win"; }
+    phase = "enemy"; halfTurns++;
+  };
+  /** Chạy tới khi cần người chơi chọn hoặc trận kết thúc */
+  const advance = () => {
+    while (!outcome) {
+      if (halfTurns >= MAX_TURNS) { outcome = E.hp <= 0 ? "win" : "draw"; break; }
+      if (phase === "player") {
+        const skip = startTurn(P);
+        if (P.hp <= 0) { outcome = "death"; break; }
+        if (skip) { endPlayerPhase(); continue; }
+        for (const m of armed) m.cd--;
+        usedThisTurn.clear(); actionsThisTurn = 0;
+        awaiting = true; return;
+      }
+      if (link) { waitFoe = true; return; }
+      enemyPhase();
+      phase = "player"; halfTurns++;
+    }
+  };
+
+  const finalize = (): BattleResult => {
+    if (final) return final;
+    if (!outcome) outcome = E.hp <= 0 ? "win" : P.hp <= 0 ? "death" : "draw";
+    const winner = outcome === "win" ? "player" : "enemy";
+    // tổ đội: chiến lợi phẩm do bên điều phối tính một lần (về tay tổ trưởng)
+    const reward = winner === "player" && !link ? randInt(enemy.reward[0], enemy.reward[1], rand) : 0;
+    if (!link) events.push({ type: "end", winner, outcome, reward, essenceUsed });
+    const path = factionById(c.factionId)?.paths[0];
+    const look = { gender: c.gender, accent: path ? PATHS[path].color : "#2f6f5e" };
+    const petHp: Record<string, number> = {};
+    for (const a of allies) petHp[a.petUid!] = a.hp;
+    final = { player, look, enemy, events, winner, outcome, startHp, hpAfter: P.hp, reward, essenceUsed, guWear, moveUses, itemsUsed, petHp, pathXp, tamUsed };
+    return final;
+  };
+
+  advance();
+
+  return {
+    manual,
+    waiting: () => awaiting && !outcome,
+    done: () => !!outcome,
+    /** Thực hiện lượt của người chơi rồi chạy tiếp tới lượt sau */
+    /**
+     * Một hành động của người chơi. Tâm lực đủ cao thì làm thêm việc trong cùng lượt (mỗi việc thêm tốn tâm lực);
+     * "auto" tự làm hết lượt; bỏ chạy hoặc hết lượt thì chuyển sang địch.
+     */
+    act(a: PlayerAction) {
+      if (outcome || !awaiting) return;
+      if (actionsThisTurn > 0) { tam -= TAM_LUC_EXTRA_COST; tamUsed += TAM_LUC_EXTRA_COST; }
+      actionsThisTurn++;
+      playerAct(a);
+      if (a.type === "auto") {
+        // tự đánh: dùng thêm lượt phụ nếu có việc đáng làm (không tự ăn đồ trong túi)
+        while (!outcome && E.hp > 0 && canExtra()) {
+          const extra = autoExtra();
+          if (!extra) break;
+          tam -= TAM_LUC_EXTRA_COST; tamUsed += TAM_LUC_EXTRA_COST; actionsThisTurn++;
+          playerAct(extra);
+        }
+      }
+      if (a.type === "auto" || a.type === "escape" || outcome || E.hp <= 0 || !canExtra()) this.endTurn();
+    },
+    /** Kết thúc lượt (khi còn hành động phụ mà không muốn dùng) */
+    endTurn() {
+      if (outcome && !awaiting) return;
+      if (!awaiting) return;
+      awaiting = false;
+      endPlayerPhase();
+      advance();
+    },
+    result: finalize,
+    /** Móc cho bên điều phối tổ đội */
+    party: {
+      name: P.name,
+      hp: () => P.hp,
+      maxHp: P.maxHp,
+      speed: P.speed,
+      waitingFoe: () => waitFoe && !outcome,
+      foeStart,
+      foeAttack,
+      /** Sang lượt mới sau lượt địch */
+      resume() { if (outcome) return; waitFoe = false; phase = "player"; halfTurns++; advance(); },
+      /** Kết thúc trận cho người này (địch đã chết / chủ phòng mất kết nối → rút lui) */
+      end(o: BattleOutcome) { if (!outcome) outcome = o; awaiting = false; waitFoe = false; },
+      outcome: () => outcome,
+      // ── cho hợp hồn ──
+      tam: () => tam,
+      spendOwn,
+      screen: () => allies.filter((a) => a.hp > 0 && !P.st.soulShock),
+      knows: (id: string) => p.moves?.known?.[id] != null,
+      rank: p.rank,
+      gus: () => (p.gu ?? []).filter((g) => g.refined && wearLeft(g, MOVE_SUPPORT_WEAR)),
+      essence: () => essence,
+      cap,
+      /** Trả giá hợp hồn: chân nguyên, độ bền các Cổ mình giữ, thuần thục */
+      pay(cost: number, uids: string[], moveId: string, fail = false) {
+        essence -= cost; essenceUsed += cost;
+        for (const u of uids) guWear[u] = (guWear[u] ?? 0) + MOVE_SUPPORT_WEAR;
+        const mu = (moveUses[moveId] ??= { ok: 0, fail: 0 });
+        if (fail) mu.fail++; else mu.ok++;
+      },
+      shock(turns: number) { P.st.soulShock = { turns, power: 0, src: 0 }; },
+    },
+    /** Ảnh chụp trạng thái cho giao diện tự thao tác */
+    view() {
+      return {
+        player: { hp: P.hp, maxHp: P.maxHp, shield: P.shield, st: { ...P.st } },
+        enemy: { name: E.name, rank: E.rank, king: !!E.king, hp: E.hp, maxHp: E.maxHp, shield: E.shield, st: { ...E.st }, path: E.path, skill: E.skill },
+        allies: allies.map((a) => ({ name: a.name, hp: a.hp, maxHp: a.maxHp, controlled: controlled(a) })),
+        tam, tamMax: maxTamLuc(p), bypass: bypassNow(), screen: allies.filter(controlled).length, actions: actionsThisTurn, maxActions, extraCost: TAM_LUC_EXTRA_COST, canExtra: awaiting && actionsThisTurn > 0 && canExtra(),
+        essence, cap, events,
+        gus: gus.map((g) => ({ uid: g.uid, name: defOf(g).name, skill: defOf(g).combat!.skill, cost: Math.round(guCost(g)), ok: guUsable(g), wearLeft: Math.max(0, g.durability - (guWear[g.uid] ?? 0)) })),
+        moves: armed.map((m) => ({ id: m.def.id, name: m.def.name, cd: Math.max(0, m.cd), cost: Math.round(cap * m.ratio * (cutLeft > 0 ? 1 - cutRatio : 1)), ok: moveReadyNow(m), guard: isGuard(m.def), fail: Math.round((failChance(m.prof) + m.failAdd) * 100) })),
+        items: BATTLE_HEAL_ITEMS().filter((i) => itemLeft(i.id) > 0).map((i) => ({ id: i.id, name: i.name, left: itemLeft(i.id), heal: Math.round(P.maxHp * (i.heal ?? 0)) })),
+        escape: Math.round(escapeChance(P.speed, E.speed) * 100),
+        fuse: sh && p.moves?.known?.[TAM_TAM_ID] != null ? {
+          on: fused(), leaving: sh.fusion.leaving, why: fused() ? null : sh.fuseCheck(myIdx),
+          mine: sh.fusion.pending.includes(myIdx), waiting: sh.pendingNames(),
+        } : null,
+      };
+    },
+  };
+}
+
+// ── Tổ đội ──
+/** Thành viên có mặt trong trận tổ đội (vắng mặt = không tham chiến) */
+export interface PartyMember { c: Character; p: Progress }
+export interface PartyResult {
+  outcome: BattleOutcome;         // win: diệt địch · retreat / death / draw: không ai diệt được
+  reward: number;                 // nguyên thạch — về tay tổ trưởng chia
+  events: BattleEvent[];
+  members: BattleResult[];        // theo thứ tự members: khí huyết, hao mòn Cổ, thuần thục… của từng người
+}
+
+/**
+ * Trận tổ đội theo lượt: mọi người có mặt cùng ra tay trong lượt ta (mỗi người hành động của mình),
+ * rồi tới lượt địch — địch nhắm một người còn đứng (ngẫu nhiên). Chỉ số thú không đổi theo số người.
+ * Hàm thuần (rand truyền vào) để máy chủ / chủ phòng chạy lại được.
+ */
+export function createPartyBattle(members: PartyMember[], enemyDef: EnemyDef, rand: () => number = Math.random, manual = true) {
+  const foe = makeFoe(enemyDef);
+  const fastest = Math.max(...members.map((m) => playerFighter(m.c, m.p).speed));
+  const first = fastest >= foe.E.speed ? "player" : "enemy";
+  // ── Tam Tâm Hợp Hồn: trạng thái chung + các móc của từng người (gán sau khi dựng) ──
+  const fusion: Fusion = { on: false, members: [], leaving: 0, used: false, pending: [] };
+  type Hook = BattleSession["party"];
+  let H: Hook[] = [];
+  const say = (text: string) => foe.events.push({ type: "status", text, target: "player" });
+  const def = MOVE_BY_ID[TAM_TAM_ID];
+  const need = def ? [def.core, ...def.supports.map((r) => r.gu!)] : [];
+  type Part = { i: number; uid: string; id: string };
+  /**
+   * Chia bốn Cổ thành phần cho ba người: mỗi Cổ một con của một người, và người nào cũng phải dùng Cổ của chính mình
+   * (ít nhất một con). Không chia được thì trả lý do.
+   */
+  const assign = (): Part[] | string => {
+    const opts = need.map((id) => H.flatMap((h, i) => h.gus().filter((g) => g.defId === id).map((g) => ({ i, uid: g.uid, id }))));
+    const missing = need.find((_, k) => !opts[k].length);
+    if (missing) return `Cả nhóm thiếu ${GU_GAME[missing]?.name ?? missing}.`;
+    const pick: Part[] = [];
+    const go = (k: number): boolean => {
+      if (k === need.length) return H.every((_, i) => pick.some((x) => x.i === i));
+      for (const o of opts[k]) {
+        if (pick.some((x) => x.uid === o.uid)) continue;
+        pick.push(o); if (go(k + 1)) return true; pick.pop();
+      }
+      return false;
+    };
+    if (go(0)) return pick;
+    const idle = H.filter((_, i) => !opts.some((list) => list.some((o) => o.i === i)));
+    return idle.length ? `${idle.map((h) => h.name).join(", ")} không giữ Cổ thành phần nào — mỗi người phải dùng Cổ của chính mình.`
+      : "Không chia được Cổ để mỗi người đều dùng Cổ của mình.";
+  };
+  /** Hết lượt của ta: ai đã ra chiêu thì xét — đủ cả ba cùng lượt, đủ Cổ thì thành, không thì thất bại */
+  const resolveFuse = () => {
+    if (!fusion.pending.length) return;
+    const who = fusion.pending; fusion.pending = [];
+    const a = assign();
+    const missing = H.map((_, k) => k).filter((k) => !who.includes(k));
+    const short = H.filter((h) => h.essence() < h.cap * TAM_TAM_COST);
+    if (missing.length || typeof a === "string" || short.length) {
+      for (const k of who) H[k].pay(H[k].cap * TAM_TAM_COST * MOVE_FAIL_COST, typeof a === "string" ? [] : a.filter((x) => x.i === k).map((x) => x.uid), TAM_TAM_ID, true);
+      const why = missing.length ? `${missing.map((k) => H[k].name).join(", ")} không cùng ra chiêu trong lượt` : typeof a === "string" ? a : `${short.map((h) => h.name).join(", ")} không đủ chân nguyên`;
+      say(`Tam Tâm Hợp Hồn thất bại: ${why} — người đã ra chiêu mất nửa chân nguyên`);
+      return;
+    }
+    H.forEach((h, k) => h.pay(h.cap * TAM_TAM_COST, a.filter((x) => x.i === k).map((x) => x.uid), TAM_TAM_ID));
+    fusion.on = true; fusion.used = true; fusion.leaving = 0; fusion.members = H.map((_, k) => k);
+    say(`Tam Tâm Hợp Hồn: ${H.map((h) => h.name).join(", ")} cùng ra chiêu, hợp hồn làm một — thú nô dịch chung tâm lực, rút lui cùng nhau`);
+  };
+  const shared: PartyShared = {
+    fusion,
+    poolTam: () => fusion.members.reduce((n, i) => n + Math.max(0, H[i].tam()), 0),
+    spendPool(n) {
+      let left = n;
+      for (const i of [...fusion.members].sort((a, b) => H[b].tam() - H[a].tam())) {
+        const x = Math.min(left, Math.max(0, H[i].tam())); H[i].spendOwn(x); left -= x;
+        if (left <= 0) break;
+      }
+    },
+    poolScreen: () => fusion.members.flatMap((i) => H[i].screen()),
+    pendingNames: () => fusion.pending.map((k) => H[k].name),
+    fuseCheck(i) {
+      if (!def?.party) return "Không có sát chiêu này.";
+      if (fusion.used) return "Mỗi trận chỉ hợp hồn một lần.";
+      if (H.length !== def.party.size) return `Cần đúng ${def.party.size} người trong trận.`;
+      if (H.some((h) => h.outcome())) return "Cả ba phải còn trong trận.";
+      if (!H.every((h) => h.knows(TAM_TAM_ID))) return "Cả ba phải đã học Tam Tâm Hợp Hồn.";
+      if (H.some((h) => h.rank < def.minRank)) return `Cả ba phải từ ${def.minRank} chuyển.`;
+      const a = assign();
+      if (typeof a === "string") return a;
+      if (H[i].essence() < H[i].cap * TAM_TAM_COST) return "Không đủ chân nguyên.";
+      if (fusion.pending.includes(i)) return "Đã ra chiêu lượt này.";
+      return null;
+    },
+    /** Ra chiêu: chờ hai người kia cùng ra trong lượt này (xét khi hết lượt của ta) */
+    tryFuse(i) {
+      const why = shared.fuseCheck(i);
+      if (why) return why;
+      fusion.pending = [...fusion.pending, i];
+      const rest = H.filter((_, k) => !fusion.pending.includes(k)).map((h) => h.name);
+      say(`${H[i].name} vận Tam Tâm Hợp Hồn${rest.length ? ` — chờ ${rest.join(", ")} cùng ra chiêu trong lượt này` : ""}`);
+      return null;
+    },
+    unfuse(i) {
+      if (!fusion.on || fusion.leaving > 0) return;
+      fusion.leaving = TAM_TAM_LEAVE_TURNS;
+      say(`${H[i].name} bắt đầu tách hồn (${TAM_TAM_LEAVE_TURNS} lượt)`);
+    },
+    groupEscape(i) {
+      const speed = Math.max(...fusion.members.map((k) => H[k].speed));
+      const chance = escapeChance(speed, foe.E.speed);
+      const success = rand() < chance;
+      foe.events.push({ type: "escape", success, chance, who: fusion.members.map((k) => H[k].name).join(", ") });
+      void i;
+      if (success) for (const k of fusion.members) H[k].end("retreat");
+    },
+  };
+  /** Đang hợp hồn mà một người ngã: hai người kia hồn chấn, hợp hồn tan */
+  const checkFall = () => {
+    if (!fusion.on || !fusion.members.some((k) => H[k].outcome() === "death")) return;
+    const dead = fusion.members.filter((k) => H[k].outcome() === "death");
+    for (const k of fusion.members) if (!dead.includes(k) && !H[k].outcome()) H[k].shock(TAM_TAM_SHOCK_TURNS);
+    fusion.on = false; fusion.members = [];
+    say(`${dead.map((k) => H[k].name).join(", ")} ngã xuống — hồn liên kết vỡ, những người còn lại hồn chấn ${TAM_TAM_SHOCK_TURNS} lượt`);
+  };
+  const ss = members.map((m, idx) => createBattle(m.c, m.p, enemyDef, rand, manual, { foe, first, idx, shared }));
+  H = ss.map((s) => s.party);
+  let final: PartyResult | null = null;
+  let rounds = 0; // số lượt địch đã qua — đổi số này là sang lượt mới của ta
+  const live = () => ss.filter((s) => !s.done());
+
+  /** Chạy lượt địch khi mọi người còn đứng đã xong lượt mình */
+  const pump = () => {
+    for (;;) {
+      checkFall();
+      if (foe.E.hp <= 0) { for (const s of ss) s.party.end("win"); return; }
+      const act = live();
+      if (!act.length || act.some((s) => s.waiting()) || !act.every((s) => s.party.waitingFoe())) return;
+      resolveFuse();
+      const skip = act[0].party.foeStart();
+      if (foe.E.hp <= 0) continue;
+      act[Math.floor(rand() * act.length)].party.foeAttack(skip);
+      rounds++;
+      checkFall();
+      if (fusion.on && fusion.leaving > 0 && --fusion.leaving === 0) { fusion.on = false; fusion.members = []; say("Tách hồn xong — mỗi người lại tự lo thân"); }
+      for (const s of live()) s.party.resume();
+    }
+  };
+  pump();
+
+  return {
+    size: ss.length,
+    round: () => rounds,
+    /** Người thứ i đang chờ chọn hành động */
+    waiting: (i: number) => ss[i].waiting(),
+    done: () => live().length === 0,
+    act(i: number, a: PlayerAction) { ss[i].act(a); pump(); },
+    endTurn(i: number) { ss[i].endTurn(); pump(); },
+    /** Chủ phòng mất kết nối quá lâu: cả đội rút lui, giữ chiến lợi phẩm đã có */
+    retreatAll() { for (const s of ss) s.party.end("retreat"); },
+    view: (i: number) => ss[i].view(),
+    members: () => ss.map((s) => ({ name: s.party.name, hp: s.party.hp(), maxHp: s.party.maxHp, done: s.done(), waiting: s.waiting() })),
+    result(): PartyResult {
+      if (final) return final;
+      for (const s of live()) s.party.end(foe.E.hp <= 0 ? "win" : "draw");
+      const members = ss.map((s) => s.result());
+      const os = members.map((r) => r.outcome);
+      const outcome: BattleOutcome = foe.E.hp <= 0 ? "win" : os.every((o) => o === "death") ? "death" : os.includes("draw") ? "draw" : "retreat";
+      const reward = outcome === "win" ? randInt(foe.enemy.reward[0], foe.enemy.reward[1], rand) : 0;
+      const essenceUsed = members.reduce((n, r) => n + r.essenceUsed, 0);
+      foe.events.push({ type: "end", winner: outcome === "win" ? "player" : "enemy", outcome, reward, essenceUsed });
+      final = { outcome, reward, events: foe.events, members };
+      return final;
+    },
+  };
+}
+export type PartySession = ReturnType<typeof createPartyBattle>;
+
+/** Mô phỏng tự động toàn trận tổ đội (mọi người đánh theo chiến thuật của mình) */
+export function simulatePartyBattle(members: PartyMember[], enemyDef: EnemyDef, rand: () => number = Math.random): PartyResult {
+  const s = createPartyBattle(members, enemyDef, rand, false);
+  for (let guard = 0; !s.done() && guard < 10000; guard++) {
+    for (let i = 0; i < s.size; i++) if (s.waiting(i)) s.act(i, { type: "auto" });
+  }
+  return s.result();
 }

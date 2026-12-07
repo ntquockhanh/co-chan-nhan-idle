@@ -1,8 +1,6 @@
 node_modules/
 dist/
-.vite/
-*.local
 *.log
-.DS_Store
-Thumbs.db
-*.zip
+.vite/
+push.bat
+push-log.txt

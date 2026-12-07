@@ -44,7 +44,7 @@ export default function FusionGame({ recipe, onClose }: { recipe: RecipeDef; onC
   const finish = (h: number, m: number) => {
     setPhase("result");
     const accuracy = m >= MAX_MISS ? 0 : h / (HITS + m);
-    const rate = fusionRate(result.rank, accuracy);
+    const rate = fusionRate(result.rank, accuracy, recipe.rate);
     let res = { success: false, message: "" };
     updateProgress((_c, pp) => {
       const r = performFusion(pp, recipe, rate);
@@ -96,7 +96,7 @@ export default function FusionGame({ recipe, onClose }: { recipe: RecipeDef; onC
             <div className="row-between small">
               <span>Trúng {hits}/{HITS}</span>
               <span>Trượt {misses}/{MAX_MISS}</span>
-              <span>Tỉ lệ hiện tại {Math.round(fusionRate(result.rank, accuracy) * 100)}%</span>
+              <span>Tỉ lệ hiện tại {Math.round(fusionRate(result.rank, accuracy, recipe.rate) * 100)}%</span>
             </div>
           </>
         )}

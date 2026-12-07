@@ -5,6 +5,13 @@ import PhaserStage from "../../combat/PhaserStage";
 import { combatAnimating, updateProgress } from "../../game/gameStore";
 import { capacityOf, setActivity } from "../../game/progression";
 import { applyWear, combatGu, defOf } from "../../game/guSystem";
+import { applyMoveUses } from "../../game/killerMoves";
+import { suppressMult } from "../../combat/formulas";
+import { applyPetHp } from "../../game/noDao";
+import { applyPathXp } from "../../game/paths";
+import ManualBattle from "./ManualBattle";
+import { PATHS } from "../../data/paths";
+import { beastTrait } from "../../data/beastTraits";
 import { applyBattleHp, dieAndRevive } from "../../game/vitality";
 import VitalityCard from "./VitalityCard";
 
@@ -23,13 +30,25 @@ export default function CombatTab({ c, p }: { c: Character; p: Progress }) {
   const inSeclusion = p.activity === "tu-luyen";
   const canFight = p.chanNguyen >= entryCost && !inSeclusion && !p.injured;
 
+  const [manualFoe, setManualFoe] = useState<EnemyDef | null>(null);
+  const [manualMode, setManualMode] = useState(false);
+  const [fromManual, setFromManual] = useState(false);
   const fight = (e: EnemyDef) => {
     if (!canFight) return;
+    if (manualMode) { setManualFoe(e); return; }
+    setFromManual(false);
     // 1. Tính kết quả ngay bằng logic thuần
     const r = simulateBattle(c, { ...p, chanNguyen: p.chanNguyen - entryCost }, e);
-    // 2. Áp dụng phần thưởng / tiêu hao ngay (animation chỉ để xem)
+    applyResult(e, r);
+    setAnimDone(false);
+    setBattleId((n) => n + 1);
+    setBattle(r);
+  };
+  // 2. Áp dụng phần thưởng / tiêu hao (animation chỉ để xem)
+  const applyResult = (e: EnemyDef, r: BattleResult) => {
     updateProgress((_c, pp0) => {
-      const pp = applyWear(pp0, r.guUses); // Cổ chiến đấu mất độ bền theo số lần dùng
+      const pp = applyPathXp(applyMoveUses(applyWear(pp0, r.guWear), r.moveUses, r.itemsUsed), r.pathXp); // độ bền Cổ, thuần thục sát chiêu, lĩnh ngộ lưu phái
+      applyPetHp(pp, r.petHp, ENEMIES, r.tamUsed);
       const msg = {
         win: `Đánh bại ${e.name}: +${r.reward} nguyên thạch.`,
         retreat: `Bại dưới tay ${e.name}, may mắn thoát thân.`,
@@ -46,12 +65,9 @@ export default function CombatTab({ c, p }: { c: Character; p: Progress }) {
       applyBattleHp(next, r.hpAfter);
       return next;
     });
-    setAnimDone(false);
-    setBattleId((n) => n + 1);
-    setBattle(r);
   };
 
-  const showAnim = battle && useAnim && phaserOk;
+  const showAnim = battle && useAnim && phaserOk && !fromManual;
   const finished = battle && (!showAnim || animDone);
   const animating = !!(showAnim && !animDone);
   useEffect(() => { combatAnimating.set(animating); }, [animating]);
@@ -72,7 +88,7 @@ export default function CombatTab({ c, p }: { c: Character; p: Progress }) {
           </div>
         </div>
         <p className="muted small">
-          Khí huyết {Math.floor(Math.min(p.hp, me.hp))}/{me.hp} · Công {me.atk} · Thủ {me.def}. Mỗi trận tốn {Math.round(entryCost)} chân nguyên; Cổ chiến đấu tiêu thêm chân nguyên và mất độ bền mỗi lần dùng, hết thì dùng quyền cước.
+          Khí huyết {Math.floor(Math.min(p.hp, me.hp))}/{me.hp} · Sức {me.atk} · Thủ {me.def} · Tốc độ {me.speed}. Cổ phòng ngự đỡ đòn tốn chân nguyên, bị Cổ / thú cao chuyển hơn xuyên thủng. Mỗi trận tốn {Math.round(entryCost)} chân nguyên; Cổ chiến đấu tiêu thêm chân nguyên và mất độ bền mỗi lần dùng, hết thì dùng quyền cước.
           {" "}{combatGu(p).length ? `Cổ chiến đấu: ${combatGu(p).map((g) => `${defOf(g).name} (bền ${Math.round(g.durability)})`).join(", ")}.` : "Chưa có Cổ chiến đấu đã luyện hóa."}
         </p>
         {inSeclusion && (
@@ -114,10 +130,17 @@ export default function CombatTab({ c, p }: { c: Character; p: Progress }) {
           <div className="battle-log">
             {battle.events.map((ev, i) =>
               ev.type === "attack" ? (
-                <p key={i} className={ev.actor}>
-                  {ev.actor === "player" ? c.name : battle.enemy.name} dùng {ev.skill}: −{ev.damage}
-                  {ev.crit ? " (bạo kích)" : ""}
+                <p key={i} className={ev.actor === "ally" ? "player" : ev.actor}>
+                  {ev.actor === "player" ? c.name : ev.actor === "ally" ? ev.name : battle.enemy.name} dùng {ev.skill}{ev.toAlly ? ` vào ${ev.name}` : ""}: {ev.dodged ? "bị né" : `−${ev.damage}`}
+                  {ev.crit ? " (bạo kích)" : ""}{ev.status ? ` · ${ev.status}` : ""}
                 </p>
+              ) : ev.type === "move" ? (
+                <p key={i} className={`player move-cast ${ev.fail ? "fail" : ""}`}>
+                  <b>Sát chiêu · {ev.name}</b>{ev.fail ? " — thất bại, nửa chân nguyên tiêu tan" : ""}
+                  {ev.heal ? ` · hồi ${ev.heal} khí huyết` : ""}{ev.shield ? ` · hộ thể ${ev.shield}` : ""}
+                </p>
+              ) : ev.type === "status" ? (
+                <p key={i} className="player"><i>{ev.text}</i></p>
               ) : ev.type === "escape" ? (
                 <p key={i} className="player"><i>{ev.success ? "Thoát thân thành công" : "Thoát thân thất bại — phải liều chết"} ({Math.round(ev.chance * 100)}%)</i></p>
               ) : null
@@ -126,14 +149,21 @@ export default function CombatTab({ c, p }: { c: Character; p: Progress }) {
         </div>
       )}
 
+      {manualFoe && (
+        <ManualBattle c={c} p={{ ...p, chanNguyen: p.chanNguyen - entryCost }} enemy={manualFoe} onCancel={() => setManualFoe(null)}
+          onFinish={(r) => { applyResult(manualFoe, r); setManualFoe(null); setFromManual(true); setBattle(r); }} />
+      )}
       <h4 className="section-title">Yêu thú quanh vùng</h4>
+      <label className="switch-row"><input type="checkbox" checked={manualMode} onChange={(e) => setManualMode(e.target.checked)} />
+        Tự thao tác: tự chọn đơn chiêu, sát chiêu, hồi khí huyết, bỏ chạy từng lượt</label>
       <div className="faction-list">
         {ENEMIES.map((e) => (
           <div key={e.id} className="enemy-card">
             <div>
               <b style={{ color: e.color }}>{e.name}</b>
-              <p className="muted small">Chuyển {e.rank} · Sinh lực {e.hp} · Công {e.atk} · Thưởng {e.reward[0]}–{e.reward[1]} ◆
-                {e.rank > p.rank && <span className="danger-tag"> · Nguy hiểm</span>}</p>
+              <p className="muted small">Chuyển {e.rank}{beastTrait(e.id).path ? ` · ${PATHS[beastTrait(e.id).path!].name}` : ""} · Sinh lực {e.hp} · Công {e.atk} · Thưởng {e.reward[0]}–{e.reward[1]} ◆
+                {e.rank > p.rank && <span className="danger-tag"> · Nguy hiểm · bị áp chế, sát thương ta ×{suppressMult(p.rank, e.rank).toFixed(2)}, của nó ×{suppressMult(e.rank, p.rank).toFixed(2)}</span>}
+                {e.rank < p.rank && <span> · Ta áp chế ×{suppressMult(p.rank, e.rank).toFixed(2)}</span>}</p>
             </div>
             <button className="btn btn-primary" disabled={(!!battle && !finished) || !canFight} onClick={() => fight(e)}>
               {inSeclusion ? "Đang bế quan" : p.injured ? "Trọng thương" : canFight ? "Khiêu chiến" : "Hồi chân nguyên"}

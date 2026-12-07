@@ -5,13 +5,19 @@ import { REGIONS } from "../../data/regions";
 import { factionById } from "../../data/factions";
 import { PATHS } from "../../data/paths";
 import { goTo, updateProgress } from "../../game/gameStore";
-import { currentZone, pendingDef, resolveEvent, selectZone, zoneEventWeight, zoneGatherWeights } from "../../game/explore";
+import { awayFromHome, currentZone, encounterEnemy, pendingDef, resolveEvent, selectZone, travelBlock, travelTo, zoneEventWeight, zoneGatherWeights } from "../../game/explore";
 import { LOOT_BY_ID, lootName } from "../../data/exploreLoot";
-import { DANGER_LABEL, zonesOf, type ExploreZone } from "../../data/exploreZones";
+import { DANGER_LABEL, ROUTE_AREAS, TRAVEL_STAMINA, areaKeyOf, zonesOf, type ExploreZone } from "../../data/exploreZones";
 import { LOCAL_AREAS } from "../../data/localAreas";
 import { GU_GAME } from "../../data/guGame";
 import { ZONE_MAPS } from "../../data/zoneMaps";
 import ExploreStage from "./ExploreStage";
+import ManualBattle from "./ManualBattle";
+import InheritanceCard from "./InheritanceCard";
+import LairCard from "./LairCard";
+import TideCard from "./TideCard";
+import PartyCard from "./PartyCard";
+import { hasStorage, stashMatsAndStones } from "../../game/home";
 import { EVENT_ART } from "../../data/exploreArt";
 import { BEAST_ART } from "../../data/beastArt";
 import { ENEMIES } from "../../combat/battle";
@@ -19,6 +25,10 @@ import { BEAST_LOOT } from "../../data/exploreLoot";
 import { ITEMS } from "../../data/guGame";
 import { EXPLORE_EVENTS } from "../../data/exploreEvents";
 import { maxStaminaOf } from "../../game/vitality";
+import { SPECIES_LABEL, beastTrait } from "../../data/beastTraits";
+import { counterMult } from "../../data/pathTraits";
+import { enslaveCheck } from "../../game/noDao";
+import { mainPath } from "../../game/paths";
 
 export default function ExploreTab({ c, p }: { c: Character; p: Progress }) {
   const region = REGIONS[c.regionId];
@@ -27,7 +37,11 @@ export default function ExploreTab({ c, p }: { c: Character; p: Progress }) {
   const exploring = p.activity === "tham-hiem";
   const maxSta = maxStaminaOf(p);
   const ev = pendingDef(p);
-  const enemy = p.pendingEvent?.enemyId ? ENEMIES.find((e) => e.id === p.pendingEvent!.enemyId) : null;
+  const enemy = p.pendingEvent?.enemyId ? encounterEnemy(p.pendingEvent) : null;
+  const trait = enemy ? beastTrait(enemy.id) : null;
+  const tame = enemy ? enslaveCheck(p, enemy, !!enemy.king, ENEMIES) : null;
+  const hasEnslaveGu = p.gu.some((g) => g.refined && GU_GAME[g.defId]?.enslave);
+  const myPath = mainPath(p);
   const offer = p.pendingEvent?.offer;
   const hasHealFood = Object.values(ITEMS).some((i) => i.heal && (p.items[i.id] ?? 0) > 0);
 
@@ -35,7 +49,10 @@ export default function ExploreTab({ c, p }: { c: Character; p: Progress }) {
   const weights = resourceWeights(c);
   const zone = currentZone(p);
   const zones = zonesOf(p.areaKey);
-  const areaName = LOCAL_AREAS.find((a) => a.id === p.areaKey)?.name ?? REGIONS[p.areaKey as keyof typeof REGIONS]?.name ?? region.name;
+  const nameOfArea = (k: string) => ROUTE_AREAS[k]?.name ?? LOCAL_AREAS.find((a) => a.id === k)?.name ?? REGIONS[k as keyof typeof REGIONS]?.name ?? region.name;
+  const areaName = nameOfArea(p.areaKey);
+  const away = awayFromHome(c, p);
+  const homeKey = areaKeyOf(c);
   const gatherW = zoneGatherWeights(zone, weights).sort((a, b) => b[1] - a[1]);
   const lootTotal = gatherW.reduce((s, [, w]) => s + w, 0);
   const forageTotal = Object.values(zone.forage).reduce((s, w) => s + w, 0);
@@ -43,14 +60,16 @@ export default function ExploreTab({ c, p }: { c: Character; p: Progress }) {
   const evTotal = EXPLORE_EVENTS.filter((e) => (e.minRank ?? 1) <= p.rank).reduce((s, e) => s + zoneEventWeight(zone, e), 0);
   const evPct = (id: string) => { const e = EXPLORE_EVENTS.find((x) => x.id === id); return e && (e.minRank ?? 1) <= p.rank ? (zoneEventWeight(zone, e) / evTotal) * 100 : 0; };
 
+  const [manual, setManual] = useState(false);
   const choose = (choiceId: string) => {
+    if (choiceId === "danh-tay") { setManual(true); return; }
     let message = "";
     updateProgress((cc, pp) => { const r = resolveEvent(cc, pp, choiceId); message = r.message; return r.progress; });
     setLastMsg(message);
   };
 
   const startLabel = p.injured ? "Đang trọng thương" : p.stamina < zone.stamina ? "Thiếu thể lực"
-    : p.activity === "tu-luyen" ? "Xuất quan để đi" : p.activity === "luyen-hoa" ? "Dừng luyện hóa để đi" : "Lên đường";
+    : p.activity === "tu-luyen" ? "Xuất quan để đi" : p.activity === "luyen-hoa" ? "Dừng luyện hóa để đi" : p.activity === "suy-dien" ? "Dừng suy diễn để đi" : "Lên đường";
 
   return (
     <div className="tab-content">
@@ -68,18 +87,22 @@ export default function ExploreTab({ c, p }: { c: Character; p: Progress }) {
           <p>{ev.text}</p>
           {enemy && (
             <p className="small muted">
+              {enemy.king && <span className="danger-tag">Thú vương dẫn đàn! </span>}
               {enemy.name}: chuyển {enemy.rank} · sinh lực {enemy.hp} · công {enemy.atk}
-              {enemy.rank > p.rank && <span className="danger-tag"> · Nguy hiểm</span>}
+              {trait?.path ? ` · ${PATHS[trait.path].name}` : ""} · đòn {trait?.skill}
+              {(enemy.rank > p.rank || enemy.king) && <span className="danger-tag"> · Nguy hiểm</span>}
+              {trait?.path && counterMult(myPath, trait.path) > 1 && <span> · {PATHS[myPath!].name} của ta khắc nó</span>}
+              {trait?.path && counterMult(trait.path, myPath) > 1 && <span className="danger-tag"> · nó khắc {PATHS[myPath!].name} của ta</span>}
             </p>
           )}
           {offer && <p className="small">Chào bán: <b>{ITEMS[offer.item].name} ×{offer.qty}</b> giá <b>{offer.price} ◆</b> (bằng nửa giá chợ).</p>}
           <div className="event-choices">
-            {ev.choices!.map((ch) => {
-              const disabled = (ch.id === "mua" && (!offer || p.nguyenThach < offer.price)) || (ch.id === "giup" && !hasHealFood);
+            {ev.choices!.filter((ch) => ch.id !== "thu-phuc" || hasEnslaveGu).map((ch) => {
+              const disabled = (ch.id === "mua" && (!offer || p.nguyenThach < offer.price)) || (ch.id === "giup" && !hasHealFood) || (ch.id === "thu-phuc" && !tame?.ok);
               return (
                 <button key={ch.id} className={`btn ${ch.id === ev.choices![0].id ? "btn-primary" : ""}`} disabled={disabled} onClick={() => choose(ch.id)}>
                   {ch.label}
-                  <small>{ch.outcome}</small>
+                  <small>{ch.id === "thu-phuc" && tame && !tame.ok ? (tame.gu ? "Hồn lực không đủ để nô dịch thêm." : `Không có Nô đạo Cổ hợp với ${SPECIES_LABEL[trait!.species]} chuyển này.`) : ch.outcome}</small>
                 </button>
               );
             })}
@@ -87,8 +110,26 @@ export default function ExploreTab({ c, p }: { c: Character; p: Progress }) {
           <p className="small muted">Thám hiểm tạm dừng cho tới khi ngươi quyết định.</p>
         </div>
       )}
+      {manual && ev && enemy && (
+        <ManualBattle c={c} p={p} enemy={enemy} onCancel={() => setManual(false)}
+          onFinish={(r) => {
+            let message = "";
+            updateProgress((cc, pp) => { const x = resolveEvent(cc, pp, "danh-tay", Math.random, r); message = x.message; return x.progress; });
+            setLastMsg(message); setManual(false);
+          }} />
+      )}
       {!ev && lastMsg && <div className="card event-result"><p>{lastMsg}</p></div>}
 
+      {!exploring && (p.nguyenThach >= 1 || Object.values(p.materials).some((n) => n > 0)) && (
+        <div className="notice-inline">
+          <span>Đang mang theo ◆ {Math.floor(p.nguyenThach)} và {Object.values(p.materials).reduce((a, n) => a + n, 0)} vật liệu — tử vong khi thám hiểm sẽ mất sạch.</span>
+          <button className="btn btn-sm" disabled={!hasStorage(p)} onClick={() => updateProgress((_c, pp) => stashMatsAndStones(pp))}>{hasStorage(p) ? "Cất vào nhà" : "Chưa có nhà"}</button>
+        </div>
+      )}
+      <TideCard c={c} p={p} />
+      <PartyCard c={c} p={p} />
+      <LairCard c={c} p={p} />
+      <InheritanceCard c={c} p={p} />
       <div className="card">
         <div className="row-between">
           <h4>Thám hiểm: {zone.name}</h4>
@@ -120,6 +161,19 @@ export default function ExploreTab({ c, p }: { c: Character; p: Progress }) {
           <h4>Vùng lân cận — {areaName}</h4>
           <span className="small muted">{zones.length} vùng</span>
         </div>
+        {away ? (
+          <div className="row-between small travel-row">
+            <span className="muted">{ROUTE_AREAS[p.areaKey]?.desc}</span>
+            <button className="btn btn-sm" disabled={!!travelBlock(c, p, homeKey)} title={travelBlock(c, p, homeKey) ?? ""}
+              onClick={() => updateProgress((cc, pp) => travelTo(cc, pp, homeKey))}>Trở về {nameOfArea(homeKey)} (−{TRAVEL_STAMINA} thể lực)</button>
+          </div>
+        ) : Object.entries(ROUTE_AREAS).map(([k, r]) => (
+          <div key={k} className="row-between small travel-row">
+            <span className="muted">{p.rank < r.minRank ? `Từ ${r.minRank} chuyển: ` : ""}{r.desc}</span>
+            <button className="btn btn-sm" disabled={!!travelBlock(c, p, k)} title={travelBlock(c, p, k) ?? ""}
+              onClick={() => updateProgress((cc, pp) => travelTo(cc, pp, k))}>Theo thương đội: {r.name} (−{TRAVEL_STAMINA} thể lực)</button>
+          </div>
+        ))}
         <ZoneMap img={ZONE_MAPS[p.areaKey]} zones={zones} current={zone.id} rank={p.rank} color={region.color}
           onPick={(id) => updateProgress((_c, pp) => selectZone(pp, id))} locked={!!ev} />
         <div className="zone-list">

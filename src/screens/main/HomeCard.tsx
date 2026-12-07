@@ -1,0 +1,203 @@
+import { useState } from "react";
+import type { Character, Progress } from "../../game/types";
+import { capacityOf } from "../../game/progression";
+import { essenceCostMult } from "../../game/vitality";
+import { updateProgress } from "../../game/gameStore";
+import {
+  DORM_CAPACITY, HOUSE_LEVELS, RENTS, atHome, buyHouse, capacityOfHome, hasStorage, inDorm, lodgingName, moveGood, moveStones,
+  LEAF_COST_RATIO, leafGrass, leafLimit, leavesToday, nurtureLeaf,
+  rentActive, rentRoom, stashMatsAndStones, storedCount,
+} from "../../game/home";
+import { goodName } from "../../game/trade";
+import {
+  FEATURE_LEVEL, FEATURE_NAME, GARDEN_YIELD, RENT_INCOME_MAX_HOURS, RENT_INCOME_PER_HOUR, SECRET_ROOM_CAPACITY,
+  collectRent, growHours, harvest, hasFeature, plant, plantable, plotCount, rentIncome,
+  FENCE_LEVELS, buildFence, fenceLevel, fenceName,
+} from "../../game/home";
+import { matchMove, moveCostRatio, practiceMove, PRACTICE_GAIN_MULT } from "../../game/killerMoves";
+import { MOVE_BY_ID } from "../../data/killerMoves";
+import type { HouseFeature } from "../../game/home";
+
+const hrs = (h: number) => (h >= 1 ? `${Math.round(h * 10) / 10} giờ` : `${Math.round(h * 60)} phút`);
+
+function Features({ c, p, ok }: { c: Character; p: Progress; ok: boolean }) {
+  const now = Date.now();
+  const locked = (Object.keys(FEATURE_LEVEL) as HouseFeature[]).filter((f) => !hasFeature(p, f));
+  const known = Object.keys(p.moves.known).filter((id) => MOVE_BY_ID[id]);
+  const garden = p.home.garden ?? [];
+  const seeds = [
+    ...Object.entries(p.items).filter(([id, n]) => n > 0 && plantable("item", id)).map(([id]) => ["item", id] as const),
+    ...Object.entries(p.materials).filter(([id, n]) => n > 0 && plantable("mat", id)).map(([id]) => ["mat", id] as const),
+    ...Object.entries(p.home.items).filter(([id, n]) => n > 0 && plantable("item", id) && !(p.items[id] > 0)).map(([id]) => ["item", id] as const),
+    ...Object.entries(p.home.materials).filter(([id, n]) => n > 0 && plantable("mat", id) && !(p.materials[id] > 0)).map(([id]) => ["mat", id] as const),
+  ];
+  const ripe = garden.filter((x) => x.readyAt <= now).length;
+  const income = rentIncome(p, now);
+  return <>
+    {p.home.house > 0 && (() => {
+      const nx = FENCE_LEVELS[fenceLevel(p)];
+      return <>
+        <h4 className="help-sub">Hàng rào · {fenceName(p)}</h4>
+        <p className="small muted">
+          Sói tràn vào làng: không rào thì mất vườn và mất 20% đồ cất ngoài mật thất; {FENCE_LEVELS.map((f) => `${f.name.toLowerCase()} giảm tổn thất còn ${Math.round(f.lossMult * 100)}%`).join(", ")}. Sau này còn chống trộm.
+        </p>
+        {nx && <button className="btn btn-sm" disabled={!ok || p.nguyenThach + p.home.stones < nx.price} onClick={() => updateProgress((_c, pp) => buildFence(pp))}>
+          {fenceLevel(p) ? "Gia cố thành" : "Dựng"} {nx.name} · ◆ {nx.price}
+        </button>}
+      </>;
+    })()}
+    {hasFeature(p, "bu-nhin") && <>
+      <h4 className="help-sub">Bù nhìn cỏ</h4>
+      <p className="small muted">Luyện sát chiêu ở nhà: tốn chân nguyên như đánh thật, thuần thục tăng bằng {Math.round(PRACTICE_GAIN_MULT * 100)}% đánh thật, Cổ không hao mòn.</p>
+      {known.length === 0 && <p className="small muted">Chưa biết sát chiêu nào.</p>}
+      <ul className="home-list">
+        {known.map((id) => {
+          const def = MOVE_BY_ID[id];
+          const parts = matchMove(def, p.gu);
+          const prof = p.moves.known[id];
+          const cost = parts ? moveCostRatio(def, parts, prof, (r) => essenceCostMult(p, r)) * capacityOf(c, p) : Infinity;
+          return (
+            <li key={id} className="home-row">
+              <span>{def.name} <b>{Math.floor(prof)}%</b></span>
+              <button className="btn btn-sm" disabled={!ok || !parts || p.chanNguyen < cost || p.rank < def.minRank}
+                onClick={() => updateProgress((cc, pp) => {
+                  const pr = matchMove(def, pp.gu);
+                  return pr ? practiceMove(pp, id, moveCostRatio(def, pr, pp.moves.known[id], (r) => essenceCostMult(pp, r)) * capacityOf(cc, pp)) : pp;
+                })}>
+                {parts ? `Luyện · ${Math.round(cost)} chân nguyên` : "Thiếu Cổ"}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </>}
+    {hasFeature(p, "vuon") && <>
+      <h4 className="help-sub">Vườn · {garden.length}/{plotCount(p)} luống</h4>
+      <p className="small muted">Gieo 1 cây / vật liệu thảo mộc làm giống, chín thì thu {GARDEN_YIELD[0]}–{GARDEN_YIELD[1]}. Có giếng tưới nên cây mọc nhanh hơn; cây càng quý càng lâu. Không có hàng rào thì sói tràn vào làng sẽ phá sạch vườn.</p>
+      <ul className="home-list">
+        {garden.map((x, i) => (
+          <li key={i} className="home-row">
+            <span>{goodName(x.kind, x.id)}</span>
+            <span className="small muted">{x.readyAt <= now ? "Đã chín" : `còn ${hrs((x.readyAt - now) / 3600_000)}`}</span>
+          </li>
+        ))}
+      </ul>
+      <div className="row-gap home-stones">
+        <button className="btn btn-sm btn-primary" disabled={!ok || ripe === 0} onClick={() => updateProgress((_c, pp) => harvest(pp))}>Thu hoạch ({ripe})</button>
+      </div>
+      {garden.length < plotCount(p) && (seeds.length === 0
+        ? <p className="small muted">Không có gì để gieo (cần cây cỏ: thảo dược, trúc, nấm, quả, hoa…).</p>
+        : <ul className="home-list">
+          {seeds.map(([k, id]) => (
+            <li key={k + id} className="home-row">
+              <span>{goodName(k, id)} <small className="muted">· {hrs(growHours(k, id))}</small></span>
+              <button className="btn btn-sm" disabled={!ok} onClick={() => updateProgress((_c, pp) => plant(pp, k, id))}>Gieo</button>
+            </li>
+          ))}
+        </ul>)}
+    </>}
+    {hasFeature(p, "mat-that") && <>
+      <h4 className="help-sub">Mật thất</h4>
+      <p className="small muted">Thêm {SECRET_ROOM_CAPACITY} chỗ cất kín (đã cộng vào sức chứa). Không ảnh hưởng tu luyện hay luyện Cổ.</p>
+    </>}
+    {hasFeature(p, "cho-thue") && <>
+      <h4 className="help-sub">Cho thuê phòng</h4>
+      <p className="small muted">Thu ◆ {RENT_INCOME_PER_HOUR}/giờ, dồn tối đa {RENT_INCOME_MAX_HOURS} giờ — nhớ về thu.</p>
+      <button className="btn btn-sm btn-primary" disabled={!ok || income <= 0} onClick={() => updateProgress((_c, pp) => collectRent(pp))}>Thu tiền · ◆ {income}</button>
+    </>}
+    {locked.length > 0 && (
+      <p className="small muted">Nâng nhà để mở: {locked.map((f) => `${FEATURE_NAME[f]} (${HOUSE_LEVELS[FEATURE_LEVEL[f] - 1].name})`).join(" · ")}.</p>
+    )}
+  </>;
+}
+
+function Row({ kind, id, n, toHome, disabled }: { kind: "item" | "mat"; id: string; n: number; toHome: boolean; disabled: boolean }) {
+  return (
+    <li className="home-row">
+      <span>{goodName(kind, id)} <b>×{n}</b></span>
+      <span className="row-gap">
+        <button className="btn btn-sm" disabled={disabled} onClick={() => updateProgress((_c, pp) => moveGood(pp, kind, id, 1, toHome))}>{toHome ? "Cất 1" : "Lấy 1"}</button>
+        <button className="btn btn-sm" disabled={disabled} onClick={() => updateProgress((_c, pp) => moveGood(pp, kind, id, n, toHome))}>{toHome ? "Cất hết" : "Lấy hết"}</button>
+      </span>
+    </li>
+  );
+}
+
+/** Nhà ở: đồ cất ở nhà an toàn khi tử vong lúc thám hiểm; đồ mang theo thì mất sạch */
+export default function HomeCard({ c, p }: { c: Character; p: Progress }) {
+  const [amt, setAmt] = useState(50);
+  const ok = atHome(p);
+  const canStore = hasStorage(p);
+  const lv = p.home.house;
+  const nextHouse = HOUSE_LEVELS[lv];
+  const rent = rentActive(p);
+  const funds = p.nguyenThach + p.home.stones;
+  const homeItems = Object.entries(p.home.items).filter(([, n]) => n > 0);
+  const homeMats = Object.entries(p.home.materials).filter(([, n]) => n > 0);
+  const bagItems = Object.entries(p.items).filter(([, n]) => n > 0);
+  const bagMats = Object.entries(p.materials).filter(([, n]) => n > 0);
+  return (
+    <div className="card">
+      <div className="row-between">
+        <h4>Nhà ở · {lodgingName(p)}</h4>
+        <span className="small muted">Cất ở nhà: ◆ {Math.floor(p.home.stones).toLocaleString("vi-VN")} · đồ {storedCount(p)}/{capacityOfHome(p)}</span>
+      </div>
+      <p className="small muted">
+        Làng chật nên nhà rất đắt. Học đường cho ở tạm suốt nhất chuyển (cất được {DORM_CAPACITY} món); sau đó phải tự mua trúc lâu mới có chỗ cất đồ.
+        {lv === 0 && !inDorm(p) && <b> Đã hết hạn ở học đường: đồ cũ vẫn lấy ra được nhưng không cất thêm được.</b>}
+      </p>
+      <div className="row-gap home-stones">
+        {nextHouse ? (
+          <button className="btn btn-sm btn-primary" disabled={!ok || funds < nextHouse.price} onClick={() => updateProgress((_c, pp) => buyHouse(pp))}>
+            {lv === 0 ? "Mua" : "Nâng thành"} {nextHouse.name} · ◆ {nextHouse.price.toLocaleString("vi-VN")} (chứa {nextHouse.capacity})
+          </button>
+        ) : <span className="small muted">Nhà đã ở bậc cao nhất.</span>}
+      </div>
+      <h4 className="help-sub">Thuê chỗ nghỉ</h4>
+      <p className="small muted">Chỉ làm thể lực hồi nhanh hơn, không cho cất đồ.{rent ? ` Đang thuê ${RENTS[rent.kind].name}, còn ${Math.max(1, Math.round((rent.until - Date.now()) / 60000))} phút.` : ""}</p>
+      <div className="row-gap home-stones">
+        {Object.entries(RENTS).map(([k, r]) => (
+          <button key={k} className="btn btn-sm" disabled={p.nguyenThach < r.price} onClick={() => updateProgress((_c, pp) => rentRoom(pp, k))}>
+            {r.name} · ◆ {r.price}/{r.hours} giờ · thể lực ×{r.staminaMult}
+          </button>
+        ))}
+      </div>
+      <Features c={c} p={p} ok={ok} />
+      {leafGrass(p) > 0 && (() => {
+        const cost = capacityOf(c, p) * LEAF_COST_RATIO * essenceCostMult(p, 2);
+        const left = leafLimit(p) - leavesToday(p);
+        return <>
+          <h4 className="help-sub">Thúc lá sinh cơ</h4>
+          <p className="small muted">Dồn chân nguyên vào Cửu Diệp Sinh Cơ Thảo để thúc ra lá sinh cơ (nguyên tác: một lá tốn 20% chân nguyên nhị chuyển). Hôm nay còn {left}/{leafLimit(p)} lá.</p>
+          <button className="btn btn-sm" disabled={!ok || left <= 0 || p.chanNguyen < cost} onClick={() => updateProgress((cc, pp) => nurtureLeaf(pp, capacityOf(cc, pp) * LEAF_COST_RATIO * essenceCostMult(pp, 2)))}>
+            Thúc 1 lá · {Math.round(cost)} chân nguyên{cost > capacityOf(c, p) ? " (vượt sức — cần tu vi cao hơn)" : ""}
+          </button>
+        </>;
+      })()}
+      <h4 className="help-sub">Cất đồ</h4>
+      <p className="small muted">
+        Đồ trong túi là đồ mang theo người: <b>tử vong khi thám hiểm thì mất sạch</b> nguyên thạch, vật phẩm, vật liệu mang theo. Đồ cất ở nhà thì an toàn.
+        Chỉ cất / lấy được khi đang ở trong làng (không thám hiểm). Mua bán, cho Cổ ăn đều dùng đồ trong túi.
+      </p>
+      {!ok && <p className="small error">Đang ở ngoài làng — về làng (dừng thám hiểm) mới cất / lấy được.</p>}
+      <div className="row-gap home-stones">
+        <input type="number" min={1} value={amt} onChange={(e) => setAmt(Math.max(1, Number(e.target.value) || 1))} aria-label="Số nguyên thạch" />
+        <button className="btn btn-sm" disabled={!ok || !canStore} onClick={() => updateProgress((_c, pp) => moveStones(pp, amt, true))}>Cất ◆</button>
+        <button className="btn btn-sm" disabled={!ok} onClick={() => updateProgress((_c, pp) => moveStones(pp, amt, false))}>Lấy ◆</button>
+        <button className="btn btn-sm btn-primary" disabled={!ok || !canStore} onClick={() => updateProgress((_c, pp) => stashMatsAndStones(pp))}>Cất hết nguyên thạch + vật liệu</button>
+      </div>
+      <h4 className="help-sub">Trong nhà</h4>
+      {homeItems.length + homeMats.length === 0 && <p className="small muted">Chưa cất gì.</p>}
+      <ul className="home-list">
+        {homeItems.map(([id, n]) => <Row key={"i" + id} kind="item" id={id} n={n} toHome={false} disabled={!ok} />)}
+        {homeMats.map(([id, n]) => <Row key={"m" + id} kind="mat" id={id} n={n} toHome={false} disabled={!ok} />)}
+      </ul>
+      <h4 className="help-sub">Mang theo (túi)</h4>
+      {bagItems.length + bagMats.length === 0 && <p className="small muted">Túi trống.</p>}
+      <ul className="home-list">
+        {bagItems.map(([id, n]) => <Row key={"i" + id} kind="item" id={id} n={n} toHome disabled={!ok || !canStore} />)}
+        {bagMats.map(([id, n]) => <Row key={"m" + id} kind="mat" id={id} n={n} toHome disabled={!ok || !canStore} />)}
+      </ul>
+    </div>
+  );
+}

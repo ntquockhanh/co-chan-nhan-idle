@@ -70,7 +70,7 @@ export default function CultivationTab({ c, p }: { c: Character; p: Progress }) 
         ) : (
           <>
             <p>
-              Đang <b>{p.activity === "tham-hiem" ? "thám hiểm" : p.activity === "luyen-hoa" ? "luyện hóa Cổ" : "nghỉ ngơi"}</b> — khiếu bích không được ôn dưỡng
+              Đang <b>{p.activity === "tham-hiem" ? "thám hiểm" : p.activity === "luyen-hoa" ? "luyện hóa Cổ" : p.activity === "suy-dien" ? "suy diễn sát chiêu" : "nghỉ ngơi"}</b> — khiếu bích không được ôn dưỡng
               {p.crack > 0 ? ", vết nứt đang tự lành" : ""}.{p.activity !== "nghi" && " Bế quan sẽ dừng việc đang làm."}
             </p>
             <button className="btn btn-primary btn-block" disabled={!canStart}

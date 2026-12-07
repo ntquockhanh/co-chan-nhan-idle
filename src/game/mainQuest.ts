@@ -2,6 +2,8 @@
  * Nhiệm vụ chính tuyến: kiểm tra mục tiêu, nhận thưởng, bỏ qua bước cho save cũ.
  * Dữ liệu các bước ở data/mainQuest.ts; đếm sự kiện ở game/mainQuestEvents.ts.
  */
+import { grantVitalMove } from "./killerMoves";
+import { MOVE_BY_ID, VITAL_MOVE } from "../data/killerMoves";
 import { MAIN_STEPS, levelOf, type MainObjective, type MainStep } from "../data/mainQuest";
 import { ITEMS, RECIPES, VITAL_UPGRADE } from "../data/guGame";
 import { lootName } from "../data/exploreLoot";
@@ -61,6 +63,7 @@ export function rewardText(p: Progress, s: MainStep) {
   if (r.vitalFood) { const v = vital(p); if (v) out.push(`${ITEMS[defOf(v).food.item]?.name} ×${r.vitalFood}`); }
   for (const [k, n] of Object.entries(r.items ?? {})) out.push(`${ITEMS[k]?.name ?? k} ×${n}`);
   for (const [k, n] of Object.entries(r.mats ?? {})) out.push(`${lootName(k)} ×${n}`);
+  if (r.vitalMove) { const v = vital(p); const id = v && VITAL_MOVE[v.defId]; if (id) out.push(`sát chiêu ${MOVE_BY_ID[id].name}`); }
   return out;
 }
 
@@ -75,9 +78,11 @@ export function claimMainStep(p: Progress): Progress {
   for (const [k, n] of Object.entries(r.items ?? {})) next.items[k] = (next.items[k] ?? 0) + n;
   for (const [k, n] of Object.entries(r.mats ?? {})) next.materials[k] = (next.materials[k] ?? 0) + n;
   next.mainQuest = { step: (p.mainQuest?.step ?? 0) + 1, counts: [] };
-  next.log.unshift(`Chính tuyến — hoàn thành "${s.title}": nhận ${rewardText(p, s).join(", ")}.`);
-  next.log = next.log.slice(0, 40);
-  return next;
+  const done = r.vitalMove ? grantVitalMove(next, false) : next;
+  done.log = [...done.log];
+  done.log.unshift(`Chính tuyến — hoàn thành "${s.title}": nhận ${rewardText(p, s).join(", ")}.`);
+  done.log = done.log.slice(0, 40);
+  return done;
 }
 
 export const mainQuestDone = (p: Progress) => (p.mainQuest?.step ?? 0) >= MAIN_STEPS.length;

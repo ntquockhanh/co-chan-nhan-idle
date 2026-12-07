@@ -37,7 +37,8 @@ export default function GuCodexTab() {
       (!rank || g.rank === rank) &&
       (!kind || g.kind === kind) &&
       (!path || g.path === path) &&
-      (!nq || norm(g.name).includes(nq) || g.en.toLowerCase().includes(nq) || norm(g.desc).includes(nq)),
+      (!nq || norm(g.name).includes(nq) || g.en.toLowerCase().includes(nq) || norm(g.desc).includes(nq) ||
+        (g.owners ?? []).some((o) => norm(o).includes(nq))),
     ).sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name, "vi"));
   }, [q, rank, kind, path]);
 
@@ -59,7 +60,7 @@ export default function GuCodexTab() {
   return (
     <div className="gu-codex">
       <div className="card gu-filters">
-        <input className="gu-search" type="search" placeholder="Tìm theo tên, tên gốc hoặc công dụng…" value={q} onChange={(e) => setQ(e.target.value)} />
+        <input className="gu-search" type="search" placeholder="Tìm theo tên, tên gốc, công dụng hoặc người sở hữu…" value={q} onChange={(e) => setQ(e.target.value)} />
         <div className="segmented gu-ranks">
           {[0, 1, 2, 3, 4, 5].map((r) => (
             <button key={r} className={rank === r ? "on" : ""} onClick={() => setRank(r)}>{r ? `${r} chuyển` : "Tất cả"}</button>
@@ -101,7 +102,7 @@ export default function GuCodexTab() {
             <button className="gu-close" onClick={() => setOpenId(null)} aria-label="Đóng">✕</button>
             <GuArt g={open} big />
             <h3>{open.name}</h3>
-            {open.en && <p className="gu-en">{open.en}</p>}
+            {(open.en || open.han) && <p className="gu-en">{[open.han, open.en].filter(Boolean).join(" · ")}</p>}
             <dl className="gu-facts">
               <dt>Chuyển</dt>
               <dd><span style={{ color: essenceInk(open.rank), fontWeight: 700 }}>{RANK_NAMES[open.rank]}</span></dd>
@@ -119,6 +120,11 @@ export default function GuCodexTab() {
                   </>
                 ) : <span className="muted">Chưa rõ</span>}
               </dd>
+              {open.rankNote && <><dt>Các mức chuyển</dt><dd>{open.rankNote}</dd></>}
+              {open.effect && <><dt>Hiệu quả</dt><dd>{open.effect}</dd></>}
+              {open.owners && <><dt>Người sở hữu</dt><dd>{open.owners.join(", ")}</dd></>}
+              {open.chapter && <><dt>Xuất hiện</dt><dd>Chương {open.chapter}</dd></>}
+              {open.aka && <><dt>Tên khác</dt><dd>{open.aka.join(" · ")}</dd></>}
             </dl>
             <h4>Công dụng</h4>
             <p className="gu-desc">{open.desc || <span className="muted">Chưa có mô tả — Cổ này mới có tên, chuyển và lưu phái.</span>}</p>

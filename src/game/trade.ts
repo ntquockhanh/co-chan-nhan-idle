@@ -5,6 +5,7 @@
  * Số liệu là game tự đặt — chỉnh ở các hằng số dưới.
  */
 import { GU_GAME, ITEMS, RECIPES, VITAL_UPGRADE } from "../data/guGame";
+import { KILLER_MOVES, bookId } from "../data/killerMoves";
 import { BEAST_LOOT, GATHER_LOOT, LOOT_BY_ID } from "../data/exploreLoot";
 import { DEFAULT_AREA, LOCAL_AREAS, areaOfFaction } from "../data/localAreas";
 import { areaKeyOf, zonesOf, type ExploreZone } from "../data/exploreZones";
@@ -43,9 +44,11 @@ const GU_PRICE: Record<string, number> = {
   "little-light-gu": 30, "liquor-worm": 80, "beast-skin-gu": 40, "white-boar-gu": 60, "black-boar-gu": 60, "jade-skin-gu": 90,
   "nine-leaf-vitality-grass": 150, "moonlight-gu": 50, "stream-gu": 50, "star-dart-gu": 50, "bone-spear-gu": 60,
   "bear-strength-gu": 70, "moonglow-gu": 400, "four-flavors-liquor-worm": 900,
+  "dog-enslave-gu": 60, "wolf-enslave-gu": 90, "boar-enslave-gu": 80, "wolf-enslave-gu-2": 450, "wolf-enslave-gu-3": 1500,
+  "white-jade-gu": 360, "sky-canopy-gu": 1800,
   "water-drill-gu": 380, "brown-bear-strength-gu": 420, "spiral-bone-spear-gu": 380, "star-arrow-gu": 380,
 };
-const RECIPE_PRICE: Record<string, number> = { moonglow: 120, "four-flavors": 600, "water-drill": 140, "brown-bear": 150, "spiral-bone": 140, "star-arrow": 140 };
+const RECIPE_PRICE: Record<string, number> = { "white-jade": 100, moonglow: 120, "four-flavors": 600, "water-drill": 140, "brown-bear": 150, "spiral-bone": 140, "star-arrow": 140 };
 export const MAT_PRICE_MULT = 3;
 
 export function goodName(kind: GoodKind, id: string) {
@@ -57,7 +60,7 @@ export function goodName(kind: GoodKind, id: string) {
 export function basePrice(kind: GoodKind, id: string) {
   if (kind === "item") return ITEMS[id]?.price ?? 1;
   if (kind === "mat") return (LOOT_BY_ID[id]?.value ?? 1) * MAT_PRICE_MULT;
-  if (kind === "gu") return GU_PRICE[id] ?? 100;
+  if (kind === "gu") return GU_PRICE[id] ?? GU_GAME[id]?.price ?? 100;
   return RECIPE_PRICE[id] ?? 300;
 }
 
@@ -66,9 +69,28 @@ const dayKey = (now: number) => new Date(now).toDateString();
 /** Hệ số giá trong ngày: 0.8–1.25 */
 export const dailyFactor = (id: string, now = Date.now()) => 0.8 + seeded(`day:${dayKey(now)}:${id}`)() * 0.45;
 
-export function marketFixed(c: Character, now = Date.now()): Good[] {
-  const area = areaOfFaction(c.factionId);
+/** Chợ thành Thương gia (vùng đường thương đội): mỗi ngày bày một số Cổ tam chuyển (game) */
+export const CITY_GU_PER_DAY = 12;
+/** Cổ Thương gia thành luôn bán (Tâm Âm Cổ: Cổ thường thấy, thành phần Tam Tâm Hợp Hồn) */
+export const CITY_GU_FIXED = ["heart-sound-gu"];
+export const CITY_ITEMS = ["ruou-gao", "thit-thu", "thit-heo", "ngoc-thach", "nguyet-lan", "nuoc-suoi", "sua", "tre-ten", "sinh-co-diep", "tieu-loi-tho-dau"];
+export function cityGu(now = Date.now()): string[] {
+  const r = seeded(`city:${dayKey(now)}`);
+  const pool = Object.values(GU_GAME).filter((g) => g.rank === 3 && g.price).map((g) => g.id).sort();
+  const out: string[] = [];
+  while (out.length < CITY_GU_PER_DAY && pool.length) out.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);
+  return out;
+}
+
+export function marketFixed(c: Character, now = Date.now(), areaKey?: string): Good[] {
   const out: Good[] = [];
+  if (areaKey === "thuong-doi") {
+    for (const id of CITY_ITEMS) out.push({ key: `i:${id}`, kind: "item", id, qty: 1, rarity: 1, price: Math.max(1, Math.round(ITEMS[id].price * dailyFactor(id, now))) });
+    for (const id of CITY_GU_FIXED) out.push({ key: `cityf:${id}`, kind: "gu", id, qty: 1, rarity: 2, price: Math.round(basePrice("gu", id) * dailyFactor(id, now)) });
+    for (const id of cityGu(now)) out.push({ key: `city:${dayKey(now)}:${id}`, kind: "gu", id, qty: 1, rarity: 3, stock: 1, price: Math.round(basePrice("gu", id) * dailyFactor(id, now)) });
+    return out;
+  }
+  const area = areaOfFaction(c.factionId);
   for (const id of area.shop.items) out.push({ key: `i:${id}`, kind: "item", id, qty: 1, rarity: 1, price: Math.max(1, Math.round(ITEMS[id].price * dailyFactor(id, now))) });
   for (const l of GATHER_LOOT.filter((l) => l.value <= 2)) out.push({ key: `m:${l.id}`, kind: "mat", id: l.id, qty: 1, rarity: 1, price: Math.max(1, Math.round(l.value * MAT_PRICE_MULT * dailyFactor(l.id, now))) });
   for (const g of area.shop.gu) out.push({ key: `g:${g.id}`, kind: "gu", id: g.id, qty: 1, rarity: 2, price: Math.round(g.price * dailyFactor(g.id, now)) });
@@ -101,6 +123,10 @@ const CARAVAN_POOL: [GoodKind, string, Rarity][] = [
   ["mat", "fresh-blood", 1], ["mat", "arrow-bamboo", 1],
   ["gu", "white-boar-gu", 2], ["gu", "little-light-gu", 2],
   ["gu", "liquor-worm", 3], ["gu", "moonlight-gu", 2], ["gu", "stream-gu", 2], ["gu", "star-dart-gu", 2], ["gu", "bone-spear-gu", 3], ["gu", "bear-strength-gu", 3], ["gu", "nine-leaf-vitality-grass", 3],
+  ["gu", "dog-enslave-gu", 2], ["gu", "wolf-enslave-gu", 3], ["gu", "boar-enslave-gu", 3],
+  ["gu", "jade-skin-gu", 2], ["gu", "white-jade-gu", 4], ["gu", "sky-canopy-gu", 4],
+  // chiêu thư nhập môn
+  ...KILLER_MOVES.filter((m) => m.bookPrice && m.minRank === 1).map((m): [GoodKind, string, Rarity] => ["item", bookId(m.id), 3]),
 ];
 const RARITY_WEIGHT: Record<Rarity, number> = { 1: 6, 2: 5, 3: 3, 4: 1, 5: 0.3 };
 export const caravanSlot = (now = Date.now()) => Math.floor(now / CARAVAN_EVERY_MS);
@@ -133,6 +159,10 @@ const AUCTION_POOL: [GoodKind, string, number, Rarity][] = [
   ["gu", "water-drill-gu", 1, 4], ["gu", "brown-bear-strength-gu", 1, 4], ["gu", "spiral-bone-spear-gu", 1, 4], ["gu", "star-arrow-gu", 1, 4],
   ["recipe", "four-flavors", 1, 5], ["recipe", "moonglow", 1, 3], ["recipe", "water-drill", 1, 3], ["recipe", "brown-bear", 1, 3],
   ["recipe", "spiral-bone", 1, 3], ["recipe", "star-arrow", 1, 3],
+  ["gu", "wolf-enslave-gu-2", 1, 4], ["gu", "wolf-enslave-gu-3", 1, 5],
+  ["gu", "white-jade-gu", 1, 4], ["gu", "sky-canopy-gu", 1, 5], ["recipe", "white-jade", 1, 3],
+  // chiêu thư nhị chuyển trở lên; tên nguyên tác hiếm nhất
+  ...KILLER_MOVES.filter((m) => m.bookPrice && m.minRank >= 2).map((m): [GoodKind, string, number, Rarity] => ["item", bookId(m.id), 1, m.canon === "nguyen-tac" ? 5 : 4]),
 ];
 export const auctionSession = (now = Date.now()) => Math.floor(now / AUCTION_SESSION_MS);
 export interface Lot extends Good { start: number; npcMax: number; endsAt: number }
@@ -390,6 +420,9 @@ export function findSources(c: Character, kind: GoodKind, id: string): Source[] 
   }
   if (kind === "item" && id === "hau-nhi-tuu") out.push({ kind: "tham-hiem", text: "Thám hiểm: sự kiện Rượu khỉ (chọn Trộm rượu)." });
   if (kind === "item" && id === "thit-thu") out.push({ kind: "tham-hiem", text: "Thám hiểm: thắng dã thú khi gặp sự kiện Gặp dã thú." });
+  if (kind === "item" && (id.startsWith("chan-truyen-") || id.startsWith("mong-canh-"))) out.push({ kind: "nhiem-vu", text: "Phần thưởng bí cảnh (sắp mở)." });
+  if (kind === "item" && id.startsWith("bi-phap-tron-")) out.push({ kind: "nhiem-vu", text: "Phần thưởng bí cảnh và nhiệm vụ khó (sắp mở)." });
+  if (kind === "item" && id.startsWith("ct-")) out.push({ kind: "tham-hiem", text: "Thám hiểm: hiếm khi nhặt được trên thi thể Cổ Sư hoặc di vật trong hang tối (chiêu hợp cảnh giới)." });
   if (kind === "mat") {
     const gz = zones.filter((z) => z.gather[id]);
     if (gz.length) out.push({ kind: "tham-hiem", text: `Thám hiểm (Nhặt vật liệu): ${names(gz)}.` });

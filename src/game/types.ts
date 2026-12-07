@@ -18,7 +18,7 @@ export interface Character {
 }
 
 /** Hoạt động hiện tại — chỉ làm được MỘT việc một lúc */
-export type Activity = "tu-luyen" | "tham-hiem" | "nghi" | "luyen-hoa";
+export type Activity = "tu-luyen" | "tham-hiem" | "nghi" | "luyen-hoa" | "suy-dien";
 
 /** Một con Cổ người chơi sở hữu */
 export interface GuInstance {
@@ -31,6 +31,7 @@ export interface GuInstance {
   satiety: number;        // độ no 0–100; về 0 → chết
   durability: number;     // độ bền 0–100; về 0 → bị phá hủy
   vital: boolean;         // bản mệnh Cổ
+  brood?: number;         // Cổ mẹ (Tiêu Lôi Thổ Đậu Mẫu…): số giây đã nuôi quả hiện tại
 }
 
 export interface Progress {
@@ -68,6 +69,120 @@ export interface Progress {
   quests: QuestState;
   trade: TradeState;
   knownRecipes: string[];         // Cổ phương đã biết (id RECIPES)
+  moves: MoveState;               // sát chiêu
+  paths: PathState;               // cảnh giới lưu phái, bí pháp trộn lưu phái
+  pets: Pet[];                    // dã thú đã nô dịch (Nô đạo)
+  tamLuc: number;                 // tâm lực điều khiển thú nô dịch (riêng, không dùng chân nguyên)
+  body: Body;                     // thân thể phàm nhân (ngẫu nhiên lúc tạo nhân vật; không tăng theo chuyển)
+  home: HomeState;                // đồ cất ở nhà (an toàn khi chết lúc thám hiểm)
+  inherit: InheritState;          // truyền thừa / bí cảnh
+  party: PartyLocal;              // tổ đội (dữ liệu tổ nằm ở kho chung)
+  tide: TideLocal;                // thú triều: công trạng, hình phạt
+  strength: Record<string, StrengthTrain>; // sức lực vĩnh viễn tập bằng Thỉ Cổ (khóa = id Cổ)
+  lair: LairState;                 // sào huyệt thú vương
+}
+
+/** Sào huyệt thú vương: ngày vào gần nhất mỗi sào huyệt, những sào huyệt đã phá, lần vào đang dở */
+export interface LairState { done: Record<string, string>; cleared: string[]; run: LairRun | null }
+export interface LairRun { id: string; floor: number; fight: number; seed: number; party?: string /* id phòng trận tổ đội (đi cùng tổ) */ }
+
+/** Tập sức bằng một loài Thỉ Cổ: sức đã tăng (thuộc về thân thể) và ngày tập gần nhất */
+export interface StrengthTrain { gained: number; day: string }
+
+/** Đồ cất ở nhà: không mang theo người nên không mất khi tử vong lúc thám hiểm */
+export interface HomeState {
+  items: Record<string, number>;
+  materials: Record<string, number>;
+  stones: number;
+  house: number;                  // 0: chưa có nhà riêng (ở tạm học đường khi còn nhất chuyển) · 1–4: bậc trúc lâu đã mua
+  rent: { kind: string; until: number } | null; // đang thuê khách điếm / phòng trọ (tăng hồi thể lực, không cất đồ)
+  garden?: GardenPlot[];          // vườn (trúc lâu có sân trở lên)
+  fence?: number;                 // hàng rào xây riêng: 0 chưa có · 1 rào tre · 2 rào tre thương xanh
+  rentAt?: number;                // mốc tính tiền cho thuê phòng (trúc lâu ba tầng)
+  leafDay?: string;               // ngày thúc lá sinh cơ gần nhất
+  leafCount?: number;             // số lá đã thúc trong ngày đó
+}
+
+export type DoorKind = "safe" | "hurt" | "poison" | "death";
+export interface InhStage {
+  kind: "suc" | "chien" | "bay" | "khoa";
+  guards?: string[];     // ải thủ vệ: id dã thú, đánh lần lượt
+  king?: boolean;        // ải cuối: thêm thú vương
+  doors?: DoorKind[];    // ải bẫy: 3 cửa
+  keyGu?: string;        // ải chìa khóa: cần Cổ này (đã luyện hóa)
+  giveGu?: string;       // phần thưởng chắc chắn: Cổ này (chìa khóa / tăng sức cho ải sau)
+}
+/** Một truyền thừa (riêng hoặc đợt chung) */
+export interface Inheritance {
+  id: string;
+  ownerRank: number;
+  path: string;          // PathId lưu phái của chủ nhân truyền thừa
+  demonic: boolean;      // truyền thừa ma đạo (bẫy) — chỉ lộ khi đã vào
+  stages: InhStage[];
+  cleared: number;       // số ải đã phá
+  nextAt: number;        // mốc được vào lại
+  revealed?: boolean;    // đã vào ít nhất một lần
+}
+/** Cổ Sư gia tộc thuê vào tổ */
+export interface Hire { id: string; name: string; rank: number; until: number }
+export interface PartyLocal { id: string | null; hires: Hire[] }
+export interface TideLocal {
+  merit: number;                    // điểm công trạng đang có (tiêu ở bảng tài nguyên)
+  earned: number;                   // công trạng kiếm trong đợt hiện tại (bảng chiến công)
+  cycle: string | null;             // đợt thú triều đang tính
+  fights: Record<string, number>;   // số trận đã đánh trong từng đợt sói
+  hiredWave: string[];              // đợt sói tổ máy thuê đã góp
+  bossDmg: number;                  // sát thương đã gây cho Lôi Quan Lang trong đợt
+  applied: string[];                // hậu quả (thủ làng thất bại / làng bị phá) đã áp
+  bought: Record<string, number>;   // số lần đổi món có giới hạn
+  penalty?: { until: number; ids: string[] };
+}
+export interface InheritState {
+  list: Inheritance[];
+  shared?: { runId: string; cleared: number };
+}
+
+export interface GardenPlot { kind: "item" | "mat"; id: string; readyAt: number }
+
+/** Nguyên tác: thân thể Cổ Sư không dùng Cổ cải tạo thì không khác người thường → chỉ số gốc không tăng theo chuyển */
+export interface Body {
+  hp: number;     // khí huyết gốc
+  str: number;    // sức lực (quyền cước)
+  def: number;    // da thịt chịu đòn
+  speed: number;  // nhanh nhẹn
+}
+
+export interface PathState {
+  realm: Record<string, number>;  // lưu phái → bậc cảnh giới (0 Bình thường, 1 Chuẩn đại sư…); nhiều lưu phái cùng lúc
+  xp: Record<string, number>;     // lưu phái → điểm lĩnh ngộ (đường thường, tới Chuẩn đại sư)
+  mix: number;                    // số lưu phái tối đa được trộn trong một sát chiêu (1 = chưa lĩnh ngộ bí pháp trộn)
+}
+
+/** Dã thú đã nô dịch: cùng chiến đấu, cần ăn; Nô đạo Cổ trói buộc theo nó */
+export interface Pet {
+  uid: string;
+  enemyId: string;
+  king: boolean;
+  hp: number;
+  satiety: number;
+  gu: GuInstance;
+}
+
+/** Sát chiêu đã học, mang theo, chiến thuật và việc suy diễn đang làm */
+export interface MoveState {
+  known: Record<string, number>;   // id sát chiêu → thuần thục 0–100
+  equipped: string[];              // mang vào trận (giới hạn theo chuyển)
+  tactic: "toan-luc" | "tiet-kiem" | "thu-vung";
+  insight: Record<string, number>; // suy diễn đúng hướng nhưng thất bại → cộng tỉ lệ lần sau
+  deduce: DeduceJob | null;
+}
+
+export interface DeduceJob {
+  bonus?: number;        // Cổ suy diễn (Linh Quang Nhất Hiện, Chiến Niệm): cộng tỉ lệ thành công
+  core: string;          // uid Cổ hạch tâm
+  supports: string[];    // uid Cổ phụ
+  elapsed: number;
+  need: number;          // giây
 }
 
 export interface TradeState {
@@ -97,6 +212,10 @@ export interface PendingEvent {
   id: string;          // id trong EXPLORE_EVENTS
   at: number;
   enemyId?: string;    // dã thú gặp phải
+  king?: boolean;      // là thú vương
+  pack?: number;       // Lôi Quan Lang dẫn bầy: số Điện Lang theo cùng
+  wildGu?: string[];   // dã Cổ ký sinh trong thú vương / thủ lĩnh bầy
+  mult?: number;       // thú ở vùng đi xa: hệ số máu / công
   offer?: { item: string; qty: number; price: number }; // thương nhân
 }
 
@@ -123,6 +242,8 @@ export interface DeathReport {
   stonesLost: number;
   guLost: string[];
   seen: boolean;
+  /** chết khi thám hiểm: mất sạch đồ mang theo (vật phẩm, vật liệu: tổng số món) */
+  carriedLost?: number;
 }
 
 export interface SaveData {

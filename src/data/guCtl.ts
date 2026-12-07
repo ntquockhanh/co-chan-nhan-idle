@@ -3,6 +3,7 @@
  * Chỉ lấy tên Hán Việt, chuyển và lưu phái (phần lớn theo nguyên tác; vài Cổ có thể do game đó tự đặt — chưa đối chiếu hết).
  * KHÔNG lấy vai trò, chỉ số, kỹ năng, cách nhận… vì đó là thiết kế riêng của game Cổ Tiên Lộ.
  * Dùng để: (1) điền lưu phái cho Cổ trong Cổ phổ chưa rõ lưu phái, (2) bổ sung Cổ chưa có trong Cổ phổ.
+ * Bổ sung 2026-12-06 từ bản đầy đủ (co-chi-tiet.tsv): 21 Cổ Ngự… phân bậc và Thâu Thiên Thủ Cổ (thiết kế riêng của game đó).
  * Dòng: chuyển|tên|lưu phái (id PathId, cách nhau bằng dấu phẩy; trống = không lưu phái).
  */
 import type { PathId } from "./paths";
@@ -582,6 +583,28 @@ const RAW = `
 5|Vạn Mộc Cổ|moc
 5|Xuân Quang Vô Hạn Cổ|quang
 5|Y Sư Cổ|nhan
+2|Ngự Khuyển Cổ (Nhị)|no
+2|Ngự Lang Cổ (Nhị)|no
+2|Ngự Thiềm Cổ (Nhị)|no
+3|Ngự Bức Cổ (Tam)|no
+3|Ngự Giáp Cổ (Tam)|no
+3|Ngự Hùng Cổ (Tam)|no
+3|Ngự Hầu Cổ (Tam)|no
+3|Ngự Lang Cổ (Tam)|no
+3|Ngự Ngạc Cổ (Tam)|no
+3|Ngự Trư Cổ (Tam)|no
+3|Ngự Tê Cổ (Tam)|no
+3|Ngự Xà Cổ (Tam)|no
+3|Ngự Ưng Cổ (Tam)|no
+4|Ngự Hồ Cổ (Tứ)|no
+4|Ngự Lang Cổ (Tứ)|no
+4|Ngự Lân Cổ (Tứ)|no
+4|Ngự Lộc Cổ (Tứ)|no
+4|Ngự Nha Cổ (Tứ)|no
+4|Ngự Sư Cổ (Tứ)|no
+4|Ngự Thử Cổ (Tứ)|no
+4|Thâu Thiên Thủ Cổ|thau
+5|Ngự Lang Cổ (Ngũ)|no
 `;
 
 export interface CtlGu { rank: 1 | 2 | 3 | 4 | 5; name: string; paths: PathId[] }

@@ -7,6 +7,12 @@
  */
 import type { Character } from "../game/types";
 import { areaOfFaction } from "./localAreas";
+import { GU_GAME } from "./guGame";
+import type { PathId } from "./paths";
+
+/** Cổ tam chuyển hoang (sinh theo khuôn) thuộc các lưu phái này — dùng cho vùng đường thương đội */
+const tamWild = (...paths: PathId[]) => Object.values(GU_GAME).filter((g) => g.rank === 3 && g.path && paths.includes(g.path) && !g.util?.brood).map((g) => g.id);
+
 
 export interface ExploreZone {
   id: string;
@@ -88,6 +94,65 @@ export const EXPLORE_ZONES: Record<string, ExploreZone[]> = {
       events: { "yen-binh": 0.5, "dong-toc": 0.5, ...NO_MONKEY } }),
   ],
 
+  // ── Đường thương đội Thương gia (tam chuyển). Nguyên tác: Phương Nguyên rời Thanh Mao sơn, qua Bạch Cốt sơn,
+  //    theo thương đội Thương gia qua các núi trên đường tới thành Thương gia. Địa danh nguyên tác; thú, vật liệu, tỉ lệ game đặt. ──
+  "thuong-doi": [
+    Z({ id: "td-thanh-ngoai", name: "Ngoại ô thành Thương gia", src: "nguyen-tac", minRank: 3, danger: 1, pos: [0.82, 0.2],
+      desc: "Ruộng vườn, quán trọ quanh thành buôn bán lớn nhất Nam Cương. Đông người, ít thú dữ.",
+      gather: { "quang-sat": 5, "chaotic-sky-copper": 3, "thao-duoc": 5, "ginseng-roots": 2, "purple-sand": 2 },
+      forage: { "qua-dai": 3, "mat-ong": 2, "nam-rung": 2 },
+      beasts: { "cho-hoang": 3, "tho-ma": 4, "gau-nui": 1 },
+      wildGu: [],
+      events: { "thuong-nhan": 3, "tan-tu": 1.5, "da-thu": 0.6, ...NO_MONKEY } }),
+    Z({ id: "td-hoang-kim-son", name: "Hoàng Kim sơn", src: "nguyen-tac", minRank: 3, danger: 2, pos: [0.58, 0.48],
+      desc: "Núi nhiều vàng trên đường thương đội; mạch khoáng lộ thiên, thú núi lớn.",
+      gather: { "pragna-copper": 4, "snow-flower-copper": 3, "purple-gold-rock": 3, "chaotic-sky-copper": 4, "quang-sat": 5, "gutstones": 2 },
+      forage: { "qua-dai": 2, "nam-rung": 2 },
+      beasts: { "gau-nui": 3, "thach-hau": 3, "phi-hung": 2, "da-nguu": 2 },
+      wildGu: tamWild("kim", "tho"),
+      events: { "truot-doc": 1.5 } }),
+    Z({ id: "td-tuyet-loi-son", name: "Tuyết Lôi sơn", src: "nguyen-tac", minRank: 3, danger: 3, pos: [0.33, 0.22],
+      desc: "Trạm dừng của thương đội trên núi tuyết sấm sét. Bầy Điện Lang do Lôi Quan Lang dẫn lảng vảng quanh trạm.",
+      gather: { "lightning-water": 2, "rush-thunder-stone": 0.6, "frost-qi": 4, "snow-flower-copper": 3, "ice-tears": 2 },
+      forage: { "thit-thu": 3, "nuoc-suoi": 2 },
+      beasts: { "loi-quan-lang": 3, "dung-dien-lang": 3, "cuong-dien-lang": 2, "dien-lang": 2 },
+      wildGu: tamWild("loi", "bang"),
+      events: { "mua-rung": 1.5, "yen-binh": 0.6, ...NO_MONKEY } }),
+    Z({ id: "td-bach-cot-son", name: "Bạch Cốt sơn", src: "nguyen-tac", minRank: 3, danger: 3, pos: [0.15, 0.68],
+      desc: "Núi đá xương trắng đứng lẻ loi, có động Loa Toàn Cốt đầy gai xương xoắn; nơi Phương Nguyên luyện Cốt Nhục Đoàn Viên Cổ.",
+      gather: { "skull-stones": 3, "xuong-thu-cu": 6, "desolate-beast-bone": 1, "bloodstone-ore": 2 },
+      forage: { "thit-thu": 2 },
+      beasts: { "anh-bao": 2, "phi-hung": 2, "da-tru-vuong": 2, "cuong-dien-lang": 1 },
+      wildGu: tamWild("cot", "huyet"),
+      events: { "thi-the-co-su": 1.5, "hang-toi": 1.5, ...NO_MONKEY } }),
+  ],
+
+  // ── Tam Xoa sơn (tứ chuyển). Nguyên tác: núi có phúc địa truyền thừa Tam Vương, Cổ Sư chính tà đổ về tranh truyền thừa;
+  //    trong đất truyền thừa có bầy chó tấn công. Thú tứ chuyển theo wiki Cổ Tiên Lộ; vật liệu, tỉ lệ game đặt. ──
+  "tam-xoa": [
+    Z({ id: "tx-chan-nui", name: "Chân núi Tam Xoa", src: "nguyen-tac", minRank: 3, danger: 2, pos: [0.75, 0.75],
+      desc: "Trại tạm của Cổ Sư chính tà kéo về chờ truyền thừa mở. Đông người, bầy ác khuyển lảng vảng.",
+      gather: { "charcoal-stones": 5, "tinh-thiet": 3, "quang-sat": 4, "thao-duoc": 4, "chaotic-sky-copper": 2 },
+      forage: { "thit-thu": 3, "qua-dai": 2 },
+      beasts: { "ac-khuyen": 5, "soi-gio": 1 },
+      wildGu: tamWild("phong", "anh"),
+      events: { "thuong-nhan": 1.5, "tan-tu": 2, "thi-the-co-su": 1.5, ...NO_MONKEY } }),
+    Z({ id: "tx-son-coc", name: "Sơn cốc gió hú", src: "tu-che", minRank: 4, danger: 3, pos: [0.35, 0.55],
+      desc: "Hẻm núi gió rít suốt ngày đêm — đất của Sói Gió và Quạ Ảnh.",
+      gather: { "long-bom-soi-gio": 2, "long-qua-anh": 2, "tinh-thiet": 3, "bang-tuyen-tinh": 0.4 },
+      forage: { "thit-thu": 3 },
+      beasts: { "soi-gio": 4, "qua-anh": 3, "ac-khuyen": 2 },
+      wildGu: tamWild("phong", "anh", "bang"),
+      events: { "truot-doc": 1.5, ...NO_MONKEY } }),
+    Z({ id: "tx-dam-doc", name: "Đầm độc sau núi", src: "tu-che", minRank: 4, danger: 3, pos: [0.15, 0.25],
+      desc: "Đầm lầy hơi độc bốc lên, Sói Râu Độc săn mồi, Chuột Địa Thử đào hang dưới bùn.",
+      gather: { "tui-doc-soi-rau-doc": 2, "vuot-dia-thu": 2, "vay-thuy-mang": 0.6, "rotten-swamp-mud": 4, "hoang-tho-tinh-sa": 0.2 },
+      forage: { "nam-rung": 2 },
+      beasts: { "soi-rau-doc": 4, "dia-thu": 3, "ac-khuyen": 1 },
+      wildGu: tamWild("doc", "tho"),
+      events: { "ran-doc": 1.5, "hang-toi": 1.5, ...NO_MONKEY } }),
+  ],
+
   // ── Nam Cương (phe chưa có khu riêng) ──
   "nam-cuong": [
     Z({ id: "nc-rung-chuong", name: "Rừng chướng khí", src: "tu-che", minRank: 1, danger: 1, pos: [0.3, 0.6],
@@ -165,7 +230,7 @@ export const EXPLORE_ZONES: Record<string, ExploreZone[]> = {
       desc: "Hồ nước ngọt hiếm hoi giữa thảo nguyên, nơi muông thú đến uống nước.",
       gather: { "upstream-grass": 6, "ordinary-mucus": 4, "salt-sand": 3, "earth-roots": 3 },
       forage: { "ca-suoi": 5, "nuoc-suoi": 3 },
-      beasts: { "coc-dam": 3, "huou-nui": 3, "da-nguu": 0.8 },
+      beasts: { "coc-dam": 3, "huou-nui": 3, "heo-rung": 0.8 },
       wildGu: ["stream-gu"],
       events: { ...NO_MONKEY } }),
     Z({ id: "bn-doi-cat", name: "Đồi cát gió bắc", src: "tu-che", minRank: 1, danger: 2, pos: [0.75, 0.45],
@@ -266,5 +331,20 @@ export function zoneOf(areaKey: string, zoneId: string | undefined): ExploreZone
   const list = zonesOf(areaKey);
   return list.find((z) => z.id === zoneId) ?? list[0];
 }
+
+/**
+ * Vùng đi xa (không phải vùng lân cận của phe): tới bằng cách theo thương đội. Game: tốn thể lực mỗi lần đi / về.
+ */
+export const ROUTE_AREAS: Record<string, { name: string; desc: string; minRank: number; src: "nguyen-tac" | "tu-che" }> = {
+  "thuong-doi": {
+    name: "Đường thương đội Thương gia", minRank: 3, src: "nguyen-tac",
+    desc: "Theo thương đội Thương gia rời núi nhà, qua Bạch Cốt sơn, Tuyết Lôi sơn, Hoàng Kim sơn tới thành Thương gia — đường Phương Nguyên đã đi ở tam chuyển.",
+  },
+};
+ROUTE_AREAS["tam-xoa"] = {
+  name: "Tam Xoa sơn", minRank: 3, src: "nguyen-tac",
+  desc: "Ngọn núi ba chạc gần thành Thương gia, nơi có phúc địa truyền thừa Tam Vương — Cổ Sư chính tà từ khắp nơi kéo về; Phương Nguyên lên tứ chuyển ở đây.",
+};
+export const TRAVEL_STAMINA = 30; // game: theo thương đội đi hoặc về
 
 export const DANGER_LABEL = ["", "An toàn", "Nguy hiểm", "Hiểm địa"] as const;
