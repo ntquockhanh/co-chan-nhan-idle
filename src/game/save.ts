@@ -1,4 +1,7 @@
 import { newLairState } from "./lair";
+import { newKvState } from "./khuyenVuong";
+import { newTvState } from "./tinVuong";
+import { newBvState } from "./baoVuong";
 import { migrateVitalMoves, newMoveState } from "./killerMoves";
 import { newPathState } from "./paths";
 import { newHome } from "./home";
@@ -47,6 +50,12 @@ export function loadSave(): SaveData | null {
     p.party ??= newPartyLocal();
     p.tide ??= newTideLocal();
     p.lair ??= newLairState();
+    p.khuyenVuong ??= newKvState();
+    p.tinVuong ??= newTvState();
+    p.baoVuong ??= newBvState();
+    p.linhTuyen ??= null;
+    p.recipeGaps ??= {};        // save cũ: mọi cổ phương đã biết coi là hoàn chỉnh
+    p.soulWound ??= null;
     // Thỉ Cổ đổi sang tăng sức vĩnh viễn: Cổ đã luyện hóa từ bản cũ được tính sẵn một nửa tiến độ
     p.strength ??= Object.fromEntries(Object.keys(PERMA_STRENGTH)
       .filter((id) => p.gu?.some((g) => g.defId === id && g.refined))

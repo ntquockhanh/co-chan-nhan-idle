@@ -1,0 +1,236 @@
+import { useEffect, useState } from "react";
+import type { Character, Progress } from "../../game/types";
+import { GU_GAME, ITEMS, type RecipeDef } from "../../data/guGame";
+import { lootName } from "../../data/exploreLoot";
+import { FIRE_MODES, FS_LIGHT_BAND, FS_OVERLIGHT, FS_PROGRESS_RATE, FS_PURITY_RAW, FS_TICK, FS_WEAK_THREAD, type FireMode } from "../../data/fusionSim";
+import {
+  fsAct, fsCanSense, hasSureGu, fsFireStable, fsMeltTime, fusionCommit, fsPurity, fsQuality, fsRate, fsShowsNext, fsStart, fsTarget, fsTick, fsWindow,
+  procAct, procDone, procStart, procTick, purityAt, recipeSteps, settleFusion, soulWoundNow, throwCost, type FsState, type ProcState,
+} from "../../game/fusionSim";
+import { capacityOf } from "../../game/progression";
+import { persist, updateProgress } from "../../game/gameStore";
+
+/**
+ * Hợp luyện mô phỏng (nguyên tác: phân ý niệm giữ các Cổ, chân nguyên bao quanh, liên tục ném nguyên thạch vào luồng sáng,
+ * cho vật liệu theo trình tự với hỏa hầu đúng). Logic: game/fusionSim.ts; số liệu: data/fusionSim.ts.
+ */
+type Phase = "ready" | "prep" | "play" | "result";
+const pct = (v: number) => `${Math.max(0, Math.min(100, v))}%`;
+const matName = (k: string) => ITEMS[k]?.name ?? lootName(k);
+const fireTxt = (f: FireMode) => `${FIRE_MODES[f].icon} ${FIRE_MODES[f].name}`;
+
+export default function FusionSim({ c, p, recipe, onClose }: { c: Character; p: Progress; recipe: RecipeDef; onClose: () => void }) {
+  const result = GU_GAME[recipe.result];
+  const [phase, setPhase] = useState<Phase>("ready");
+  const [s, setS] = useState<FsState>(() => fsStart(p, recipe, capacityOf(c, p), 1));
+  const [outcome, setOutcome] = useState<{ success: boolean; message: string; rate: number } | null>(null);
+  const [pr, setPr] = useState<ProcState | null>(null);
+  const [sure, setSure] = useState(false); // dùng Bách Chiến Bất Bại Cổ
+  // xử lý vật liệu: nhịp nung
+  useEffect(() => {
+    if (phase !== "prep") return;
+    const id = setInterval(() => setPr((x) => (x ? procTick(x) : x)), FS_TICK * 1000);
+    return () => clearInterval(id);
+  }, [phase]);
+  // nhịp mô phỏng
+  useEffect(() => {
+    if (phase !== "play") return;
+    const id = setInterval(() => setS((x) => fsTick(x)), FS_TICK * 1000);
+    return () => clearInterval(id);
+  }, [phase]);
+  // kết thúc → áp kết quả một lần
+  useEffect(() => {
+    if (phase !== "play" || s.status === "run") return;
+    setPhase("result");
+    let res = { success: false, message: "", rate: 0 };
+    updateProgress((_c, pp) => { const r = settleFusion(pp, recipe, s); res = r; return r.progress; });
+    persist();
+    setOutcome(res);
+  }, [s, phase, recipe]);
+
+  const act = (a: Parameters<typeof fsAct>[1]) => setS((x) => fsAct(x, a));
+  const seed = () => (Date.now() ^ (Math.random() * 1e9)) | 0;
+  const begin = (purity: Record<string, number>) => {
+    setS({ ...fsStart(p, recipe, capacityOf(c, p), seed(), Date.now(), purity), sure });
+    setPhase("play");
+  };
+  // đặt lò: vật liệu trừ ngay; có vật liệu thì xử lý trước
+  const start = () => {
+    updateProgress((_c, pp) => fusionCommit(pp, recipe, sure));
+    persist();
+    const ps = procStart(recipe, s.realm, seed());
+    if (procDone(ps)) begin({});
+    else { setPr(ps); setPhase("prep"); }
+  };
+  const procMat = pr && !procDone(pr) ? pr.mats[pr.idx] : null;
+  const stepOf = (mat: string) => recipeSteps(recipe).findIndex((x) => x.mat === mat);
+
+  const cap = capacityOf(c, p);
+  const secs = 100 / (FS_PROGRESS_RATE[s.rank] ?? 1) + s.steps.length * 2;
+  const needEssence = s.drain * secs;
+  const soul = soulWoundNow(p);
+  const step = s.steps[s.stepIdx];
+  const hiddenNow = s.hidden.includes(s.stepIdx);
+  const next = s.steps[s.stepIdx + (s.waitSince != null ? 1 : 0)];
+  const nextIdx = s.stepIdx + (s.waitSince != null ? 1 : 0);
+  const left = s.waitSince != null ? Math.max(0, fsWindow(s) - (s.t - s.waitSince)) : 0;
+  const inBand = s.light >= FS_LIGHT_BAND[0] && s.light <= FS_LIGHT_BAND[1];
+
+  return (
+    <div className="modal-backdrop" onClick={phase === "play" ? undefined : onClose}>
+      <div className="modal fusion fsim" onClick={(e) => e.stopPropagation()}>
+        <h3>Hợp luyện {result.name}</h3>
+        {phase === "ready" && (
+          <>
+            <p className="small">
+              Phân ý niệm giữ từng Cổ (<b>chạm vào sợi ý niệm</b> để củng cố — buông một sợi là ánh sáng tắt), <b>ném nguyên thạch</b> giữ
+              luồng sáng trong vùng vừa đủ (yếu thì không tiến, tắt là hỏng, quá sáng thiêu Cổ), tới mỗi bước của cổ phương thì
+              <b> đặt đúng hỏa hầu</b> (đổi lửa mất 1 giây mới ổn định) rồi <b>giữ đúng vật liệu</b> đẩy vào lò tới khi tan hết.
+              Chân nguyên bao quanh hao dần, cạn là hỏng. Trước khi đặt lò, <b>xử lý từng vật liệu</b>: phẩm mỗi vật liệu nhân thẳng vào tỉ lệ thành công.
+            </p>
+            <ul className="small req-list">
+              <li className="fs-info">{s.steps.length} bước · {s.labels.length} sợi ý niệm ({s.labels.join(", ")}) · khoảng {Math.round(secs)} giây</li>
+              <li className={p.chanNguyen >= needEssence ? "ok" : ""}>Chân nguyên cần khoảng {Math.round(needEssence)} (đang có {Math.round(p.chanNguyen)}/{Math.round(cap)})</li>
+              <li className="fs-info">Mỗi lần ném: ◆{throwCost(recipe)} (dự kiến tổng ~◆{recipe.stones})</li>
+              <li className="fs-info">Tỉ lệ khi luyện chuẩn: {Math.round(fsTarget(s.rank, s.realm) * 100)}% (theo chuyển Cổ và cảnh giới Luyện đạo)</li>
+              {s.hidden.length > 0 && <li>Cổ phương tàn: {s.hidden.length} bước không rõ hỏa hầu và vật liệu — phải đoán. Luyện tới đâu, lộ bước tới đó.</li>}
+              {soul > 0.005 && <li>Hồn đang bị thương ({Math.round(soul * 100)}%): ý niệm tụt nhanh hơn.</li>}
+            </ul>
+            <p className="small muted">Thất bại: mất vật liệu và nguyên thạch đã ném, Cổ thành phần có thể chết (bản mệnh chỉ bị thương), bị phản phệ mất khí huyết; từ tam chuyển hồn bị thương.</p>
+            {hasSureGu(p) && (
+              <label className="small row-between" style={{ gap: 8, margin: "6px 0" }}>
+                <span>Dùng <b>Bách Chiến Bất Bại Cổ</b> (mất Cổ; dung hợp xong là chắc thành)</span>
+                <input type="checkbox" checked={sure} onChange={(e) => setSure(e.target.checked)} />
+              </label>
+            )}
+            <button className="btn btn-primary btn-block" onClick={start}>Bắt đầu</button>
+          </>
+        )}
+
+        {phase === "prep" && pr && (
+          <>
+            <p className="small">Xử lý vật liệu {Math.min(pr.idx + 1, pr.mats.length)}/{pr.mats.length} — giữ để nung, thả tay khi nhiệt vào giữa vùng vừa độ. Quá lửa làm vật liệu tổn hại.</p>
+            {procMat && (
+              <>
+                <div className="row-between small">
+                  <b>{matName(procMat.id)}</b>
+                  <span>Phép: {s.hidden.includes(stepOf(procMat.id)) ? "?" : fireTxt(procMat.fire)}</span>
+                </div>
+                <div className="fsim-bar proc">
+                  <span className="fsim-band" style={{ left: pct(procMat.center - procMat.half), width: pct(procMat.half * 1.5) }} />
+                  <span className="fsim-fill" style={{ width: pct(pr.heat) }} />
+                </div>
+                <div className="small center">{pr.holding ? `Nhiệt ${Math.round(pr.heat)} → phẩm ${Math.round(purityAt(pr.heat, procMat) * 100)}%` : "Chưa nung"}</div>
+                <button className={`btn btn-primary rsim-pour ${pr.holding ? "active" : ""}`}
+                  onPointerDown={(e) => { setPr((x) => (x ? procAct(x, { k: "nung", on: true }) : x)); try { (e.target as HTMLElement).setPointerCapture(e.pointerId); } catch { /* giả lập */ } }}
+                  onPointerUp={() => setPr((x) => (x ? procAct(x, { k: "nung", on: false }) : x))}
+                  onPointerCancel={() => setPr((x) => (x ? procAct(x, { k: "nung", on: false }) : x))}
+                  onContextMenu={(e) => e.preventDefault()}>
+                  {pr.holding ? "Đang nung…" : "Giữ để nung"}
+                </button>
+                <button className="btn btn-sm btn-block" onClick={() => setPr((x) => (x ? procAct(x, { k: "bo" }) : x))}>Bỏ qua (vật liệu thô {Math.round(FS_PURITY_RAW * 100)}%)</button>
+              </>
+            )}
+            <ul className="small req-list">
+              {pr.mats.slice(0, pr.idx).map((m) => <li key={m.id} className="fs-info">{matName(m.id)}: phẩm {Math.round(pr.purity[m.id] * 100)}%</li>)}
+            </ul>
+            {procDone(pr) && <button className="btn btn-primary btn-block" onClick={() => begin(pr.purity)}>Đặt lò (tích phẩm {Math.round(Object.values(pr.purity).reduce((a, b) => a * b, 1) * 100)}%)</button>}
+          </>
+        )}
+
+        {(phase === "play" || phase === "result") && (
+          <>
+            <div className="fsim-prog">
+              <div className="fsim-prog-fill" style={{ width: pct(s.progress) }} />
+              {s.steps.map((st, i) => (
+                <span key={i} className={`fsim-mark ${i < s.stepIdx ? "done" : ""}`} style={{ left: pct(st.at) }} />
+              ))}
+            </div>
+            <div className="row-between small">
+              <span>Dung hợp {Math.floor(s.progress)}%</span>
+              <span>Hoàn thiện {Math.round(fsQuality(s) * 100)}%</span>
+              <span>Phẩm VL {Math.round(fsPurity(s) * 100)}%</span>
+              {fsCanSense(s) && <span>Cảm giác: {Math.round(fsRate(s) * 100)}%</span>}
+            </div>
+
+            <div className="fsim-gauge">
+              <small>Luồng sáng</small>
+              <div className={`fsim-bar light ${s.light > FS_OVERLIGHT ? "hot" : inBand ? "" : "weak"}`}>
+                <span className="fsim-band" style={{ left: pct(FS_LIGHT_BAND[0]), width: pct(FS_LIGHT_BAND[1] - FS_LIGHT_BAND[0]) }} />
+                <span className="fsim-fill" style={{ width: pct(s.light) }} />
+              </div>
+            </div>
+            <div className="fsim-gauge">
+              <small>Chân nguyên</small>
+              <div className="fsim-bar essence"><span className="fsim-fill" style={{ width: pct((s.essence / Math.max(1, cap)) * 100) }} /></div>
+            </div>
+
+            <div className="fsim-threads">
+              {s.threads.map((v, i) => (
+                <button key={i} className={`fsim-thread ${v < FS_WEAK_THREAD ? "weak" : ""}`} onPointerDown={() => act({ k: "cung", i })} disabled={phase !== "play"}>
+                  <span className="fsim-fill" style={{ height: pct(v) }} />
+                  <span className="fsim-tlabel">{s.labels[i]}</span>
+                </button>
+              ))}
+            </div>
+
+            <div className={`fsim-step ${s.waitSince != null ? "now" : ""}`}>
+              {s.waitSince != null && step ? (
+                <>
+                  <div className="row-between small">
+                    <b>Bước {s.stepIdx + 1}/{s.steps.length}: {hiddenNow ? "? (cổ phương tàn — đoán)" : step.label}</b><span>{left.toFixed(1)}s</span>
+                  </div>
+                  <div className="small">Hỏa hầu: <b>{hiddenNow ? "?" : fireTxt(step.fire)}</b>{!hiddenNow && step.mat && <> · giữ <b>{matName(step.mat)}</b></>}</div>
+                  <div className="fsim-bar melt"><span className="fsim-fill" style={{ width: pct((s.melt / fsMeltTime(s)) * 100) }} /></div>
+                </>
+              ) : (
+                <div className="small muted">
+                  {next ? (fsShowsNext(s)
+                    ? <>Bước kế ({nextIdx + 1}/{s.steps.length}): {s.hidden.includes(nextIdx) ? "? · hỏa hầu ?" : `${next.label} · ${fireTxt(next.fire)}`}</>
+                    : <>Còn {s.steps.length - s.stepIdx} bước — chờ tới lúc mới biết (đại sư Luyện đạo thấy trước).</>)
+                    : "Đã qua mọi bước — giữ vững tới khi Cổ thành hình."}
+                </div>
+              )}
+            </div>
+            <div className="fsim-fires">
+              {(Object.keys(FIRE_MODES) as FireMode[]).map((f) => (
+                <button key={f} className={`btn ${s.fire === f ? (fsFireStable(s) ? "on" : "warming") : ""}`} onPointerDown={() => act({ k: "hoa", fire: f })} disabled={phase !== "play"}>
+                  {fireTxt(f)}
+                </button>
+              ))}
+            </div>
+            {s.tray.length > 0 && (
+              <div className="fsim-tray">
+                {s.tray.map((m) => (
+                  <button key={m} className={`btn fsim-mat ${s.pushing === m ? "active" : ""}`} disabled={phase !== "play"}
+                    onPointerDown={(e) => { act({ k: "day", mat: m, on: true }); try { (e.target as HTMLElement).setPointerCapture(e.pointerId); } catch { /* giả lập */ } }}
+                    onPointerUp={() => act({ k: "day", mat: m, on: false })}
+                    onPointerCancel={() => act({ k: "day", mat: m, on: false })}
+                    onContextMenu={(e) => e.preventDefault()}>
+                    {matName(m)} <small>{Math.round((s.purity[m] ?? 0) * 100)}%</small>
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {phase === "play" && (
+              <div className="fsim-actions">
+                <button className="btn btn-primary fsim-throw" onPointerDown={() => act({ k: "nem" })}>◆ Ném nguyên thạch <small>(còn {s.stonesLeft})</small></button>
+                <button className="btn btn-sm" onClick={() => act({ k: "dung" })}>{fsCanSense(s) ? "Dừng tay (giữ nửa vật liệu)" : "Dừng"}</button>
+              </div>
+            )}
+            <div className="fsim-events small">{s.events.slice(0, 2).map((e, i) => <div key={i} className={i ? "muted" : ""}>{e}</div>)}</div>
+          </>
+        )}
+
+        {phase === "result" && outcome && (
+          <>
+            <p className={`fusion-result ${outcome.success ? "ok" : "fail"}`}>{outcome.success ? "Thành công!" : "Thất bại"}</p>
+            <p className="small center">{s.status === "done" && `Tỉ lệ cuối: ${Math.round(outcome.rate * 100)}%. `}{outcome.message}</p>
+            <button className="btn btn-block" onClick={onClose}>Đóng</button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

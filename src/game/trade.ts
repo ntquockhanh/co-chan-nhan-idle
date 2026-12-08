@@ -71,8 +71,8 @@ export const dailyFactor = (id: string, now = Date.now()) => 0.8 + seeded(`day:$
 
 /** Chợ thành Thương gia (vùng đường thương đội): mỗi ngày bày một số Cổ tam chuyển (game) */
 export const CITY_GU_PER_DAY = 12;
-/** Cổ Thương gia thành luôn bán (Tâm Âm Cổ: Cổ thường thấy, thành phần Tam Tâm Hợp Hồn) */
-export const CITY_GU_FIXED = ["heart-sound-gu"];
+/** Cổ Thương gia thành luôn bán (Tâm Âm Cổ: thành phần Tam Tâm Hợp Hồn; Chỉ Hạc Cổ: chìa vào cột lam — nguyên tác mua ở thành Thương gia) */
+export const CITY_GU_FIXED = ["heart-sound-gu", "paper-crane-gu", "exploding-egg-gu"];
 export const CITY_ITEMS = ["ruou-gao", "thit-thu", "thit-heo", "ngoc-thach", "nguyet-lan", "nuoc-suoi", "sua", "tre-ten", "sinh-co-diep", "tieu-loi-tho-dau"];
 export function cityGu(now = Date.now()): string[] {
   const r = seeded(`city:${dayKey(now)}`);
@@ -201,7 +201,10 @@ function grant(p: Progress, g: Good, times: number) {
   if (g.kind === "item") p.items[g.id] = (p.items[g.id] ?? 0) + n;
   else if (g.kind === "mat") p.materials[g.id] = (p.materials[g.id] ?? 0) + n;
   else if (g.kind === "gu") for (let i = 0; i < n; i++) p.gu.push(newGu(g.id, "mua", p.rank));
-  else if (!p.knownRecipes.includes(g.id)) p.knownRecipes.push(g.id);
+  else {
+    if (!p.knownRecipes.includes(g.id)) p.knownRecipes.push(g.id);
+    if (p.recipeGaps?.[g.id]) { p.recipeGaps = { ...p.recipeGaps }; delete p.recipeGaps[g.id]; } // mua bản đầy đủ thay bản tàn
+  }
 }
 export const boughtOf = (p: Progress, key: string) => p.trade.bought[key] ?? 0;
 export const leftOf = (p: Progress, g: Good) => (g.stock == null ? Infinity : g.stock - boughtOf(p, g.key));
@@ -209,7 +212,7 @@ export const leftOf = (p: Progress, g: Good) => (g.stock == null ? Infinity : g.
 export function buyGood(p: Progress, g: Good, times = 1): Progress {
   const cost = g.price * times;
   if (p.nguyenThach < cost || leftOf(p, g) < times) return p;
-  if (g.kind === "recipe" && p.knownRecipes.includes(g.id)) return p;
+  if (g.kind === "recipe" && p.knownRecipes.includes(g.id) && !p.recipeGaps?.[g.id]?.length) return p;
   const next = clone(p);
   next.nguyenThach -= cost;
   if (g.stock != null) next.trade.bought[g.key] = boughtOf(next, g.key) + times;
@@ -338,7 +341,7 @@ export function consign(p: Progress, kind: GoodKind, id: string, qty: number, re
     if (!g || !guSellable(next, g)) return p;
     next.gu = next.gu.filter((x) => x.uid !== g!.uid); qty = 1;
   } else if (kind === "recipe") {
-    if (!next.knownRecipes.includes(id)) return p;
+    if (!next.knownRecipes.includes(id) || next.recipeGaps?.[id]?.length) return p; // cổ phương tàn không ký gửi được
     next.knownRecipes = next.knownRecipes.filter((r) => r !== id); qty = 1;
   } else {
     const bag = kind === "item" ? next.items : next.materials;

@@ -47,6 +47,9 @@ export const BEAST_TRAITS: Record<string, BeastTrait> = {
   "soi-rau-doc":    { species: "lang",  path: "doc",  skill: "Nanh độc" },
   "qua-anh":        { species: "dieu",  path: "anh",  skill: "Mổ trong bóng", crit: 0.12 },
   "dia-thu":        { species: "chuot", path: "tho",  skill: "Đào đất vồ" },
+  // ── khuyển hoàng (chân truyền cột vàng) ──
+  "ung-minh":       { species: "khuyen",path: null,   skill: "Hoàng khuyển vồ", crit: 0.1 },
+  "ba-hoang":       { species: "khuyen",path: null,   skill: "Hoàng khuyển nghiền" },
 };
 export const beastTrait = (id: string): BeastTrait => BEAST_TRAITS[id] ?? { species: "lang", path: null, skill: "Vồ cắn" };
 

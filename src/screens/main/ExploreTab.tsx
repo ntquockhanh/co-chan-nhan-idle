@@ -15,6 +15,9 @@ import ExploreStage from "./ExploreStage";
 import ManualBattle from "./ManualBattle";
 import InheritanceCard from "./InheritanceCard";
 import LairCard from "./LairCard";
+import KhuyenVuongCard from "./KhuyenVuongCard";
+import TinVuongCard from "./TinVuongCard";
+import BaoVuongCard from "./BaoVuongCard";
 import TideCard from "./TideCard";
 import PartyCard from "./PartyCard";
 import { hasStorage, stashMatsAndStones } from "../../game/home";
@@ -129,6 +132,9 @@ export default function ExploreTab({ c, p }: { c: Character; p: Progress }) {
       <TideCard c={c} p={p} />
       <PartyCard c={c} p={p} />
       <LairCard c={c} p={p} />
+      <KhuyenVuongCard c={c} p={p} />
+      <TinVuongCard c={c} p={p} />
+      <BaoVuongCard c={c} p={p} />
       <InheritanceCard c={c} p={p} />
       <div className="card">
         <div className="row-between">

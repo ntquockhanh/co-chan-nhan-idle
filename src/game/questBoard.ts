@@ -47,7 +47,7 @@ export function newQuest(rank: number, rand: () => number = Math.random, areaKey
     return { uid: uid(), kind, target: "", n, reward: Math.round(n * 1.2 * rank), accepted: false, progress: 0 };
   }
   if (kind === "san-thu") {
-    const list = pool.enemies.length ? ENEMIES.filter((e) => pool.enemies.includes(e.id)) : ENEMIES.filter((e) => e.rank <= rank);
+    const list = pool.enemies.length ? ENEMIES.filter((e) => pool.enemies.includes(e.id)) : ENEMIES.filter((e) => e.rank <= rank && !e.unique);
     const e = list[Math.floor(rand() * list.length)];
     const n = randInt(1, 3, rand);
     return { uid: uid(), kind, target: e.id, n, reward: Math.round(n * (e.reward[0] + e.reward[1]) / 2 * 1.2), accepted: false, progress: 0 };

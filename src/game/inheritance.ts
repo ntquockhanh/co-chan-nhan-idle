@@ -44,8 +44,9 @@ const strengthGu = (ownerRank: number) => Object.values(GU_GAME).filter((g) => (
 
 // ── Thủ vệ ──
 const guardPool = (ownerRank: number) => {
-  const r = Math.min(ownerRank, Math.max(...ENEMIES.map((e) => e.rank)));
-  return ENEMIES.filter((e) => e.rank === r).map((e) => e.id);
+  const wild = ENEMIES.filter((e) => !e.unique);
+  const r = Math.min(ownerRank, Math.max(...wild.map((e) => e.rank)));
+  return wild.filter((e) => e.rank === r).map((e) => e.id);
 };
 /** Chỉ số thủ vệ: dã thú chuyển sẵn có; chủ nhân chuyển cao hơn thì nhân chỉ số, nâng chuyển lên bằng chủ nhân */
 export function guardEnemy(id: string, ownerRank: number, king = false): EnemyDef {

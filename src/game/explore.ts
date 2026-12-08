@@ -107,7 +107,7 @@ export function pickEnemy(p: Progress, rand: () => number = Math.random) {
   const zone = Object.entries(z.beasts)
     .map(([id, w]) => [ENEMIES.find((e) => e.id === id)!, w] as const)
     .filter(([e]) => e && e.rank <= p.rank + 1);
-  if (!zone.length) return ENEMIES.filter((e) => e.rank <= p.rank).sort((a, b) => a.hp - b.hp)[0] ?? ENEMIES[0];
+  if (!zone.length) return ENEMIES.filter((e) => e.rank <= p.rank && !e.unique).sort((a, b) => a.hp - b.hp)[0] ?? ENEMIES[0];
   const hide = 1 - guUtil(p).stealth; // Cổ che khí tức (Liễm Tức, Lam Diện): ít gặp thú mạnh hơn mình
   return weightedPick(zone, ([e, w]) => w * (e.rank > p.rank ? 0.35 * hide : 1), rand)[0];
 }

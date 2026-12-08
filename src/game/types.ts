@@ -1,3 +1,6 @@
+import type { TvState } from "./tinVuong";
+import type { BvState } from "./baoVuong";
+import type { KvState } from "./khuyenVuong";
 import type { Grade } from "../data/aptitude";
 import type { RegionId } from "../data/regions";
 
@@ -80,6 +83,12 @@ export interface Progress {
   tide: TideLocal;                // thú triều: công trạng, hình phạt
   strength: Record<string, StrengthTrain>; // sức lực vĩnh viễn tập bằng Thỉ Cổ (khóa = id Cổ)
   lair: LairState;                 // sào huyệt thú vương
+  khuyenVuong: KvState;            // truyền thừa Khuyển Vương (Tam Xoa sơn)
+  tinVuong: TvState;               // truyền thừa Tín Vương (Tam Xoa sơn)
+  baoVuong: BvState;               // truyền thừa Bạo Vương (Tam Xoa sơn)
+  linhTuyen: { timer: number; made: number } | null; // suối linh từ Tuyền Noãn Cổ
+  recipeGaps: Record<string, number[]>; // cổ phương tàn: id → chỉ số bước còn ẩn
+  soulWound: { v: number; at: number } | null; // hồn thương do phản phệ hợp luyện (tự lành theo giờ)
 }
 
 /** Sào huyệt thú vương: ngày vào gần nhất mỗi sào huyệt, những sào huyệt đã phá, lần vào đang dở */

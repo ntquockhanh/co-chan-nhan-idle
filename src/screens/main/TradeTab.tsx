@@ -60,7 +60,7 @@ function GoodRow({ g: g0, p, multi = false, trend = false }: { g: Good; p: Progr
   const g = pm === 1 ? g0 : { ...g0, price: Math.ceil(g0.price * pm) };
   const left = leftOf(p, g);
   const sold = left <= 0;
-  const owned = g.kind === "recipe" && p.knownRecipes.includes(g.id);
+  const owned = g.kind === "recipe" && p.knownRecipes.includes(g.id) && !p.recipeGaps?.[g.id]?.length;
   return (
     <div className={`shop-row ${sold ? "sold" : ""}`}>
       <span className="shop-name">
@@ -166,7 +166,7 @@ function LotCard({ lot, p, now }: { lot: Lot; p: Progress; now: number }) {
   const min = minBid(lot, mine, now);
   const [amount, setAmount] = useState(min);
   useEffect(() => { setAmount((a) => Math.max(a, min)); }, [min]);
-  const known = lot.kind === "recipe" && p.knownRecipes.includes(lot.id);
+  const known = lot.kind === "recipe" && p.knownRecipes.includes(lot.id) && !p.recipeGaps?.[lot.id]?.length;
   const need = amount - mine;
   return (
     <div className={`card lot rarity-${lot.rarity}`}>

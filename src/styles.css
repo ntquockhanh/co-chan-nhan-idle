@@ -400,13 +400,52 @@ p { margin: .3em 0; }
 .shop-list { display: grid; gap: 2px; }
 .shop-row { display: flex; justify-content: space-between; align-items: center; padding: 4px 0; border-top: 1px dashed var(--line); font-size: 14px; }
 .fusion { max-width: 420px; }
-.fusion-track { position: relative; height: 44px; margin: 14px 0 8px; border-radius: 22px; cursor: pointer; overflow: hidden;
-  background: linear-gradient(90deg, rgba(28,26,23,.08), rgba(168,122,18,.15), rgba(28,26,23,.08)); border: 1px solid var(--line-strong); }
-.fusion-track.hit { box-shadow: 0 0 0 3px rgba(47,111,94,.45); }
-.fusion-track.miss { box-shadow: 0 0 0 3px rgba(184,56,42,.45); }
-.fusion-zone { position: absolute; top: 0; bottom: 0; background: radial-gradient(ellipse, rgba(255,236,170,.95), rgba(212,166,42,.55)); }
-.fusion-needle { position: absolute; top: -2px; bottom: -2px; width: 4px; margin-left: -2px; background: var(--ink); border-radius: 2px; }
-.fusion-throw { margin-top: 12px; }
+.fsim { max-height: 96vh; overflow-y: auto; }
+.req-list li.fs-info { color: var(--ink); }
+.warn { color: var(--cinnabar); }
+.fsim-prog { position: relative; height: 10px; border-radius: 5px; background: var(--paper-2); margin: 6px 0 4px; }
+.fsim-prog-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; background: var(--jade); }
+.fsim-mark { position: absolute; top: -3px; width: 4px; height: 16px; margin-left: -2px; border-radius: 2px; background: var(--gold); }
+.fsim-mark.done { background: var(--ink); opacity: .4; }
+.fsim-gauge { display: grid; grid-template-columns: 96px 1fr; align-items: center; gap: 6px; margin-top: 6px; }
+.fsim-bar { position: relative; height: 14px; border-radius: 7px; background: var(--paper-2); overflow: hidden; }
+.fsim-bar .fsim-fill { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, rgba(212,166,42,.6), rgba(255,226,140,.95)); }
+.fsim-bar.essence .fsim-fill { background: #4f7fa8; }
+.fsim-bar.weak .fsim-fill { opacity: .45; }
+.fsim-bar.hot { box-shadow: 0 0 0 2px var(--cinnabar); }
+.fsim-band { position: absolute; top: 0; bottom: 0; border-left: 2px solid var(--jade); border-right: 2px solid var(--jade); background: rgba(47,111,94,.12); z-index: 1; }
+.fsim-threads { display: flex; gap: 8px; margin: 12px 0 8px; }
+.fsim-thread { position: relative; flex: 1; height: 92px; border: 1px solid var(--ink); border-radius: 10px; background: var(--paper-2); overflow: hidden; padding: 0; cursor: pointer; touch-action: manipulation; }
+.fsim-thread .fsim-fill { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(47,111,94,.55); }
+.fsim-thread.weak { border-color: var(--cinnabar); box-shadow: 0 0 0 2px rgba(184,56,42,.4); }
+.fsim-thread.weak .fsim-fill { background: rgba(184,56,42,.5); }
+.fsim-tlabel { position: relative; z-index: 1; font-size: 12px; padding: 0 4px; line-height: 1.2; }
+.fsim-step { min-height: 64px; padding: 6px 8px; border-radius: 8px; background: var(--paper-2); }
+.fsim-step.now { box-shadow: 0 0 0 2px var(--gold); }
+.fsim-fires { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 6px; }
+.fsim-fires .btn { touch-action: manipulation; }
+.fsim-fires .btn.on { background: var(--ink); color: var(--paper); }
+.fsim-fires .btn.warming { box-shadow: 0 0 0 2px var(--gold) inset; }
+.fsim-bar.melt { height: 8px; margin-top: 6px; }
+.fsim-bar.melt .fsim-fill { background: var(--jade); }
+.fsim-bar.proc { height: 22px; margin: 8px 0 4px; }
+.fsim-bar.proc .fsim-fill { background: linear-gradient(90deg, #d4a62a, #b8382a); }
+.fsim-tray { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.fsim-mat { flex: 1 1 30%; min-height: 44px; font-size: 13px; padding: 4px 6px; touch-action: none; user-select: none; -webkit-user-select: none; }
+.fsim-mat.active { box-shadow: 0 0 0 3px var(--jade) inset; }
+.fsim-actions { display: flex; gap: 8px; margin-top: 10px; align-items: stretch; }
+.fsim-throw { flex: 1; min-height: 48px; touch-action: manipulation; }
+.fsim-events { min-height: 34px; margin-top: 6px; }
+.gu-row-btns { display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
+.fsim-bar.will .fsim-fill.locked { background: rgba(184,56,42,.28); }
+.fsim-bar.will .fsim-fill.now { background: #b8382a; }
+.rsim-warn { margin: 10px 0 6px; padding: 6px 8px; border-radius: 8px; text-align: center; font-size: 14px; background: var(--paper-2); color: var(--muted); }
+.rsim-warn.on { background: #b8382a; color: #fff; font-weight: 700; }
+.rsim-pour { width: 100%; min-height: 64px; font-size: 17px; touch-action: none; user-select: none; -webkit-user-select: none; }
+.rsim-pour.active { box-shadow: 0 0 0 3px var(--gold) inset; }
+.rsim-cung { position: relative; flex: 1; overflow: hidden; min-height: 48px; touch-action: manipulation; }
+.rsim-cung-fill { position: absolute; left: 0; top: 0; bottom: 0; background: rgba(47,111,94,.3); }
+.rsim-cung span:last-child { position: relative; }
 .fusion-result { text-align: center; font-family: var(--serif); font-size: 26px; margin: 12px 0 4px; }
 .fusion-result.ok { color: var(--jade); }
 .fusion-result.fail { color: var(--cinnabar); }

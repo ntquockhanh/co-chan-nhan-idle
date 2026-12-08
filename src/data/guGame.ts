@@ -184,6 +184,29 @@ const GU_BASE: Record<string, GuGameDef> = {
     passive: {}, guard: { block: 3.5, costRatio: 0.02, wear: 0.5 },
   },
   // Cổ phòng ngự cao chuyển (tên nguyên tác; chỉ số, thức ăn do game đặt)
+  // ── Chìa mở cột lam truyền thừa Tam Vương (nguyên tác: Thương Tâm Từ mua Chỉ Hạc Cổ ở thành Thương gia để vào cột lam) ──
+  "paper-crane-gu": {
+    id: "paper-crane-gu", name: "Chỉ Hạc Cổ", rank: 2, path: "tin", role: "passive",
+    desc: "Nguyên tác: Cổ đưa thư hình hạc giấy, rất phổ biến; muốn vào cột lam (Tín Vương) của truyền thừa Tam Vương phải có nó. Game: tạm chỉ dùng làm chìa vào cột lam.", will: W1 * 2,
+    food: { item: "thit-thu", amount: 1, restores: 100, drainPerDay: 34 }, passive: {}, price: 400,
+  },
+  // ── Chìa mở cột đỏ truyền thừa Tam Vương (nguyên tác ch. 324: cột đỏ cần Bạo Đản Cổ; Bạo Vương là Cổ Sư Viêm đạo, ch. 347) ──
+  "exploding-egg-gu": {
+    id: "exploding-egg-gu", name: "Bạo Đản Cổ", rank: 1, path: "viem", role: "passive",
+    desc: "Nguyên tác: chìa vào cột đỏ (Bạo Vương) của truyền thừa Tam Vương; bên trong dùng nó diệt Hồng Đản nhân. Game: tạm chỉ dùng làm chìa vào cột đỏ.", will: W1 * 2,
+    food: { item: "thit-thu", amount: 1, restores: 100, drainPerDay: 34 }, passive: {}, price: 300,
+  },
+  // ── Chân truyền Tam Vương (nguyên tác ch. 389–391, 421; Saga of Gu) ──
+  "spring-egg-gu": {
+    id: "spring-egg-gu", name: "Tuyền Noãn Cổ", rank: 5, path: "thuy", role: "passive",
+    desc: "Nguyên tác: Cổ dùng một lần, trông như trứng ngỗng trắng; kích hoạt tốn rất nhiều chân nguyên, chôn xuống đất mọc thành suối linh nhỏ, nguyên khí đặc lại; có được khi giết một số Đản nhân. Game: chân truyền cột đỏ (Bạo Vương) — dùng để sinh một suối linh, cứ mỗi khoảng thời gian cho nguyên thạch.", will: W1 * 80,
+    food: { item: "thit-thu", amount: 1, restores: 100, drainPerDay: 0 }, passive: {}, price: 0,
+  },
+  "undefeated-hundred-battles-gu": {
+    id: "undefeated-hundred-battles-gu", name: "Bách Chiến Bất Bại Cổ", rank: 5, path: "luyen", role: "passive",
+    desc: "Nguyên tác: Cổ tiêu hao ngũ chuyển, dùng khi luyện Cổ thì bảo đảm thành công; tinh túy truyền thừa Tín Vương, Phong Thiên Vũ nhận sau vòng 100. Game: chân truyền cột lam — dùng một lần khi hợp luyện, dung hợp xong là chắc thành.", will: W1 * 80,
+    food: { item: "thit-thu", amount: 1, restores: 100, drainPerDay: 0 }, passive: {}, price: 0,
+  },
   // ── Cổ của sát chiêu hợp kích Tam Tâm Hợp Hồn (data/killerMoves.ts) — chỉ có tác dụng khi đánh tổ đội ──
   "heart-sound-gu": {
     id: "heart-sound-gu", name: "Tâm Âm Cổ", rank: 2, path: "am", role: "passive",
@@ -340,7 +363,7 @@ export interface RecipeDef {
   stones: number;
   minRank: number;
   note: string;
-  /** Tỉ lệ thành công gốc riêng của cổ phương (không có thì theo FUSION_BASE của chuyển Cổ kết quả) */
+  /** Tỉ lệ ghi trong nguồn cổ phương (tham khảo; hợp luyện mô phỏng dùng bảng FS_TARGET trong data/fusionSim.ts) */
   rate?: number;
   src?: "nguyen-tac" | "ctl" | "tu-che";
 }
@@ -395,6 +418,3 @@ export const VITAL_UPGRADE: Record<string, string> = {
   "liquor-worm": "four-flavors",
 };
 
-/** Tỉ lệ thành công gốc theo chuyển của Cổ kết quả — trần luôn 90% */
-export const FUSION_BASE: Record<number, number> = { 1: 0.9, 2: 0.85, 3: 0.6, 4: 0.25, 5: 0.1 };
-export const FUSION_MAX = 0.9;

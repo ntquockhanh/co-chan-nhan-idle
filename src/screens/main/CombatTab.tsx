@@ -157,7 +157,7 @@ export default function CombatTab({ c, p }: { c: Character; p: Progress }) {
       <label className="switch-row"><input type="checkbox" checked={manualMode} onChange={(e) => setManualMode(e.target.checked)} />
         Tự thao tác: tự chọn đơn chiêu, sát chiêu, hồi khí huyết, bỏ chạy từng lượt</label>
       <div className="faction-list">
-        {ENEMIES.map((e) => (
+        {ENEMIES.filter((e) => !e.unique).map((e) => (
           <div key={e.id} className="enemy-card">
             <div>
               <b style={{ color: e.color }}>{e.name}</b>

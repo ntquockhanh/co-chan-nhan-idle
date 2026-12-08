@@ -47,6 +47,8 @@ export interface EnemyDef extends Fighter {
   pack?: { leaderName: string; packHp: number; brokenAtk: number; flee: number; size: number };
   /** Dã Cổ ký sinh (id GU_GAME) — thú vương mang theo, bị tấn công thì chui ra trợ giúp (data/wildGuHost.ts) */
   wildGu?: string[];
+  /** Thú độc nhất (chân truyền, không gặp ngoài hoang dã / thủ vệ / nhiệm vụ) */
+  unique?: boolean;
 }
 
 export const ENEMIES: EnemyDef[] = [
@@ -80,6 +82,9 @@ export const ENEMIES: EnemyDef[] = [
   { id: "soi-rau-doc", name: "Sói Râu Độc", rank: 4, hp: 900, atk: 84, def: 20, speed: 13, reward: [80, 120], color: "#4a6a3a", art: { kind: "wolf", tone: "#2f4a24", scale: 1.1 } },
   { id: "qua-anh", name: "Quạ Ảnh", rank: 4, hp: 700, atk: 80, def: 15, speed: 17, reward: [75, 115], color: "#2a2a35", art: { kind: "wolf", tone: "#15151d", scale: 0.6 } },
   { id: "dia-thu", name: "Chuột Địa Thử", rank: 4, hp: 1050, atk: 78, def: 32, speed: 9, reward: [85, 125], color: "#6a5a40", art: { kind: "boar", tone: "#4a3d2a", scale: 0.8 } },
+  // ── Khuyển hoàng (nguyên tác ch. 391: tinh túy truyền thừa Khuyển Vương; chỉ là chân truyền cột vàng, không gặp ngoài hoang dã; chỉ số do game đặt) ──
+  { id: "ung-minh", name: "Khuyển hoàng Ứng Minh", rank: 5, hp: 2800, atk: 190, def: 40, speed: 18, reward: [0, 0], unique: true, color: "#6a4a2a", art: { kind: "wolf", tone: "#3a2614", scale: 1.3 } },
+  { id: "ba-hoang", name: "Khuyển hoàng Bá Hoàng", rank: 5, hp: 3600, atk: 170, def: 55, speed: 14, reward: [0, 0], unique: true, color: "#5a3a1a", art: { kind: "wolf", tone: "#2a1a0a", scale: 1.45 } },
   { id: "phi-hung", name: "Phi Hùng", rank: 3, hp: 600, atk: 40, def: 18, speed: 6, reward: [40, 62], color: "#5a3a2a", art: { kind: "boar", tone: "#2f1f15", scale: 1.4 } },
 ];
 

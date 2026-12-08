@@ -12,8 +12,8 @@
  */
 import { gainPathXp } from "./paths";
 import { takeForUse } from "./home";
-import { XP_FEED, XP_FUSION_FAIL, XP_FUSION_OK, XP_REFINE } from "../data/pathTraits";
-import { GU_GAME, FUSION_BASE, FUSION_MAX, ITEMS, RECIPES, VITAL_UPGRADE, type GuGameDef, type RecipeDef } from "../data/guGame";
+import { XP_FEED, XP_REFINE } from "../data/pathTraits";
+import { GU_GAME, ITEMS, RECIPES, VITAL_UPGRADE, type GuGameDef, type RecipeDef } from "../data/guGame";
 import type { GuInstance, Progress } from "./types";
 import { mainQuestEvent } from "./mainQuestEvents";
 
@@ -244,43 +244,6 @@ export function recipeReady(p: Progress, r: RecipeDef) {
   const items = Object.entries(r.items).every(([k, n]) => (p.items[k] ?? 0) >= n)
     && Object.entries(r.mats ?? {}).every(([k, n]) => (p.materials[k] ?? 0) >= n);
   return { parts, items, stones: p.nguyenThach >= r.stones, rank: p.rank >= r.minRank, known: (p.knownRecipes ?? []).includes(r.id) };
-}
-
-/** Tỉ lệ thành công từ kết quả mini game: gốc theo chuyển × độ chính xác, trần 90% */
-export function fusionRate(resultRank: number, accuracy: number, base?: number) {
-  return Math.min(FUSION_MAX, (base ?? FUSION_BASE[resultRank] ?? 0.1) * Math.max(0, Math.min(1, accuracy)));
-}
-
-/** Thực hiện hợp luyện. `roll` 0–1 (truyền vào để test được). */
-export function performFusion(p: Progress, r: RecipeDef, rate: number, roll = Math.random()) {
-  const parts = recipeParts(p, r);
-  if (!parts) return { progress: p, success: false, message: "Thiếu Cổ nguyên liệu." };
-  const next = cloneGuState(p);
-  next.nguyenThach -= r.stones;
-  for (const [k, n] of Object.entries(r.items)) next.items[k] -= n;
-  if (r.mats) { next.materials = { ...next.materials }; for (const [k, n] of Object.entries(r.mats)) next.materials[k] -= n; }
-  const partUids = new Set(parts.map((g) => g.uid));
-  const vital = parts.some((g) => g.vital);
-
-  if (roll < rate) {
-    next.gu = next.gu.filter((g) => !partUids.has(g.uid));
-    const made = newGu(r.result, "hop-luyen", next.rank, vital);
-    next.gu.push(made);
-    gainPathXp(next, GU_GAME[r.result].path, XP_FUSION_OK); // A: luyện Cổ
-    const msg = `Hợp luyện thành công ${GU_GAME[r.result].name}!${vital ? " Bản mệnh Cổ đã thăng cấp." : ""}`;
-    log(next, msg);
-    return { progress: next, success: true, message: msg };
-  }
-  // thất bại: mất nguyên thạch + vật liệu; Cổ thường 50% chết, còn lại bị thương; bản mệnh chỉ bị thương
-  gainPathXp(next, GU_GAME[r.result].path, XP_FUSION_FAIL);
-  const lost: string[] = [], hurt: string[] = [];
-  for (const g of next.gu.filter((x) => partUids.has(x.uid))) {
-    if (!g.vital && Math.random() < 0.5) { next.gu = next.gu.filter((x) => x.uid !== g.uid); lost.push(defOf(g).name); }
-    else { g.durability = Math.max(1, g.durability - (g.vital ? 40 : 50)); hurt.push(defOf(g).name); }
-  }
-  const msg = `Hợp luyện thất bại. ${lost.length ? `Mất ${lost.join(", ")}. ` : ""}${hurt.length ? `Bị thương: ${hurt.join(", ")}.` : ""}`;
-  log(next, msg);
-  return { progress: next, success: false, message: msg };
 }
 
 /** Hủy luyện hóa: dừng ngay, ý chí Cổ sẽ hồi dần như khi ngừng giữa chừng */

@@ -8,6 +8,10 @@
  *  - Mỗi lúc chỉ làm MỘT hoạt động: tu luyện / thám hiểm / nghỉ ngơi.
  */
 import { newLairState } from "./lair";
+import { newKvState } from "./khuyenVuong";
+import { newTvState } from "./tinVuong";
+import { newBvState } from "./baoVuong";
+import { tickSpring } from "./linhTuyen";
 import { newPathState } from "./paths";
 import { newHome } from "./home";
 import { newPartyLocal, newTideLocal } from "./tidePenalty";
@@ -85,6 +89,12 @@ export function newProgress(c: Character): Progress {
     tide: newTideLocal(),
     strength: {},
     lair: newLairState(),
+    khuyenVuong: newKvState(),
+    tinVuong: newTvState(),
+    baoVuong: newBvState(),
+    linhTuyen: null,
+    recipeGaps: {},
+    soulWound: null,
   };
   p.stamina = maxStaminaOf(p);
   p.tamLuc = maxTamLuc(p);
@@ -236,6 +246,8 @@ export function tickMut(c: Character, p: Progress, dt: number, sum: TickSummary,
     p.nguyenThach += p.rank * stipendPenalty(p);
     sum.nguyenThach += p.rank * stipendPenalty(p);
   }
+  // 4. Suối linh (Tuyền Noãn Cổ)
+  sum.nguyenThach += tickSpring(p, dt);
 }
 
 const clone = (p: Progress): Progress => ({

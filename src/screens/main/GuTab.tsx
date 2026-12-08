@@ -2,7 +2,9 @@ import { useState } from "react";
 import type { Character, GuInstance, Progress } from "../../game/types";
 import { goTo, updateProgress } from "../../game/gameStore";
 import { ItemLink } from "./ItemHelpModal";
-import { nurtureMaxOf, formatDuration } from "../../game/progression";
+import { capacityOf, nurtureMaxOf, formatDuration } from "../../game/progression";
+import { springBlock, plantSpringEgg } from "../../game/linhTuyen";
+import { LT_INTERVAL, LT_STONES } from "../../data/linhTuyen";
 import {
   cancelRefining, canRefine, defOf, effectiveness, feedGu, hasVital, newGu, recipeReady, startRefining,
 } from "../../game/guSystem";
@@ -11,7 +13,8 @@ import { ESSENCE_COLORS } from "../../data/realms";
 import { RANK_NAMES } from "../../data/gu";
 import CodexArt from "./CodexArt";
 import { guArtSrcs } from "../../data/art";
-import FusionGame from "./FusionGame";
+import FusionSim from "./FusionSim";
+import RefineSim from "./RefineSim";
 import { lootName } from "../../data/exploreLoot";
 import RefineStage from "./RefineStage";
 import KillerMovesCard from "./KillerMovesCard";
@@ -48,6 +51,7 @@ function foodLabel(def: GuGameDef) {
 
 export default function GuTab({ c, p }: { c: Character; p: Progress }) {
   const [fusing, setFusing] = useState<RecipeDef | null>(null);
+  const [taming, setTaming] = useState<string | null>(null); // uid Cổ đang luyện hóa chủ động
   const refined = p.gu.filter((g) => g.refined);
   const unrefined = p.gu.filter((g) => !g.refined);
   const rate = nurtureMaxOf(c, p);
@@ -100,7 +104,7 @@ export default function GuTab({ c, p }: { c: Character; p: Progress }) {
           <h4>Chờ luyện hóa</h4>
           <p className="muted small">
             Dùng chân nguyên mài mòn ý chí của Cổ. Đang luyện hóa thì không tu luyện / thám hiểm được; ngừng giữa chừng ý chí sẽ hồi lại.
-            Cổ hoang có ý chí gấp đôi; Cổ cao chuyển hơn mình rất khó luyện.
+            Cổ hoang có ý chí gấp đôi; Cổ cao chuyển hơn mình rất khó luyện. <b>Chủ động</b>: tự rót và củng cố, chơi tốt nhanh khoảng ×2,5.
           </p>
           {unrefined.map((g) => {
             const def = defOf(g);
@@ -117,13 +121,16 @@ export default function GuTab({ c, p }: { c: Character; p: Progress }) {
                     Còn {Math.ceil(g.will).toLocaleString("vi-VN")} chân nguyên{rate > 0 && ` · nhanh nhất ~${formatDuration(g.will / rate)}`}
                   </small>
                 </div>
-                {active ? (
-                  <button className="btn btn-sm btn-danger" onClick={() => updateProgress((_c, pp) => cancelRefining(pp))}>Hủy luyện hóa</button>
-                ) : (
-                  <button className="btn" disabled={!ok} onClick={() => updateProgress((_c, pp) => startRefining(pp, g.uid))}>
-                    {ok ? "Luyện hóa" : "Quá chuyển"}
-                  </button>
-                )}
+                <div className="gu-row-btns">
+                  {active ? (
+                    <button className="btn btn-sm btn-danger" onClick={() => updateProgress((_c, pp) => cancelRefining(pp))}>Hủy luyện hóa</button>
+                  ) : (
+                    <button className="btn" disabled={!ok} onClick={() => updateProgress((_c, pp) => startRefining(pp, g.uid))}>
+                      {ok ? "Luyện hóa" : "Quá chuyển"}
+                    </button>
+                  )}
+                  {ok && <button className="btn btn-sm" onClick={() => setTaming(g.uid)}>Chủ động</button>}
+                </div>
               </div>
             );
           })}
@@ -142,7 +149,12 @@ export default function GuTab({ c, p }: { c: Character; p: Progress }) {
           Cổ được ăn no (≥ 50) sẽ tự hồi độ bền chậm.
         </p>
         {refined.length === 0 && <p className="small muted">Chưa có Cổ nào được luyện hóa.</p>}
-        {refined.map((g) => <GuCard key={g.uid} g={g} p={p} />)}
+        {p.linhTuyen && (
+          <p className="small">
+            Suối linh (Tuyền Noãn Cổ): cứ mỗi {formatDuration(LT_INTERVAL)} cho <b>{LT_STONES}</b> nguyên thạch — lần tới sau {formatDuration(Math.max(0, LT_INTERVAL - p.linhTuyen.timer))}.
+          </p>
+        )}
+        {refined.map((g) => <GuCard key={g.uid} c={c} g={g} p={p} />)}
       </div>
 
       <PetsCard p={p} />
@@ -151,7 +163,7 @@ export default function GuTab({ c, p }: { c: Character; p: Progress }) {
 
       <div className="card">
         <h4>Hợp luyện</h4>
-        <p className="muted small">Mini game: ném nguyên thạch đúng lúc để giữ trạng thái hợp nhất. Tỉ lệ thành công tối đa 90%.</p>
+        <p className="muted small">Phân ý niệm giữ các Cổ, ném nguyên thạch giữ luồng sáng, cho vật liệu theo trình tự với đúng hỏa hầu. Tỉ lệ thành công theo chuyển Cổ và cảnh giới Luyện đạo; thất bại bị phản phệ.</p>
         {known.length === 0 && (
           <p className="small muted">
             Chưa có Cổ phương nào. Cổ phương thăng luyện bản mệnh do học đường trao khi đạt nhị chuyển; Cổ phương khác thỉnh thoảng lên sàn đấu giá.
@@ -180,6 +192,7 @@ export default function GuTab({ c, p }: { c: Character; p: Progress }) {
                   <li className={st.rank ? "ok" : ""}>Từ {RANK_NAMES[r.minRank]}</li>
                 </ul>
                 <small className="muted">{r.note}</small>
+                {(p.recipeGaps?.[r.id]?.length ?? 0) > 0 && <small className="warn"> Cổ phương tàn: thiếu hỏa hầu {p.recipeGaps[r.id].length} bước.</small>}
               </div>
               <button className="btn" disabled={!ready} onClick={() => setFusing(r)}>Hợp luyện</button>
             </div>
@@ -192,32 +205,43 @@ export default function GuTab({ c, p }: { c: Character; p: Progress }) {
         <button className="btn btn-sm" onClick={() => goTo("giao-dich", "cho")}>Tới Chợ</button>
       </div>
 
-      {fusing && <FusionGame recipe={fusing} onClose={() => setFusing(null)} />}
+      {fusing && <FusionSim c={c} p={p} recipe={fusing} onClose={() => setFusing(null)} />}
+      {taming && (() => { const g = p.gu.find((x) => x.uid === taming); return g ? <RefineSim c={c} p={p} g={g} onClose={() => setTaming(null)} /> : null; })()}
     </div>
   );
 }
 
-function GuCard({ g, p }: { g: GuInstance; p: Progress }) {
+function GuCard({ c, g, p }: { c: Character; g: GuInstance; p: Progress }) {
   const def = defOf(g);
   const f = def.food;
   const stock = usableCount(p, f.item); // ở trong làng tính cả đồ cất ở nhà
   const eff = Math.round(effectiveness(g) * 100);
-  const hoursLeft = (g.satiety / f.drainPerDay) * 24;
+  const hoursLeft = f.drainPerDay > 0 ? (g.satiety / f.drainPerDay) * 24 : Infinity;
+  const springNo = def.id === "spring-egg-gu" ? springBlock(p, g.uid, capacityOf(c, p)) : null;
   return (
     <div className={`gu-row ${g.satiety < 25 ? "danger" : ""}`}>
       <Art def={def} />
       <div className="gu-row-main">
         <div className="gu-title"><b><ItemLink kind="gu" id={def.id} /></b>{g.vital && <span className="chip vital">Bản mệnh</span>}</div>
         <small className="muted">{RANK_NAMES[def.rank]} · {ROLE_LABEL[def.role]}{def.role !== "cultivate" ? ` · hiệu quả ${eff}%` : ""}</small>
-        <Bar value={g.satiety} color="#3f7a4a" label="No" />
+        {f.drainPerDay > 0 && <Bar value={g.satiety} color="#3f7a4a" label="No" />}
         {(def.role === "combat" || g.durability < 100) && <Bar value={g.durability} color="#a87a12" label="Bền" />}
         <small className="muted">
-          <ItemLink kind="item" id={f.item} short={stock < f.amount}>{foodLabel(def)}</ItemLink> · còn {stock} · {g.satiety > 0 ? `đói sau ~${hoursLeft >= 24 ? `${Math.floor(hoursLeft / 24)} ngày` : `${Math.max(1, Math.floor(hoursLeft))} giờ`}` : ""}
+          {f.drainPerDay > 0
+            ? <><ItemLink kind="item" id={f.item} short={stock < f.amount}>{foodLabel(def)}</ItemLink> · còn {stock} · {g.satiety > 0 ? `đói sau ~${hoursLeft >= 24 ? `${Math.floor(hoursLeft / 24)} ngày` : `${Math.max(1, Math.floor(hoursLeft))} giờ`}` : ""}</>
+            : "Cổ dùng một lần — không phải nuôi."}
         </small>
+        {def.id === "spring-egg-gu" && springNo && <small className="muted">{springNo}</small>}
       </div>
-      <button className="btn btn-sm" disabled={stock < f.amount || g.satiety >= 100} onClick={() => updateProgress((_c, pp) => feedGu(pp, g.uid))}>
-        Cho ăn
-      </button>
+      {def.id === "spring-egg-gu" ? (
+        <button className="btn btn-sm" disabled={!!springNo} onClick={() => updateProgress((cc, pp) => plantSpringEgg(pp, g.uid, capacityOf(cc, pp)))}>
+          Chôn — sinh suối linh
+        </button>
+      ) : f.drainPerDay > 0 ? (
+        <button className="btn btn-sm" disabled={stock < f.amount || g.satiety >= 100} onClick={() => updateProgress((_c, pp) => feedGu(pp, g.uid))}>
+          Cho ăn
+        </button>
+      ) : null}
     </div>
   );
 }
