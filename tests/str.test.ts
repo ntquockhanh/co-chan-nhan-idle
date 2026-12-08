@@ -1,0 +1,38 @@
+import { trainStrength, trainBlock, permaStrength } from "../src/game/strength";
+import { newProgress } from "../src/game/progression";
+import { playerFighter } from "../src/combat/battle";
+import { loadSave } from "../src/game/save";
+const store: Record<string, string> = {};
+(globalThis as any).localStorage = { getItem: (k: string) => store[k] ?? null, setItem: (k: string, v: string) => { store[k] = v; }, removeItem: (k: string) => { delete store[k]; } };
+let fail = 0; const ok = (c: unknown, m: string) => { if (!c) { fail++; console.log("FAIL", m); } else console.log("ok", m); };
+const c: any = { name: "T", gender: "nam", aptitude: { grade: "binh", percent: 50 }, regionId: "nam-cuong", factionId: "co-nguyet", createdAt: 0 };
+let p: any = newProgress(c);
+p.body = { hp: 80, str: 10, def: 1, speed: 6 };
+ok(p.strength && Object.keys(p.strength).length === 0, "newProgress có strength rỗng");
+ok(trainBlock(p, "white-boar-gu") === "Cần Bạch Thỉ Cổ đã luyện hóa.", "cần Cổ");
+const g = (id: string) => ({ uid: id, defId: id, source: "mua", refined: true, will: 0, willMax: 100, satiety: 80, durability: 90 });
+p.gu = [g("white-boar-gu"), g("black-boar-gu")];
+const atk0 = playerFighter(c, p).atk;
+ok(atk0 === 10, "Thỉ Cổ đang giữ không còn cộng sức: " + atk0);
+const DAY = 86400000; let now = Date.UTC(2026, 11, 7, 3);
+p = trainStrength(p, "white-boar-gu", false, now);
+ok(Math.abs(p.strength["white-boar-gu"].gained - 0.6) < 1e-9 && p.stamina === 100 - 15, "buổi 1 +0.6, −15 thể lực");
+ok(trainStrength(p, "white-boar-gu", false, now) === p, "một ngày một buổi");
+for (let d = 1; d < 12; d++) { p.stamina = 100; p = trainStrength(p, "white-boar-gu", false, now + d * DAY); }
+ok(p.strength["white-boar-gu"].gained === 6, "đạt trần 6 sau 10 buổi");
+ok(trainBlock(p, "white-boar-gu", now + 20 * DAY) === "Đã đạt trần: sức một con heo.", "trần");
+p.stamina = 100; p.hp = 80;
+p = trainStrength(p, "black-boar-gu", true, now, () => 0.5);
+ok(Math.abs(p.strength["black-boar-gu"].gained - 1.2) < 1e-9 && p.hp < 80 && !p.injured, "quá giờ: gấp đôi, mất máu");
+p.stamina = 100; p.hp = 80;
+p = trainStrength(p, "black-boar-gu", true, now + DAY, () => 0.05);
+ok(p.injured, "quá giờ: 10% trọng thương");
+ok(trainBlock(p, "black-boar-gu", now + 2 * DAY) === "Đang trọng thương.", "trọng thương không tập");
+p.gu = [];
+ok(Math.round(playerFighter(c, p).atk) === Math.round(10 + 6 + 2.4), "mất Cổ vẫn giữ sức: " + playerFighter(c, p).atk + " / perma " + permaStrength(p));
+// save cũ
+const old: any = newProgress(c); delete old.strength; old.gu = [g("white-boar-gu")];
+store["ccn-save-v1"] = JSON.stringify({ version: 1, character: c, progress: old, lastSaved: Date.now() });
+const s = loadSave()!;
+ok(s.progress.strength["white-boar-gu"]?.gained === 3 && !s.progress.strength["black-boar-gu"], "save cũ: Bạch Thỉ đã luyện hóa tính sẵn 3");
+console.log(fail ? fail + " LỖI" : "TẤT CẢ OK"); process.exit(fail ? 1 : 0);

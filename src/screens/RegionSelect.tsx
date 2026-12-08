@@ -5,6 +5,7 @@ import { PATHS } from "../data/paths";
 import { REGION_MAPS } from "../data/regionMaps";
 import WorldMapPicker from "./WorldMapPicker";
 import RegionMapPicker from "./RegionMapPicker";
+import StepScreen from "./StepScreen";
 
 /**
  * Chọn nơi xuất phát: bản đồ Ngũ Vực → chạm một vực → bản đồ vực đó → chạm cờ thế lực để xem thông tin → gia nhập.
@@ -18,7 +19,7 @@ export default function RegionSelect({ onConfirm }: { onConfirm: (r: RegionId, f
 
   if (!region) {
     return (
-      <div className="screen">
+      <StepScreen className="step-map">
         <header className="screen-head">
           <span />
           <h2>Ngũ Vực</h2>
@@ -26,7 +27,7 @@ export default function RegionSelect({ onConfirm }: { onConfirm: (r: RegionId, f
         </header>
         <WorldMapPicker value={null} onChange={pickRegion} />
         <p className="center muted">Chạm vào một vực để mở bản đồ vực đó.</p>
-      </div>
+      </StepScreen>
     );
   }
 
@@ -34,14 +35,16 @@ export default function RegionSelect({ onConfirm }: { onConfirm: (r: RegionId, f
   const pin = faction ? REGION_MAPS[region].pins[faction.id] : null;
 
   return (
-    <div className="screen">
+    <StepScreen className="step-map">
       <header className="screen-head">
         <button className="back-link" onClick={back} aria-label="Quay lại bản đồ Ngũ Vực">← Ngũ Vực</button>
         <h2 style={{ color: R.color }}>{R.name}</h2>
         <span className="step-dot">2/4</span>
       </header>
 
+      <div className="region-layout">
       <RegionMapPicker region={region} value={faction} onChange={setFaction} />
+      <div className="region-side">
 
       {!faction ? (
         <div className="card soft">
@@ -77,6 +80,8 @@ export default function RegionSelect({ onConfirm }: { onConfirm: (r: RegionId, f
           </button>
         </div>
       )}
-    </div>
+      </div>
+      </div>
+    </StepScreen>
   );
 }

@@ -4,6 +4,7 @@ import { factionById } from "../data/factions";
 import { ESSENCE_COLORS } from "../data/realms";
 import CodexArt from "./main/CodexArt";
 import { guArtSrcs } from "../data/art";
+import StepScreen from "./StepScreen";
 
 /**
  * Học đường sau lễ khai khiếu: chọn một Cổ chiến đấu làm bản mệnh Cổ (mỗi con một sở trường),
@@ -28,7 +29,7 @@ export default function Academy({ factionId, onBack, onConfirm }: { factionId: s
   const [pick, setPick] = useState(choices[0]);
 
   return (
-    <div className="screen">
+    <StepScreen className="step-wide">
       <header className="screen-head">
         <button className="btn-link" onClick={onBack}>‹ Đổi phe</button>
         <h2>Học đường</h2>
@@ -73,6 +74,6 @@ export default function Academy({ factionId, onBack, onConfirm }: { factionId: s
           Nhận {GU_GAME[pick].name} · +{ACADEMY_GIFT_STONES} ◆
         </button>
       </div>
-    </div>
+    </StepScreen>
   );
 }

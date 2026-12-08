@@ -5,6 +5,7 @@ import type { Aptitude, Gender } from "../game/types";
 import seaArt from "../assets/art/bien-hoa-nguyet-lan.jpg";
 import walkerNam from "../assets/sprites/walker-nam.png";
 import walkerNu from "../assets/sprites/walker-nu.png";
+import StepScreen from "./StepScreen";
 
 /** Nhịp một bước chân (ms); 6 bước cuối chậm dần thêm 120ms mỗi bước */
 const STEP_MS = 300;
@@ -52,7 +53,7 @@ export default function Awakening({ name, gender, aptitude, onRolled, onNext }: 
   const grade = result.current ? GRADE_BY_ID[result.current.grade] : null;
 
   return (
-    <div className="screen awakening">
+    <StepScreen className="awakening">
       <header className="screen-head">
         <span />
         <h2>Lễ khai khiếu</h2>
@@ -113,6 +114,6 @@ export default function Awakening({ name, gender, aptitude, onRolled, onNext }: 
           <button className="btn btn-primary btn-block" onClick={onNext}>Tới học đường nhận Cổ</button>
         </div>
       )}
-    </div>
+    </StepScreen>
   );
 }

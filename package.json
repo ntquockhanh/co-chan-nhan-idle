@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "vite --host",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview --host"
+    "preview": "vite preview --host",
+    "test": "node tools/run-tests.mjs",
+    "sim": "node tools/run-sim.mjs"
   },
   "dependencies": {
     "phaser": "^4.2.1",

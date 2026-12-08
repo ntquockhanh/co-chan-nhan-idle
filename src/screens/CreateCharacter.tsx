@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Gender } from "../game/types";
 import type { Draft } from "../App";
+import StepScreen from "./StepScreen";
 
 const NAME_MIN = 2;
 const NAME_MAX = 16;
@@ -33,12 +34,13 @@ export default function CreateCharacter({ initial, onBack, onNext }: Props) {
   };
 
   return (
-    <div className="screen">
+    <StepScreen>
       <header className="screen-head">
         <button className="btn-link" onClick={onBack}>‹ Quay lại</button>
         <h2>Tạo nhân vật</h2>
         <span className="step-dot">1/4</span>
       </header>
+      <div className="step-body">
 
       <div className="card">
         <label className="field-label">Giới tính</label>
@@ -78,6 +80,7 @@ export default function CreateCharacter({ initial, onBack, onNext }: Props) {
       </div>
 
       <button className="btn btn-primary btn-block" onClick={submit}>Chọn nơi xuất phát</button>
-    </div>
+      </div>
+    </StepScreen>
   );
 }

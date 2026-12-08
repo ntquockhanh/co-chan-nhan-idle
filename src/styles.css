@@ -83,16 +83,49 @@ p { margin: .3em 0; }
 .toggle.on { border-color: var(--ink); color: var(--ink); background: rgba(28,26,23,.06); }
 
 /* ── màn tiêu đề ── */
-.title-screen { justify-content: center; align-items: center; text-align: center; position: relative; overflow: hidden; gap: 18px; }
-.title-land { position: absolute; left: 50%; bottom: 0; width: max(100%, 760px); transform: translateX(-50%); opacity: .95; pointer-events: none;
+/* màn tiêu đề phủ trọn khung nhìn (không bó vào cột 560px như các màn khác); 100dvh để không hụt khi thanh địa chỉ điện thoại co giãn */
+.title-screen { justify-content: center; align-items: center; text-align: center; position: relative; overflow: hidden; gap: clamp(8px, 2.4vh, 18px);
+  max-width: none; width: 100%; min-height: 100vh; min-height: 100dvh; height: 100dvh; }
+.title-land { position: absolute; left: 50%; bottom: 0; width: max(100%, 760px); max-height: 72vh; object-fit: cover; object-position: bottom; transform: translateX(-50%); opacity: .95; pointer-events: none;
   -webkit-mask-image: linear-gradient(0deg, #000 70%, transparent); mask-image: linear-gradient(0deg, #000 70%, transparent); }
 .title-screen > :not(.title-land) { position: relative; z-index: 1; }
-.title-block { margin-top: -18vh; display: flex; flex-direction: column; align-items: center; }
-.title-hanzi { font-family: var(--brush); font-size: clamp(64px, 20vw, 110px); line-height: 1; writing-mode: vertical-rl; letter-spacing: .05em; color: var(--ink); animation: inkIn 1.4s ease-out both; }
+.title-block { margin-top: -14vh; display: flex; flex-direction: column; align-items: center; }
+.title-hanzi { font-family: var(--brush); font-size: clamp(40px, min(20vw, 13vh), 110px); line-height: 1; writing-mode: vertical-rl; letter-spacing: .05em; color: var(--ink); animation: inkIn 1.4s ease-out both; }
 .game-title { font-size: clamp(26px, 7vw, 36px); letter-spacing: .12em; margin: 14px 0 4px; }
 .subtitle { color: var(--ink-2); font-family: var(--serif); font-style: italic; max-width: 300px; font-size: 14px; }
+/* màn thấp (điện thoại xoay ngang): chữ Hán nằm ngang, bỏ đẩy lên để không bị cắt */
+@media (max-height: 520px) {
+  .title-block { margin-top: 0; }
+  .title-hanzi { writing-mode: horizontal-tb; font-size: clamp(32px, 14vh, 64px); }
+  .game-title { margin-top: 4px; }
+}
 .hint { color: var(--muted); font-size: 12px; }
 @keyframes inkIn { from { opacity: 0; filter: blur(6px); transform: scale(1.04); } }
+
+/* ── các bước trước khi vào game (tạo nhân vật → Ngũ Vực → khai khiếu → học đường): phủ trọn khung nhìn ── */
+.step-screen { max-width: none; width: 100%; min-height: 100vh; min-height: 100dvh; position: relative;
+  --step-w: 1100px; padding-left: max(16px, calc((100% - var(--step-w)) / 2)); padding-right: max(16px, calc((100% - var(--step-w)) / 2)); }
+.step-land { position: fixed; left: 50%; bottom: 0; width: max(100%, 760px); max-height: 42vh; object-fit: cover; object-position: bottom;
+  transform: translateX(-50%); opacity: .5; pointer-events: none; z-index: 0;
+  -webkit-mask-image: linear-gradient(0deg, #000 55%, transparent); mask-image: linear-gradient(0deg, #000 55%, transparent); }
+.step-screen > :not(.step-land) { position: relative; z-index: 1; }
+/* màn điền form: khối giữa màn, rộng vừa đọc */
+.step-body { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 14px; width: min(560px, 100%); align-self: center; padding-bottom: 8vh; }
+/* bản đồ: to theo chiều cao màn (tỉ lệ 3:2), luôn vừa một màn */
+.step-map > .map-picker { width: min(100%, calc((100dvh - 190px) * 1.5)); align-self: center; }
+.region-layout { display: flex; flex-direction: column; gap: 12px; }
+.region-side { display: flex; flex-direction: column; gap: 12px; }
+@media (min-width: 900px) {
+  .region-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 360px); align-items: start; flex: 1; }
+  .region-layout > .map-picker { width: min(100%, calc((100dvh - 150px) * 1.5)); justify-self: center; }
+  .region-side .sticky-bottom { position: static; background: none; padding: 0; }
+}
+/* khai khiếu: biển hoa lấp đầy chiều cao còn lại */
+.step-screen.awakening .flower-sea { flex: 1 1 auto; height: auto; min-height: 300px; width: min(100%, 1000px); align-self: center; }
+.step-screen.awakening > .card, .step-screen.awakening > p { width: min(560px, 100%); align-self: center; }
+/* học đường: lưới nhiều cột trên màn rộng */
+.step-wide > .card, .step-wide > .sticky-bottom { width: min(760px, 100%); align-self: center; }
+@media (min-width: 900px) { .step-wide .academy-list { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); } }
 
 /* ── tạo nhân vật ── */
 .field-label { display: block; color: var(--muted); font-size: 13px; margin: 6px 0; }

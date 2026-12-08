@@ -78,7 +78,21 @@ Phần **B** là quy ước riêng của repo.
 
 ### Kiểm tra trước khi báo xong
 1. `npx tsc --noEmit` phải sạch.
-2. Logic mới có test chạy được (bundle bằng esbuild rồi chạy bằng node là đủ). Test các trường hợp biên: save cũ, thiếu tài nguyên, giới hạn mỗi ngày.
+2. Logic mới có test trong `tests/` và `npm test` qua hết. Test các trường hợp biên: save cũ, thiếu tài nguyên, giới hạn mỗi ngày.
 3. Thay đổi giao diện: mở trên khung mobile (390×844) xem có vỡ bố cục hay lỗi console không.
 4. Không có cách mua rồi bán lại kiếm lời (giá bán luôn thấp hơn giá mua rẻ nhất).
 5. Báo lại ngắn gọn: đã đổi file nào, số liệu cân bằng nào mới, có gì ảnh hưởng tới save cũ.
+
+---
+
+## C. Làm việc song song (hai trợ lý Claude)
+
+Repo có hai trợ lý cùng làm: **[A]** (cơ chế, logic, cân bằng) và **[B]** (prompt ảnh Gemini, nội dung mới, giao diện được giao).
+**Trước khi làm bất cứ việc gì, đọc `docs/collab/BAT-DAU.md`.** Tóm tắt:
+- Nhận việc trong `docs/collab/BANG-VIEC.md` (ghi file sẽ sửa); không sửa file bên kia đang nhận.
+- Đọc lại file ngay trước khi ghi; file nóng (`types.ts`, `progression.ts`, `save.ts`, `guGame.ts`, `styles.css`, `battle.ts`) sửa nhỏ và ghi nhật ký.
+- Điều người chơi đã chốt nằm ở `docs/collab/QUYET-DINH.md` — không đổi khi chưa hỏi.
+- Cuối phiên ghi bàn giao vào `docs/collab/NHAT-KY.md`.
+- Agent: `.claude/agents/` (content-designer, canon-checker, art-prompter, balance-tester). Skill: `.claude/skills/` (nguyen-tac, them-noi-dung, prompt-anh-gemini, can-bang, them-truong-save, giao-dien, kiem-tra-truoc-khi-xong).
+- Bản gốc agent / skill ở `claude-config/`; chạy `cai-claude.bat` để chép vào `.claude/`.
+- Lệnh: `npm test` (test logic), `npm run sim -- <kv|tv|bv|fs|rf>` (bot cân bằng).

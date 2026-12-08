@@ -1,0 +1,48 @@
+# Quyết định người chơi đã chốt
+
+Chỉ ghi điều người chơi đã đồng ý. Con số nằm trong code là nguồn chính xác; bảng này giúp biết **vì sao** và **ai chốt**, để không hỏi lại hay lỡ tay đổi.
+Đổi điều gì ở đây → phải hỏi người chơi trước, rồi ghi dòng mới kèm ngày (giữ dòng cũ, gạch đi).
+
+## Định hướng chung
+- Game idle web (mobile + desktop), cốt truyện Cổ Chân Nhân, mốc thời gian **sau** nguyên tác.
+- Đồ hoạ: nền và màn tu luyện thủy mặc; nhân vật, thú dạng ảnh (trước đây pixel). Không dùng hình manhua / bìa truyện, kể cả để AI vẽ theo.
+- Hướng tới nhiều người chơi. Ý tưởng không ảnh hưởng nhiều người chơi → làm luôn; có ảnh hưởng (kinh tế chung, giao dịch, xếp hạng) → nêu trước.
+- Mọi cập nhật bám sát nguyên tác; tự chế phải hỏi trước. Báo rõ mọi con số tự đặt.
+- Độ khó **vừa đến cao**, theo nguyên tác. Đồ hiếm (mộng cảnh, bí pháp…) phải **cực hiếm**. Từ tứ chuyển trở lên, gom đủ bộ Cổ phải rất khó; Cổ tứ chuyển hiếm đến từ truyền thừa và thú vương, đấu giá chỉ ở tỉ lệ cực thấp.
+- Nguyên thạch chỉ một loại. Thám hiểm không cho nguyên thạch trực tiếp (trừ vài sự kiện bất ngờ); bảng nhiệm vụ là nguồn kiếm thêm.
+- Chết → hồi sinh kèm phạt: mất một tiểu cảnh giới, một phần nguyên thạch, một số Cổ.
+
+## Dữ liệu
+- Ưu tiên Saga of Gu (nguyên tác). Cổ Tiên Lộ chỉ tham khảo tên Hán Việt, chuyển, lưu phái.
+- Lấy càng nhiều Cổ / sát chiêu càng tốt. Trùng tên và trùng công dụng → giữ một. Trùng tên khác công dụng → đổi tên, giữ thành mục riêng.
+- Đánh dấu nguồn mỗi mục: `nguyen-tac` / `ctl` / `tu-che`.
+- Tam chuyển: Bạch / Hắc Thỉ Cổ tăng sức vĩnh viễn theo nguyên tác; Lôi Quan Lang là thú riêng, đi cùng và chỉ huy bầy sói; thêm vùng mới dựa trên nguyên tác; đủ Cổ tam chuyển.
+- Tứ chuyển: đủ Cổ tứ chuyển; cổ phương theo nguyên tác / Cổ Tiên Lộ / Saga of Gu.
+
+## Tổ đội
+- Đánh theo thời gian thực; ai vắng thì không tham gia. Số người không đổi chỉ số thú vương.
+- Sát chiêu phối hợp (Tam Tâm Hợp Hồn…) đúng nguyên tác: đúng 3 người, cùng lượt, mỗi người dùng Cổ của mình; thiếu hoặc hết giờ lượt → thất bại.
+
+## Tam Vương truyền thừa (2026-12)
+- Mỗi trụ 100 màn. Lịch: mùa 4 tuần, 4 đợt, mỗi đợt **mở 4 ngày, đóng 3 ngày**.
+- **Chân truyền** chỉ cho người đầu tiên trong mùa qua màn 100 của trụ đó (cách (b): ghi ai về đích trước trên máy chủ).
+  - Khuyển Vương → một con **khuyển hoàng** làm thú nô dịch (Ứng Minh / Bá Hoàng, thú độc nhất). Không cho đản nhân đi theo người chơi.
+  - Tín Vương → **Bách Chiến Bất Bại Cổ** (dùng một lần, luyện chắc thành công).
+  - Bạo Vương → **Tuyền Noãn Cổ**: chôn xuống sinh một **suối linh**, cứ mỗi khoảng thời gian cho nguyên thạch (đang đặt 50 viên / giờ, tối đa 1 suối).
+- Tín Vương đã giảm độ khó (hệ số tầng 1.455). Tỉ lệ Khuyển / Tín "tạm thời ổn".
+- Bạo Vương: ba chiến thuật xa / giữ / dụ; có Nữ hoàng đản nhân ở các màn 11, 22 … 88; người chơi đã xem tỉ lệ từng chiến thuật và đồng ý.
+
+## Luyện Cổ (2026-12)
+- **Hợp luyện** thay mini game cũ bằng mô phỏng có áp lực đúng nguyên tác; thất bại không có thời gian hồi.
+- Có bước **xử lý vật liệu** và **thả vật liệu vào**. Độ tinh khiết giảm dần mỗi 2% (100 / 98 / 96 / …), không cố định ba mốc. Mỗi thành phẩm ảnh hưởng một phần tỉ lệ → càng nhiều vật liệu càng khó.
+- Tỉ lệ thành công phải theo nguyên tác: chuẩn tông sư không được kẹt dưới ~50% (bảng `FS_TARGET`). "Tạm thời giữ" bảng hiện tại.
+- **Luyện hoá**: giữ song song hai chế độ (tự động và chủ động). Chủ động nhanh hơn **×2.5**; Cổ phản kích **không mất máu**.
+- **Nghịch luyện: tạm thời không làm.** Bình luyện để sau khi có Niên Cổ.
+
+## Đồ hoạ / giao diện
+- Màn tiêu đề và mọi bước tạo nhân vật phủ toàn màn hình (đã làm 2026-12).
+- Kiểm tra giao diện ở khung mobile 390×844.
+
+## Repo
+- GitHub: `cuongcao0798/co-chan-nhan`, nhánh `main`. Người chơi tự đẩy bằng `push.bat`. `node_modules` không đưa lên.
+- Không đổi key save `ccn-save-v1`.
