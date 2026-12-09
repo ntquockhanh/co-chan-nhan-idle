@@ -1,8 +1,8 @@
 // Service worker tối giản: cache app shell để mở game khi offline.
-const CACHE = "ccn-v2";
+const CACHE = "ccn-v3";
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(["/", "/index.html", "/manifest.webmanifest", "/icon.svg"])));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(["./", "./index.html", "./manifest.webmanifest", "./icon.svg"])));
   self.skipWaiting();
 });
 
@@ -23,6 +23,6 @@ self.addEventListener("fetch", (e) => {
         caches.open(CACHE).then((c) => c.put(e.request, copy));
         return res;
       })
-      .catch(() => caches.match(e.request).then((r) => r || caches.match("/index.html")))
+      .catch(() => caches.match(e.request).then((r) => r || caches.match("./index.html")))
   );
 });

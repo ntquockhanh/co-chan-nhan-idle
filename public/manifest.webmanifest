@@ -1,12 +1,12 @@
 {
   "name": "Cổ Chân Nhân – Idle",
   "short_name": "Cổ Chân Nhân",
-  "start_url": "/",
+  "start_url": "./",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#f3ecdb",
   "theme_color": "#f3ecdb",
   "icons": [
-    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
   ]
 }
