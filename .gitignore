@@ -6,3 +6,6 @@ push.bat
 push-log.txt
 .env
 .env.*
+.DS_Store
+.playwright-cli/
+package-lock.json
