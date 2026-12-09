@@ -1,10 +1,12 @@
-# Sổ prompt ảnh
+#`src/assets/art/maps/tay-mac.jpg``src/assets/art/maps/trung-chau.jpg``src/assets/art/maps/dong-hai.jpg` | xong | Đã thay vào game 2026-12-09, người chơi duyệt; tên địa danh vẽ bằng code (`regionLabels.ts`). | xong | Đã thay vào game 2026-12-09, người chơi duyệt; tên địa danh vẽ bằng code (`regionLabels.ts`). | xong | Đã thay vào game 2026-12-09, người chơi duyệt; tên địa danh vẽ bằng code (`regionLabels.ts`). Sổ prompt ảnh
 
 Cách viết prompt: skill `.claude/skills/prompt-anh-gemini/SKILL.md`. File này chỉ giữ **mã ảnh, file đích, trạng thái** để hai bên không làm trùng.
 
 Trạng thái: `chờ` (đã có prompt, chưa tạo) · `tạo` (người chơi đang tạo) · `xử lý` (đã có ảnh, đang cắt / đổi webp) · `xong` (đã khai báo trong file map).
 
 ## Quy cách đã dùng (giữ nguyên để đồng bộ)
+
+Từ 2026-12-09, mỗi loại ảnh vẽ theo một kiểu: **kiểu 1** (thủy mặc đen trắng, một điểm màu) cho nhân vật, thú, sự kiện; **kiểu 2** (tranh lụa sơn thủy màu nhạt) cho dải nền và bản đồ; **kiểu 3** (icon vẽ tay bán thực tế) cho Cổ và vật liệu. Khối prompt nằm trong skill `prompt-anh-gemini`. Kích thước và nơi khai báo giữ như bảng dưới.
 
 | Loại | Mã | File đích | Kích thước sau xử lý | Nền | Khai báo ở |
 |---|---|---|---|---|---|
@@ -17,6 +19,7 @@ Trạng thái: `chờ` (đã có prompt, chưa tạo) · `tạo` (người chơi
 | Hình Cổ / vật liệu | CO-xx / VL-xx | `public/art/gu/<id>.webp`, `public/art/materials/<id>.webp` | vuông, nền trong suốt | trong suốt | tự nhận theo id (`src/data/art.ts`) |
 
 ## Đã có
+- Toàn bộ ảnh dưới đây vẽ theo **kiểu cũ** (mực nước tô màu loang, trước 2026-12-09).
 - NV-01 đứng · NV-02 đi · NV-03 thiền · NV-04 ngồi nghỉ · NV-05 bị thương · NV-06 thế đánh — **bộ nam**. Chưa có bộ nữ.
 - Thú (12): da-lang, heo-rung, cho-hoang, tho-nui, huou-nui, doi-hang, ran-rung, chim-ung, coc-dam, cua-dam, thach-hau, dien-lang.
 - Sự kiện (17): đủ cho mọi sự kiện thám hiểm hiện có.
@@ -29,8 +32,20 @@ Trạng thái: `chờ` (đã có prompt, chưa tạo) · `tạo` (người chơi
 3. Dải nền cho 27 vùng ngoài Thanh Mao Sơn (Thương gia thành, Tam Xoa sơn, Nam Cương, Trung Châu, Bắc Nguyên, Đông Hải, Tây Mạc).
 4. Bản đồ khu vực: thuong-doi, tam-xoa, nam-cuong, trung-chau, bac-nguyen, dong-hai, tay-mac.
 5. Hình Cổ và vật liệu tự vẽ thay hình Saga of Gu (chưa có giấy phép) — làm dần, ưu tiên Cổ người chơi hay thấy.
+6. Vẽ lại dần ảnh kiểu cũ sang kiểu mới (NV-01…06 đổi dải buộc tóc và đai lưng sang đỏ, 12 thú, 17 sự kiện, 7 dải nền). Làm sau các mục trên, trừ khi người chơi đổi thứ tự.
+7. Vẽ lại năm bản đồ vực (`maps/*.jpg`) theo kiểu 2, sửa chỗ sai nguyên tác: Trung Châu đang vẽ Phi Hạc Sơn ở tây bắc và Thiên Đình lộ ra. Toạ độ cờ trong `regionMaps.ts` phải chỉnh lại theo ảnh mới (nhờ [A]).
 
 ## Danh sách prompt
 | Mã | Nội dung | File đích | Trạng thái | Ghi chú |
 |---|---|---|---|---|
-| | | | | |
+| NV-01 (thử kiểu 1) | Nhân vật chính đứng, vẽ lại theo kiểu 1, dải tóc và đai lưng đỏ | `src/assets/art/char/nv-01.webp` (chưa thay, chờ người chơi duyệt) | chờ | Mẫu thử phong cách |
+| BD-NV (kiểu 2) | Bản đồ tổng thể Ngũ Vực, vẽ lại theo kiểu 2, giữ bố cục cũ để toạ độ vùng chạm còn khớp | `src/assets/art/ban-do-ngu-vuc.jpg` (chưa thay) | xong | Đã thay vào game 2026-12-09, vùng chạm khớp, không có chữ. Người chơi duyệt v7. Ảnh mới không có chữ; cần chèn nhãn sau. v7 (2026-12-09): v6 ra sa bàn, vực bích thành vách kính; v7 tầm nhìn rộng hơn, thủy mặc có màu nước loang, vực bích là sương màu. v6: bỏ Phi Hạc Sơn. v5: sửa Trung Châu theo nguyên tác (Thiên Thê ở chính giữa, phía nam là đồi thấp, có đồng bằng sông, Lạc Thiên Hà, không vẽ Thiên Đình). v4: mỗi vực có vực bích riêng (Trung Châu: thánh vực bích; Bắc Nguyên: cam thảo; Đông Hải: lam thủy; Nam Cương: chướng khí; Tây Mạc: lửa cuồng); bỏ Địa Uyên (nằm dưới lòng đất); Tây Mạc là cồn cát, Bắc Nguyên phẳng |
+| BD-NC v2 (kiểu 2) | Bản đồ vực Nam Cương vẽ lại theo kiểu 2, **gửi kèm ảnh cũ `maps/nam-cuong.jpg` làm khung bố cục** (giữ vị trí mọi địa danh, bỏ hết chữ, la bàn, hiệu ứng phát sáng). Bản v1 chỉ mô tả bằng chữ nên Gemini vẽ khác hẳn bố cục cũ. Prompt đầy đủ: `docs/collab/prompt-bd-nc-v2.md` | `src/assets/art/maps/nam-cuong.jpg` | xong | Đã thay vào game 2026-12-09, người chơi duyệt. Ảnh cũ giữ ở `docs/ref/ban-do-vuc-cu/`. Tên địa danh vẽ bằng code (`src/data/regionLabels.ts`). Giữ bố cục → toạ độ cờ trong `regionMaps.ts` vẫn dùng được; tên địa danh phải vẽ bằng code vì ảnh mới không có chữ |
+| BD-BN v7 (kiểu 2) | Bắc Nguyên: đính kèm bản đồ cũ `docs/ref/ban-do-vuc-cu/bac-nguyen.jpg` làm khung (cách đã đúng ở 4 vực), vẽ lại kiểu 2; bỏ chỗ sai nguyên tác (đảo bay Lang Gia, lâu đài Ám Lưu, Thư Sơn, vách pha lê, cung vàng, Dao Trì, rừng cổ thụ, dãy núi mép dưới) thay bằng đồng cỏ; thêm Khô Mộc Sơn, sông có vật trôi, vực bích mép nam. Prompt: `docs/collab/prompt-bd-vuc-v2.md` | `src/assets/art/maps/bac-nguyen.jpg` | xong | v3–v6 (minh hoạ màu nước) người chơi không dùng: trẻ con, lệch phong cách |
+| BD-BN v6 (kiểu 2) | Bắc Nguyên: gửi 2 ảnh trong một tin nhắn: ảnh 1 = bản minh hoạ màu nước người chơi ưng bố cục, ảnh 2 = `maps/tay-mac.jpg` làm mẫu phong cách; Gemini vẽ lại ảnh 1 theo ảnh 2 (cách đã đúng ở 4 vực kia). Sửa luôn hồ trăng khuyết, Khô Mộc Sơn to bằng núi, sông có vật trôi, vực bích mép nam. Prompt: `docs/collab/prompt-bd-vuc-v2.md` | `src/assets/art/maps/bac-nguyen.jpg` (chưa thay) | chờ | v5 (một ảnh mẫu, nội dung mới) Gemini bỏ qua mẫu |
+| BD-BN v5 (kiểu 2) | Bắc Nguyên vẽ mới theo nguyên tác, **đính kèm `maps/tay-mac.jpg` làm mẫu phong cách** (chỉ học cách vẽ) để khớp 4 vực kia; v3, v4 chỉ có chữ nên ra lối minh hoạ màu nước lệch phong cách. Prompt: `docs/collab/prompt-bd-vuc-v2.md` (file chỉ còn prompt này) | `src/assets/art/maps/bac-nguyen.jpg` (chưa thay) | chờ | Thay cho v3, v4 |
+| BD-BN v4 (kiểu 2) | Bản gọn của v3, khung theo mẫu người chơi gửi (bố cục 8 vùng rõ ràng rồi mới tới phong cách). Prompt: `docs/collab/prompt-bd-vuc-v2.md` mục BD-BN v4 | `src/assets/art/maps/bac-nguyen.jpg` (chưa thay) | chờ | Dùng thay v3 |
+| BD-BN v3 (kiểu 2) | Bản đồ vực Bắc Nguyên vẽ mới theo nguyên tác, không đính kèm ảnh cũ (người chơi chưa ưng v2). Bỏ những thứ sai nguyên tác của ảnh cũ: Lang Gia bay trên mây, Ám Lưu Cự Thành trên mặt đất, Thư Sơn, rừng cổ thụ. Prompt: `docs/collab/prompt-bd-vuc-v2.md` | `src/assets/art/maps/bac-nguyen.jpg` (chưa thay) | chờ | Vị trí địa danh phần lớn tự đặt (nguyên tác không ghi); có ảnh thì đặt lại cờ thế lực và tên |
+| BD-TM v2 (kiểu 2) | Bản đồ vực Tây Mạc, như trên (ảnh cũ `tay-mac.jpg`). Vực bích phía đông vẽ thành sương cam nhạt | `src/assets/art/maps/tay-mac.jpg` | xong | Đã thay vào game 2026-12-09, người chơi duyệt; tên địa danh vẽ bằng code (`regionLabels.ts`). Cách làm như BD-NC v2 |
+| BD-TC v2 (kiểu 2) | Bản đồ vực Trung Châu, như trên (ảnh cũ `trung-chau.jpg`). Sửa nguyên tác theo QUYET-DINH: bỏ Thiên Đình trên đỉnh Thiên Thê, bỏ Phi Hạc Sơn (thành núi thường) | `src/assets/art/maps/trung-chau.jpg` | xong | Đã thay vào game 2026-12-09, người chơi duyệt; tên địa danh vẽ bằng code (`regionLabels.ts`). Cờ Tiên Hạc Môn đang ở chỗ Phi Hạc Sơn cũ, chờ chốt trụ sở mới |
+| BD-DH v2 (kiểu 2) | Bản đồ vực Đông Hải, như trên (ảnh cũ `dong-hai.jpg`). Vực bích phía tây vẽ thành sương nước xanh xám | `src/assets/art/maps/dong-hai.jpg` | xong | Đã thay vào game 2026-12-09, người chơi duyệt; tên địa danh vẽ bằng code (`regionLabels.ts`). Cách làm như BD-NC v2 |

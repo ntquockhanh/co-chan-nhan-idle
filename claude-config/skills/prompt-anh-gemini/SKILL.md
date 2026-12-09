@@ -5,38 +5,72 @@ description: Viết prompt ảnh cho Gemini đúng phong cách game Cổ Chân N
 
 # Prompt ảnh cho Gemini
 
-## Phong cách chung (giữ y nguyên để ảnh mới khớp ảnh cũ)
-Ảnh hiện có là **tranh mực nước kết hợp màu nước nhạt**: nét mực mảnh, tô màu loang, tông đất trầm (nâu, xám, xanh rêu, vàng giấy), nền giấy Tuyên cũ có vân. Không bóng bẩy, không 3D, không anime sáng màu.
+## Phong cách (người chơi chốt 2026-12-09)
+Ảnh mới dùng **ba kiểu vẽ**, mỗi kiểu cho một nhóm ảnh. Đừng trộn: khối phong cách nào đi với loại ảnh nào thì xem bảng "Theo loại ảnh" bên dưới. Không bóng bẩy, không 3D, không anime sáng màu.
 
-Khối phong cách dán vào cuối mọi prompt (tiếng Anh cho Gemini hiểu tốt nhất):
+Ảnh làm trước ngày 2026-12-09 (NV-01…06, 12 thú, 17 sự kiện, 7 dải nền) vẽ theo kiểu cũ (mực nước tô màu loang, giấy Tuyên). Khi đặt ảnh mới cạnh ảnh cũ thì phải so với **mẫu của kiểu mới**, không so với ảnh cũ.
+
+Dán khối phong cách vào cuối prompt. Viết bằng tiếng Anh để Gemini hiểu tốt nhất.
+
+**Kiểu 1: thủy mặc đen trắng, có một điểm màu.** Dùng cho nhân vật, thú, sự kiện. Chỉ có mực đen và xám trên nền trắng. Nét cọ khô quét mạnh, mép rách và tơi. Áo, lông, tóc tan thành vệt mực. Phần thân dưới mờ dần vào nền trắng. Dáng động, hơi chéo. Mặt vẽ mờ, gần như để trống. Cả ảnh chỉ có **một điểm màu nhấn**: màu đỏ (máu trên lưỡi dao, chóp đuôi, mắt, tia sét…). Nhân vật chính cũng dùng màu đỏ (xem dưới).
 
 ```
-Style: traditional Chinese ink-and-wash illustration with light watercolor washes, fine expressive ink linework, muted earthy palette (charcoal grey, umber, moss green, pale ochre), aged Xuan rice-paper texture, soft bleeding edges, hand-painted look. No text, no letters, no signature, no seal stamp, no watermark, no frame.
+Style: monochrome Chinese ink-wash (shuimo) illustration, only black and grey ink on pure white, bold dry-brush strokes with ragged frayed splattered edges, cloth hair and fur dissolving into wisps of ink, lower part of the subject fading softly into the white, dynamic diagonal pose, face left vague and mostly unpainted, generous empty white space, the ONLY color in the whole image is one small accent of vivid [ACCENT]. No text, no letters, no signature, no seal stamp, no watermark, no frame, no ground line.
 ```
 
-Nhân vật chính (đã chốt qua bộ NV-01…06): thiếu niên ~16 tuổi, tóc đen búi cao, dải buộc tóc và đai lưng **màu xanh rêu**, áo giao lĩnh vải thô xám đen rách gấu, quần ống rộng, giày vải đen. Bộ nữ giữ cùng trang phục, đổi dáng người và tóc.
+**Kiểu 2: tranh sơn thủy chân thực, mực và màu nhạt.** Dùng cho bản đồ và dải nền vùng. Nét rất mảnh, đá và vách có nét chấm phá, cây là chấm mực nhỏ. Màu trầm, đã ngả: xám xanh, nâu đất nhạt, vàng đất bạc, xanh xám cho nước, chút đỏ son phai. Nền giấy màu kem. Càng xa càng tan vào sương. Cảnh phải trông như thật, không giống tranh minh hoạ.
+
+```
+Style: realistic traditional Chinese landscape painting in ink and light color (qianjiang shanshui) on aged silk, very fine thin brush lines, detailed texture strokes on rocks and cliffs, trees painted as tiny ink dots and fine strokes, muted desaturated palette (soft grey-green, pale umber, faded ochre, pale grey-blue water, touches of faded vermilion), cream aged paper, deep atmospheric perspective with distant areas dissolving into mist, quiet and majestic. NOT cartoon, NOT children's book illustration, NOT a fantasy RPG map, no thick outlines, no flat color fills, no cel shading, no cute icons, no saturated colors, no glow, no 3D render, no parchment border. No text, no labels, no letters, no signature, no seal stamp, no watermark, no frame.
+```
+
+Cách viết prompt kiểu 2 (rút ra từ lần vẽ Ngũ Vực ngày 2026-12-09, Gemini ra ảnh hoạt hình):
+- **Đặt khối kiểu 2 lên ĐẦU prompt**, rồi mới tới bố cục và đoạn `Canon details`.
+- Không dùng các chữ kéo về kiểu minh hoạ: "illustrated map", "blue-green landscape", "gongbi", "motif", "auspicious cloud scrolls". Bản đồ thì viết là "aerial landscape painting" (tranh phong cảnh nhìn từ trên cao).
+- Không tả các chi tiết nhỏ dễ bị vẽ thành icon (cây cọ, lều, nhà nhỏ) ở cảnh tầm rộng. Tả cảnh tầm thế giới thì nói rõ tỉ lệ: núi nhỏ và rất nhiều, cảnh trải xa tít.
+- Thứ huyền ảo (vực bích, kết giới, khí độc) tả như **hiện tượng khí quyển** vẽ bằng mảng màu loang: sương, khói, hơi nóng, bụi tro, với viền mờ. Không dùng hoa văn cách điệu (mây xoắn, lửa hoa văn): Gemini vẽ thành sticker. Không dùng các từ "energy", "glowing wall", "barrier of light". Cũng không dùng "membrane", "curtain", "band", "parallel walls": Gemini dựng thành vách kính đứng, mỗi vùng thành một cái hộp, cả tranh trông như sa bàn thu nhỏ (bản đồ Ngũ Vực v6). Tả là "sương màu bốc lên rất cao rồi tan vào trời, không có mép cứng", và thêm câu chặn: no diorama, no miniature, no box, no glass panels.
+- Cảnh tầm rộng thì không tả một chi tiết quá kỹ (núi khổng lồ, thác lớn…): Gemini sẽ phóng to chi tiết đó thành tâm điểm và thu nhỏ phần còn lại. Mỗi chi tiết nổi bật chỉ viết một câu ngắn, kèm "small at this scale".
+
+**Kiểu 3: icon vật phẩm vẽ tay bán thực tế.** Dùng cho hình Cổ và vật liệu. Vẽ tay theo lối sơn dầu hoặc gouache. Có ánh sáng viền và bóng đổ nhẹ. Màu đậm nhưng hơi trầm. Quanh vật có thể có một làn khí mờ (chân nguyên, hồn khí) nếu hợp với vật.
+
+```
+Style: semi-realistic hand-painted game item icon, painterly gouache rendering, soft rim light and subtle shading, rich but slightly muted colors, faint glowing qi wisps around the object only if fitting, single object centered filling about 80% of the frame, plain flat pure white background. No text, no letters, no signature, no watermark, no frame, no border.
+```
+
+Nhân vật chính (đã chốt qua bộ NV-01…06; chỉnh 2026-12-09): thiếu niên **15 tuổi** (tuổi khai khiếu theo nguyên tác), Cổ Sư nhất chuyển, dáng phàm nhân, áo quần cũ và lôi thôi như nguyên tác tả, tóc đen búi cao (tự chế, giữ), áo giao lĩnh vải thô rách gấu, quần ống rộng, giày vải. Khi vẽ theo kiểu 1, **dải buộc tóc và đai lưng màu đỏ là điểm màu duy nhất** (`[ACCENT]` = `red on the hair ribbon and waist sash`; ảnh cũ NV-01…06 dùng xanh rêu, đổi sang đỏ từ 2026-12-09); áo quần chỉ dùng mực đen và xám. Bộ nữ giữ cùng trang phục, đổi dáng người và tóc. **Không vẽ vết trăng khuyết của Nguyệt Quang Cổ**, vì ảnh nhân vật dùng chung cho mọi gia tộc. Không vẽ áo lễ trắng, giáp, trang sức.
+
+**Chỉ học kiểu vẽ, không bắt chước ảnh của game làm mẫu** (người chơi dặn 2026-12-09). Được học: cách dùng nét, màu, chất liệu, bố cục chung. Không được: vẽ lại nhân vật, quái, vật phẩm, công trình, bản đồ cụ thể của họ; mô tả một tấm ảnh của họ rồi đổi tên; dùng lại tư thế hay bố cục riêng dễ nhận ra. Chủ thể luôn lấy từ nguyên tác và dữ liệu game mình. Không ghi tên web, tên game hay tên hoạ sĩ trong prompt. Không gửi ảnh của họ cho Gemini làm ảnh mẫu. Chỉ dùng các khối mô tả ở trên.
 
 ## Theo loại ảnh
 
-| Loại | Câu cần có trong prompt | Sau khi tạo |
-|---|---|---|
-| Nhân vật / thú (nền trong suốt) | `full body, single subject, centered, whole body visible with margin, plain flat pure white background, no ground shadow, side view facing left` (thú) hoặc `front three-quarter view` (người) | Tách nền, khử viền trắng, cắt sát; người cao 520px, thú cạnh dài 360px; webp có alpha |
-| Sự kiện | `square composition 1:1, scene illustration, the protagonist (as described) …, irregular faded paper edges` | 560×560 webp |
-| Dải nền vùng | `wide panoramic landscape 8:3, flat ground strip along the bottom third for characters to walk on, no characters, left and right edges must continue seamlessly` | Cắt 904×338, làm liền mép (ghép thử hai bản cạnh nhau xem có vết nối), webp |
-| Bản đồ khu vực / vực | `top-down illustrated map 3:2, mountains rivers forests drawn in ink, no labels, no text, no compass` | 1536×1024 jpg; vị trí vùng đặt bằng `pos` trong `exploreZones.ts` |
-| Hình Cổ / vật liệu | `single insect-like Gu worm (or material) icon, centered, plain flat pure white background` + mô tả hình dáng | Tách nền, vuông, webp có alpha, đặt tên `<id>.webp` |
+| Loại | Kiểu | Câu cần có trong prompt | Sau khi tạo |
+|---|---|---|---|
+| Nhân vật / thú (nền trong suốt) | 1 | `full body, single subject, centered, whole body visible with margin, plain flat pure white background, no ground shadow, side view facing left` (thú) hoặc `front three-quarter view` (người). Thú: `[ACCENT]` = một chi tiết màu đỏ hợp với con thú (mắt, nanh dính máu, chóp đuôi…) | Tách nền, khử viền trắng, cắt sát; người cao 520px, thú cạnh dài 360px; webp có alpha. Phần thân dưới mờ dần → khi tách nền giữ alpha mềm, đừng cắt cứng |
+| Sự kiện | 1 | `square composition 1:1, scene illustration, the protagonist (as described) …, the scene fades out into white paper at the edges`. `[ACCENT]` = màu đỏ cho thứ quan trọng nhất của cảnh (máu, tia sét, lửa, quả lạ…) | 560×560 webp |
+| Dải nền vùng | 2 | `wide panoramic landscape 8:3, side view, flat ground strip along the bottom third for characters to walk on, no characters, left and right edges must continue seamlessly` | Cắt 904×338, làm liền mép (ghép thử hai bản cạnh nhau xem có vết nối), webp |
+| Bản đồ khu vực / vực | 2 | `aerial landscape painting 3:2 seen from very high altitude at a three-quarter angle, mountains rivers forests at true scale, mist around the borders, no labels, no text, no compass` | 1536×1024 jpg; vị trí vùng đặt bằng `pos` trong `exploreZones.ts` |
+| Hình Cổ / vật liệu | 3 | `single Gu worm (or material) icon` + mô tả hình dáng, màu theo lưu phái / chuyển số | Tách nền, vuông, webp có alpha, đặt tên `<id>.webp` |
+
+Ảnh kiểu 1 dùng nền trắng làm bố cục. Nếu khung hiển thị trong game có nền giấy màu, phải xem thử: nền trắng của ảnh kín khung có thể lộ thành ô vuông. Nếu bị lộ thì ghi "Nhờ [A]" xử lý phần hiển thị (ví dụ `mix-blend-mode: multiply`), không tự sửa code giao diện.
 
 Gemini thường không xuất nền trong suốt → luôn xin **nền trắng phẳng** rồi tự tách. Nếu ảnh có dấu watermark ở góc thì cắt bỏ; vì vậy dặn chủ thể không chạm mép.
 
 ## Nội dung phải đúng nguyên tác
+**Tra nguyên tác trước khi viết prompt** (người chơi yêu cầu 2026-12-09):
+1. Tìm chủ thể trong `docs/ref/sagaofgu/json/` (`characters`, `gu`, `factions`, `locations`, `materials`…). Máy chỉ lưu thông tin tóm tắt và tên các mục, không lưu bài viết. Nếu mục có phần "Appearance" thì mở `url` để đọc.
+2. Ghi ra hai danh sách: **chi tiết nguyên tác** (kèm trang và chương) và **chi tiết tự chế** (nguyên tác không nói). Gửi cả hai cho người chơi cùng với prompt.
+3. Đưa chi tiết nguyên tác vào prompt thành đoạn `Canon details (must follow): …`, đặt trước khối phong cách. Chi tiết tự chế viết chung chung, không để át chi tiết nguyên tác.
+4. Không ghi tên truyện hay tên bản dịch trong prompt: Gemini sẽ kéo theo hình manhua hoặc donghua. Tự viết các chi tiết nguyên tác thành lời mô tả.
+5. Chi tiết nguyên tác mâu thuẫn với kiểu vẽ (ví dụ một màu thứ hai ngoài màu nhấn) thì hỏi người chơi, không tự bỏ.
+
 - Mô tả hình dáng Cổ, thú, địa danh lấy từ dữ liệu trong `src/data/` và `docs/ref/` (Saga of Gu ưu tiên). Không chắc hình dáng → hỏi người chơi, đừng bịa chi tiết dễ thấy.
 - Màu sắc theo lưu phái / chuyển số khi nguyên tác có nói (ví dụ chân nguyên mỗi chuyển một màu).
 - **Không** đưa vào prompt: tên manhua, tên hoạ sĩ, ảnh bìa, nhân vật cụ thể của bản chuyển thể. Không bảo AI "vẽ theo" tranh có bản quyền.
 
 ## Quy trình
 1. Lấy mã kế tiếp trong `docs/collab/ART-PROMPTS.md`, ghi dòng mới trạng thái `chờ`.
-2. Viết prompt: chủ thể + tư thế/cảnh + câu theo loại ảnh + khối phong cách. Một prompt một ảnh. Gửi người chơi trong khối code để dễ chép.
-3. Người chơi tạo ảnh, gửi lại. Xem ảnh: đúng nguyên tác? khớp phong cách ảnh cũ (đặt cạnh nhau mà so)? có chữ / watermark? Không đạt → sửa prompt, nói rõ sửa gì.
+2. Viết prompt: chủ thể + tư thế/cảnh + câu theo loại ảnh + khối phong cách đúng kiểu (thay `[ACCENT]`). Một prompt một ảnh. Gửi người chơi trong khối code để dễ chép.
+3. Người chơi tạo ảnh, gửi lại. Xem ảnh: đúng nguyên tác? đúng kiểu vẽ của loại ảnh (đặt cạnh ảnh kiểu mới đã làm mà so; kiểu 1 thì có đúng một điểm màu không)? có chữ / watermark? Không đạt → sửa prompt, nói rõ sửa gì.
 4. Xử lý (Python + Pillow): tách nền, khử viền, cắt, đổi cỡ, lưu webp (`quality≈85`). Ghi lại công cụ và mức chỉnh tay vào `CREDITS.md` (mục Bổ sung: "Ảnh tạo bằng Gemini, đã tách nền / cắt / chỉnh màu").
 5. Khai báo trong file map tương ứng (bảng trong `ART-PROMPTS.md`). Không import ảnh rải rác ở chỗ khác.
 6. Mở game khung 390×844 xem ảnh hiện đúng chỗ, đúng cỡ (`w` trong `beastArt.ts`, `h` trong `charArt.ts`).

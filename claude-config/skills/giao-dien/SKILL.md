@@ -18,6 +18,7 @@ Cần Python 3. Tra cứu: `python3 .claude/skills/ui-ux-pro-max/scripts/search.
 - Màn khởi đầu (tiêu đề, tạo nhân vật, chọn vực, thức tỉnh, học đường) **phủ toàn màn hình**; các bước dùng khung chung `src/screens/StepScreen.tsx`.
 - Viết CSS trong `src/styles.css`, đặt tên lớp có tiền tố theo tính năng (`fsim-`, `rsim-`…) để không đụng lớp cũ (từng đụng `.info`). Media query đặt **sau** quy tắc gốc.
 - Ảnh khai báo trong file map, không import rải rác.
+- **Hình hoà vào nền (người chơi chốt):** mọi hình (bản đồ, cảnh, tranh) không viền, không bóng, không bo góc, mép tan dần vào nền giấy. Thêm lớp khung ảnh mới vào luật chung ở cuối `src/styles.css` thay vì tự viết border / box-shadow.
 
 ## Checklist UX (rút từ ui-ux-pro-max, áp cho game)
 - Mobile trước: 390×844; thử thêm 375, 768, 1024, 1440 và màn ngang thấp (≤520px cao).

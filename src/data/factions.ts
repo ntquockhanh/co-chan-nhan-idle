@@ -143,5 +143,19 @@ export const TIER_LABEL: Record<FactionTier, string> = {
   "thap-dai": "Thập Đại Cổ Phái",
 };
 
+/**
+ * Chữ Hán trên triện của thế lực (gia tộc: họ; môn phái: hai chữ chính).
+ * Chuyển từ tên Hán Việt + tên pinyin ở trang sagaofgu. Tự chuyển, chưa đối chiếu bản gốc chữ Hán:
+ * Cát 葛, Yến 燕, Hoa 華, Tích 席, Thiên Liên 天蓮 — chờ người chơi chốt.
+ */
+export const FACTION_HAN: Record<string, string> = {
+  "linh-duyen": "靈緣", "thien-lien": "天蓮", "tien-hac": "仙鶴", "chien-tien": "戰仙", "phong-van": "風雲",
+  "co-hon": "古魂", "thien-do": "天妒", "son-xuyen": "山川",
+  "co-nguyet": "古月", "bach": "白", "hung": "熊", "vo": "武", "thuong": "商", "ha-nc": "夏", "thiet": "鐵", "ba": "巴", "kieu": "喬",
+  "cat": "葛", "yen": "燕", "dong-phuong": "東方", "luu": "劉", "hac": "黑", "ma": "馬",
+  "tham": "沈", "tong": "宋", "to": "蘇", "nam-cung": "南宮", "hoa": "華",
+  "hoang": "黃", "phuong": "方", "duong": "唐", "dong": "董", "tich": "席",
+};
+
 export const factionById = (id: string) => FACTIONS.find((f) => f.id === id);
 export const factionsInRegion = (r: RegionId) => FACTIONS.filter((f) => f.region === r);

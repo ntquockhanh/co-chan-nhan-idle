@@ -58,11 +58,11 @@ export const REGION_MAPS: Record<RegionId, RegionMap> = {
   "bac-nguyen": {
     img: bacNguyen,
     pins: {
-      "hac": { at: [985, 298], seat: "Hắc gia đại doanh" },
-      "ma": { at: [1170, 290], placed: "tam" },
+      "hac": { at: [1030, 265], seat: "Hắc gia đại doanh" },
+      "ma": { at: [400, 330], placed: "tam" },
       "cat": { at: [560, 420], placed: "tam" },
       "yen": { at: [235, 330], placed: "tam" },
-      "dong-phuong": { at: [470, 600], placed: "tam" },
+      "dong-phuong": { at: [600, 640], placed: "tam" },
       "luu": { at: [1110, 620], placed: "tam" },
     },
   },

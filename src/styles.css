@@ -111,14 +111,42 @@ p { margin: .3em 0; }
 .step-screen > :not(.step-land) { position: relative; z-index: 1; }
 /* màn điền form: khối giữa màn, rộng vừa đọc */
 .step-body { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 14px; width: min(560px, 100%); align-self: center; padding-bottom: 8vh; }
-/* bản đồ: to theo chiều cao màn (tỉ lệ 3:2), luôn vừa một màn */
-.step-map > .map-picker { width: min(100%, calc((100dvh - 190px) * 1.5)); align-self: center; }
-.region-layout { display: flex; flex-direction: column; gap: 12px; }
-.region-side { display: flex; flex-direction: column; gap: 12px; }
-@media (min-width: 900px) {
-  .region-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 360px); align-items: start; flex: 1; }
-  .region-layout > .map-picker { width: min(100%, calc((100dvh - 150px) * 1.5)); justify-self: center; }
-  .region-side .sticky-bottom { position: static; background: none; padding: 0; }
+/* bản đồ: dùng hết bề ngang màn (bỏ giới hạn 1100px), cao tối đa theo chiều cao còn lại (tỉ lệ 3:2) */
+.step-screen.step-map { --step-w: 100%; }
+/* Ngũ Vực: bản đồ phủ kín cả nền màn, không viền; tiêu đề và dòng hướng dẫn nổi trên bản đồ.
+   Màn dọc: bản đồ cao kín màn, vuốt ngang để xem hết. */
+.step-screen.step-world { height: 100dvh; overflow: hidden; }
+.step-world > .step-land { display: none; }
+.step-world > .map-picker { position: fixed; inset: 0; z-index: 0; margin: 0; }
+.step-world .map-scroll { position: absolute; inset: 0; overflow: hidden; }
+/* thu vừa trọn bản đồ trong màn (không cắt bắc / nam); mép tranh tan dần vào nền giấy nên không thấy viền */
+.step-world .map-frame { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: min(100vw, 100dvh * 1.5);
+  border: 0; border-radius: 0; box-shadow: none; background: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent), linear-gradient(transparent, #000 5%, #000 95%, transparent);
+  -webkit-mask-composite: source-in; mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent), linear-gradient(transparent, #000 5%, #000 95%, transparent);
+  mask-composite: intersect; }
+.step-world > .screen-head { pointer-events: none; border-bottom: 0; text-shadow: 0 0 6px rgba(246,240,226,.95), 0 0 2px rgba(246,240,226,.95); }
+.step-world > .map-hint { position: fixed; left: 0; right: 0; bottom: 14px; margin: 0; pointer-events: none; }
+.step-world > .map-hint span { background: rgba(244,238,224,.82); padding: 4px 12px; border-radius: 999px; }
+@media (orientation: portrait) {
+  .step-world .map-scroll { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+  .step-world .map-frame { left: 0; top: 0; translate: none; width: auto; height: 100dvh;
+    -webkit-mask-image: linear-gradient(transparent, #000 5%, #000 95%, transparent); mask-image: linear-gradient(transparent, #000 5%, #000 95%, transparent); }
+}
+/* bản đồ vực ở giữa màn, thu vừa phần cao còn lại (trừ tiêu đề và dòng mô tả: --map-rest) */
+.region-layout { --map-rest: 175px; display: flex; flex-direction: column; align-items: center; }
+.region-layout > .map-picker { width: min(100%, calc((100dvh - var(--map-rest)) * 1.5)); }
+/* màn dọc (điện thoại): bản đồ cao kín phần màn còn lại, tràn sát hai mép, vuốt ngang để xem hết */
+@media (orientation: portrait) {
+  .region-layout { --map-rest: 170px; }
+  .region-layout > .map-picker { width: calc(100% + 16px); }
+  .region-layout .region-map-scroll { border-radius: 0; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; }
+  .region-layout .region-map { width: max(100%, calc((100dvh - var(--map-rest)) * 1.5)); }
+}
+/* màn ngang thấp (điện thoại xoay ngang): bỏ dòng mô tả để bản đồ đủ cao */
+@media (orientation: landscape) and (max-height: 520px) {
+  .region-layout { --map-rest: 80px; }
+  .step-map > .region-desc { display: none; }
 }
 /* khai khiếu: biển hoa lấp đầy chiều cao còn lại */
 .step-screen.awakening .flower-sea { flex: 1 1 auto; height: auto; min-height: 300px; width: min(100%, 1000px); align-self: center; }
@@ -181,16 +209,16 @@ p { margin: .3em 0; }
 .map-frame svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .map-dim { fill: rgba(20, 18, 15, .45); pointer-events: none; transition: opacity .25s; }
 .map-region { cursor: pointer; outline: none; }
-.map-hit { fill: transparent; transition: fill .2s; }
-.map-region:hover .map-hit, .map-region:focus-visible .map-hit { fill: color-mix(in srgb, var(--wall) 18%, transparent); }
-.map-region:focus-visible .map-hit { stroke: var(--wall); stroke-width: 4; }
-.map-glow { fill: none; stroke: var(--wall); stroke-width: 18; opacity: .7; pointer-events: none; }
-.map-edge { fill: none; stroke: #fffaf0; stroke-width: 4; stroke-linejoin: round; pointer-events: none; }
-.map-chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; padding: 0 8px; }
-.map-chips button { min-height: 38px; padding: 6px 12px; border: 1px solid var(--line-strong); border-radius: 999px; background: rgba(255,252,244,.7);
-  font: 600 13px var(--serif); color: var(--ink); display: inline-flex; align-items: center; gap: 6px; }
-.map-chips button::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--wall); box-shadow: 0 0 0 1px rgba(28,26,23,.35); }
-.map-chips button.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.map-hit { fill: transparent; stroke: transparent; stroke-width: 8; stroke-linejoin: round; } /* nét viền trong suốt: lấp khe giữa hai vực khi bấm */
+.map-tint { opacity: 0; pointer-events: none; mix-blend-mode: multiply; transition: opacity .3s; } /* thấm màu như nước màu loang trên giấy */
+.map-region:hover .map-tint, .map-region:focus-visible .map-tint { opacity: .2; }
+.map-region.active .map-tint { opacity: .3; }
+/* tên vực: chữ mực trên viền giấy, hiện khi rê chuột / tập trung bàn phím */
+.map-name { font: 700 46px var(--serif); letter-spacing: .06em; fill: var(--ink); stroke: rgba(246,240,226,.9); stroke-width: 7px; paint-order: stroke;
+  stroke-linejoin: round; pointer-events: none; opacity: 0; transition: opacity .3s; }
+.map-region:hover .map-name, .map-region:focus-visible .map-name { opacity: 1; }
+/* màn cảm ứng không rê chuột được: hiện tên mờ sẵn để biết chạm vào đâu */
+@media (hover: none) { .map-name { opacity: .8; } }
 @media (min-width: 600px) { .map-picker { margin: 0; } }
 
 /* ── bản đồ Ngũ Vực (lưới cũ, không còn dùng) ── */
@@ -531,27 +559,84 @@ details.card > summary::after { content: " ▾"; color: var(--muted); }
 .quest .btn { min-height: 36px; padding: 6px 12px; }
 
 /* ── Bản đồ từng vực: chọn thế lực ── */
-.region-map-scroll { overflow-x: auto; overflow-y: hidden; border-radius: 6px; -webkit-overflow-scrolling: touch; }
-.region-map-scroll.zoomed .region-map { width: 200%; }
+.region-map-scroll { position: relative; overflow: visible; border-radius: 6px; } /* không cắt quầng mực của thẻ thế lực */
 .region-map { aspect-ratio: 1536 / 1024; }
-.faction-pin .pin-flag { position: absolute; width: 14px; height: 20px; transform: translate(-1px, -100%); pointer-events: none; z-index: 1; }
-.faction-pin .pin-flag::before { content: ""; position: absolute; left: 0; bottom: 0; width: 2px; height: 20px; background: #f6e9c8; box-shadow: 0 0 2px #000; }
-.faction-pin .pin-flag::after { content: ""; position: absolute; left: 2px; top: 0; border-left: 12px solid var(--wall); border-top: 5px solid transparent; border-bottom: 5px solid transparent; filter: drop-shadow(0 0 1px #000); }
-.faction-pin .pin-leader { position: absolute; width: 1px; background: rgba(246,233,200,.8); box-shadow: 0 0 2px #000; pointer-events: none; }
-.faction-pin .pin-tag { position: absolute; transform: translateX(-50%); z-index: 2; cursor: pointer;
-  font-family: var(--serif); font-size: 11.5px; font-weight: 700; color: #f6e9c8; white-space: nowrap; line-height: 1.3;
-  background: rgba(18,16,14,.8); border: 1px solid rgba(200,170,110,.5); border-radius: 6px; padding: 2px 6px; }
-.faction-pin .pin-tag::after { content: ""; position: absolute; inset: -8px -2px; } /* vùng chạm rộng hơn */
-.faction-pin .pin-tag:hover, .faction-pin .pin-tag:focus-visible { border-color: var(--wall); }
-.faction-pin.on .pin-tag { z-index: 3; background: var(--wall); color: #1c1a17; border-color: #fffaf0; box-shadow: 0 0 0 2px rgba(255,250,240,.6), 0 0 14px var(--wall); }
-.faction-pin.on .pin-flag::after { animation: pin-wave 1.2s ease-in-out infinite; transform-origin: left center; }
-@keyframes pin-wave { 50% { transform: scaleX(.7); } }
-.region-map-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 8px; }
-.region-map-bar .btn { min-height: 36px; padding: 6px 12px; }
-.faction-detail { border-color: var(--ink); }
-.faction-detail .seat { font-size: 13px; color: var(--muted); margin: 2px 0 6px; }
+.region-labels { pointer-events: none; }
+/* tên địa danh: mực xám nhạt như chữ đề trên tranh; địa danh nhỏ ẩn, hiện dần khi chuột tới gần (.near) */
+.region-labels text { font: 500 17px var(--serif); fill: rgba(28,26,23,.72); stroke: rgba(246,240,226,.7); stroke-width: 4px; paint-order: stroke; stroke-linejoin: round;
+  opacity: 0; transition: opacity .35s; }
+.region-labels text.near { opacity: .9; }
+.region-labels text.big { opacity: 1; font-size: 24px; font-weight: 600; letter-spacing: .05em; fill: rgba(28,26,23,.8); }
+/* thế lực trên bản đồ: triện son nhỏ khắc chữ Hán, tâm triện ở trên điểm trụ sở 12px; vùng bấm 44px;
+   vòng mực loang toả ra rồi tan (lệch nhịp theo --d); tên hiện khi rê chuột / tập trung / đang mở */
+.faction-pin { position: absolute; width: 44px; height: 44px; margin: -34px 0 0 -22px; padding: 0; border: 0; background: none; cursor: pointer; z-index: 2; }
+.faction-pin .pin-seal { position: absolute; left: 11px; top: 11px; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 4px; pointer-events: none;
+  background: var(--cinnabar); color: #fbefe0; font: 14px/1 var(--brush); rotate: -5deg;
+  box-shadow: inset 0 0 0 1.5px rgba(251,239,224,.8), 0 1px 3px rgba(28,26,23,.45); transition: scale .2s, rotate .2s; }
+.faction-pin .pin-seal::before { content: ""; position: absolute; inset: -3px; border-radius: 50%; border: 2px solid rgba(184,56,42,.55); z-index: -1;
+  animation: pin-ripple 2.4s ease-out var(--d, 0s) infinite; }
+@keyframes pin-ripple { from { scale: .8; opacity: .9; } to { scale: 2.3; opacity: 0; } }
+.faction-pin .pin-name { position: absolute; left: 22px; top: 38px; translate: -50% 0; white-space: nowrap; pointer-events: none;
+  font: 700 13px/1.3 var(--serif); color: #f6e9c8; background: rgba(18,16,14,.82); border-radius: 6px; padding: 2px 7px; opacity: 0; transition: opacity .2s; }
+.faction-pin:hover, .faction-pin:focus-visible, .faction-pin.on { z-index: 3; outline: none; }
+.faction-pin:hover .pin-seal, .faction-pin:focus-visible .pin-seal { scale: 1.25; rotate: 0deg; }
+.faction-pin.on .pin-seal { scale: 1.35; rotate: 0deg; box-shadow: inset 0 0 0 1.5px rgba(251,239,224,.9), 0 0 0 3px rgba(251,239,224,.85), 0 0 0 5px var(--cinnabar); }
+.faction-pin.on .pin-seal::before { animation: none; opacity: 0; }
+.faction-pin:hover .pin-name, .faction-pin:focus-visible .pin-name, .faction-pin.on .pin-name { opacity: 1; }
+.faction-pin.on .pin-name { background: var(--cinnabar); color: #fbefe0; }
+@media (prefers-reduced-motion: reduce) { .faction-pin .pin-seal::before { animation: none; opacity: 0; } }
+/* thẻ thông tin thế lực nằm ngay dưới (hoặc trên, lớp .up) cờ đang chọn */
+.pin-card { position: absolute; z-index: 4; }
+.pin-card.up { translate: 0 -100%; }
+/* thẻ thế lực kiểu "mực loang": không khung. Quầng giấy phủ đều sau chữ (bản đồ không lộ qua), mép tan đều bốn phía,
+   viền quầng nhuốm mực xám nhạt; mọi dòng cùng nhịp 8px; triện đỏ chữ Hán của thế lực */
+.fs-paper { position: relative; display: flex; flex-direction: column; gap: 8px; isolation: isolate; padding: 4px 2px; color: var(--ink);
+  animation: fs-bloom .45s ease-out both; }
+.fs-paper::before { content: ""; position: absolute; inset: -26px -30px; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(ellipse 60% 55% at 50% 50%, rgba(247,241,227,1) 60%, rgba(247,241,227,0) 100%),
+    linear-gradient(rgba(236,228,210,.97), rgba(236,228,210,.97)),
+    radial-gradient(farthest-side, transparent 70%, rgba(38,34,30,.35));
+  background-blend-mode: normal, normal, multiply;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 26px, #000 calc(100% - 26px), transparent), linear-gradient(transparent, #000 24px, #000 calc(100% - 24px), transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(90deg, transparent, #000 26px, #000 calc(100% - 26px), transparent), linear-gradient(transparent, #000 24px, #000 calc(100% - 24px), transparent);
+  mask-composite: intersect; }
+@keyframes fs-bloom { from { opacity: 0; scale: .96; } to { opacity: 1; scale: 1; } }
+.fs-head { display: flex; align-items: center; gap: 10px; }
+.fs-seal { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 4px; background: var(--cinnabar); color: #fbefe0;
+  font: 26px/1 var(--brush); box-shadow: inset 0 0 0 2px rgba(251,239,224,.75), inset 0 0 6px rgba(60,10,5,.5); }
+.fs-seal.two { writing-mode: vertical-rl; font-size: 17px; letter-spacing: -.05em; }
+.fs-title { flex: 1; min-width: 0; }
+.fs-title h3 { margin: 0; font: 700 18px/1.2 var(--serif); letter-spacing: .03em; }
+.fs-tier { display: block; margin-top: 2px; font-size: 12px; letter-spacing: .08em; color: var(--muted); }
+.fs-tier-sieu { color: var(--gold); }
+.fs-tier-thap-dai { color: var(--cinnabar); font-weight: 700; }
+.fs-ref { align-self: flex-start; color: var(--muted); text-decoration: none; font-size: 14px; padding: 2px 4px; border-radius: 3px; }
+.fs-ref:hover, .fs-ref:focus-visible { color: var(--cinnabar); }
+.fs-seat, .fs-desc, .fs-paths { margin: 0; font: 400 13px/1.5 var(--sans); }
+.fs-seat { padding-bottom: 8px; color: var(--muted); background: linear-gradient(90deg, rgba(28,26,23,.4), rgba(28,26,23,.12) 80%, transparent) bottom / 100% 1px no-repeat; }
+.fs-paths { display: flex; flex-wrap: wrap; gap: 2px 12px; }
+.fs-paths > span { font-weight: 700; }
+.fs-paths small, .fs-temp { font: 400 12px var(--sans); color: var(--muted); }
+/* nút gia nhập: chữ mực, nét cọ gạch dưới chạy dài và chuyển son khi rê chuột */
+.fs-join { position: relative; align-self: flex-start; margin-top: 6px; padding: 4px 2px 10px; border: 0; background: none; cursor: pointer;
+  color: var(--ink); font: 700 16px var(--serif); letter-spacing: .03em; transition: color .25s; }
+.fs-join::after { content: ""; position: absolute; left: 0; bottom: 0; height: 5px; width: 42%; border-radius: 50%;
+  background: linear-gradient(90deg, rgba(28,26,23,.85), rgba(28,26,23,.6) 70%, rgba(28,26,23,0)); transition: width .35s ease-out, background .25s; }
+.fs-join:hover, .fs-join:focus-visible { color: var(--cinnabar); }
+.fs-join:hover::after, .fs-join:focus-visible::after { width: 100%; background: linear-gradient(90deg, rgba(184,56,42,.95), rgba(184,56,42,.7) 75%, rgba(184,56,42,0)); }
+.fs-join:disabled { cursor: default; }
+/* con dấu đóng xuống giấy khi gia nhập */
+.fs-stamp { position: absolute; right: 18px; bottom: 20px; display: grid; place-items: center; width: 84px; height: 84px; pointer-events: none;
+  border: 4px solid var(--cinnabar); border-radius: 8px; color: var(--cinnabar); font: 46px/1 var(--brush); opacity: .85; mix-blend-mode: multiply;
+  rotate: -12deg; animation: fs-stamp .35s cubic-bezier(.3,1.6,.6,1) both; }
+@keyframes fs-stamp { from { scale: 2.2; opacity: 0; } to { scale: 1; opacity: .85; } }
+@media (prefers-reduced-motion: reduce) { .fs-paper { animation: none; } }
+/* mô tả vực: một dòng nhỏ dưới tên vực */
+.region-desc { margin: 4px auto 6px; max-width: 760px; text-align: center; font-size: 13px; color: var(--muted);
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; } /* tối đa 2 dòng để bản đồ vừa màn */
 .back-link { background: none; border: 0; color: var(--muted); font-size: 14px; padding: 8px 0; cursor: pointer; }
-@media (min-width: 600px) { .faction-pin .pin-tag { font-size: 13px; } }
 .region-map { overflow: visible; }
 
 /* ── Giao dịch ── */
@@ -922,3 +1007,10 @@ button.chip { cursor: pointer; min-height: 30px; }
 .tide-board { margin: 0; padding-left: 22px; }
 .tide-board li.mine { font-weight: 700; color: #2f6f5e; }
 .tide-penalty { border-color: #b8382a; }
+
+/* ── Quy tắc chung: mọi hình (bản đồ, cảnh) hoà vào nền giấy — không viền, không bóng, không bo góc, mép tan dần ── */
+.map-frame, .flower-sea, .xstage { border: 0; border-radius: 0; box-shadow: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent), linear-gradient(transparent, #000 4%, #000 96%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent), linear-gradient(transparent, #000 4%, #000 96%, transparent);
+  mask-composite: intersect; }

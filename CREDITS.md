@@ -30,5 +30,10 @@ Không dùng tài nguyên có giấy phép "phi thương mại" (NC) nếu game 
 | Tài nguyên | Tác giả | Nguồn | Giấy phép | Dùng ở đâu |
 |---|---|---|---|---|
 | Tranh Cổ Sư ngồi thiền (`src/assets/art/tu-luyen.jpg`) | Do chủ dự án cung cấp | — | Chủ dự án tự xác nhận quyền sử dụng | Màn tu luyện |
-| Bản đồ Ngũ Vực (`src/assets/art/ban-do-ngu-vuc.jpg`) | Do chủ dự án cung cấp | — | Chủ dự án tự xác nhận quyền sử dụng | Màn chọn vực |
+| Bản đồ Ngũ Vực (`src/assets/art/ban-do-ngu-vuc.jpg`, bản 2026-12-09) | Chủ dự án tạo bằng Gemini theo prompt BD-NV v7 | — | Chủ dự án tự xác nhận quyền sử dụng; ảnh tạo bằng Gemini, đã đổi cỡ 1248×832 → 1536×1024, không chỉnh tay | Màn chọn vực |
+| Bản đồ vực Nam Cương (`src/assets/art/maps/nam-cuong.jpg`, bản 2026-12-09) | Chủ dự án tạo bằng Gemini theo prompt BD-NC v2 (đính kèm bản đồ cũ của game làm khung) | — | Chủ dự án tự xác nhận quyền sử dụng; ảnh tạo bằng Gemini, đã đổi cỡ 1248×832 → 1536×1024, không chỉnh tay | Màn chọn thế lực |
+| Bản đồ vực Trung Châu (`src/assets/art/maps/trung-chau.jpg`, bản 2026-12-09) | Chủ dự án tạo bằng Gemini theo prompt BD-TC v2 (đính kèm bản đồ cũ của game làm khung) | — | Chủ dự án tự xác nhận quyền sử dụng; ảnh tạo bằng Gemini, đã đổi cỡ 1248×832 → 1536×1024, không chỉnh tay | Màn chọn thế lực |
+| Bản đồ vực Tây Mạc (`src/assets/art/maps/tay-mac.jpg`, bản 2026-12-09) | Chủ dự án tạo bằng Gemini theo prompt BD-TM v2 (đính kèm bản đồ cũ của game làm khung) | — | Chủ dự án tự xác nhận quyền sử dụng; ảnh tạo bằng Gemini, đã đổi cỡ 1248×832 → 1536×1024, không chỉnh tay | Màn chọn thế lực |
+| Bản đồ vực Đông Hải (`src/assets/art/maps/dong-hai.jpg`, bản 2026-12-09) | Chủ dự án tạo bằng Gemini theo prompt BD-DH v2 (đính kèm bản đồ cũ của game làm khung) | — | Chủ dự án tự xác nhận quyền sử dụng; ảnh tạo bằng Gemini, đã đổi cỡ 1248×832 → 1536×1024, không chỉnh tay | Màn chọn thế lực |
+| Bản đồ vực Bắc Nguyên (`src/assets/art/maps/bac-nguyen.jpg`, bản 2026-12-09) | Chủ dự án tạo bằng Gemini theo prompt BD-BN v7 (đính kèm bản đồ cũ của game làm khung) | — | Chủ dự án tự xác nhận quyền sử dụng; ảnh tạo bằng Gemini, đã đổi cỡ 1248×832 → 1536×1024, không chỉnh tay | Màn chọn thế lực |
 | Biển hoa nguyệt lan (`src/assets/art/bien-hoa-nguyet-lan.jpg`) | Do chủ dự án cung cấp | — | Chủ dự án tự xác nhận quyền sử dụng | Lễ khai khiếu |

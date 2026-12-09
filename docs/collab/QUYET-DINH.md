@@ -42,6 +42,9 @@ Chỉ ghi điều người chơi đã đồng ý. Con số nằm trong code là 
 ## Đồ hoạ / giao diện
 - Màn tiêu đề và mọi bước tạo nhân vật phủ toàn màn hình (đã làm 2026-12).
 - Kiểm tra giao diện ở khung mobile 390×844.
+- **Phong cách ảnh mới (2026-12-09)**: kiểu 1, thủy mặc đen trắng, một điểm màu đỏ (nhân vật chính: dải buộc tóc và đai lưng đỏ, thay cho xanh rêu), cho nhân vật, thú, sự kiện. Kiểu 2, tranh lụa sơn thủy màu nhạt, cho dải nền và bản đồ. Kiểu 3, icon vẽ tay bán thực tế, cho Cổ và vật liệu. Chi tiết ở skill `prompt-anh-gemini`. Chỉ học kiểu vẽ, không bắt chước ảnh của game làm mẫu. Ảnh cũ để nguyên, vẽ lại dần. Nhân vật chính: 15 tuổi (tuổi khai khiếu), giữ tóc búi cao, không vẽ vết trăng khuyết (ảnh dùng chung mọi gia tộc). Prompt ảnh phải tra nguyên tác Saga of Gu trước khi viết.
+- **Bản đồ Ngũ Vực (2026-12-09)**: theo mốc sau nguyên tác nên **không vẽ Phi Hạc Sơn** (đã bay vào Thiên Đình, chương 2324–2332) và không vẽ Thiên Đình (bị che giấu). Lạc Thiên Hà: thác ở tây bắc Trung Châu, chảy về Thiên Thê (vị trí tự chế, người chơi đồng ý). Năm bản đồ vực sẽ vẽ lại theo kiểu 2 và sửa luôn chỗ sai nguyên tác.
+- **Hình hoà vào nền (2026-12-09)**: mọi hình trong game (bản đồ, cảnh, tranh) nằm chung với nền giấy, **không viền, không bóng, không bo góc**, mép tan dần. Dùng luật chung cuối `src/styles.css` (thêm lớp mới vào danh sách đó). Ngũ Vực: bản đồ thu vừa trọn màn, không có hàng nút tên vực; rê chuột hiện tên vực ở giữa vực (không có dòng phụ như "Môn phái").
 
 ## Repo
 - GitHub: `cuongcao0798/co-chan-nhan`, nhánh `main`. Người chơi tự đẩy bằng `push.bat`. `node_modules` không đưa lên.

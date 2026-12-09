@@ -1,20 +1,14 @@
 /**
  * Bản đồ Ngũ Vực bấm được (ảnh src/assets/art/ban-do-ngu-vuc.jpg).
- * Mỗi vực là một đa giác trong toạ độ ảnh gốc 1536×1024, bám theo giới bích trên bản đồ.
- * Đổi ảnh bản đồ: thay file rồi chỉnh lại toạ độ HOTSPOTS cho khớp.
+ * Ranh giới và lớp tô mép loang của từng vực tách từ chính màu của tranh (worldMapShapes.ts, tự sinh).
+ * Đổi ảnh bản đồ: thay file rồi chạy `node tools/ngu-vuc-mask.mjs`.
  */
+import { useEffect, useRef } from "react";
 import mapUrl from "../assets/art/ban-do-ngu-vuc.jpg";
 import { REGIONS, type RegionId } from "../data/regions";
+import { WORLD_SHAPES } from "./worldMapShapes";
 
 const W = 1536, H = 1024;
-
-const HOTSPOTS: Record<RegionId, [number, number][]> = {
-  "bac-nguyen": [[270, 212], [420, 150], [700, 100], [1000, 100], [1240, 195], [1110, 262], [1040, 296], [860, 272], [680, 268], [430, 290]],
-  "tay-mac": [[0, 205], [270, 212], [430, 290], [418, 420], [380, 520], [362, 590], [250, 668], [100, 712], [0, 700]],
-  "trung-chau": [[430, 290], [680, 268], [860, 272], [1040, 296], [1098, 420], [1112, 500], [1052, 610], [860, 624], [650, 614], [380, 590], [418, 420]],
-  "dong-hai": [[1240, 195], [1536, 190], [1536, 840], [1400, 840], [1250, 705], [1130, 622], [1052, 610], [1112, 500], [1098, 420], [1040, 296], [1110, 262]],
-  "nam-cuong": [[100, 712], [250, 668], [380, 590], [650, 614], [860, 624], [1052, 610], [1130, 622], [1250, 705], [1400, 840], [1300, 1000], [220, 1000], [60, 860]],
-};
 
 /** Màu giới bích của từng vực (theo chú thích trên bản đồ) */
 const WALL: Record<RegionId, string> = {
@@ -26,30 +20,87 @@ const WALL: Record<RegionId, string> = {
 };
 
 const ORDER: RegionId[] = ["trung-chau", "bac-nguyen", "nam-cuong", "dong-hai", "tay-mac"];
-const pts = (p: [number, number][]) => p.map(([x, y]) => `${x},${y}`).join(" ");
-const path = (p: [number, number][]) => `M${p.map(([x, y]) => `${x} ${y}`).join(" L")} Z`;
+
+/** Đỉnh của ranh giới vực (toạ độ ảnh gốc) */
+const vertices = (id: RegionId) => {
+  const n = WORLD_SHAPES[id].path.match(/\d+/g)!.map(Number);
+  return Array.from({ length: n.length / 2 }, (_, i) => [n[2 * i], n[2 * i + 1]]);
+};
+/** Trọng tâm diện tích của vực */
+const centroid = (id: RegionId): [number, number] => {
+  const p = vertices(id);
+  let a = 0, cx = 0, cy = 0;
+  p.forEach(([x0, y0], i) => {
+    const [x1, y1] = p[(i + 1) % p.length], c = x0 * y1 - x1 * y0;
+    a += c; cx += (x0 + x1) * c; cy += (y0 + y1) * c;
+  });
+  return [cx / (3 * a), cy / (3 * a)];
+};
+/** Giữa bề ngang của vực tại độ cao y (đoạn cắt dài nhất của đường ngang với ranh giới) */
+const midX = (id: RegionId, y: number) => {
+  const p = vertices(id), xs: number[] = [];
+  p.forEach(([x0, y0], i) => {
+    const [x1, y1] = p[(i + 1) % p.length];
+    if ((y0 > y) !== (y1 > y)) xs.push(x0 + ((y - y0) * (x1 - x0)) / (y1 - y0));
+  });
+  xs.sort((a, b) => a - b);
+  let best = [0, 0];
+  for (let i = 0; i + 1 < xs.length; i += 2) if (xs[i + 1] - xs[i] > best[1] - best[0]) best = [xs[i], xs[i + 1]];
+  return (best[0] + best[1]) / 2;
+};
+/** Chỗ đặt tên vực: Tây Mạc – Trung Châu – Đông Hải cùng một hàng ngang (độ cao tâm Trung Châu), mỗi tên ở giữa bề ngang vực mình;
+ *  Bắc Nguyên, Nam Cương ở trọng tâm vực */
+const ROW_Y = centroid("trung-chau")[1];
+const LABEL_AT = Object.fromEntries(
+  ORDER.map((id) => [id, id === "bac-nguyen" || id === "nam-cuong" ? centroid(id) : [midX(id, ROW_Y), ROW_Y]]),
+) as Record<RegionId, [number, number]>;
 
 interface Props {
   value: RegionId | null;
   onChange: (r: RegionId) => void;
 }
 
+/** Ảnh mép loang của một vực, đặt đúng chỗ trên bản đồ (dùng trong <mask>) */
+function TintImage({ id, black }: { id: RegionId; black?: boolean }) {
+  const t = WORLD_SHAPES[id].tint;
+  return <image href={t.url} x={t.x} y={t.y} width={t.w} height={t.h} preserveAspectRatio="none" filter={black ? "url(#map-to-black)" : undefined} />;
+}
+
 export default function WorldMapPicker({ value, onChange }: Props) {
+  const scroller = useRef<HTMLDivElement>(null);
+
+  // màn dọc: bản đồ cao kín màn và cuộn ngang → mở ra ở giữa (Trung Châu)
+  useEffect(() => {
+    const el = scroller.current;
+    if (el) el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2;
+  }, []);
+
   return (
     <div className="map-picker">
+      <div className="map-scroll" ref={scroller}>
       <div className="map-frame">
         <img src={mapUrl} alt="Bản đồ Ngũ Vực: Bắc Nguyên, Tây Mạc, Trung Châu, Đông Hải, Nam Cương" draggable={false} />
         <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
           <defs>
-            <filter id="map-glow" x="-10%" y="-10%" width="120%" height="120%">
-              <feGaussianBlur stdDeviation="7" />
+            {/* biến ảnh mép loang (trắng) thành đen, giữ độ trong — để khoét lỗ trong lớp làm tối */}
+            <filter id="map-to-black">
+              <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" />
             </filter>
+            {ORDER.map((id) => (
+              <mask key={id} id={`map-tint-${id}`} maskUnits="userSpaceOnUse" x={0} y={0} width={W} height={H} style={{ maskType: "alpha" }}>
+                <TintImage id={id} />
+              </mask>
+            ))}
+            {value && (
+              <mask id="map-dim-mask" maskUnits="userSpaceOnUse" x={0} y={0} width={W} height={H}>
+                <rect width={W} height={H} fill="#fff" />
+                <TintImage id={value} black />
+              </mask>
+            )}
           </defs>
 
-          {/* làm tối các vực không được chọn */}
-          {value && (
-            <path className="map-dim" d={`M0 0 H${W} V${H} H0 Z ${path(HOTSPOTS[value])}`} fillRule="evenodd" />
-          )}
+          {/* làm tối các vực không được chọn, mép tan dần quanh vực đã chọn */}
+          {value && <rect className="map-dim" width={W} height={H} mask="url(#map-dim-mask)" />}
 
           {ORDER.map((id) => (
             <g
@@ -61,34 +112,17 @@ export default function WorldMapPicker({ value, onChange }: Props) {
               aria-pressed={value === id}
               onClick={() => onChange(id)}
               onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onChange(id))}
-              style={{ ["--wall" as string]: WALL[id] }}
             >
-              <polygon className="map-hit" points={pts(HOTSPOTS[id])} />
-              {value === id && (
-                <>
-                  <polygon className="map-glow" points={pts(HOTSPOTS[id])} filter="url(#map-glow)" />
-                  <polygon className="map-edge" points={pts(HOTSPOTS[id])} />
-                </>
-              )}
+              <rect className="map-tint" width={W} height={H} fill={WALL[id]} mask={`url(#map-tint-${id})`} />
+              <path className="map-hit" d={WORLD_SHAPES[id].path} />
+              {/* tên vực hiện khi rê chuột / chọn bằng bàn phím */}
+              <text className="map-name" x={LABEL_AT[id][0]} y={LABEL_AT[id][1]} textAnchor="middle" dominantBaseline="central" aria-hidden="true">
+                {REGIONS[id].name}
+              </text>
             </g>
           ))}
         </svg>
       </div>
-
-      {/* hàng chọn nhanh — dễ bấm trên điện thoại */}
-      <div className="map-chips" role="radiogroup" aria-label="Chọn vực">
-        {ORDER.map((id) => (
-          <button
-            key={id}
-            role="radio"
-            aria-checked={value === id}
-            className={value === id ? "on" : ""}
-            style={{ ["--wall" as string]: WALL[id] }}
-            onClick={() => onChange(id)}
-          >
-            {REGIONS[id].name}
-          </button>
-        ))}
       </div>
     </div>
   );
