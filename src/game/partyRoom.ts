@@ -150,7 +150,7 @@ export function hostLossResult(r: Room): RoomResult {
     const st = r.state?.seats.find((x) => x.tag === s.tag);
     const hp = st ? st.hp : s.p.hp;
     seats[s.tag] = {
-      player: { name: s.name, rank: s.rank, hp: st?.maxHp ?? hp, atk: 0, def: 0, speed: 0 }, look: { gender: s.c.gender, accent: "#2f6f5e" }, enemy: r.enemy, events: [],
+      player: { name: s.name, rank: s.rank, hp: st?.maxHp ?? hp, atk: 0, def: 0, speed: 0 }, look: { gender: s.c.gender, accent: "#4d6a5c" }, enemy: r.enemy, events: [],
       winner: "enemy", outcome: hp > 0 ? "retreat" : "death", startHp: s.p.hp, hpAfter: hp, reward: 0, essenceUsed: 0,
       guWear: {}, moveUses: {}, itemsUsed: {}, petHp: {}, pathXp: {}, tamUsed: 0,
     };

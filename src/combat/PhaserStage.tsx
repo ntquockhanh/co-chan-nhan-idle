@@ -38,7 +38,7 @@ export default function PhaserStage({ result, speed, onDone, onUnavailable }: Pr
           parent: host.current,
           width: scene.GAME_W,
           height: scene.GAME_H,
-          backgroundColor: "#efe6d2",
+          backgroundColor: "#f3ecdb",
           scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
           banner: false,
           roundPixels: true, // pixel art không bị nhoè khi di chuyển

@@ -64,4 +64,4 @@ export const rankLabel = (rank: number, stage: number) =>
   `Chuyển ${rank} · ${STAGES[stage]}`;
 
 /** Màu chữ đọc được trên nền giấy cho tên chân nguyên (bạch ngân quá sáng nên làm đậm) */
-export const essenceInk = (rank: number) => mix(ESSENCE_COLORS[rank - 1] ?? ESSENCE_COLORS[0], "#1c1a17", rank === 3 ? 0.55 : 0.25);
+export const essenceInk = (rank: number) => mix(ESSENCE_COLORS[rank - 1] ?? ESSENCE_COLORS[0], "#17150f", rank === 3 ? 0.55 : 0.25);

@@ -4,3 +4,5 @@ dist/
 .vite/
 push.bat
 push-log.txt
+.env
+.env.*

@@ -3,7 +3,6 @@
  * Ranh giới và lớp tô mép loang của từng vực tách từ chính màu của tranh (worldMapShapes.ts, tự sinh).
  * Đổi ảnh bản đồ: thay file rồi chạy `node tools/ngu-vuc-mask.mjs`.
  */
-import { useEffect, useRef } from "react";
 import mapUrl from "../assets/art/ban-do-ngu-vuc.jpg";
 import { REGIONS, type RegionId } from "../data/regions";
 import { WORLD_SHAPES } from "./worldMapShapes";
@@ -67,17 +66,9 @@ function TintImage({ id, black }: { id: RegionId; black?: boolean }) {
 }
 
 export default function WorldMapPicker({ value, onChange }: Props) {
-  const scroller = useRef<HTMLDivElement>(null);
-
-  // màn dọc: bản đồ cao kín màn và cuộn ngang → mở ra ở giữa (Trung Châu)
-  useEffect(() => {
-    const el = scroller.current;
-    if (el) el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2;
-  }, []);
-
   return (
     <div className="map-picker">
-      <div className="map-scroll" ref={scroller}>
+      <div className="map-scroll">
       <div className="map-frame">
         <img src={mapUrl} alt="Bản đồ Ngũ Vực: Bắc Nguyên, Tây Mạc, Trung Châu, Đông Hải, Nam Cương" draggable={false} />
         <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">

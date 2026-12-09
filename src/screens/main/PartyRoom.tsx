@@ -209,7 +209,7 @@ export default function PartyRoom({ store, party, c, p, tag, onFinish }: {
             {(st?.seats ?? []).map((s) => (
               <div key={s.tag}>
                 <small><b>{s.name}</b>{s.tag === tag ? " (ta)" : ""}{done ? "" : s.done ? " · rời trận" : s.waiting ? " · đang chọn" : " · xong lượt"}</small>
-                <HpBar hp={s.hp} max={s.maxHp} color="#2f6f5e" />
+                <HpBar hp={s.hp} max={s.maxHp} color="#4d6a5c" />
               </div>
             ))}
             {panel && <small className="muted">Chân nguyên {Math.round(panel.essence)}/{Math.round(panel.cap)} · tâm lực {Math.round(panel.tam)}/{panel.tamMax}</small>}
@@ -219,7 +219,7 @@ export default function PartyRoom({ store, party, c, p, tag, onFinish }: {
           <div className="mb-side right">
             {st && <>
               <b>{st.enemy.king ? "♛ " : ""}{st.enemy.name}</b>
-              <HpBar hp={st.enemy.hp} max={st.enemy.maxHp} shield={st.enemy.shield} color="#b8382a" />
+              <HpBar hp={st.enemy.hp} max={st.enemy.maxHp} shield={st.enemy.shield} color="#ad4336" />
               <small className="muted">Chuyển {st.enemy.rank} · {st.enemy.skill}</small>
               {statusText(st.enemy.st) && <small className="mb-status">{statusText(st.enemy.st)}</small>}
               {!done && <small className={left <= 5 ? "error" : "muted"}>Lượt {st.round + 1} · còn {left} giây</small>}

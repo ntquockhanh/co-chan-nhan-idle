@@ -41,7 +41,7 @@ export default function ExploreStage({ c, p }: { c: Character; p: Progress }) {
   const accent = useMemo(() => {
     const f = FACTIONS.find((x) => x.id === c.factionId);
     const path = f?.paths[0];
-    return path ? PATHS[path].color : "#2f6f5e";
+    return path ? PATHS[path].color : "#4d6a5c";
   }, [c.factionId]);
   const fig = useMemo(() => {
     const parts = figureParts(c.gender, accent);

@@ -37,7 +37,7 @@ export default function PetsCard({ p }: { p: Progress }) {
             <div className="gu-row-main">
               <div className="gu-title"><b>{petName(pet, ENEMIES)}</b>{pet.king && <span className="chip vital">Thú vương</span>}</div>
               <small className="muted">{e ? RANK_NAMES[e.rank] : ""} · {SPECIES_LABEL[t.species]}{t.path ? ` · ${PATHS[t.path].name}` : ""} · đòn {t.skill} · trói buộc {GU_GAME[pet.gu.defId].name} · {e ? petActCost(e.rank, pet.king) : 0} tâm lực / đòn</small>
-              <div className="gu-stat"><span>Khí huyết</span><div className="bar thin"><div className="bar-fill" style={{ width: `${(pet.hp / max) * 100}%`, background: "#b8382a" }} /></div><b>{Math.floor(pet.hp)}</b></div>
+              <div className="gu-stat"><span>Khí huyết</span><div className="bar thin"><div className="bar-fill" style={{ width: `${(pet.hp / max) * 100}%`, background: "#ad4336" }} /></div><b>{Math.floor(pet.hp)}</b></div>
               <div className="gu-stat"><span>No</span><div className="bar thin"><div className="bar-fill" style={{ width: `${pet.satiety}%`, background: "#3f7a4a" }} /></div><b>{Math.floor(pet.satiety)}</b></div>
             </div>
             <div className="pet-actions">

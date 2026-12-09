@@ -1,10 +1,9 @@
 /**
- * Bản đồ một vực: chọn thế lực bằng cờ trên bản đồ.
- * - Mỗi thế lực là một triện son nhỏ khắc chữ Hán của nó, có vòng mực loang nhẹ; rê chuột / tập trung bàn phím thì hiện tên.
- *   Bấm (chạm) triện thì mở thẻ thông tin.
- * - Thẻ đứng yên tới khi bấm ra ngoài, bấm lại cờ đó, hoặc nhấn Esc; tự chọn phía ít che cờ khác nhất.
- * - Tên địa danh: chỉ địa danh lớn luôn hiện; địa danh nhỏ hiện dần khi chuột tới gần.
- * Màn dọc: bản đồ cao kín phần màn còn lại, vuốt ngang để xem hết.
+ * Bản đồ một vực: chọn thế lực bằng triện son trên bản đồ.
+ * - Bản đồ luôn thấy trọn (không cắt, không cuộn — người chơi chốt), lớn nhất có thể trong phần màn ngoài tiêu đề và cuộn giấy.
+ * - Cuộn giấy nổi trên tranh (màn ngang: cột phải; màn dọc: dưới đáy): chưa chọn thì mô tả vực + danh sách thế lực,
+ *   chọn một triện (hoặc một dòng trong danh sách) thì hiện thẻ thế lực. Bấm ra ngoài / Esc để đóng thẻ.
+ * - Tên địa danh: địa danh lớn luôn hiện; địa danh nhỏ hiện dần khi chuột tới gần.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { REGION_MAPS, REGION_MAP_W, REGION_MAP_H } from "../data/regionMaps";
@@ -17,58 +16,45 @@ interface Props {
   value: FactionDef | null;
   /** null = đóng thẻ */
   onChange: (f: FactionDef | null) => void;
-  /** thẻ thông tin thế lực đang chọn, đặt cạnh cờ của nó */
+  /** thẻ thông tin thế lực đang chọn (hiện trong cuộn giấy) */
   detail?: ReactNode;
+  /** mô tả vực (đầu cuộn giấy) */
+  note?: ReactNode;
 }
 
-/** bề ngang tối đa của thẻ thông tin (px) */
-const CARD_W = 320;
-/** chiều cao ước lượng của thẻ (px), dùng để chọn phía đặt thẻ */
-const CARD_H = 250;
-/** quầng mực của thẻ tràn ra ngoài thẻ (px) — khớp `inset` của `.fs-paper::before` */
-const HALO = 32;
+/** phần bề ngang màn ngang dành cho cuộn giấy (px) — khớp `.region-scroll` trong styles.css (340 + lề 16) */
+const SCROLL_W = 356;
+/** phần đáy màn dọc dành cho cuộn giấy (tỉ lệ chiều cao) — khớp `max-height` của `.region-scroll` màn dọc */
+const SCROLL_H = 0.42;
+/** vùng tiêu đề nổi trên tranh (px) */
+const HEAD_H = 64;
 /** chuột cách địa danh nhỏ dưới mức này (px ảnh gốc) thì tên nhỏ hiện ra */
 const NEAR_R = 230;
 
-/** vị trí thẻ; `up` = `top` là mép dưới của thẻ (thẻ nằm trên cờ, cao bao nhiêu cũng sát cờ) */
-type Rect = { left: number; top: number; up?: boolean };
-
-export default function RegionMapPicker({ region, value, onChange, detail }: Props) {
+export default function RegionMapPicker({ region, value, onChange, detail, note }: Props) {
   const map = REGION_MAPS[region];
   const factions = useMemo(() => factionsInRegion(region).filter((f) => map.pins[f.id]), [region, map]);
-  const scroller = useRef<HTMLDivElement>(null);
-  const frame = useRef<HTMLDivElement>(null);
-  const card = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const card = useRef<HTMLElement>(null);
   const color = REGIONS[region].color;
   const labels = REGION_LABELS[region];
-  const [width, setWidth] = useState(0);
+  const [[bw, bh], setBox] = useState([0, 0]);
   const [pointer, setPointer] = useState<[number, number] | null>(null);
+  /** thế lực đang rê chuột / tập trung trong danh sách cuộn giấy: triện của nó nổi lên trên bản đồ */
+  const [lit, setLit] = useState<string | null>(null);
   const raf = useRef(0);
 
   useEffect(() => {
-    const el = frame.current;
+    const el = box.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => setWidth(el.clientWidth));
+    const measure = () => setBox([el.clientWidth, el.clientHeight]);
+    const ro = new ResizeObserver(measure);
     ro.observe(el);
-    setWidth(el.clientWidth);
+    measure();
     return () => ro.disconnect();
   }, []);
 
-  // màn dọc: bản đồ rộng hơn màn → mở ra ở giữa
-  useEffect(() => {
-    const el = scroller.current;
-    if (el) el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2;
-  }, [region]);
-
-  // màn dọc: mở thẻ thì cuộn tới cờ của nó
-  useEffect(() => {
-    const el = scroller.current;
-    const pin = value && map.pins[value.id];
-    if (!el || !pin || el.scrollWidth <= el.clientWidth) return;
-    el.scrollTo({ left: (pin.at[0] / REGION_MAP_W) * el.scrollWidth - el.clientWidth / 2, behavior: "smooth" });
-  }, [value, map]);
-
-  // thẻ đang mở: bấm ra ngoài (không phải thẻ, không phải cờ) hoặc nhấn Esc thì đóng
+  // thẻ đang mở: bấm ra ngoài (không phải cuộn giấy, không phải triện) hoặc nhấn Esc thì đóng
   useEffect(() => {
     if (!value) return;
     const down = (e: PointerEvent) => {
@@ -83,6 +69,14 @@ export default function RegionMapPicker({ region, value, onChange, detail }: Pro
 
   useEffect(() => () => cancelAnimationFrame(raf.current), []);
 
+  // Khoảng trống cho bản đồ: dưới tiêu đề; màn ngang chừa cột phải cho cuộn giấy, màn dọc chừa phần đáy. Thu vừa trọn, đặt giữa.
+  const wide = bw > bh;
+  const aw = bw - (wide ? SCROLL_W : 0), ah = bh - HEAD_H - (wide ? 0 : bh * SCROLL_H);
+  const k = aw > 0 && ah > 0 ? Math.min(aw / REGION_MAP_W, ah / REGION_MAP_H) : 0;
+  const width = REGION_MAP_W * k;
+  const fx = (aw - width) / 2;
+  const fy = HEAD_H + (ah - REGION_MAP_H * k) / 2;
+
   /** ghi vị trí chuột (toạ độ ảnh gốc) để hiện tên địa danh nhỏ ở gần; gộp theo khung hình */
   const track = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.pointerType !== "mouse" || !width) return;
@@ -92,40 +86,12 @@ export default function RegionMapPicker({ region, value, onChange, detail }: Pro
     raf.current = requestAnimationFrame(() => setPointer(p));
   };
 
-  const k = width / REGION_MAP_W;
-  const frameH = (width * REGION_MAP_H) / REGION_MAP_W;
-  const pins = factions.map((f) => ({ f, x: map.pins[f.id].at[0] * k, y: map.pins[f.id].at[1] * k }));
-
-  // Thẻ: thử dưới / trên / phải / trái cờ, chọn phía che ít cờ khác nhất và ít tràn khỏi bản đồ nhất
-  const sel = pins.find((p) => p.f.id === value?.id);
-  const cardW = Math.min(CARD_W, width - 2 * HALO);
-  const place = (): Rect => {
-    if (!sel) return { left: 0, top: 0 };
-    const clampX = (l: number) => Math.min(Math.max(l, HALO), width - cardW - HALO);
-    const clampY = (t: number) => (frameH < CARD_H ? (frameH - CARD_H) / 2 : Math.min(Math.max(t, 0), frameH - CARD_H));
-    const options: Rect[] = [
-      { left: clampX(sel.x - cardW / 2), top: sel.y + HALO },
-      { left: clampX(sel.x - cardW / 2), top: sel.y - 24 - HALO, up: true },
-      { left: sel.x + HALO + 6, top: clampY(sel.y - CARD_H / 2) },
-      { left: sel.x - HALO - cardW, top: clampY(sel.y - CARD_H / 2) },
-    ];
-    const cost = ({ left, top: t, up }: Rect) => {
-      const top = up ? t - CARD_H : t;
-      const over = Math.max(0, -top) + Math.max(0, top + CARD_H - frameH) + Math.max(0, HALO - left) + Math.max(0, left + cardW + HALO - width);
-      const covered = pins.filter((p) => p !== sel && p.x > left - 14 && p.x < left + cardW + 14 && p.y > top - 14 && p.y < top + CARD_H + 26).length;
-      return over * 3 + covered * 60;
-    };
-    return options.reduce((best, o) => (cost(o) < cost(best) ? o : best));
-  };
-  const at = place();
-
   return (
     <div className="map-picker">
-      <div className="region-map-scroll" ref={scroller}>
+      <div className="region-map-scroll" ref={box}>
         <div
           className="map-frame region-map"
-          ref={frame}
-          style={{ ["--wall" as string]: color }}
+          style={{ ["--wall" as string]: color, left: fx, top: fy, width }}
           onPointerMove={track}
           onPointerLeave={() => setPointer(null)}
         >
@@ -143,32 +109,54 @@ export default function RegionMapPicker({ region, value, onChange, detail }: Pro
               })}
             </svg>
           )}
-          {pins.map(({ f, x, y }, i) => {
-            const on = value?.id === f.id;
-            const seat = map.pins[f.id].seat;
-            return (
-              <button
-                key={f.id}
-                type="button"
-                className={`faction-pin ${on ? "on" : ""}`}
-                style={{ left: x, top: y, ["--d" as string]: `${(i * 0.37) % 2.4}s` }}
-                aria-pressed={on}
-                aria-label={`${f.name}${seat ? ` — ${seat}` : ""}`}
-                onClick={() => onChange(on ? null : f)}
-              >
-                <span className="pin-seal" aria-hidden="true">{(FACTION_HAN[f.id] ?? f.name)[0]}</span>
-                <span className="pin-name" aria-hidden="true">{f.name}</span>
-              </button>
-            );
-          })}
         </div>
-        {/* thẻ nằm ngoài .map-frame để không bị mép tan của bản đồ làm mờ */}
-        {sel && detail && (
-          <div className={`pin-card ${at.up ? "up" : ""}`} ref={card} style={{ left: at.left, top: at.top, width: cardW }}>
-            {detail}
-          </div>
-        )}
+        {/* triện nằm ngoài .map-frame để không bị mép tan của tranh làm mờ */}
+        {factions.map((f, i) => {
+          const on = value?.id === f.id;
+          const { at: [px, py], seat } = map.pins[f.id];
+          return (
+            <button
+              key={f.id}
+              type="button"
+              className={`faction-pin ${on ? "on" : ""} ${lit === f.id ? "lit" : ""}`}
+              style={{ left: fx + px * k, top: fy + py * k, ["--d" as string]: `${(i * 0.37) % 2.4}s` }}
+              aria-pressed={on}
+              aria-label={`${f.name}${seat ? ` — ${seat}` : ""}`}
+              onClick={() => onChange(on ? null : f)}
+            >
+              <span className="pin-seal" aria-hidden="true">{(FACTION_HAN[f.id] ?? f.name)[0]}</span>
+              <span className="pin-name" aria-hidden="true">{f.name}</span>
+            </button>
+          );
+        })}
       </div>
+      {/* cuộn giấy: mô tả vực + danh sách thế lực, hoặc thẻ thế lực đang chọn */}
+      <aside className="region-scroll" ref={card}>
+        <div className="rs-body">
+          {value && detail ? (
+            <>
+              <button type="button" className="rs-back" onClick={() => onChange(null)}>← Các thế lực</button>
+              {detail}
+            </>
+          ) : (
+            <>
+              {note && <p className="rs-note">{note}</p>}
+              <ul className="rs-list">
+                {factions.map((f) => (
+                  <li key={f.id}>
+                    <button type="button" onClick={() => { setLit(null); onChange(f); }}
+                      onPointerEnter={() => setLit(f.id)} onPointerLeave={() => setLit(null)}
+                      onFocus={() => setLit(f.id)} onBlur={() => setLit(null)}>
+                      <span className="rs-seal" aria-hidden="true">{(FACTION_HAN[f.id] ?? f.name)[0]}</span>
+                      {f.name}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
+      </aside>
     </div>
   );
 }

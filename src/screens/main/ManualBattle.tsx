@@ -123,7 +123,7 @@ export default function ManualBattle({ c, p, enemy, onFinish, onCancel }: {
         <div className="mb-sides">
           <div className="mb-side">
             <b>{c.name}</b>
-            <HpBar hp={v.player.hp} max={v.player.maxHp} shield={v.player.shield} color="#2f6f5e" />
+            <HpBar hp={v.player.hp} max={v.player.maxHp} shield={v.player.shield} color="#4d6a5c" />
             <small className="muted">Chân nguyên {Math.round(v.essence)}/{Math.round(v.cap)}</small>
             {statusText(v.player.st) && <small className="mb-status">{statusText(v.player.st)}</small>}
             <small className="muted">Tâm lực {Math.round(v.tam)}/{v.tamMax}{v.maxActions > 1 ? ` · ${v.maxActions} việc / lượt` : ""}</small>
@@ -132,7 +132,7 @@ export default function ManualBattle({ c, p, enemy, onFinish, onCancel }: {
           </div>
           <div className="mb-side right">
             <b>{v.enemy.king ? "♛ " : ""}{v.enemy.name}</b>
-            <HpBar hp={v.enemy.hp} max={v.enemy.maxHp} shield={v.enemy.shield} color="#b8382a" />
+            <HpBar hp={v.enemy.hp} max={v.enemy.maxHp} shield={v.enemy.shield} color="#ad4336" />
             <small className="muted">Chuyển {v.enemy.rank}{v.enemy.path ? ` · ${PATHS[v.enemy.path].name}` : ""} · {v.enemy.skill}</small>
             {statusText(v.enemy.st) && <small className="mb-status">{statusText(v.enemy.st)}</small>}
           </div>

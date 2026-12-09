@@ -74,7 +74,7 @@ function QuestCard({ q, p, full }: { q: Quest; p: Progress; full: boolean }) {
       <p className="small muted" style={{ margin: "4px 0 0" }}>
         {KIND_HINT[q.kind]} {q.accepted || q.kind === "giao" ? <>Tiến độ <b>{Math.min(have, q.n)}/{q.n}</b>.</> : null}
       </p>
-      {q.accepted && <div className="bar thin" style={{ marginTop: 6 }}><div className="bar-fill" style={{ width: `${Math.min(1, have / q.n) * 100}%`, background: ready ? "#b8382a" : "#2f6f5e" }} /></div>}
+      {q.accepted && <div className="bar thin" style={{ marginTop: 6 }}><div className="bar-fill" style={{ width: `${Math.min(1, have / q.n) * 100}%`, background: ready ? "#ad4336" : "#4d6a5c" }} /></div>}
       <div className="row-gap">
         {!q.accepted ? (
           <button className="btn btn-primary" disabled={full} onClick={() => updateProgress((_c, pp) => acceptQuest(pp, q.uid))}>

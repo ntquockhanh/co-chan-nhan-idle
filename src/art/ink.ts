@@ -6,9 +6,9 @@
  * chỉ cần thay từng bộ phận hoặc thay cả nhân vật bằng file Spine, code combat giữ nguyên.
  */
 
-export const PAPER = "#efe6d2";
-export const INK = "#1c1a17";
-export const CINNABAR = "#b8382a";
+export const PAPER = "#f3ecdb";
+export const INK = "#17150f";
+export const CINNABAR = "#ad4336";
 
 /* ───────── tiện ích ───────── */
 

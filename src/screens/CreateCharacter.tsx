@@ -1,7 +1,8 @@
 import { useState } from "react";
 import type { Gender } from "../game/types";
 import type { Draft } from "../App";
-import StepScreen from "./StepScreen";
+import StepScreen, { StepDots } from "./StepScreen";
+import squareArt from "../assets/art/nen-tao-nhan-vat.jpg";
 
 const NAME_MIN = 2;
 const NAME_MAX = 16;
@@ -34,11 +35,12 @@ export default function CreateCharacter({ initial, onBack, onNext }: Props) {
   };
 
   return (
-    <StepScreen>
+    // TN-01: quảng trường trước lầu gia tộc ngày khai khiếu (ch. 4)
+    <StepScreen className="step-create" bg={squareArt} bgPos="50% 50%">
       <header className="screen-head">
         <button className="btn-link" onClick={onBack}>‹ Quay lại</button>
         <h2>Tạo nhân vật</h2>
-        <span className="step-dot">1/4</span>
+        <StepDots at={1} />
       </header>
       <div className="step-body">
 

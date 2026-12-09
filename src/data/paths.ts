@@ -17,7 +17,7 @@ export const PATHS: Record<PathId, PathDef> = {
   luc:    { id: "luc",    name: "Lực đạo",     material: "Lực đạo tinh thạch",   color: "#a0522d" },
   phong:  { id: "phong",  name: "Phong đạo",   material: "Phong đạo tinh thạch", color: "#3d7f78" },
   thuy:   { id: "thuy",   name: "Thủy đạo",    material: "Thủy đạo tinh thạch",  color: "#2f5f9a" },
-  viem:   { id: "viem",   name: "Viêm đạo",    material: "Viêm đạo tinh thạch",  color: "#b8382a" },
+  viem:   { id: "viem",   name: "Viêm đạo",    material: "Viêm đạo tinh thạch",  color: "#ad4336" },
   bang:   { id: "bang",   name: "Băng tuyết đạo", material: "Băng tuyết tinh thạch", color: "#4f86a0" },
   kim:    { id: "kim",    name: "Kim đạo",     material: "Kim đạo tinh thạch",   color: "#8f7224" },
   tho:    { id: "tho",    name: "Thổ đạo",     material: "Thổ đạo tinh thạch",   color: "#7a5a3a" },

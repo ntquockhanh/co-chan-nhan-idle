@@ -18,7 +18,7 @@ export const REGIONS: Record<RegionId, RegionDef> = {
     name: "Trung Châu",
     factionLabel: "Môn phái",
     desc: "Vực ở giữa Ngũ Vực, tổng thực lực mạnh nhất. Tu luyện theo môn phái, quan hệ sư đồ thay cho huyết thống; Thập Đại Cổ Phái nắm tài nguyên tốt nhất và cùng chịu sự dẫn dắt của Thiên Đình.",
-    color: "#a87a12",
+    color: "#8c7236",
     resourceWeights: { tri: 2, luyen: 2, quang: 1.5, hon: 1.5 },
   },
   "bac-nguyen": {

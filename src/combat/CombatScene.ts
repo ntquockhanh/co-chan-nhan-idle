@@ -13,7 +13,7 @@ type Any = any;
 export const GAME_W = 800;
 export const GAME_H = 480;
 const GROUND_Y = 410;
-const INK = 0x1c1a17;
+const INK = 0x17150f;
 const SERIF = "'Noto Serif', 'Times New Roman', Georgia, serif";
 
 export interface CombatSceneData {
@@ -73,9 +73,9 @@ export function makeCombatScene(Phaser: Any) {
         playIdle(this, a);
       });
 
-      this.pHp = this.makeHpBar(40, 26, r.player.name, r.player.hp, 0x2f6f5e, false);
+      this.pHp = this.makeHpBar(40, 26, r.player.name, r.player.hp, 0x4d6a5c, false);
       this.pHp.fill.scaleX = Math.max(0, r.startHp ?? r.player.hp) / r.player.hp; // vào trận với khí huyết hiện có
-      this.eHp = this.makeHpBar(GAME_W - 40, 26, r.enemy.name, r.enemy.hp, 0xb8382a, true);
+      this.eHp = this.makeHpBar(GAME_W - 40, 26, r.enemy.name, r.enemy.hp, 0xad4336, true);
 
       this.idx = 0;
       this.time.delayedCall(600 / this.speed, () => this.playNext());
@@ -87,7 +87,7 @@ export function makeCombatScene(Phaser: Any) {
       const w = 260;
       const left = alignRight ? x - w : x;
       this.add.text(alignRight ? x : x, y, name, {
-        fontFamily: SERIF, fontSize: "24px", fontStyle: "bold", color: "#1c1a17",
+        fontFamily: SERIF, fontSize: "24px", fontStyle: "bold", color: "#17150f",
       }).setOrigin(alignRight ? 1 : 0, 0);
       this.add.rectangle(left, y + 40, w, 10, INK, 0.15).setOrigin(0, 0.5);
       const fill = this.add.rectangle(alignRight ? x : left, y + 40, w, 10, color).setOrigin(alignRight ? 1 : 0, 0.5);
@@ -98,9 +98,9 @@ export function makeCombatScene(Phaser: Any) {
       this.tweens.add({ targets: bar.fill, scaleX: Math.max(0, hp) / bar.max, duration: 300 / this.speed });
     }
 
-    floatText(x: number, y: number, text: string, color = "#1c1a17", size = 34) {
+    floatText(x: number, y: number, text: string, color = "#17150f", size = 34) {
       const t = this.add.text(x, y, text, {
-        fontFamily: SERIF, fontSize: `${size}px`, fontStyle: "bold", color, stroke: "#efe6d2", strokeThickness: 6,
+        fontFamily: SERIF, fontSize: `${size}px`, fontStyle: "bold", color, stroke: "#f3ecdb", strokeThickness: 6,
       }).setOrigin(0.5).setDepth(10);
       this.tweens.add({ targets: t, y: y - 60, alpha: 0, duration: 1000 / this.speed, ease: "Cubic.out", onComplete: () => t.destroy() });
     }
@@ -137,7 +137,7 @@ export function makeCombatScene(Phaser: Any) {
       const P: Actor = this.player, E: Actor = this.enemy;
 
       if (ev.type === "escape") {
-        this.floatText(P.homeX, P.homeY - P.height - 30, ev.success ? "Thoát thân!" : "Không thoát được!", ev.success ? "#2f6f5e" : "#b8382a", 30);
+        this.floatText(P.homeX, P.homeY - P.height - 30, ev.success ? "Thoát thân!" : "Không thoát được!", ev.success ? "#4d6a5c" : "#ad4336", 30);
         this.time.delayedCall(700 / sp, () => this.playNext());
         return;
       }
@@ -194,7 +194,7 @@ export function makeCombatScene(Phaser: Any) {
         if (ev.dodged) {
           // né: mục tiêu lách sang bên, không mất máu
           this.tweens.add({ targets: tgt.root, x: tgt.homeX + (isP ? 40 : -40), duration: 120 / sp, yoyo: true });
-          this.floatText(tgt.homeX, hitY - 40, "Né!", "#2f6f5e", 30);
+          this.floatText(tgt.homeX, hitY - 40, "Né!", "#4d6a5c", 30);
           this.time.delayedCall(520 / sp, () => this.playNext());
           return;
         }
@@ -205,8 +205,8 @@ export function makeCombatScene(Phaser: Any) {
           tgt.root.list?.forEach((img: Any) => img.setTint?.(0x8a8378));
           this.time.delayedCall(140 / sp, () => tgt.root.list?.forEach((img: Any) => img.clearTint?.()));
         }
-        this.floatText(tgt.homeX, hitY - 40, `−${ev.damage}`, ev.crit ? "#b8382a" : "#1c1a17", ev.crit ? 46 : 34);
-        if (ev.crit) { this.floatText(tgt.homeX, hitY - 92, "Bạo kích", "#b8382a", 24); this.cameras.main.shake(160, 0.01); }
+        this.floatText(tgt.homeX, hitY - 40, `−${ev.damage}`, ev.crit ? "#ad4336" : "#17150f", ev.crit ? 46 : 34);
+        if (ev.crit) { this.floatText(tgt.homeX, hitY - 92, "Bạo kích", "#ad4336", 24); this.cameras.main.shake(160, 0.01); }
         if (ev.status) this.floatText(tgt.homeX + 60, hitY - 70, ev.status, "#6a3a8a", 22);
         this.setHp(isP ? this.eHp : this.pHp, ev.targetHp);
         this.time.delayedCall(520 / sp, () => this.playNext());

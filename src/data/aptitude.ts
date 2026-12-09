@@ -14,7 +14,7 @@ export interface GradeDef {
 }
 
 export const GRADES: GradeDef[] = [
-  { id: "giap", name: "Giáp", weight: 1,  percentRange: [80, 99], color: "#a87a12",
+  { id: "giap", name: "Giáp", weight: 1,  percentRange: [80, 99], color: "#8c7236",
     outlook: "Nguyên tác: Giáp đẳng có thể tu tới ngũ chuyển." },
   { id: "at",   name: "Ất",   weight: 9,  percentRange: [60, 79], color: "#7b4fa8",
     outlook: "Nguyên tác: Ất đẳng thường dừng ở tam – tứ chuyển." },

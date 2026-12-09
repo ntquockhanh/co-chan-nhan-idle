@@ -13,6 +13,7 @@ Mẫu: `- [A] <việc> — file: src/game/x.ts, src/data/y.ts — từ 2026-12-0
 - Còn mở từ trước: Kim Hồng Nhất Kích dùng Cổ thật; sát chiêu tứ chuyển; đấu giá tỉ lệ cực thấp; nguồn Hợp Hồn Cổ.
 
 ## Đã xong
+- [B] UI 4 màn đầu: header nét cọ + 4 chấm bước (triện son), nền tối mép + sương trôi trên tranh núi, nút chính nét cọ, màn loading 蠱 (`index.html`, `main.tsx`, `StepScreen.tsx` StepDots, 4 màn bước, `styles.css`); prompt KK-01; ảnh KK-01 vào game, khai khiếu phủ trọn màn, màn chờ giữa các bước (`Veil.tsx`, `App.tsx`); ảnh NV-DI vào game thay sprite pixel — 2026-12-09
 - [B] Bản đồ vực Trung Châu, Tây Mạc, Đông Hải kiểu 2 + tên địa danh (`maps/*.jpg`, `regionLabels.ts`); chốt thẻ thế lực mực loang + nút chữ mực gạch cọ (`FactionScroll.tsx`, `styles.css`); prompt Bắc Nguyên v3 theo nguyên tác — 2026-12-09
 - [B] Màn bản đồ vực: bản đồ ra giữa, bỏ phóng to, bỏ bảng phải; thẻ thế lực cuộn giấy + triện đỏ dưới cờ (`FactionScroll.tsx`, `RegionMapPicker.tsx`, `RegionSelect.tsx`, `factions.ts` FACTION_HAN, `styles.css`) — 2026-12-09
 - [B] Bản đồ vực Nam Cương kiểu 2 (`maps/nam-cuong.jpg`), tên địa danh vẽ bằng code (`src/data/regionLabels.ts`, `RegionMapPicker.tsx`, `styles.css`); prompt 4 vực còn lại (`prompt-bd-vuc-v2.md`) — 2026-12-09

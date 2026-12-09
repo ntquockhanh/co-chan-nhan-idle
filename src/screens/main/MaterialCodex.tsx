@@ -13,10 +13,10 @@ const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/
 
 const GROUP_COLOR: Record<MaterialGroup, string> = {
   "Thú": "#a0463a", "Thực vật": "#3f7a4a", "Khoáng thạch": "#6b665d", "Nước": "#2f5f9a", "Khí": "#3f8a86",
-  "Đất & cát": "#9a6a2a", "Rượu & thức ăn": "#a87a12", "Hồn": "#7b4fa8", "Lửa": "#b8382a", "Băng tuyết": "#5f8fb0", "Khác": "#776f62",
+  "Đất & cát": "#9a6a2a", "Rượu & thức ăn": "#8c7236", "Hồn": "#7b4fa8", "Lửa": "#ad4336", "Băng tuyết": "#5f8fb0", "Khác": "#6e695e",
 };
 const CAP_ORDER: Record<MaterialCap, number> = { pham: 0, chua: 1, tien: 2 };
-const CAP_COLOR: Record<MaterialCap, string> = { pham: "#2f6f5e", tien: "#7b4fa8", chua: "#776f62" };
+const CAP_COLOR: Record<MaterialCap, string> = { pham: "#4d6a5c", tien: "#7b4fa8", chua: "#6e695e" };
 
 /** Màu lưu phái: lấy theo PATHS nếu trùng tên ("Thủy" ↔ "Thủy đạo") */
 const pathColor = (p: string) => Object.values(PATHS).find((d) => d.name === `${p} đạo` || d.name === p)?.color ?? "var(--ink-2)";

@@ -657,7 +657,7 @@ export function createBattle(c: Character, p: Progress, enemyDef: EnemyDef, rand
     const reward = winner === "player" && !link ? randInt(enemy.reward[0], enemy.reward[1], rand) : 0;
     if (!link) events.push({ type: "end", winner, outcome, reward, essenceUsed });
     const path = factionById(c.factionId)?.paths[0];
-    const look = { gender: c.gender, accent: path ? PATHS[path].color : "#2f6f5e" };
+    const look = { gender: c.gender, accent: path ? PATHS[path].color : "#4d6a5c" };
     const petHp: Record<string, number> = {};
     for (const a of allies) petHp[a.petUid!] = a.hp;
     final = { player, look, enemy, events, winner, outcome, startHp, hpAfter: P.hp, reward, essenceUsed, guWear, moveUses, itemsUsed, petHp, pathXp, tamUsed };

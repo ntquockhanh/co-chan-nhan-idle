@@ -38,7 +38,7 @@ export default function CultivationTab({ c, p }: { c: Character; p: Progress }) 
   // tốc độ ôn dưỡng thực tế: khi cạn chân nguyên chỉ còn bằng tốc độ hồi (nếu không có nguyên thạch)
   const starving = cultivating && p.chanNguyen < nurture && !(p.useStones && p.nguyenThach >= 1);
   const factionPath = factionById(c.factionId)?.paths[0];
-  const accent = factionPath ? PATHS[factionPath].color : "#2f6f5e";
+  const accent = factionPath ? PATHS[factionPath].color : "#4d6a5c";
   const effective = cultivating ? (starving ? regen : nurture) : 0;
   const canStart = p.chanNguyen >= 1 || (p.useStones && p.nguyenThach >= 1);
 
@@ -85,12 +85,12 @@ export default function CultivationTab({ c, p }: { c: Character; p: Progress }) 
         <Bar label="Chân nguyên" value={p.chanNguyen} max={cap} color={color}
           note={`Tối đa = không khiếu chuyển ${p.rank} (${aperture.toLocaleString("vi-VN")}) × tư chất ${c.aptitude.percent}% · tự hồi ${regen.toFixed(1)}/giây`} />
         {!peak ? (
-          <Bar label={`Ôn dưỡng ${WALLS[p.stage].toLowerCase()} · ${STAGES[p.stage]}`} value={p.tuVi} max={wallRequired(p.rank, p.stage)} color="#a87a12"
+          <Bar label={`Ôn dưỡng ${WALLS[p.stage].toLowerCase()} · ${STAGES[p.stage]}`} value={p.tuVi} max={wallRequired(p.rank, p.stage)} color="#8c7236"
             note={cultivating ? `Đang tiêu ${effective.toFixed(1)} chân nguyên/giây vào khiếu bích${starving ? " (cạn chân nguyên — chỉ bằng tốc độ hồi)" : ""}` : "Chỉ tiến triển khi bế quan tu luyện"} />
         ) : maxed ? (
           <p className="muted">Đã tới cực hạn Cổ Sư phàm nhân. Con đường thăng tiên sẽ mở ở bản sau.</p>
         ) : (
-          <Bar label={`Xung kích tinh bích → Chuyển ${p.rank + 1}`} value={p.crack} max={crackRequired(p.rank)} color="#b8382a"
+          <Bar label={`Xung kích tinh bích → Chuyển ${p.rank + 1}`} value={p.crack} max={crackRequired(p.rank)} color="#ad4336"
             note={`Vết nứt tự lành ${heal.toFixed(1)}/giây. ${cultivating
               ? effective > heal ? `Đang nứt thêm ${(effective - heal).toFixed(1)}/giây.` : "Chân nguyên nạp vào không thắng nổi tốc độ lành — cần nguyên thạch."
               : "Không bế quan, vết nứt đang lành lại."}`} />

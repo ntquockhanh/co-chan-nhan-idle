@@ -16,7 +16,7 @@ export default function VitalityCard({ p, compact = false }: { p: Progress; comp
   const regen = hpRegenOf(p);
   const full = hp >= max - 0.5;
   const owned = HEAL_ITEMS.filter((i) => (p.items[i.id] ?? 0) > 0);
-  const color = p.injured ? "#b8382a" : pct < 50 ? "#a87a12" : "#2f6f5e";
+  const color = p.injured ? "#ad4336" : pct < 50 ? "#8c7236" : "#4d6a5c";
   const eta = !full && regen > 0
     ? Math.ceil(((p.injured ? max * INJURED_CLEAR_AT : max) - hp) / regen / 60)
     : 0;
@@ -43,7 +43,7 @@ export default function VitalityCard({ p, compact = false }: { p: Progress; comp
       {!compact && (
         <>
           <div className="bar-label" style={{ marginTop: 10 }}><span>Thể lực</span><span>{Math.floor(p.stamina)}/{maxStaminaOf(p)}</span></div>
-          <div className="bar"><div className="bar-fill" style={{ width: `${(p.stamina / maxStaminaOf(p)) * 100}%`, background: "#a87a12" }} /></div>
+          <div className="bar"><div className="bar-fill" style={{ width: `${(p.stamina / maxStaminaOf(p)) * 100}%`, background: "#8c7236" }} /></div>
           <p className="muted small">
             Thể lực dùng để thám hiểm.{" "}
             {p.stamina >= maxStaminaOf(p) - 0.5 ? "Đang đầy." : staminaRegenOf(p) > 0

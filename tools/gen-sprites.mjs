@@ -20,7 +20,7 @@ const OUT = join(dirname(fileURLToPath(import.meta.url)), "..", "src", "assets",
 
 /* ───────── bảng màu mực ───────── */
 const PAL = {
-  K: "#1c1a17", // viền mực
+  K: "#17150f", // viền mực
   H: "#26231f", // tóc
   D: "#34302a", // áo tối
   M: "#4d4840", // áo
@@ -29,8 +29,8 @@ const PAL = {
   f: "#c9b597", // da tối
   S: "#ff00ff", // dải lưng (đổi theo lưu phái)
   s: "#aa00aa", // dải lưng tối
-  W: "#efe6d2", // giấy (cổ áo)
-  R: "#b8382a", // chu sa
+  W: "#f3ecdb", // giấy (cổ áo)
+  R: "#ad4336", // chu sa
   G: "#4a453e", // lông thú
   g: "#2e2b27", // lông tối
   h: "#6b655b", // lông sáng

@@ -18,7 +18,7 @@ function GuArt({ g, big }: { g: GuDef; big?: boolean }) {
 
 function RankBadge({ rank }: { rank: number }) {
   return (
-    <span className="gu-rank" style={{ background: ESSENCE_COLORS[rank - 1], color: rank === 3 ? "#1c1a17" : "#fff" }}>
+    <span className="gu-rank" style={{ background: ESSENCE_COLORS[rank - 1], color: rank === 3 ? "#17150f" : "#fff" }}>
       {rank}
     </span>
   );

@@ -12,7 +12,7 @@ const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/
 type Filter = "" | "sog-pham" | "sog-chua" | "ctl" | "choi";
 const FILTERS: [Filter, string][] = [["", "Tất cả"], ["sog-pham", "Phàm"], ["sog-chua", "Chưa ghi bậc"], ["ctl", "Cổ Tiên Lộ"], ["choi", "Học được"]];
 const PATHS_USED = [...new Set(MOVE_CODEX.flatMap((m) => m.paths))].sort((a, b) => PATHS[a].name.localeCompare(PATHS[b].name, "vi"));
-const SRC_COLOR = { sog: "#7a1f12", ctl: "#776f62" };
+const SRC_COLOR = { sog: "#7a1f12", ctl: "#6e695e" };
 
 const pass = (m: MoveCodexEntry, f: Filter) =>
   !f || (f === "ctl" ? m.src === "ctl" : f === "choi" ? !!m.playable : m.src === "sog" && m.tier === (f === "sog-pham" ? "pham" : "chua"));

@@ -116,7 +116,7 @@ export default function GuTab({ c, p }: { c: Character; p: Progress }) {
                 <div className="gu-row-main">
                   <div className="gu-title"><b><ItemLink kind="gu" id={def.id} /></b>{g.vital && <span className="chip vital">Bản mệnh</span>}{active && <span className="chip">Đang luyện hóa</span>}</div>
                   <small className="muted">{RANK_NAMES[def.rank]} · {g.source === "hoang" ? "Cổ hoang" : g.source === "mua" ? "Mua" : "Học đường"}</small>
-                  <Bar value={(g.will / g.willMax) * 100} color="#b8382a" label="Ý chí" />
+                  <Bar value={(g.will / g.willMax) * 100} color="#ad4336" label="Ý chí" />
                   <small className="muted">
                     Còn {Math.ceil(g.will).toLocaleString("vi-VN")} chân nguyên{rate > 0 && ` · nhanh nhất ~${formatDuration(g.will / rate)}`}
                   </small>
@@ -225,7 +225,7 @@ function GuCard({ c, g, p }: { c: Character; g: GuInstance; p: Progress }) {
         <div className="gu-title"><b><ItemLink kind="gu" id={def.id} /></b>{g.vital && <span className="chip vital">Bản mệnh</span>}</div>
         <small className="muted">{RANK_NAMES[def.rank]} · {ROLE_LABEL[def.role]}{def.role !== "cultivate" ? ` · hiệu quả ${eff}%` : ""}</small>
         {f.drainPerDay > 0 && <Bar value={g.satiety} color="#3f7a4a" label="No" />}
-        {(def.role === "combat" || g.durability < 100) && <Bar value={g.durability} color="#a87a12" label="Bền" />}
+        {(def.role === "combat" || g.durability < 100) && <Bar value={g.durability} color="#8c7236" label="Bền" />}
         <small className="muted">
           {f.drainPerDay > 0
             ? <><ItemLink kind="item" id={f.item} short={stock < f.amount}>{foodLabel(def)}</ItemLink> · còn {stock} · {g.satiety > 0 ? `đói sau ~${hoursLeft >= 24 ? `${Math.floor(hoursLeft / 24)} ngày` : `${Math.max(1, Math.floor(hoursLeft))} giờ`}` : ""}</>

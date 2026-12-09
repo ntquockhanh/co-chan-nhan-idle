@@ -147,7 +147,7 @@ export default function ExploreTab({ c, p }: { c: Character; p: Progress }) {
           )}
         </div>
         <div className="bar-label"><span>Thể lực</span><span>{Math.floor(p.stamina)}/{maxSta}</span></div>
-        <div className="bar"><div className="bar-fill" style={{ width: `${(p.stamina / maxSta) * 100}%`, background: "#a87a12" }} /></div>
+        <div className="bar"><div className="bar-fill" style={{ width: `${(p.stamina / maxSta) * 100}%`, background: "#8c7236" }} /></div>
         {exploring && !ev && (
           <div className="bar thin" style={{ marginTop: 6 }}><div className="bar-fill" style={{ width: `${(p.exploreTimer / EXPLORE_INTERVAL) * 100}%`, background: region.color }} /></div>
         )}
