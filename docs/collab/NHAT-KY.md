@@ -89,3 +89,54 @@ Mẫu: `- 2026-12-08 [A] …`
 - `Awakening.tsx`: tải ảnh gốc → `toneSprites` → vẽ; `tests/sea.test.ts`: ngưỡng "bông quá nhỏ" lấy theo `SEA.size[0]`.
 - Bỏ nhóm bông tối theo yêu cầu: sắc còn 50% gốc, 25% lam hơn, 25% hồng hơn.
 - Nhân vật to hơn 20% (`PERSON_H` 0.75 → 0.9, Awakening.tsx), hoa nhỏ đi ~15% (`SEA.heightOfPerson` 0.42 → 0.3) cho khớp khung hình. Số tự đặt.
+
+### [A+B] 2026-12-10 Bản đồ khu vực dạng icon (bước 1)
+- Người chơi đổi mốc truyện sang **theo nguyên tác** (QUYET-DINH): các chỗ làm theo mốc "sau nguyên tác" (Phi Hạc Sơn trên Ngũ Vực…) cần soát lại, hỏi trước khi sửa.
+- Thám hiểm: bỏ sơ đồ ghim + danh sách vùng nhiều chữ, thay bằng `ZoneWalkMap` (icon mực `art/zoneIcons.ts`, đường nối `data/zoneLinks.ts`; Thanh Mao Sơn vẽ theo đường mòn trong tranh, khu khác nối hình sao từ vùng đầu). Logic thuần `game/zoneWalk.ts` (`planWalk` → hoạt ảnh → `commitWalk`). Bỏ `selectZone` (không còn ai gọi), export `clone` (progression) và `log` (explore).
+- Save: thêm `visitedZones` (types / newProgress / save `??= [p.exploreZone]`).
+- Số tự đặt chờ chốt: `WALK_STAMINA_PER` 10, `WALK_SEC_PER` 2.4s, `WALK_MIN_SEC` 0.6s, `ROAD_EVENT_CHANCE` 8% / 15% / 22% mỗi đoạn. Biến cố dọc đường = một lượt thám hiểm (trừ "yên bình") ở vùng vừa tới, không tốn thêm thể lực lượt.
+- Bước tiếp theo đã chốt: cảnh chính tuyến chương I trên bản đồ (chân dung + 1–2 câu thoại), sự kiện dạng thẻ hình + nút biểu tượng, tranh cho các khu còn lại.
+
+### [A+B] 2026-12-10 Cảnh chính tuyến trên bản đồ (bước 2) + rút gọn thương đội
+- Người chơi chốt số đi đường của bước 1 (`WALK_STAMINA_PER` 10, `WALK_SEC_PER` 2.4s, `ROAD_EVENT_CHANCE` 8/15/22%).
+- `data/mainScenes.ts`: cảnh chương I (11 bước), 1–3 lời, mỗi lời ≤ 2 câu, lời thoại tự viết (Game:) theo lời dẫn cũ; người nói "Học đường gia lão" (Cổ Nguyệt) / "Trưởng lão học đường" (phe khác) / "Ta". Chưa có chân dung NPC → ấn chữ 老.
+- `game/mainQuest.ts`: `currentScene`, `questZone`, `markSceneSeen`. Save: `MainQuestState.seen?` (types / newProgress `seen: false` / save `??= false`); `claimMainStep` tạo state mới nên tự về chưa xem.
+- `QuestMarker.tsx` trên bản đồ: 話 (cảnh mới) / 賞 (đủ mục tiêu, chạm nhận thưởng, chữ thưởng bay lên); chưa ở vùng đó thì chạm = đi tới, tới nơi tự mở cảnh. `SceneDialog.tsx` (`<dialog>` showModal, chữ hiện dần, lời cuối có mục tiêu + nút tới tab). `MainQuestCard`: đoạn văn → nút "Xem cảnh" (bước có cảnh); export `GO`.
+- Thương đội trong tab Thám hiểm: bỏ đoạn mô tả (chuyển vào `title`), chỉ còn nút ngắn dưới bản đồ.
+- Test `tests/scene.test.ts`. Còn: chân dung gia lão (prompt Gemini), biến cố nguyên tác chương I (tửu trùng, thương đoàn…) chờ người chơi chốt.
+
+
+### [A+B] 2026-12-10 Biến cố nguyên tác chương I, thẻ sự kiện, tab Thám hiểm một màn hình
+- `mainScenes.ts`: thêm lời `tms: true` (Phương Chính giáp đẳng / Phương Nguyên bính đẳng, chặn cửa học đường, tin Tửu Trùng, thương đoàn Giả gia, Giả Kim Sinh mất tích, Phương Nguyên lách vào khe đá). Người chơi là người chứng kiến (tự đặt), chỉ hiện ở Thanh Mao Sơn; phe khác vẫn còn lời thường.
+- Prompt CD-01 (Học đường gia lão, kiểu 1, điểm đỏ ở dây thẻ ngọc) trong `prompt-chan-dung.md`; dáng người tự chế vì nguyên tác không tả. Trạng thái: chờ.
+- `ExploreEventCard.tsx`: hình lớn + tên đè lên, chip chỉ số, nút ấn chữ (`CHOICE_GLYPH` trong `exploreArt.ts`, tự đặt).
+- `ExploreActs.tsx`: 4 ô 潮 / 隊 / 巢 / 傳 mở thẻ tương ứng. Chưa có huy hiệu báo thú triều / tổ đội đang chạy.
+- `ExploreTab.tsx`: bản đồ lên đầu, cảnh đi bộ thu thành ô nhỏ ở góc ít vùng nhất, bỏ các đoạn giải thích / danh sách vùng; tỉ lệ rơi gói trong `<details>`. Desktop ≥1024px: 2 cột (`.xgrid` / `.xside`), 1280×800 và 1920×1030 vừa một màn hình. Mobile có sự kiện vẫn phải cuộn xuống thẻ sự kiện.
+- Thanh cuộn ngang: lớp người đi cỡ 0×0, dịch bằng đơn vị `cqw/cqh` (`.zmap` có `container-type: size`). Khu chưa có tranh bản đồ: nền sơn thủy vẽ bằng code, mờ 35%.
+- CSS mồ côi đã xoá: `.zone-map/node/list/row…`, `.event-kicker`, `.event-choices*`, `.event-hero*`.
+
+### [A+B] 2026-12-10 Chấm báo, ô cảnh góc, icon thay chữ, gợi ý, chân dung gia lão
+- `game/exploreHints.ts` (hàm thuần): `exploreHint` trả một gợi ý ưu tiên nhất (sự kiện → trọng thương → đang bận → hết thể lực → khí huyết thấp → chân nguyên cạn → cảnh / thưởng chính tuyến → vùng mờ → lên đường → bật tự đi). Ngưỡng tự đặt: `HINT_LOW_HP` 50%, `HINT_LOW_ESSENCE` 20%. `actAlerts`: thú triều đang báo động / công, đang trong tổ, có sào huyệt gần / đang dở, truyền thừa riêng tới giờ hoặc truyền thừa chung đang mở hợp cảnh giới.
+- `art/uiIcons.tsx`: bộ icon nét mực tự vẽ 24×24 (`UiIcon`), thay chữ Hán trên ô hoạt động, nút tự đi / túi, dấu cảnh / thưởng, nút lựa chọn sự kiện (`CHOICE_GLYPH` → `CHOICE_ICON`); dòng chỉ số đầu trang thành icon + số + thanh mảnh (tên ở title + chữ ẩn); mức nguy = số khiên; khoá cảnh giới = ổ khoá + số. Người chơi đang xem bảng so sánh với game-icons / Lucide / Tabler / Phosphor — nếu chọn thư viện thì chỉ đổi phần vẽ bên trong `UiIcon`, tên icon giữ nguyên.
+- Ô cảnh góc: cỡ theo bề ngang bản đồ bằng `@container` (hệ số .46 / .6 / .8 / 1 của khung 320×200), chạm để phóng to ×1,7; nằm dưới các vùng để tên vùng luôn đọc được.
+- CD-01 vào game: `data/npcArt.ts`, `SceneDialog` dùng ảnh khi người nói có chân dung.
+- Người chơi chốt: giữ bộ icon tự vẽ; riêng ô Thú triều / Sào huyệt / Truyền thừa dùng game-icons.net (Wolf howl, Scroll unfurled — Lorc; Cave entrance — Delapouite; CC BY 3.0, đã ghi công trong CREDITS.md). Dữ liệu path nhúng thẳng trong `GAME_ICONS` (`art/uiIcons.tsx`), không thêm gói npm.
+
+## 2026-12-10 — Bản đồ sơn trại thay thanh tab [A]
+- Thanh tab (cột trái máy tính / thanh đáy điện thoại) bỏ; màn chính là **bản đồ sơn trại phủ màn hình** (`src/screens/main/NavMap.tsx`, dữ liệu `src/data/navMap.ts`). Bấm một nơi → phóng vào nơi đó (0,42s) rồi vào trang; thanh đáy có nút "圖 Bản đồ" để quay lại. Tôn trọng giảm chuyển động.
+- Khung tự đổi dọc 9:16 / ngang 16:9 theo chỗ trống (container query), mỗi nơi có hai bộ toạ độ. Gán nơi cho tab là tự chế (người chơi chọn "Sơn trại gia tộc").
+- Nền đang vẽ tạm bằng SVG; chờ ảnh Gemini BD-ST-D / BD-ST-N (ART-PROMPTS.md). Có ảnh thì đặt lại toạ độ điểm.
+- Không thêm trường save. `.xmap-card .zmap-wrap` trừ 470px thay 410px (vì có thanh đáy trên máy tính).
+- (cùng ngày) Gom còn 4 nơi theo người chơi: Thám hiểm; **Gia tộc** (Nhiệm vụ, Cẩm nang); **Nhà** (Nhân vật, Tu luyện, Cổ trùng); Giao dịch. Nơi nhiều trang có thanh chọn trang con, nhớ trang con mở gần nhất (chỉ trong phiên, không lưu save). Prompt BD-ST viết lại cho 4 nơi.
+- (cùng ngày) Ảnh bản đồ sơn trại BD-ST v5 đã vào game: `maps/son-trai-doc.jpg` (dọc) và `son-trai-ngang.jpg` (ngang, đã xoá dấu Gemini). Đặt lại toạ độ 4 điểm theo ảnh; ảnh có sẵn đường đi nên bỏ đường mòn vẽ tạm; nhãn tên nơi có nền giấy mờ cho dễ đọc. Người chơi gửi 3 ảnh, dùng ảnh dọc + ảnh ngang tối màu; bản ngang sáng màu không dùng.
+- Thanh điều hướng (nơi đang ở + nút Bản đồ) chuyển từ đáy lên **trên cùng, trên header** theo yêu cầu.
+- Thanh điều hướng chuyển xuống **dưới activity bar** (người chơi đổi ý).
+- Bản đồ phủ kín vùng nội dung (kiểu cover, căn giữa, mép tan nhẹ); phóng tối đa 1,2 lần so với vừa khít (`--nmap-max-zoom`) để không cắt mất điểm ở máy tính bảng dọc / điện thoại xoay ngang (hai cỡ này còn dải giấy mỏng hai bên). Tên gia tộc đặt ngoài khung ảnh.
+- Điểm bấm: tâm ấn (không phải cả cụm ấn + tên) đặt đúng toạ độ; đo lại toạ độ theo tâm công trình trong ảnh.
+- Dời ấn Gia tộc vào giữa sân khu nghị sự đường, ấn Giao dịch sang khu sạp chợ (người chơi báo lệch / sai).
+- Ấn Gia tộc đặt ngay cửa chính điện (cửa bên trong sân), theo người chơi.
+- Ấn chữ Hán trên bản đồ thay bằng icon tròn nhỏ (uiIcons: mountain, clan = cờ tộc, home, scale = cái cân); bỏ dòng mô tả nơi (trường `place` bỏ khỏi NAV_SPOTS); Thám hiểm dời lên đường núi phía trên chòi canh.
+- Icon Gia tộc đổi thành chính điện hai tầng mái cong (người chơi chọn); Nhà giữ ngôi nhà.
+- Icon trên bản đồ to hơn: 36–48px (trước 30–40px), hình bên trong 66%.
+- Tên địa điểm trên bản đồ to hơn: 16–20px (trước 14–17px).
+- DEV: thêm ô "Thêm vật liệu" (gõ tên lọc trong 449 vật liệu: vật liệu rơi + vật liệu phổ, nhập số lượng, bấm Thêm) trong mục Tài nguyên.

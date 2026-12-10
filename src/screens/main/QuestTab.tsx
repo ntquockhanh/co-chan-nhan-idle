@@ -35,7 +35,7 @@ export default function QuestTab({ c, p }: { c: Character; p: Progress }) {
           Gia tộc{p.quests.board.some((q) => questReady(p, q)) && <span className="tab-dot seg-dot" />}
         </button>
       </div>
-      {seg === "chinh" ? <MainQuestCard p={p} onFamily={() => setSeg("gia-toc")} /> : <>
+      {seg === "chinh" ? <MainQuestCard c={c} p={p} onFamily={() => setSeg("gia-toc")} /> : <>
       <div className="card">
         <div className="row-between">
           <h4>Bảng nhiệm vụ {faction?.name}</h4>

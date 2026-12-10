@@ -75,6 +75,7 @@ export function loadSave(): SaveData | null {
     // vùng thám hiểm lân cận (bản cập nhật thám hiểm theo vùng)
     p.areaKey ??= areaKeyOf(ch);
     p.exploreZone ??= defaultZoneId(p.areaKey);
+    p.visitedZones ??= [p.exploreZone];
     p.quests ??= newQuestState(p.rank, p.areaKey);
     p.trade ??= { bought: {}, bids: {}, auctionSession: null, sold: {}, listings: [] };
     p.trade.sold ??= {};
@@ -86,6 +87,7 @@ export function loadSave(): SaveData | null {
     grantVitalRecipe(p, false);
     // nhiệm vụ chính tuyến: save cũ bắt đầu từ bước phù hợp cảnh giới hiện tại
     p.mainQuest ??= newMainQuest(p);
+    p.mainQuest.seen ??= false;
     // sát chiêu: save cũ đã qua bước "Săn dã thú" / "Thăng luyện bản mệnh" thì nhận sát chiêu nhập môn tương ứng
     if (!p.moves) {
       p.moves = newMoveState();

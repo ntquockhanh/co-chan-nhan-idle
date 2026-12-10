@@ -76,8 +76,8 @@ export function newProgress(c: Character): Progress {
     hp: 0, injured: false, healTimer: 0, deathCount: 0, lastDeath: null,
     stamina: 0, autoExplore: true, resumeExplore: false, pendingEvent: null, quests: newQuestState(1, areaKeyOf(c)),
     trade: { bought: {}, bids: {}, auctionSession: null, sold: {}, listings: [] }, knownRecipes: [...DEFAULT_RECIPES],
-    areaKey: areaKeyOf(c), exploreZone: defaultZoneId(areaKeyOf(c)),
-    mainQuest: { step: 0, counts: [] },
+    areaKey: areaKeyOf(c), exploreZone: defaultZoneId(areaKeyOf(c)), visitedZones: [defaultZoneId(areaKeyOf(c))],
+    mainQuest: { step: 0, counts: [], seen: false },
     moves: newMoveState(),
     paths: newPathState(),
     pets: [],
@@ -250,7 +250,7 @@ export function tickMut(c: Character, p: Progress, dt: number, sum: TickSummary,
   sum.nguyenThach += tickSpring(p, dt);
 }
 
-const clone = (p: Progress): Progress => ({
+export const clone = (p: Progress): Progress => ({
   ...p, materials: { ...p.materials }, log: [...p.log], gu: (p.gu ?? []).map((g) => ({ ...g })), items: { ...(p.items ?? {}) },
   quests: { ...p.quests, board: p.quests.board.map((q) => ({ ...q })) },
   trade: { ...p.trade, bought: { ...p.trade.bought }, bids: { ...p.trade.bids } },

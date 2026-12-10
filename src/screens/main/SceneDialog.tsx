@@ -1,0 +1,83 @@
+/**
+ * Cảnh chính tuyến: hộp thoại modal kiểu truyện tranh — chân dung (hoặc ấn chữ), tên, 1–2 câu chữ hiện dần.
+ * Chạm / Enter: chữ đang chạy thì hiện hết, hết rồi thì sang lời sau; lời cuối hiện mục tiêu + nút đi làm.
+ * Esc hoặc cử chỉ quay lại: đóng (vẫn tính là đã xem).
+ */
+import { useEffect, useId, useRef, useState } from "react";
+import type { Character, Progress } from "../../game/types";
+import { SPEAKERS, type MainScene } from "../../data/mainScenes";
+import { CHAR_ART } from "../../data/charArt";
+import { NPC_ART } from "../../data/npcArt";
+import { currentStep, objectiveLabel, objectiveProgress } from "../../game/mainQuest";
+import { goTo } from "../../game/gameStore";
+import { areaKeyOf } from "../../data/exploreZones";
+import { GO } from "./MainQuestCard";
+
+/** Số chữ hiện mỗi giây */
+const TYPE_CPS = 45;
+
+export default function SceneDialog({ c, p, scene, onClose }: { c: Character; p: Progress; scene: MainScene; onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  // biến cố Thanh Mao Sơn chỉ người ở Thanh Mao Sơn mới thấy
+  const [lines] = useState(() => scene.lines.filter((l) => !l.tms || areaKeyOf(c) === "thanh-mao-son"));
+  const [i, setI] = useState(0);
+  const [shown, setShown] = useState(0);
+  const line = lines[i];
+  const last = i === lines.length - 1;
+  const typing = shown < line.text.length;
+  const sp = SPEAKERS[line.who];
+  const art = line.who === "ta" ? CHAR_ART[c.gender]?.stand.src : NPC_ART[line.who];
+
+  const step = currentStep(p);
+  const todo = step?.objectives.find((o, k) => { const x = objectiveProgress(p, o, k); return x.have < x.need; });
+  const go = todo ? GO[todo.type] : null;
+
+  useEffect(() => { ref.current?.showModal(); }, []);
+  // chữ hiện dần (giảm chuyển động: hiện ngay)
+  useEffect(() => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { setShown(line.text.length); return; }
+    setShown(0);
+    const t0 = performance.now();
+    const id = setInterval(() => {
+      const n = Math.floor(((performance.now() - t0) / 1000) * TYPE_CPS);
+      setShown(Math.min(n, line.text.length));
+      if (n >= line.text.length) clearInterval(id);
+    }, 30);
+    return () => clearInterval(id);
+  }, [line]);
+
+  /** Chạm: hiện hết chữ / sang lời sau / đóng ở lời cuối */
+  function next() {
+    if (typing) { setShown(line.text.length); return; }
+    if (!last) { setI(i + 1); return; }
+    ref.current?.close();
+  }
+
+  return (
+    <dialog ref={ref} className="scene-dlg" aria-labelledby={titleId} onClose={onClose} onClick={next}>
+      <div className="scene-who">
+        {art ? <img src={art} alt="" draggable={false} /> : <span className="scene-seal" aria-hidden="true">{sp.seal}</span>}
+      </div>
+      <div className="scene-body">
+        <h1 id={titleId} className="scene-name">{sp.name(c.factionId)}</h1>
+        <p className="scene-text" aria-live="polite">{line.text.slice(0, shown)}<span className="scene-rest" aria-hidden="true">{line.text.slice(shown)}</span></p>
+        {last && !typing && todo && (
+          <p className="scene-goal small">
+            <span className="scene-goal-mark" aria-hidden="true">▸</span> {objectiveLabel(p, todo)}
+          </p>
+        )}
+        <div className="scene-actions">
+          {last && !typing && go ? (
+            <button type="button" className="btn btn-primary" autoFocus
+              onClick={(e) => { e.stopPropagation(); ref.current?.close(); goTo(go[0]); }}>{go[1]}</button>
+          ) : (
+            <button type="button" className="btn" autoFocus onClick={(e) => { e.stopPropagation(); next(); }}>
+              {last && !typing ? "Đóng" : "Tiếp"}
+            </button>
+          )}
+        </div>
+      </div>
+    </dialog>
+  );
+}

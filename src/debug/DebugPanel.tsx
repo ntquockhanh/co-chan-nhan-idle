@@ -10,7 +10,8 @@ import { GRADES, type Grade } from "../data/aptitude";
 import { MAX_MORTAL_RANK, STAGES, apertureCapacity, crackRequired, wallRequired } from "../data/realms";
 import { REGIONS, REGION_IDS } from "../data/regions";
 import { FACTIONS, factionsInRegion } from "../data/factions";
-import { GATHER_LOOT } from "../data/exploreLoot";
+import { GATHER_LOOT, LOOT_BY_ID } from "../data/exploreLoot";
+import { MATERIALS } from "../data/materials";
 import { EXPLORE_EVENTS } from "../data/exploreEvents";
 import { exploreTurn, pickEnemy } from "../game/explore";
 import { loadSave } from "../game/save";
@@ -19,6 +20,13 @@ import type { Progress } from "../game/types";
 import { GU_GAME, ITEMS } from "../data/guGame";
 import { newGu } from "../game/guSystem";
 import { dieAndRevive, maxHpOf, maxStaminaOf } from "../game/vitality";
+
+/** mọi vật liệu thêm được: vật liệu rơi khi thám hiểm + vật liệu phổ (cẩm nang); trùng id thì lấy tên vật liệu rơi */
+const MAT_OPTIONS: [id: string, name: string][] = [...new Map<string, string>([
+  ...MATERIALS.map((m) => [m.id, m.name] as [string, string]),
+  ...Object.values(LOOT_BY_ID).map((l) => [l.id, l.name] as [string, string]),
+])].sort((a, b) => a[1].localeCompare(b[1], "vi"));
+const MAT_NAME = new Map(MAT_OPTIONS);
 
 const clampStage = (p: Progress): Progress => {
   const stage = Math.max(0, Math.min(STAGES.length - 1, p.stage));
@@ -32,6 +40,8 @@ export default function DebugPanel() {
   const [stones, setStones] = useState("1000");
   const [saveText, setSaveText] = useState("");
   const [msg, setMsg] = useState("");
+  const [matId, setMatId] = useState("");
+  const [matQty, setMatQty] = useState("10");
   if (!c || !p) return null;
 
   const cap = capacityOf(c, p);
@@ -221,6 +231,19 @@ export default function DebugPanel() {
           <div className="dbg-row">
             <button onClick={() => up((pp) => ({ ...pp, materials: { ...pp.materials, ...Object.fromEntries(GATHER_LOOT.map((l) => [l.id, (pp.materials[l.id] ?? 0) + 10])) } }))}>+10 vật liệu</button>
             <button onClick={() => up((pp) => ({ ...pp, materials: {} }))}>Xoá túi</button>
+          </div>
+          <div className="dbg-row">
+            {/* gõ tên để lọc; giá trị là id vật liệu */}
+            <input list="dbg-mats" placeholder="Thêm vật liệu (gõ tên)…" value={matId} onChange={(e) => setMatId(e.target.value)} aria-label="Vật liệu" style={{ flex: 1, minHeight: 36 }} />
+            <datalist id="dbg-mats">
+              {MAT_OPTIONS.map(([id, name]) => <option key={id} value={id} label={name} />)}
+            </datalist>
+            <input type="number" inputMode="numeric" min={1} value={matQty} onChange={(e) => setMatQty(e.target.value)} aria-label="Số lượng" style={{ width: 70 }} />
+            <button disabled={!MAT_NAME.has(matId) || !(Number(matQty) > 0)} onClick={() => {
+              const n = Math.floor(Number(matQty));
+              up((pp) => ({ ...pp, materials: { ...pp.materials, [matId]: (pp.materials[matId] ?? 0) + n } }));
+              flash(`+${n} ${MAT_NAME.get(matId)}`);
+            }}>Thêm</button>
           </div>
           <div className="dbg-row">
             <span>Cổ</span>

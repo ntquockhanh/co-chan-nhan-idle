@@ -1,18 +1,22 @@
 /** Nhiệm vụ chính tuyến (tab Nhiệm vụ): bước hiện tại, mục tiêu + tiến độ, nút Đi tới / Nhận thưởng */
-import type { Progress } from "../../game/types";
+import { useState } from "react";
+import type { Character, Progress } from "../../game/types";
 import { goTo, updateProgress } from "../../game/gameStore";
 import { CHAPTERS, MAIN_STEPS, type MainObjective } from "../../data/mainQuest";
-import { claimMainStep, currentStep, mainQuestDone, objectiveLabel, objectiveProgress, rewardText, stepReady } from "../../game/mainQuest";
+import { claimMainStep, currentScene, currentStep, markSceneSeen, mainQuestDone, objectiveLabel, objectiveProgress, rewardText, stepReady } from "../../game/mainQuest";
+import SceneDialog from "./SceneDialog";
 
-const GO: Record<MainObjective["type"], [string, string]> = {
+/** Mục tiêu → tab cần tới và nhãn nút */
+export const GO: Record<MainObjective["type"], [string, string]> = {
   hasVital: ["co-trung", "Tới Cổ trùng"], vitalRefined: ["co-trung", "Tới Cổ trùng"], refinedGu: ["giao-dich", "Tới Giao dịch"],
   vitalRank: ["co-trung", "Tới Hợp luyện"], vitalRecipeReady: ["co-trung", "Xem Cổ phương"], feed: ["co-trung", "Tới Cổ trùng"],
   level: ["tu-luyen", "Tu luyện"], items: ["giao-dich", "Tới Giao dịch"],
   explore: ["tham-hiem", "Đi thám hiểm"], kill: ["tham-hiem", "Đi thám hiểm"], family: ["nhiem-vu", "Nhiệm vụ gia tộc"],
 };
 
-export default function MainQuestCard({ p, onFamily }: { p: Progress; onFamily: () => void }) {
+export default function MainQuestCard({ c, p, onFamily }: { c: Character; p: Progress; onFamily: () => void }) {
   const idx = p.mainQuest?.step ?? 0;
+  const [watch, setWatch] = useState(false);
   if (mainQuestDone(p)) {
     return (
       <div className="card main-quest done">
@@ -23,6 +27,7 @@ export default function MainQuestCard({ p, onFamily }: { p: Progress; onFamily: 
     );
   }
   const s = currentStep(p)!;
+  const scene = currentScene(p);
   const ready = stepReady(p);
   const firstUndone = s.objectives.findIndex((o, i) => { const x = objectiveProgress(p, o, i); return x.have < x.need; });
   const go = firstUndone >= 0 ? GO[s.objectives[firstUndone].type] : null;
@@ -36,7 +41,10 @@ export default function MainQuestCard({ p, onFamily }: { p: Progress; onFamily: 
       </div>
       <div className="bar thin mq-progress"><div className="bar-fill" style={{ width: `${pct}%` }} /></div>
       <h4 className="mq-title">{s.title}</h4>
-      <p className="mq-story">{s.story}</p>
+      {scene ? (
+        <button type="button" className="btn btn-sm mq-scene" onClick={() => setWatch(true)}>{p.mainQuest.seen ? "Xem lại cảnh" : "Xem cảnh"}</button>
+      ) : <p className="mq-story">{s.story}</p>}
+      {watch && scene && <SceneDialog c={c} p={p} scene={scene} onClose={() => { setWatch(false); updateProgress((_c, pp) => markSceneSeen(pp)); }} />}
       <ul className="mq-objectives">
         {s.objectives.map((o, i) => {
           const x = objectiveProgress(p, o, i);

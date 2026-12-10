@@ -4,7 +4,9 @@ Chỉ ghi điều người chơi đã đồng ý. Con số nằm trong code là 
 Đổi điều gì ở đây → phải hỏi người chơi trước, rồi ghi dòng mới kèm ngày (giữ dòng cũ, gạch đi).
 
 ## Định hướng chung
-- Game idle web (mobile + desktop), cốt truyện Cổ Chân Nhân, mốc thời gian **sau** nguyên tác.
+- ~~Game idle web (mobile + desktop), cốt truyện Cổ Chân Nhân, mốc thời gian **sau** nguyên tác.~~
+- **(2026-12-10) Đổi mốc: TRƯỚC / theo nguyên tác.** Người chơi đi theo cốt truyện nguyên tác, chứng kiến các biến cố (Lang triều, truyền thừa Hoa Tửu Hành Giả, Bạch gia đánh Cổ Nguyệt…). Những chỗ đã làm theo mốc "sau nguyên tác" (ví dụ bản đồ Ngũ Vực không vẽ Phi Hạc Sơn) cần soát lại, hỏi người chơi trước khi sửa.
+- **Ít chữ, nhiều tương tác (2026-12-10)**: kể chuyện bằng cảnh ngắn (chân dung + 1–2 câu thoại, chạm để tiếp), số liệu chi tiết giấu sau nút. Bản đồ khu vực dạng icon (mỗi nơi một icon, icon đơn giản dùng chung được); chạm nút nào cũng đi, nhân vật tự đi qua các nút giữa; đi đường tốn thể lực theo độ dài + vài giây hoạt ảnh + có thể gặp biến cố giữa đường. Vùng chưa tới phủ sương, vùng đã tới có ấn son. Làm trước Thanh Mao Sơn. Số đi đường đã chốt: 10 thể lực / đơn vị đường, 2,4 giây / đơn vị, biến cố dọc đường 8% / 15% / 22% mỗi đoạn. Bỏ đoạn mô tả thương đội, chỉ còn nút.
 - Đồ hoạ: nền và màn tu luyện thủy mặc; nhân vật, thú dạng ảnh (trước đây pixel). Không dùng hình manhua / bìa truyện, kể cả để AI vẽ theo.
 - Hướng tới nhiều người chơi. Ý tưởng không ảnh hưởng nhiều người chơi → làm luôn; có ảnh hưởng (kinh tế chung, giao dịch, xếp hạng) → nêu trước.
 - Mọi cập nhật bám sát nguyên tác; tự chế phải hỏi trước. Báo rõ mọi con số tự đặt.
