@@ -5,6 +5,8 @@
 import { grantVitalMove } from "./killerMoves";
 import { MOVE_BY_ID, VITAL_MOVE } from "../data/killerMoves";
 import { MAIN_STEPS, levelOf, type MainObjective, type MainStep } from "../data/mainQuest";
+import { MAIN_SCENES, type MainScene } from "../data/mainScenes";
+import { zonesOf } from "../data/exploreZones";
 import { ITEMS, RECIPES, VITAL_UPGRADE } from "../data/guGame";
 import { lootName } from "../data/exploreLoot";
 import { defOf, hasVital, recipeReady } from "./guSystem";
@@ -86,3 +88,21 @@ export function claimMainStep(p: Progress): Progress {
 }
 
 export const mainQuestDone = (p: Progress) => (p.mainQuest?.step ?? 0) >= MAIN_STEPS.length;
+
+/** Cảnh của bước hiện tại (nếu bước đó có cảnh) */
+export function currentScene(p: Progress): MainScene | undefined {
+  const s = currentStep(p);
+  return s && MAIN_SCENES[s.id];
+}
+
+/** Vùng đặt dấu chính tuyến trên bản đồ khu đang ở: chỗ diễn cảnh, khu khác thì vùng đầu của khu */
+export function questZone(p: Progress): string {
+  const at = currentScene(p)?.at;
+  const zones = zonesOf(p.areaKey);
+  return at && zones.some((z) => z.id === at) ? at : zones[0].id;
+}
+
+/** Đánh dấu đã xem cảnh của bước hiện tại (bất biến) */
+export function markSceneSeen(p: Progress): Progress {
+  return p.mainQuest.seen ? p : { ...p, mainQuest: { ...p.mainQuest, seen: true } };
+}

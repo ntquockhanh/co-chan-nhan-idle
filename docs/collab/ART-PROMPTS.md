@@ -13,6 +13,7 @@ Từ 2026-12-09, mỗi loại ảnh vẽ theo một kiểu: **kiểu 1** (thủy
 | Nhân vật chính | NV-xx | `src/assets/art/char/nv-xx.webp` | cao 520px, cắt sát | trong suốt | `src/data/charArt.ts` |
 | Dã thú | TH-xx | `src/assets/art/beasts/<id thú>.webp` | cạnh dài 360px, cắt sát | trong suốt | `src/data/beastArt.ts` |
 | Sự kiện thám hiểm | EV-xx | `src/assets/art/events/ev-<id>.webp` | 560×560 | tranh kín khung, viền giấy loang | `EVENT_ART` trong `src/data/exploreArt.ts` |
+| Chân dung NPC (cảnh chính tuyến) | CD-xx | `src/assets/art/npc/<id>.webp` | cao 520px, nửa người, cắt sát | trong suốt | `src/data/npcArt.ts` |
 | Dải nền vùng | VG-xx | `src/assets/art/strips/vung-<tên>.webp` | 904×338, liền mép trái–phải | tranh kín | `ZONE_STRIP` trong `src/data/exploreArt.ts` |
 | Bản đồ khu vực | BD-xx | `src/assets/art/zones/<id khu>.jpg` | 1536×1024, không chữ | tranh kín | `src/data/zoneMaps.ts` |
 | Bản đồ vực | — | `src/assets/art/maps/<vực>.jpg` | 1536×1024 | tranh kín | `src/data/regionMaps.ts` |
@@ -38,6 +39,7 @@ Từ 2026-12-09, mỗi loại ảnh vẽ theo một kiểu: **kiểu 1** (thủy
 ## Danh sách prompt
 | Mã | Nội dung | File đích | Trạng thái | Ghi chú |
 |---|---|---|---|---|
+| CD-01 (kiểu 1) | Chân dung Học đường gia lão (Cổ Nguyệt) cho hộp thoại cảnh chính tuyến; điểm đỏ ở dây tua ngọc bài. Prompt: `docs/collab/prompt-chan-dung.md` | `src/assets/art/npc/hoc-duong-gia-lao.webp` | xong (2026-12-10) | Nguyên tác không tả ngoại hình → dáng, tóc, áo là tự chế |
 | NV-DI-B nam / nữ (kiểu 1) | Bốn khung chu kỳ bước nhìn sau lưng (đính kèm ảnh NV-DI làm mẫu), để nhân vật lễ khai khiếu bước chân như người thật. Prompt: `docs/collab/prompt-khai-khieu.md` | `src/assets/art/char/di-nam-1..4.webp`, `di-nu-1..4.webp` | nam: xong · nữ: chờ | Nam: Gemini cho 4 khung chạm gót (2 phải, 2 trái), không có khung chuyển chân; vẫn dùng được |
 | TD-01 (kiểu 2) | Nền phủ trọn màn tiêu đề: Thanh Mao Sơn chạng vạng mưa xuân, dải đèn sơn trại dọc sườn (ch. 1). Prompt: `docs/collab/prompt-khai-khieu.md` | `src/assets/art/nen-tieu-de.jpg` | xong | Chừa trời sương giữa phía trên cho chữ |
 | TN-01 (kiểu 2) | Nền phủ trọn màn tạo nhân vật: quảng trường trước lầu gia tộc năm tầng buổi sớm (ch. 4), không người. Prompt: `docs/collab/prompt-khai-khieu.md` | `src/assets/art/nen-tao-nhan-vat.jpg` | xong | Cảnh Cổ Nguyệt nhưng vẽ chung chung (chưa chọn vực ở bước này) |
@@ -59,3 +61,114 @@ Từ 2026-12-09, mỗi loại ảnh vẽ theo một kiểu: **kiểu 1** (thủy
 | BD-TM v2 (kiểu 2) | Bản đồ vực Tây Mạc, như trên (ảnh cũ `tay-mac.jpg`). Vực bích phía đông vẽ thành sương cam nhạt | `src/assets/art/maps/tay-mac.jpg` | xong | Đã thay vào game 2026-12-09, người chơi duyệt; tên địa danh vẽ bằng code (`regionLabels.ts`). Cách làm như BD-NC v2 |
 | BD-TC v2 (kiểu 2) | Bản đồ vực Trung Châu, như trên (ảnh cũ `trung-chau.jpg`). Sửa nguyên tác theo QUYET-DINH: bỏ Thiên Đình trên đỉnh Thiên Thê, bỏ Phi Hạc Sơn (thành núi thường) | `src/assets/art/maps/trung-chau.jpg` | xong | Đã thay vào game 2026-12-09, người chơi duyệt; tên địa danh vẽ bằng code (`regionLabels.ts`). Cờ Tiên Hạc Môn đang ở chỗ Phi Hạc Sơn cũ, chờ chốt trụ sở mới |
 | BD-DH v2 (kiểu 2) | Bản đồ vực Đông Hải, như trên (ảnh cũ `dong-hai.jpg`). Vực bích phía tây vẽ thành sương nước xanh xám | `src/assets/art/maps/dong-hai.jpg` | xong | Đã thay vào game 2026-12-09, người chơi duyệt; tên địa danh vẽ bằng code (`regionLabels.ts`). Cách làm như BD-NC v2 |
+| BD-ST-D (kiểu 2) | Bản đồ Cổ Nguyệt sơn trại, **dọc 9:16** (điện thoại): đỉnh núi trên cùng, cổng trại dưới đáy, 4 nơi theo `NAV_SPOTS` (`src/data/navMap.ts`) | `src/assets/art/maps/son-trai-doc.jpg` → `NAV_MAP_ART.tall` | xong (2026-12-10, v5) | Prompt ở mục "Bản đồ sơn trại" bên dưới. Khi có ảnh phải đặt lại `x,y` các điểm theo hình |
+| BD-ST-N (kiểu 2) | Như trên, **ngang 16:9** (máy tính) | `src/assets/art/maps/son-trai-ngang.jpg` → `NAV_MAP_ART.wide` | xong (2026-12-10, v5) | Khi có ảnh phải đặt lại `wx,wy` |
+| BD-ST-X (kiểu 2, sửa ảnh) | Sửa cả 2 ảnh BD-ST v5: xoá đoàn xe ngựa vẽ sẵn ở góc trái dưới (ngoài cổng chợ), để trống con đường đất | ghi đè `son-trai-doc.jpg` / `son-trai-ngang.jpg` | ngang xong (2026-12-10), dọc còn chờ | Toạ độ 4 nơi và `CARAVAN_PATH` giữ nguyên nếu bố cục không đổi |
+| TD-01 (kiểu 2, tách nền) | Đoàn ngựa thương đoàn chạy trên bản đồ sơn trại: xe mui bạt + ngựa, nhìn ngang quay trái | `src/assets/art/maps/thuong-doan.webp` → `CARAVAN_ART` (`src/data/navMap.ts`) | xong (2026-12-10) | Tách nền, cắt sát, cạnh dài ~360px |
+| TD-02 (kiểu 2, tách nền) | Thương đoàn có Bảo Đồng Thiềm và Giả Phú dẫn đầu (ch. 39), quay trái, thay TD-01. Prompt: `docs/collab/prompt-thuong-doan.md` | ghi đè `src/assets/art/maps/thuong-doan.webp` | chờ | |
+| EV-TD (kiểu 1) | Thương đoàn tiến vào sơn trại, dân làng ra đón (ch. 39). Prompt: `docs/collab/prompt-thuong-doan.md` | `src/assets/art/events/ev-thuong-doan.webp` | chờ | Điểm màu vàng cam của cóc (không phải đỏ): chờ người chơi chốt |
+
+### Bản đồ sơn trại (BD-ST-D / BD-ST-N) — bản 2026-12-10, 4 nơi
+Bốn nơi (khớp `NAV_SPOTS`): **Thám hiểm** = đường mòn lên núi (trên cùng); **Gia tộc** = nghị sự đường có sân đá (Nhiệm vụ + Cẩm nang); **Nhà** = nhà trúc của nhân vật (Nhân vật + Tu luyện + Cổ trùng); **Giao dịch** = chợ trong cổng trại (dưới cùng).
+Nguyên tác: Cổ Nguyệt sơn trại trên sườn Thanh Mao sơn ở Nam Cương, tộc nhân ở nhà tre / gỗ, thương đoàn ghé trại. Tự chế: nghị sự đường, chợ cổng trại, bố cục. Không vẽ chữ, icon, người: điểm bấm do code vẽ.
+
+**Dọc 9:16 (BD-ST-D)**
+```
+Style: realistic traditional Chinese landscape painting in ink and light color (qianjiang shanshui) on aged silk, very fine thin brush lines, detailed texture strokes on rocks and cliffs, trees painted as tiny ink dots and fine strokes, muted desaturated palette (soft grey-green, pale umber, faded ochre, pale grey-blue water, touches of faded vermilion), cream aged paper, deep atmospheric perspective with distant areas dissolving into mist, quiet and majestic. NOT cartoon, NOT children's book illustration, NOT a fantasy RPG map, no thick outlines, no flat color fills, no cel shading, no cute icons, no saturated colors, no glow, no 3D render, no parchment border. No text, no labels, no letters, no signature, no seal stamp, no watermark, no frame.
+
+Composition: vertical 9:16 aerial landscape painting seen from high above at a three-quarter angle. A small mountain clan village on the terraced slope of a tall forested mountain in a humid southern frontier, bamboo groves and mist all around. Four clearly separated places, linked by one winding dirt path that zigzags down the slope:
+1. Top center (about 13% from the top): the path leaves the village and climbs into misty forested peaks, a few stone steps and a small wooden archway at the edge of the wild.
+2. Upper left (about 37% from the top): the clan meeting hall, the largest building, dark timber with a tiled roof and a wide flat stone courtyard in front, a few old trees beside it.
+3. Lower right (about 60% from the top): one modest bamboo house on stilts with a small fenced yard and a few bamboo stalks, quiet and homely, slightly apart from the other houses.
+4. Bottom center (about 87% from the top): a wooden village gate in a palisade wall, with a small open market square just inside it, a few simple stalls with faded cloth awnings and carts.
+Smaller clusters of bamboo and timber houses fill the slope between these places, painted lighter so the four places stand out. Leave soft open space around each of the four places. Everything small at this scale, no people. No diorama, no miniature, no box.
+```
+
+**Ngang 16:9 (BD-ST-N)**: dùng cùng khối Style, thay phần Composition:
+```
+Composition: wide 16:9 aerial landscape painting seen from high above at a three-quarter angle. A small mountain clan village spread across the terraced slope of a tall forested mountain in a humid southern frontier, bamboo groves and mist all around. Four clearly separated places, linked by one winding dirt path:
+1. Top center (about 16% from the top, middle of the width): the path climbs out of the village into misty forested peaks, a few stone steps and a small wooden archway at the edge of the wild.
+2. Left side (about a quarter of the width from the left, a little above the middle): the clan meeting hall, the largest building, dark timber with a tiled roof and a wide flat stone courtyard in front, a few old trees beside it.
+3. Right side (about three quarters of the width from the left, at the middle height): one modest bamboo house on stilts with a small fenced yard and a few bamboo stalks, quiet and homely, slightly apart from the other houses.
+4. Bottom center: a wooden village gate in a palisade wall, with a small open market square just inside it, a few simple stalls with faded cloth awnings and carts.
+Smaller clusters of bamboo and timber houses fill the slope between these places, painted lighter so the four places stand out. Leave soft open space around each of the four places. Everything small at this scale, no people. No diorama, no miniature, no box.
+```
+
+### BD-ST v2 (2026-12-10) — sửa sau ảnh ngang v1
+Ảnh v1 (ngang) bị loại: vẽ kiểu tranh minh hoạ màu xanh tươi, không phải sơn thủy; nhà quá thưa; cổng đầu đường vẽ thành cổng torii kiểu Nhật. Người chơi chốt: sơn trại là **một tòa thành đông đúc** (tự chế: có tường thành, nhà san sát).
+Sửa: **đính kèm `src/assets/art/maps/nam-cuong.jpg` để Gemini học nét vẽ và màu** (cách đã đúng với bản đồ 5 vực); tả thành dày đặc mái nhà; bỏ các chi tiết lẻ dễ thành minh hoạ (mái che sạp hàng, xe đẩy, vườn rau); thêm câu chặn kiến trúc Nhật và màu xanh tươi.
+
+**Ngang 16:9 (BD-ST-N v2)**: gửi kèm ảnh `nam-cuong.jpg`.
+```
+Use the attached image ONLY as a reference for brushwork, palette and paper texture: grey-black ink with fine linework, desaturated grey-green and pale umber washes, cream aged silk, heavy drifting mist. Do not copy its content or layout.
+
+Style: realistic traditional Chinese landscape painting in ink and light color (qianjiang shanshui) on aged silk, mostly grey and black ink with only faint washes of color, very fine thin brush lines, detailed texture strokes on rocks and cliffs, trees painted as tiny ink dots, large areas of mist and unpainted silk, deep atmospheric perspective. NOT a digital painting, NOT a game concept art illustration, NOT cartoon, NOT anime, no bright or saturated green, no glossy colors, no thick outlines, no glow, no 3D render. No Japanese architecture, no torii gates, no thatched Japanese farmhouses. No text, no labels, no letters, no signature, no seal stamp, no watermark, no frame.
+
+Composition: wide 16:9 aerial landscape painting seen from very high above at a three-quarter angle. A large, crowded walled mountain town of an ancient southern Chinese clan, built in tiers on the slope of a tall misty mountain. Hundreds of grey-tiled and bamboo rooftops packed tightly together, narrow lanes and stone stairways winding between them, a long stone town wall with watchtowers curving around the whole town. Four landmarks stand out, each surrounded by a little open space:
+1. Top center: above the town, a stone stairway leaves through a small gate in the upper wall and climbs into forested misty peaks.
+2. Left, a little above the middle: the clan hall compound, the largest buildings in town, layered dark tiled roofs inside their own walled courtyard with a wide stone square in front.
+3. Right, at the middle height: a quiet bamboo house on stilts with a small yard, half hidden by a bamboo grove, at the edge of a dense residential quarter.
+4. Bottom center: the main town gate, a tall wooden gate tower in the town wall, and just inside it a busy market street crowded with rows of low shop roofs.
+Everything small at this scale, the town fills most of the picture, mist drifting between the tiers. No people visible. No diorama, no miniature, no box.
+```
+
+**Dọc 9:16 (BD-ST-D v2)**: dùng y hệt, chỉ thay câu đầu Composition thành `vertical 9:16 aerial landscape painting …` và bố cục: 1 trên cùng giữa; 2 bên trái khoảng 1/3 từ trên xuống; 3 bên phải khoảng 3/5 từ trên xuống; 4 dưới cùng giữa.
+
+### BD-ST v3 (2026-12-10) — theo ảnh ví dụ người chơi gửi
+Người chơi gửi một ảnh thành trì nhìn từ trên cao làm ví dụ: nét mực mảnh, màu nước nhạt trên giấy kem, tường thành có chòi canh bao quanh, mái ngói xám san sát theo đường phố, cờ đỏ và đèn lồng làm điểm son, mép tranh tan vào sương. **Chỉ học kiểu vẽ và bố cục chung bằng lời, không gửi ảnh đó cho Gemini** (chưa rõ nguồn ảnh; xem luật "chỉ học kiểu vẽ, không bắt chước ảnh").
+Khác ảnh ví dụ: thành của mình dựng trên sườn núi Nam Cương (không phải đồng bằng), không cung điện vàng, không hoa anh đào, không sư tử đá, không cầu lớn. Bỏ đính kèm `nam-cuong.jpg` của v2, vì kiểu màu nhạt có xanh và son của ảnh ví dụ đã khác bản đồ vực.
+**Ngang 16:9 (BD-ST-N v3):**
+```
+Style: traditional Chinese ink line drawing with light watercolor wash on cream rice paper, very fine and precise brown-black ink outlines, soft muted washes (grey roof tiles, pale ochre ground and walls, soft sage and pine green trees, pale blue-grey water), small accents of vermilion on banners and lanterns only, large areas of unpainted cream paper, the edges of the picture dissolving into soft white mist and clouds. Calm, detailed, hand-painted look. NOT a digital painting, NOT game concept art, NOT cartoon, NOT anime, no saturated colors, no glow, no 3D render, no thick outlines. No Japanese architecture, no torii, no cherry blossoms. No text, no labels, no letters, no signature, no seal stamp, no watermark, no frame.
+
+Composition: wide 16:9 bird's-eye view from high above at a three-quarter angle, the whole town visible inside the frame. A crowded walled mountain town of an ancient southern Chinese clan, built in rising tiers on the lower slope of a forested misty mountain, the mountain peaks and pine-covered cliffs behind it at the top of the picture. A grey stone town wall with square watchtowers and small red banners encloses the whole town. Inside, dense rows of grey-tiled roofs and a few bamboo stilt houses packed along stone streets and stairways climbing the slope, small trees between the houses, red lanterns along the main street. Four landmarks stand out, each with a little open space around it:
+1. Top center: at the back of the town, a small gate in the upper wall opens onto a stone stairway that climbs up into the misty mountain forest.
+2. Left, a little above the middle: the clan hall compound, the largest building complex in town, layered dark tiled roofs with a walled courtyard and a wide stone square in front, red banners at its entrance.
+3. Right, at the middle height: a modest bamboo house on stilts with a small fenced yard, half hidden by a bamboo grove, at the edge of the residential quarter.
+4. Bottom center: the main town gate, a gate tower with a tiled roof over an arched passage in the front wall, a stone road leading out, and just inside the gate a busy market street lined with rows of shop roofs and cloth-covered stalls.
+A small stream winds past the outside of the wall. Everything small and detailed, no people visible.
+```
+**Dọc 9:16 (BD-ST-D v3):** như trên, đổi `wide 16:9` thành `vertical 9:16`; vị trí: 1 trên cùng giữa, 2 bên trái khoảng 1/3 từ trên xuống, 3 bên phải khoảng 3/5 từ trên xuống, 4 dưới cùng giữa.
+
+### BD-ST v4 (2026-12-10) — bố cục khác hẳn ảnh mẫu
+Ảnh v3 Gemini ra gần như chép ảnh ví dụ (trục đường giữa, cung điện vàng trên cùng, cổng có sư tử đá, cầu vòm, thác) → loại. v4 đổi hẳn bố cục: núi bên phải, thành leo chéo từ dưới trái lên trên phải trên ruộng bậc thang, hàng rào đá-gỗ thay tường thành, và câu chặn các chi tiết của ảnh mẫu. Bốn nơi khớp `NAV_SPOTS` (toạ độ đã đổi theo bố cục này): Thám hiểm trên phải (cổng gác + đường mòn vào rừng, cầu treo); Gia tộc giữa trái phía trên (nghị sự đường trên nền đá cao, sân rộng, cột cờ); Nhà giữa phải (nhà sàn tre hai tầng, sân nhỏ, giếng, rặng tre); Giao dịch dưới trái (cổng chính, chợ phiên, thương đoàn đóng xe ngoài cổng — thương đoàn ghé trại là nguyên tác). **Mở cuộc trò chuyện Gemini mới, không gửi kèm ảnh nào.**
+
+**Ngang 16:9 (BD-ST-N v4):**
+```
+Style: traditional Chinese ink line drawing with light watercolor wash on cream rice paper, very fine brown-black ink outlines, soft muted washes (grey roof tiles, pale ochre earth, sage and pine green trees, pale blue-grey mist), tiny vermilion accents on a few flags and lanterns only, large areas of unpainted cream paper, edges dissolving into white mist. Hand-painted, calm and detailed. NOT a digital painting, NOT game concept art, NOT cartoon, NOT anime, no saturated colors, no glow, no 3D render. No text, no labels, no letters, no signature, no seal stamp, no watermark, no frame.
+
+Composition: wide 16:9 bird's-eye view at a three-quarter angle, strongly ASYMMETRIC. A steep forested mountain rises on the RIGHT side of the picture; a crowded clan town of the southern frontier climbs DIAGONALLY up its slope, from the lower left corner to the upper right. The town is built on narrow stepped terraces held by rough stone retaining walls, with hundreds of small grey-tiled and bamboo roofs packed close together, crooked lanes and long stone stairways zigzagging uphill. Instead of a palace or a grand wall, the town is enclosed by a low rough stone-and-timber palisade that follows the terrain. Bamboo groves and old pines grow between the terraces, mist lies in the hollows. Four places stand out clearly, each with a little open space around it:
+1. EXPLORE, upper right: at the highest edge of the town a small wooden watch-gate with a lookout platform opens onto a narrow trail that climbs into wild dense forest, jagged cliffs and a deep misty gorge crossed by a rope bridge.
+2. CLAN, upper middle-left: the clan's ancestral meeting hall, the biggest building in town, a long hall with heavy dark tiled roof on a high stone terrace, a wide flat stone courtyard in front with a tall flagpole, reached by a broad stairway.
+3. HOME, middle right: one modest two-storey bamboo house on stilts with a small yard, a woodpile and a stone well, half hidden in its own bamboo grove at the quiet edge of the houses.
+4. TRADE, lower left: the town's main gate, a simple wooden gate tower in the palisade, and around it a lively open market square full of tents, stalls and goods, with a merchant caravan of covered wagons and pack animals camped just outside the gate along the road.
+Everything small and detailed, no people visible.
+Do NOT use: a straight central avenue, symmetrical layout, a palace or golden roofs at the top, a ring-shaped city wall, an arched stone bridge, stone lions, waterfalls, willows by a river, cherry blossoms, Japanese architecture or torii.
+```
+**Dọc 9:16 (BD-ST-D v4):** đổi `wide 16:9` thành `vertical 9:16`; núi ở phía trên, thành leo từ dưới lên; vị trí: 1 trên cùng bên phải, 2 bên trái khoảng 1/3 từ trên xuống, 3 bên phải khoảng 3/5 từ trên xuống, 4 dưới cùng bên trái.
+
+### BD-ST v5 (2026-12-10) — sau ảnh v4
+Ảnh v4 (ngang): người chơi thấy hợp làm sơn trại, nhưng màu còn sáng và khu gia tộc còn nhỏ. Hai cách:
+**Cách A, sửa ảnh v4** (gửi lại ảnh v4 cho Gemini, đây là ảnh của mình nên được):
+```
+Edit this image. Keep the same composition, viewpoint, the palisade, the houses, the watch-gate with the rope bridge, the bamboo house with the well and the market at the lower-left gate exactly where they are. Change only two things:
+1. Make the whole picture darker and more muted, like an old ink painting on aged silk: mostly grey and brown-black ink, desaturated grey-green trees, pale umber earth, aged yellowed cream paper, slightly heavier mist in the hollows. No bright greens, no clean white paper, only the small red flag stays as the single vermilion accent.
+2. Make the clan compound in the upper middle-left much larger and grander, about twice its current size, taking space from the houses around it: a walled compound on two high stone terraces with a roofed main gate at the top of the broad stairway, a big main hall with a double-eave dark tiled roof, two long side halls framing a wide paved courtyard, a smaller hall behind it, a tall flagpole and a pair of stone lanterns in the courtyard.
+No text, no labels, no signature, no watermark, no frame.
+```
+**Cách B, tạo mới** (cuộc trò chuyện mới, không kèm ảnh):
+```
+Style: old Chinese ink painting with light color on aged yellowed silk, mostly grey and brown-black ink with fine precise linework, only faint desaturated washes (grey roof tiles, pale umber earth and walls, muted grey-green trees, grey-blue mist), one tiny vermilion accent on the clan flag, aged cream paper showing through, heavy soft mist in the hollows and along the edges. Quiet, dim, weathered. NOT a digital painting, NOT game concept art, NOT cartoon, NOT anime, no bright or clean colors, no bright green, no glow, no 3D render. No text, no labels, no letters, no signature, no seal stamp, no watermark, no frame.
+
+Composition: wide 16:9 bird's-eye view at a three-quarter angle, asymmetric. A steep forested mountain with cliffs rises on the RIGHT; a crowded clan mountain village climbs DIAGONALLY up its slope from the lower left to the upper right, on stepped terraces held by rough stone retaining walls, enclosed by a stone-and-timber palisade that follows the terrain. Many grey-tiled and thatched houses packed close together along a long stone stairway street and crooked lanes, bamboo groves and old pines between them. Four places stand out:
+1. EXPLORE, upper right: at the top of the village a wooden watch-gate with a lookout platform opens onto a trail into wild forest; a rope bridge crosses a deep misty gorge beside it.
+2. CLAN, upper middle-left, the LARGEST and grandest part of the village, about a quarter of the picture: a walled compound on two high stone terraces reached by a broad stairway with a roofed main gate; a big main hall with a double-eave dark tiled roof, two long side halls framing a wide paved courtyard, a smaller ancestral hall behind, a tall flagpole and stone lanterns in the courtyard.
+3. HOME, middle right: one modest two-storey bamboo house on stilts with a small fenced yard, a woodpile and a stone well, half hidden in a bamboo grove at the quiet edge of the houses.
+4. TRADE, lower left: the main wooden gate tower in the palisade, a busy market square with stalls and goods inside it, and a small merchant caravan of covered wagons and pack animals stopped on the road outside the gate.
+Everything small and detailed, no people visible. Do NOT use: a central straight avenue, symmetry, golden roofs, a ring-shaped city wall, arched stone bridges, stone lions, willows, cherry blossoms, Japanese architecture or torii.
+```
+Dọc 9:16: đổi `wide 16:9` thành `vertical 9:16`, núi ở phía trên; vị trí: 1 trên cùng bên phải, 2 bên trái khoảng 1/3 từ trên xuống, 3 bên phải khoảng 3/5 từ trên xuống, 4 dưới cùng bên trái.
+
+### BD-ST-X và TD-01 (2026-12-10) — đoàn ngựa thương đoàn chạy trên bản đồ
+**BD-ST-X** (gửi kèm từng ảnh, mỗi ảnh một lần, chat mới): xem prompt trong tin nhắn bàn giao; ý chính: chỉ xoá đoàn xe ngựa + người ở góc trái dưới, vẽ lại con đường đất trống, giữ nguyên mọi thứ khác (tỉ lệ, màu, vị trí nhà).
+**TD-01**: đoàn buôn nhỏ (2 xe mui bạt, 2 ngựa, 2 người dắt), nhìn ngang quay sang trái, nét sơn thủy mảnh như bản đồ, nền trắng phẳng. Tự chế: số xe, số ngựa, mui bạt (nguyên tác chỉ nói thương đoàn Giả gia ghé sơn trại, không tả xe).

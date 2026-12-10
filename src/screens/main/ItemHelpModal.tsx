@@ -17,10 +17,10 @@ import type { Progress } from "../../game/types";
 import SellPanel from "./SellPanel";
 
 const ACTION: Partial<Record<SourceKind, { label: string; go: () => void }>> = {
-  "cho": { label: "Tới Chợ", go: () => goTo("giao-dich", "cho") },
-  "cho-luan-phien": { label: "Tới Chợ", go: () => goTo("giao-dich", "cho") },
-  "thuong-doan": { label: "Xem Thương đoàn", go: () => goTo("giao-dich", "thuong-doan") },
-  "dau-gia": { label: "Xem Đấu giá", go: () => goTo("giao-dich", "dau-gia") },
+  "cho": { label: "Tới Chợ", go: () => goTo("giao-dich") },
+  "cho-luan-phien": { label: "Tới Chợ", go: () => goTo("giao-dich") },
+  "thuong-doan": { label: "Xem Thương đoàn", go: () => goTo("thuong-doan") },
+  "dau-gia": { label: "Xem Đấu giá", go: () => goTo("dau-gia") },
   "tham-hiem": { label: "Đi thám hiểm", go: () => goTo("tham-hiem") },
   "nhiem-vu": { label: "Bảng nhiệm vụ", go: () => goTo("nhiem-vu") },
   "hop-luyen": { label: "Hợp luyện", go: () => goTo("co-trung") },

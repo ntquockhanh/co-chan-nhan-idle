@@ -4,7 +4,7 @@
  */
 import { EXPLORE_EVENTS, EVENT_BY_ID, type ExploreEventDef } from "../data/exploreEvents";
 import { BEAST_LOOT, BEE_HIVE, LOOT_BY_ID, lootName, type LootDef } from "../data/exploreLoot";
-import { ROUTE_AREAS, TRAVEL_STAMINA, areaKeyOf, defaultZoneId, zoneOf, zonesOf, type ExploreZone } from "../data/exploreZones";
+import { ROUTE_AREAS, TRAVEL_STAMINA, areaKeyOf, defaultZoneId, zoneOf, type ExploreZone } from "../data/exploreZones";
 import { GU_GAME, ITEMS } from "../data/guGame";
 import { ENEMIES, escapeChance, playerFighter, simulateBattle, type BattleResult, type EnemyDef } from "../combat/battle";
 import { resolveHit } from "../combat/formulas";
@@ -80,7 +80,7 @@ export interface ExploreSummary {
   clues?: number;               // manh mối truyền thừa gặp được
 }
 
-const log = (p: Progress, msg: string) => { p.log.unshift(msg); if (p.log.length > LOG_MAX) p.log.length = LOG_MAX; };
+export const log = (p: Progress, msg: string) => { p.log.unshift(msg); if (p.log.length > LOG_MAX) p.log.length = LOG_MAX; };
 const addMat = (p: Progress, sum: ExploreSummary | null, id: string, n: number) => {
   p.materials[id] = (p.materials[id] ?? 0) + n;
   if (sum) sum.materials[id] = (sum.materials[id] ?? 0) + n;
@@ -416,13 +416,5 @@ export function travelTo(c: Character, p: Progress, dest: string): Progress {
   if (travelBlock(c, p, dest)) return p;
   const next = { ...p, areaKey: dest, exploreZone: defaultZoneId(dest), exploreTimer: 0, stamina: p.stamina - TRAVEL_STAMINA, log: [...p.log] };
   log(next, dest === areaKeyOf(c) ? "Theo thương đội trở về núi nhà." : `Theo thương đội lên đường: ${ROUTE_AREAS[dest].name}.`);
-  return next;
-}
-
-export function selectZone(p: Progress, zoneId: string): Progress {
-  const z = zonesOf(p.areaKey).find((x) => x.id === zoneId);
-  if (!z || p.pendingEvent || z.minRank > p.rank || p.exploreZone === zoneId) return p;
-  const next = { ...p, exploreZone: zoneId, exploreTimer: 0, log: [...p.log] };
-  log(next, `Chuyển sang thám hiểm ${z.name}.`);
   return next;
 }

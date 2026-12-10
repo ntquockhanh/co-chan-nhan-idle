@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Character, Progress } from "../../game/types";
-import { nav, updateProgress, type TradeSub } from "../../game/gameStore";
-import { useStore } from "../../game/store";
+import { updateProgress } from "../../game/gameStore";
 import {
   AUCTION_SESSION_MS, CARAVAN_STAY_MS, MARKET_ROTATE_MS, RARITY_LABEL, auctionLots, auctionSession, buyGood, caravanGoods,
   caravanState, dailyFactor, goodName, leftOf, marketFixed, marketRotating, minBid, npcBid, placeBid, type Good, type Lot,
@@ -16,30 +15,12 @@ import { ITEMS } from "../../data/guGame";
 import { lootName } from "../../data/exploreLoot";
 import { marketPenalty } from "../../game/tidePenalty";
 
-const SUBS: { id: TradeSub; label: string }[] = [
-  { id: "cho", label: "Chợ" },
-  { id: "thuong-doan", label: "Thương đoàn" },
-  { id: "dau-gia", label: "Đấu giá" },
-];
 const secs = (ms: number) => formatDuration(Math.max(0, Math.round(ms / 1000)));
 
-export default function TradeTab({ c, p }: { c: Character; p: Progress }) {
-  const [sub, setSub] = useState<TradeSub>("cho");
-  const go = useStore(nav);
-  useEffect(() => { if (go?.trade) setSub(go.trade); }, [go]);
-  const car = caravanState();
-
+/** Một mục buôn bán: Chợ (nơi Giao dịch), Thương đoàn hoặc Đấu giá; mỗi mục là một nơi riêng trên bản đồ */
+export default function TradeTab({ sub, c, p }: { sub: "cho" | "thuong-doan" | "dau-gia"; c: Character; p: Progress }) {
   return (
     <div className="tab-content">
-      <div className="seg" role="tablist" aria-label="Giao dịch">
-        {SUBS.map((s) => (
-          <button key={s.id} role="tab" aria-selected={sub === s.id} className={sub === s.id ? "on" : ""} onClick={() => setSub(s.id)}>
-            {s.label}
-            {s.id === "thuong-doan" && car.here && <span className="seg-dot" />}
-            {s.id === "dau-gia" && Object.keys(p.trade.bids).length > 0 && <span className="seg-dot" />}
-          </button>
-        ))}
-      </div>
       <p className="small muted" style={{ textAlign: "right" }}>Đang có <b>{Math.floor(p.nguyenThach).toLocaleString("vi-VN")}</b> nguyên thạch</p>
       {sub === "cho" && <Market c={c} p={p} />}
       {sub === "thuong-doan" && <Caravan p={p} />}

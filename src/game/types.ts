@@ -67,6 +67,7 @@ export interface Progress {
   pendingEvent: PendingEvent | null; // sự kiện thám hiểm đang chờ người chơi chọn
   areaKey: string;                // khu vực thám hiểm (exploreZones: Thanh Mao Sơn hoặc vực xuất phát)
   exploreZone: string;            // vùng thám hiểm đang chọn
+  visitedZones: string[];         // vùng đã đặt chân tới (bản đồ: chưa tới phủ sương, đã tới có ấn son)
   lastExplore?: LastExplore | null;
   mainQuest: MainQuestState;      // nhiệm vụ chính tuyến // sự kiện thám hiểm gần nhất (để vẽ hoạt ảnh; không cần lưu lâu)
   quests: QuestState;
@@ -273,4 +274,6 @@ export interface LastExplore {
 }
 
 /** Nhiệm vụ chính tuyến: bước hiện tại + bộ đếm sự kiện của bước đó */
-export interface MainQuestState { step: number; counts: number[] }
+export interface MainQuestState { step: number; counts: number[];
+  /** đã xem cảnh của bước này (data/mainScenes.ts); sang bước mới thì về chưa xem */
+  seen?: boolean }

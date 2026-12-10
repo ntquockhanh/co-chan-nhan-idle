@@ -24,19 +24,12 @@ import { caravanState } from "../game/trade";
 import { ITEMS } from "../data/guGame";
 import { hasVital } from "../game/guSystem";
 import { DEATH_GU_LOSS, DEATH_STONE_LOSS, markDeathSeen, maxHpOf, maxStaminaOf } from "../game/vitality";
+import { UiIcon } from "../art/uiIcons";
+import { NAV_PLACES, spotOf, type NavPlace, type NavTab } from "../data/navMap";
+import NavMap from "./main/NavMap";
 
 // Chiến đấu tạm ẩn (CombatTab.tsx vẫn giữ); dã thú gặp khi thám hiểm được đánh tự động
-type Tab = "tu-luyen" | "tham-hiem" | "nhiem-vu" | "co-trung" | "giao-dich" | "co-pho" | "nhan-vat";
-
-const TABS: { id: Tab; label: string; icon: string }[] = [
-  { id: "tu-luyen", label: "Tu luyện", icon: "☯" },
-  { id: "tham-hiem", label: "Thám hiểm", icon: "⛰" },
-  { id: "nhiem-vu", label: "Nhiệm vụ", icon: "✎" },
-  { id: "co-trung", label: "Cổ trùng", icon: "◉" },
-  { id: "giao-dich", label: "Giao dịch", icon: "⚖" },
-  { id: "co-pho", label: "Cẩm nang", icon: "❀" },
-  { id: "nhan-vat", label: "Nhân vật", icon: "☰" },
-];
+type Tab = NavTab;
 
 /** Vòng lặp game: tick mỗi giây theo thời gian thực, lưu mỗi 10 giây */
 function useGameLoop() {
@@ -75,9 +68,29 @@ export default function MainScreen() {
   const animating = useStore(combatAnimating);
   const [tab, setTab] = useState<Tab>("tu-luyen");
   const go = useStore(nav);
-  useEffect(() => { if (go) { setTab(go.tab as Tab); window.scrollTo({ top: 0 }); } }, [go]);
+  // bản đồ sơn trại là màn chính; chọn một nơi thì chuyển cảnh vào nơi đó
+  const [onMap, setOnMap] = useState(true);
+  // trang con mở gần nhất của mỗi nơi (Nhà, Gia tộc), để quay lại đúng chỗ
+  const [lastTab, setLastTab] = useState<Partial<Record<NavPlace, Tab>>>({});
+  useEffect(() => { setLastTab((m) => ({ ...m, [spotOf(tab).id]: tab })); }, [tab]);
+  useEffect(() => { if (go) { setTab(go.tab as Tab); setOnMap(false); window.scrollTo({ top: 0 }); } }, [go]);
   if (!c || !p) return null;
   const faction = factionById(c.factionId);
+  // chấm báo trên từng điểm bản đồ
+  const alerts: Partial<Record<Tab, boolean>> = {
+    "tham-hiem": !!p.pendingEvent,
+    "thuong-doan": caravanState().here,
+    "dau-gia": Object.keys(p.trade.bids).length > 0,
+    "nhiem-vu": stepReady(p) || p.quests.board.some((q) => questReady(p, q)),
+    "co-trung": !hasVital(p) || (p.gu ?? []).some((g) => g.refined && g.satiety < 25),
+  };
+  const here = spotOf(tab);
+  const mapTitle = faction?.name ?? "";
+  /** chọn nơi trên bản đồ: rời bản đồ, mở trang con gần nhất của nơi đó (lần đầu là trang đầu) */
+  const pick = (place: NavPlace) => {
+    const spot = NAV_PLACES.find((s) => s.id === place)!;
+    setTab(lastTab[place] ?? spot.tabs[0].tab); setOnMap(false); window.scrollTo({ top: 0 });
+  };
 
   return (
     <div className="main-layout">
@@ -94,37 +107,64 @@ export default function MainScreen() {
 
       <div className="activity-bar" aria-live="polite">
         <span className={`activity-now act-${p.activity}`}>{ACTIVITY_LABEL[p.activity]}</span>
-        <span className="small muted">
+        <span className="stat-row small">
           {p.injured && <span className="badge-injured">Trọng thương</span>}
-          {" "}Khí huyết {Math.floor(Math.min(p.hp, maxHpOf(p)))}/{maxHpOf(p)}
-          {" · "}Thể lực {Math.floor(p.stamina)}/{maxStaminaOf(p)}
-          {" · "}Chân nguyên {Math.floor(p.chanNguyen)}/{Math.floor(capacityOf(c, p))}
-          {" · "}Tâm lực {Math.floor(p.tamLuc)}/{maxTamLuc(p)}
+          {/* icon + số; tên chỉ số ở title (rê chuột / giữ) và chữ ẩn cho trình đọc màn hình */}
+          {([
+            ["hp", "Khí huyết", Math.min(p.hp, maxHpOf(p)), maxHpOf(p)],
+            ["stamina", "Thể lực", p.stamina, maxStaminaOf(p)],
+            ["essence", "Chân nguyên", p.chanNguyen, capacityOf(c, p)],
+            ["mind", "Tâm lực", p.tamLuc, maxTamLuc(p)],
+          ] as const).map(([icon, name, v, max]) => (
+            <span key={icon} className={`stat s-${icon}`} title={name}>
+              <UiIcon name={icon} />
+              <span><span className="sr-only">{name} </span>{Math.floor(v)}/{Math.floor(max)}</span>
+              <i className="stat-bar" aria-hidden="true"><i style={{ width: `${Math.min(100, (v / Math.max(max, 1)) * 100)}%` }} /></i>
+            </span>
+          ))}
         </span>
       </div>
 
-      <main className="tab-body">
-        {tab === "tu-luyen" && <CultivationTab c={c} p={p} />}
-        {tab === "tham-hiem" && <ExploreTab c={c} p={p} />}
-        {tab === "nhiem-vu" && <QuestTab c={c} p={p} />}
-        {tab === "co-trung" && <GuTab c={c} p={p} />}
-        {tab === "giao-dich" && <TradeTab c={c} p={p} />}
-        {tab === "co-pho" && <CodexTab />}
-        {tab === "nhan-vat" && <CharacterTab c={c} p={p} />}
-      </main>
-
-      <nav className="tab-bar">
-        {TABS.map((t) => (
-          <button key={t.id} className={tab === t.id ? "active" : ""} onClick={() => setTab(t.id)}>
-            {t.id === "tham-hiem" && p.pendingEvent && <span className="tab-dot" />}
-            {t.id === "giao-dich" && (caravanState().here || Object.keys(p.trade.bids).length > 0) && <span className="tab-dot" />}
-            {t.id === "nhiem-vu" && (stepReady(p) || p.quests.board.some((q) => questReady(p, q))) && <span className="tab-dot" />}
-            {t.id === "co-trung" && (!hasVital(p) || (p.gu ?? []).some((g) => g.refined && g.satiety < 25)) && <span className="tab-dot" />}
-            <span className="tab-icon">{t.icon}</span>
-            <span>{t.label}</span>
+      {/* thanh điều hướng (nút về bản đồ + nơi đang ở) nằm dưới activity bar, chỉ hiện khi đã vào một nơi */}
+      {!onMap && (
+        <nav className="nav-mini" aria-label="Điều hướng">
+          <button className="btn nav-mini-open" onClick={() => setOnMap(true)}>
+            <span className="nav-mini-glyph" aria-hidden="true">圖</span>Bản đồ
+            {Object.values(alerts).some(Boolean) && <><i className="nmap-dot" /><span className="sr-only"> — có nơi đang có việc</span></>}
           </button>
-        ))}
-      </nav>
+          <span className="nav-mini-here"><span className="nmap-seal" aria-hidden="true"><UiIcon name={here.icon} /></span><b>{here.label}</b></span>
+        </nav>
+      )}
+
+      {onMap ? (
+        <main className="nav-map-view">
+          <NavMap alerts={alerts} title={mapTitle} onPick={pick} />
+        </main>
+      ) : (
+        <>
+          {/* key theo nơi: mỗi lần vào nơi mới thì chạy lại hoạt ảnh vào cảnh; đổi trang con thì không */}
+          <main className="tab-body scene-in" key={here.id}>
+            {here.tabs.length > 1 && (
+              <div className="place-tabs segmented" role="group" aria-label={here.label}>
+                {here.tabs.map((x) => (
+                  <button key={x.tab} className={tab === x.tab ? "on" : ""} aria-pressed={tab === x.tab} onClick={() => setTab(x.tab)}>
+                    {x.label}{alerts[x.tab] && <><i className="seg-dot" /><span className="sr-only"> — đang có việc</span></>}
+                  </button>
+                ))}
+              </div>
+            )}
+            {tab === "tu-luyen" && <CultivationTab c={c} p={p} />}
+            {tab === "tham-hiem" && <ExploreTab c={c} p={p} />}
+            {tab === "nhiem-vu" && <QuestTab c={c} p={p} />}
+            {tab === "co-trung" && <GuTab c={c} p={p} />}
+            {tab === "giao-dich" && <TradeTab sub="cho" c={c} p={p} />}
+            {tab === "thuong-doan" && <TradeTab sub="thuong-doan" c={c} p={p} />}
+            {tab === "dau-gia" && <TradeTab sub="dau-gia" c={c} p={p} />}
+            {tab === "co-pho" && <CodexTab />}
+            {tab === "nhan-vat" && <CharacterTab c={c} p={p} />}
+          </main>
+        </>
+      )}
 
       <PartyRoomDock c={c} p={p} />
 
