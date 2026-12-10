@@ -1,9 +1,11 @@
-import { useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { UiIcon } from "../../art/uiIcons";
-import { NAV_MAP_ART, NAV_SPOTS, type NavPlace, type NavTab } from "../../data/navMap";
+import { CARAVAN_ART, CARAVAN_LEGS, NAV_MAP_ART, NAV_SPOTS, type NavPlace, type NavTab } from "../../data/navMap";
+import { alongPath, caravanTrip, legAt } from "../../game/caravanTrip";
+import { useStore } from "../../game/store";
+import { CARAVAN_PREVIEW_MOVE_MS, CARAVAN_PREVIEW_MS, debugCaravan } from "../../debug/debugState";
 
 interface Props {
-  tab: NavTab;
   alerts: Partial<Record<NavTab, boolean>>;
   /** tên gia tộc / sơn trại hiện ở đầu bản đồ */
   title: string;
@@ -11,7 +13,7 @@ interface Props {
 }
 
 /** thời gian phóng vào điểm trước khi chuyển cảnh (ms), khớp với hoạt ảnh nmapZoom trong CSS */
-const ZOOM_MS = 420;
+const ZOOM_MS = 240;
 
 /** đường mòn nối các điểm trong viewBox w×h, toạ độ % lấy theo bộ (x,y) hoặc (wx,wy) */
 const trail = (w: number, h: number, wide: boolean) =>
@@ -20,18 +22,18 @@ const TRAIL_TALL = trail(90, 160, false);
 const TRAIL_WIDE = trail(160, 90, true);
 
 /** Bản đồ sơn trại phủ màn hình: bấm một điểm thì phóng vào điểm đó rồi chuyển cảnh */
-export default function NavMap({ tab, alerts, title, onPick }: Props) {
+export default function NavMap({ alerts, title, onPick }: Props) {
   const frame = useRef<HTMLDivElement>(null);
   const [zoom, setZoom] = useState<string | null>(null);
 
-  /** phóng vào vị trí nút vừa bấm, xong mới gọi onPick; giảm chuyển động thì chuyển ngay */
-  const go = (t: NavPlace, btn: HTMLElement) => {
+  /** phóng vào vị trí nút vừa bấm, xong mới chuyển trang (then); giảm chuyển động thì chuyển ngay */
+  const go = (btn: HTMLElement, then: () => void) => {
     if (zoom) return;
     const f = frame.current;
-    if (!f || matchMedia("(prefers-reduced-motion: reduce)").matches) { onPick(t); return; }
+    if (!f || matchMedia("(prefers-reduced-motion: reduce)").matches) { then(); return; }
     const a = f.getBoundingClientRect(), b = btn.getBoundingClientRect();
     setZoom(`${b.left + b.width / 2 - a.left}px ${b.top + b.height / 2 - a.top}px`);
-    setTimeout(() => onPick(t), ZOOM_MS);
+    setTimeout(then, ZOOM_MS);
   };
 
   return (
@@ -48,13 +50,15 @@ export default function NavMap({ tab, alerts, title, onPick }: Props) {
           {NAV_MAP_ART.wide ? <img className="nmap-art" src={NAV_MAP_ART.wide} alt="" /> : <InkBackdrop wide />}
           {!NAV_MAP_ART.wide && <svg className="nmap-trail" viewBox="0 0 160 90" preserveAspectRatio="none" aria-hidden="true"><path d={TRAIL_WIDE} /></svg>}
         </div>
+        {/* bấm đoàn ngựa: vào trang Thương đoàn */}
+        <Caravan onOpen={(btn) => go(btn, () => onPick("thuong-doan"))} />
         <ul className="nmap-spots">
           {NAV_SPOTS.map((s) => {
             // nơi có chấm báo khi một trang bên trong đang có việc
             const alert = s.tabs.some((x) => alerts[x.tab]);
             return (
             <li key={s.id} style={{ "--x": `${s.x}%`, "--y": `${s.y}%`, "--wx": `${s.wx}%`, "--wy": `${s.wy}%` } as CSSProperties}>
-              <button className="nmap-spot" aria-current={s.tabs.some((x) => x.tab === tab) ? "location" : undefined} onClick={(e) => go(s.id, e.currentTarget)}>
+              <button className="nmap-spot" onClick={(e) => { const id = s.id; go(e.currentTarget, () => onPick(id)); }}>
                 <span className="nmap-seal" aria-hidden="true"><UiIcon name={s.icon} />{alert && <i className="nmap-dot" />}</span>
                 <span className="nmap-label"><b>{s.label}</b></span>
                 {alert && <span className="sr-only"> — đang có việc</span>}
@@ -65,6 +69,50 @@ export default function NavMap({ tab, alerts, title, onPick }: Props) {
         </ul>
       </div>
     </div>
+  );
+}
+
+/** Vị trí đoàn ngựa lúc now (null khi không có thương đoàn). preview = DEV "chạy thử": gói cả quãng đường trong CARAVAN_PREVIEW_MS */
+function caravanPos(now: number, preview: number | null) {
+  const legs = CARAVAN_LEGS.tall.length;
+  return preview !== null && now - preview < CARAVAN_PREVIEW_MS
+    ? legAt(now - preview, CARAVAN_PREVIEW_MS, legs, CARAVAN_PREVIEW_MOVE_MS)
+    : caravanTrip(now, legs);
+}
+
+/** Biến CSS đặt đoàn ngựa trên khung dọc (--x/--y) và ngang (--wx/--wy), hướng quay hình và độ mờ */
+function caravanVars(pos: { leg: number; k: number }): Record<string, string> {
+  const a = alongPath(CARAVAN_LEGS.tall[pos.leg], pos.k, 9, 16), b = alongPath(CARAVAN_LEGS.wide[pos.leg], pos.k, 16, 9);
+  // khúc cuối: mờ dần khi đi gần ra khỏi rìa
+  const fade = pos.leg === CARAVAN_LEGS.tall.length - 1 ? Math.min(1, (1 - pos.k) / 0.4) : 1;
+  return { "--x": `${a.x}%`, "--y": `${a.y}%`, "--wx": `${b.x}%`, "--wy": `${b.y}%`, "--flip": String(a.dir), "--wflip": String(b.dir), opacity: String(fade) };
+}
+
+/** Đoàn ngựa thương đoàn: chỉ hiện khi thương đoàn đang ghé; đứng ở trạm, tới mốc thì đi hết một khúc sang trạm kế.
+ *  Vị trí cập nhật theo từng khung hình (bản đồ chỉ vẽ lại mỗi giây: đi theo nhịp đó, hay bắt đầu đi trễ, sẽ bị giật);
+ *  lúc đứng ở trạm thì không ghi gì vào DOM. */
+function Caravan({ onOpen }: { onOpen: (btn: HTMLElement) => void }) {
+  const preview = useStore(debugCaravan);
+  const ref = useRef<HTMLButtonElement>(null);
+  const pos = caravanPos(Date.now(), preview);
+  const shown = !!pos;
+  useEffect(() => {
+    if (!shown || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let id = 0, last = "";
+    const step = () => {
+      const p = caravanPos(Date.now(), debugCaravan.get()), el = ref.current, key = p ? `${p.leg}:${p.k}` : "";
+      if (p && el && key !== last) { last = key; for (const [k, v] of Object.entries(caravanVars(p))) el.style.setProperty(k, v); }
+      id = requestAnimationFrame(step);
+    };
+    id = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(id);
+  }, [shown]);
+  if (!pos) return null;
+  return (
+    <button ref={ref} className="nmap-caravan" onClick={(e) => onOpen(e.currentTarget)} style={caravanVars(pos) as CSSProperties}>
+      <img src={CARAVAN_ART} alt="" draggable={false} />
+      <span className="nmap-label nmap-caravan-label"><b>Thương đoàn</b></span>
+    </button>
   );
 }
 

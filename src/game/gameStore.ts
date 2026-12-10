@@ -27,9 +27,8 @@ export const game = createStore<GameState>(init());
 /** Popup "cách tìm" cho vật phẩm đang thiếu */
 export const itemHelp = createStore<{ kind: "item" | "mat" | "gu" | "recipe"; id: string } | null>(null);
 /** Điều hướng tab từ bất kỳ đâu (vd. popup cách tìm → Giao dịch/Chợ) */
-export type TradeSub = "cho" | "thuong-doan" | "dau-gia";
-export const nav = createStore<{ tab: string; trade?: TradeSub; at: number } | null>(null);
-export const goTo = (tab: string, trade?: TradeSub) => nav.set({ tab, trade, at: Date.now() });
+export const nav = createStore<{ tab: string; at: number } | null>(null);
+export const goTo = (tab: string) => nav.set({ tab, at: Date.now() });
 
 /** Trận đấu đang diễn hoạt ảnh — hoãn thông báo tử vong tới khi xem xong */
 export const combatAnimating = createStore(false);

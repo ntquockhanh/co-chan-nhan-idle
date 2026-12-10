@@ -63,6 +63,10 @@ Từ 2026-12-09, mỗi loại ảnh vẽ theo một kiểu: **kiểu 1** (thủy
 | BD-DH v2 (kiểu 2) | Bản đồ vực Đông Hải, như trên (ảnh cũ `dong-hai.jpg`). Vực bích phía tây vẽ thành sương nước xanh xám | `src/assets/art/maps/dong-hai.jpg` | xong | Đã thay vào game 2026-12-09, người chơi duyệt; tên địa danh vẽ bằng code (`regionLabels.ts`). Cách làm như BD-NC v2 |
 | BD-ST-D (kiểu 2) | Bản đồ Cổ Nguyệt sơn trại, **dọc 9:16** (điện thoại): đỉnh núi trên cùng, cổng trại dưới đáy, 4 nơi theo `NAV_SPOTS` (`src/data/navMap.ts`) | `src/assets/art/maps/son-trai-doc.jpg` → `NAV_MAP_ART.tall` | xong (2026-12-10, v5) | Prompt ở mục "Bản đồ sơn trại" bên dưới. Khi có ảnh phải đặt lại `x,y` các điểm theo hình |
 | BD-ST-N (kiểu 2) | Như trên, **ngang 16:9** (máy tính) | `src/assets/art/maps/son-trai-ngang.jpg` → `NAV_MAP_ART.wide` | xong (2026-12-10, v5) | Khi có ảnh phải đặt lại `wx,wy` |
+| BD-ST-X (kiểu 2, sửa ảnh) | Sửa cả 2 ảnh BD-ST v5: xoá đoàn xe ngựa vẽ sẵn ở góc trái dưới (ngoài cổng chợ), để trống con đường đất | ghi đè `son-trai-doc.jpg` / `son-trai-ngang.jpg` | ngang xong (2026-12-10), dọc còn chờ | Toạ độ 4 nơi và `CARAVAN_PATH` giữ nguyên nếu bố cục không đổi |
+| TD-01 (kiểu 2, tách nền) | Đoàn ngựa thương đoàn chạy trên bản đồ sơn trại: xe mui bạt + ngựa, nhìn ngang quay trái | `src/assets/art/maps/thuong-doan.webp` → `CARAVAN_ART` (`src/data/navMap.ts`) | xong (2026-12-10) | Tách nền, cắt sát, cạnh dài ~360px |
+| TD-02 (kiểu 2, tách nền) | Thương đoàn có Bảo Đồng Thiềm và Giả Phú dẫn đầu (ch. 39), quay trái, thay TD-01. Prompt: `docs/collab/prompt-thuong-doan.md` | ghi đè `src/assets/art/maps/thuong-doan.webp` | chờ | |
+| EV-TD (kiểu 1) | Thương đoàn tiến vào sơn trại, dân làng ra đón (ch. 39). Prompt: `docs/collab/prompt-thuong-doan.md` | `src/assets/art/events/ev-thuong-doan.webp` | chờ | Điểm màu vàng cam của cóc (không phải đỏ): chờ người chơi chốt |
 
 ### Bản đồ sơn trại (BD-ST-D / BD-ST-N) — bản 2026-12-10, 4 nơi
 Bốn nơi (khớp `NAV_SPOTS`): **Thám hiểm** = đường mòn lên núi (trên cùng); **Gia tộc** = nghị sự đường có sân đá (Nhiệm vụ + Cẩm nang); **Nhà** = nhà trúc của nhân vật (Nhân vật + Tu luyện + Cổ trùng); **Giao dịch** = chợ trong cổng trại (dưới cùng).
@@ -164,3 +168,7 @@ Composition: wide 16:9 bird's-eye view at a three-quarter angle, asymmetric. A s
 Everything small and detailed, no people visible. Do NOT use: a central straight avenue, symmetry, golden roofs, a ring-shaped city wall, arched stone bridges, stone lions, willows, cherry blossoms, Japanese architecture or torii.
 ```
 Dọc 9:16: đổi `wide 16:9` thành `vertical 9:16`, núi ở phía trên; vị trí: 1 trên cùng bên phải, 2 bên trái khoảng 1/3 từ trên xuống, 3 bên phải khoảng 3/5 từ trên xuống, 4 dưới cùng bên trái.
+
+### BD-ST-X và TD-01 (2026-12-10) — đoàn ngựa thương đoàn chạy trên bản đồ
+**BD-ST-X** (gửi kèm từng ảnh, mỗi ảnh một lần, chat mới): xem prompt trong tin nhắn bàn giao; ý chính: chỉ xoá đoàn xe ngựa + người ở góc trái dưới, vẽ lại con đường đất trống, giữ nguyên mọi thứ khác (tỉ lệ, màu, vị trí nhà).
+**TD-01**: đoàn buôn nhỏ (2 xe mui bạt, 2 ngựa, 2 người dắt), nhìn ngang quay sang trái, nét sơn thủy mảnh như bản đồ, nền trắng phẳng. Tự chế: số xe, số ngựa, mui bạt (nguyên tác chỉ nói thương đoàn Giả gia ghé sơn trại, không tả xe).

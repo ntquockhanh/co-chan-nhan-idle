@@ -15,7 +15,7 @@ import { MATERIALS } from "../data/materials";
 import { EXPLORE_EVENTS } from "../data/exploreEvents";
 import { exploreTurn, pickEnemy } from "../game/explore";
 import { loadSave } from "../game/save";
-import { debugSpeed } from "./debugState";
+import { CARAVAN_PREVIEW_MS, debugCaravan, debugSpeed } from "./debugState";
 import type { Progress } from "../game/types";
 import { GU_GAME, ITEMS } from "../data/guGame";
 import { newGu } from "../game/guSystem";
@@ -224,6 +224,15 @@ export default function DebugPanel() {
               </optgroup>
             ))}
           </select>
+        </section>
+
+        <section>
+          <h5>Thương đoàn trên bản đồ</h5>
+          <div className="dbg-row">
+            {/* chỉ chạy hình đoàn ngựa, không đổi hàng hoá hay lịch thương đoàn thật */}
+            <button onClick={() => { debugCaravan.set(Date.now()); flash(`Đoàn ngựa chạy thử ${CARAVAN_PREVIEW_MS / 1000} giây — đóng bảng để xem bản đồ`); }}>Chạy thử</button>
+            <button onClick={() => debugCaravan.set(null)}>Dừng</button>
+          </div>
         </section>
 
         <section>

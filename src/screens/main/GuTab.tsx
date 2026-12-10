@@ -202,7 +202,7 @@ export default function GuTab({ c, p }: { c: Character; p: Progress }) {
 
       <div className="card soft row-between">
         <span className="small muted">Mua thức ăn, vật liệu và Cổ ở tab Giao dịch.</span>
-        <button className="btn btn-sm" onClick={() => goTo("giao-dich", "cho")}>Tới Chợ</button>
+        <button className="btn btn-sm" onClick={() => goTo("giao-dich")}>Tới Chợ</button>
       </div>
 
       {fusing && <FusionSim c={c} p={p} recipe={fusing} onClose={() => setFusing(null)} />}

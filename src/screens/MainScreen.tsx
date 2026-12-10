@@ -25,7 +25,7 @@ import { ITEMS } from "../data/guGame";
 import { hasVital } from "../game/guSystem";
 import { DEATH_GU_LOSS, DEATH_STONE_LOSS, markDeathSeen, maxHpOf, maxStaminaOf } from "../game/vitality";
 import { UiIcon } from "../art/uiIcons";
-import { NAV_SPOTS, spotOf, type NavPlace, type NavTab } from "../data/navMap";
+import { NAV_PLACES, spotOf, type NavPlace, type NavTab } from "../data/navMap";
 import NavMap from "./main/NavMap";
 
 // Chiến đấu tạm ẩn (CombatTab.tsx vẫn giữ); dã thú gặp khi thám hiểm được đánh tự động
@@ -79,7 +79,8 @@ export default function MainScreen() {
   // chấm báo trên từng điểm bản đồ
   const alerts: Partial<Record<Tab, boolean>> = {
     "tham-hiem": !!p.pendingEvent,
-    "giao-dich": caravanState().here || Object.keys(p.trade.bids).length > 0,
+    "thuong-doan": caravanState().here,
+    "dau-gia": Object.keys(p.trade.bids).length > 0,
     "nhiem-vu": stepReady(p) || p.quests.board.some((q) => questReady(p, q)),
     "co-trung": !hasVital(p) || (p.gu ?? []).some((g) => g.refined && g.satiety < 25),
   };
@@ -87,7 +88,7 @@ export default function MainScreen() {
   const mapTitle = faction?.name ?? "";
   /** chọn nơi trên bản đồ: rời bản đồ, mở trang con gần nhất của nơi đó (lần đầu là trang đầu) */
   const pick = (place: NavPlace) => {
-    const spot = NAV_SPOTS.find((s) => s.id === place)!;
+    const spot = NAV_PLACES.find((s) => s.id === place)!;
     setTab(lastTab[place] ?? spot.tabs[0].tab); setOnMap(false); window.scrollTo({ top: 0 });
   };
 
@@ -124,20 +125,20 @@ export default function MainScreen() {
         </span>
       </div>
 
-      {/* thanh điều hướng (nơi đang ở + nút về bản đồ) nằm dưới activity bar, chỉ hiện khi đã vào một nơi */}
+      {/* thanh điều hướng (nút về bản đồ + nơi đang ở) nằm dưới activity bar, chỉ hiện khi đã vào một nơi */}
       {!onMap && (
         <nav className="nav-mini" aria-label="Điều hướng">
-          <span className="nav-mini-here"><span className="nmap-seal" aria-hidden="true"><UiIcon name={here.icon} /></span><b>{here.label}</b></span>
           <button className="btn nav-mini-open" onClick={() => setOnMap(true)}>
             <span className="nav-mini-glyph" aria-hidden="true">圖</span>Bản đồ
             {Object.values(alerts).some(Boolean) && <><i className="nmap-dot" /><span className="sr-only"> — có nơi đang có việc</span></>}
           </button>
+          <span className="nav-mini-here"><span className="nmap-seal" aria-hidden="true"><UiIcon name={here.icon} /></span><b>{here.label}</b></span>
         </nav>
       )}
 
       {onMap ? (
         <main className="nav-map-view">
-          <NavMap tab={tab} alerts={alerts} title={mapTitle} onPick={pick} />
+          <NavMap alerts={alerts} title={mapTitle} onPick={pick} />
         </main>
       ) : (
         <>
@@ -156,7 +157,9 @@ export default function MainScreen() {
             {tab === "tham-hiem" && <ExploreTab c={c} p={p} />}
             {tab === "nhiem-vu" && <QuestTab c={c} p={p} />}
             {tab === "co-trung" && <GuTab c={c} p={p} />}
-            {tab === "giao-dich" && <TradeTab c={c} p={p} />}
+            {tab === "giao-dich" && <TradeTab sub="cho" c={c} p={p} />}
+            {tab === "thuong-doan" && <TradeTab sub="thuong-doan" c={c} p={p} />}
+            {tab === "dau-gia" && <TradeTab sub="dau-gia" c={c} p={p} />}
             {tab === "co-pho" && <CodexTab />}
             {tab === "nhan-vat" && <CharacterTab c={c} p={p} />}
           </main>
