@@ -5,7 +5,7 @@ import { REGIONS } from "../../data/regions";
 import { factionById } from "../../data/factions";
 import { PATHS } from "../../data/paths";
 import { goTo, updateProgress } from "../../game/gameStore";
-import { awayFromHome, currentZone, encounterEnemy, pendingDef, resolveEvent, travelBlock, travelTo, zoneEventWeight, zoneGatherWeights } from "../../game/explore";
+import { awayFromHome, currentZone, encounterEnemy, eventBattle, pendingDef, resolveEvent, travelBlock, travelTo, zoneEventWeight, zoneGatherWeights } from "../../game/explore";
 import { LOOT_BY_ID, lootName } from "../../data/exploreLoot";
 import { ROUTE_AREAS, TRAVEL_STAMINA, areaKeyOf } from "../../data/exploreZones";
 import { LOCAL_AREAS } from "../../data/localAreas";
@@ -18,8 +18,8 @@ import ManualBattle from "./ManualBattle";
 import KhuyenVuongCard from "./KhuyenVuongCard";
 import TinVuongCard from "./TinVuongCard";
 import BaoVuongCard from "./BaoVuongCard";
-import { hasStorage, stashMatsAndStones } from "../../game/home";
-import { ENEMIES } from "../../combat/battle";
+import { stashMatsAndStones } from "../../game/home";
+import { ENEMIES, type EnemyDef } from "../../combat/battle";
 import { BEAST_LOOT } from "../../data/exploreLoot";
 import { ITEMS } from "../../data/guGame";
 import { EXPLORE_EVENTS } from "../../data/exploreEvents";
@@ -49,9 +49,12 @@ export default function ExploreTab({ c, p }: { c: Character; p: Progress }) {
   const evTotal = EXPLORE_EVENTS.filter((e) => (e.minRank ?? 1) <= p.rank).reduce((s, e) => s + zoneEventWeight(zone, e), 0);
   const evPct = (id: string) => { const e = EXPLORE_EVENTS.find((x) => x.id === id); return e && (e.minRank ?? 1) <= p.rank ? (zoneEventWeight(zone, e) / evTotal) * 100 : 0; };
 
-  const [manual, setManual] = useState(false);
+  /** Trận đang diễn: tự thao tác ("danh-tay") hoặc tự đánh (đánh / thu phục) — cả hai đều xem diễn biến rồi mới tổng kết */
+  const [fight, setFight] = useState<{ choice: string; enemy: EnemyDef } | null>(null);
   const choose = (choiceId: string) => {
-    if (choiceId === "danh-tay") { setManual(true); return; }
+    if (choiceId === "danh-tay" && enemy) { setFight({ choice: choiceId, enemy }); return; }
+    const auto = eventBattle(p, choiceId);
+    if (auto) { setFight({ choice: choiceId, enemy: auto }); return; }
     let message = "";
     updateProgress((cc, pp) => { const r = resolveEvent(cc, pp, choiceId); message = r.message; return r.progress; });
     setLastMsg(message);
@@ -104,12 +107,12 @@ export default function ExploreTab({ c, p }: { c: Character; p: Progress }) {
 
       <div className="xside">
       {ev && <ExploreEventCard p={p} onChoose={choose} />}
-      {manual && ev && enemy && (
-        <ManualBattle c={c} p={p} enemy={enemy} onCancel={() => setManual(false)}
+      {fight && ev && (
+        <ManualBattle key={fight.choice} c={c} p={p} enemy={fight.enemy} auto={fight.choice !== "danh-tay"} onCancel={() => setFight(null)}
           onFinish={(r) => {
             let message = "";
-            updateProgress((cc, pp) => { const x = resolveEvent(cc, pp, "danh-tay", Math.random, r); message = x.message; return x.progress; });
-            setLastMsg(message); setManual(false);
+            updateProgress((cc, pp) => { const x = resolveEvent(cc, pp, fight.choice, Math.random, r); message = x.message; return x.progress; });
+            setLastMsg(message); setFight(null);
           }} />
       )}
       {!ev && lastMsg && <p className="xev-result small">{lastMsg}</p>}
@@ -117,7 +120,7 @@ export default function ExploreTab({ c, p }: { c: Character; p: Progress }) {
       {!exploring && (p.nguyenThach >= 1 || Object.values(p.materials).reduce((t, n) => t + n, 0) > 0) && (
         <div className="notice-inline small">
           <span>◆ {Math.floor(p.nguyenThach)} · {Object.values(p.materials).reduce((t, n) => t + n, 0)} vật liệu — chết sẽ mất</span>
-          <button className="btn btn-sm" disabled={!hasStorage(p)} onClick={() => updateProgress((_c, pp) => stashMatsAndStones(pp))}>{hasStorage(p) ? "Cất" : "Chưa có nhà"}</button>
+          <button className="btn btn-sm" onClick={() => updateProgress((_c, pp) => stashMatsAndStones(pp))}>Cất</button>
         </div>
       )}
       <ExploreActs c={c} p={p} />

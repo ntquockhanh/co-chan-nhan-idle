@@ -7,6 +7,7 @@ import {
   ESSENCE_NAMES, STAGES, WALLS, apertureCapacity, crackRequired, essenceInk, essenceShade, wallRequired,
 } from "../../data/realms";
 import { updateProgress } from "../../game/gameStore";
+import { HelpTip } from "./Help";
 import MeditationView from "./MeditationView";
 import { factionById } from "../../data/factions";
 import { PATHS } from "../../data/paths";
@@ -109,6 +110,7 @@ export default function CultivationTab({ c, p }: { c: Character; p: Progress }) 
             onChange={(e) => updateProgress((_c, pp) => ({ ...pp, useStones: e.target.checked }))}
           />
           <span>Khi bế quan, tự hấp thu nguyên thạch lúc chân nguyên dưới {Math.round(AUTO_STONE_BELOW * 100)}%</span>
+          <HelpTip id="tu-hap-thu" vars={{ below: Math.round(AUTO_STONE_BELOW * 100), per: STONE_ESSENCE }} />
         </label>
         <button
           className="btn btn-block"
@@ -117,12 +119,6 @@ export default function CultivationTab({ c, p }: { c: Character; p: Progress }) 
         >
           Hấp thu 1 nguyên thạch ({Math.floor(p.nguyenThach)} ◆)
         </button>
-      </div>
-
-      <div className="card log">
-        <h4>Nhật ký</h4>
-        {p.log.length === 0 && <p className="muted">Tĩnh tọa tu luyện…</p>}
-        {p.log.slice(0, 12).map((l, i) => <p key={i}>{l}</p>)}
       </div>
     </div>
   );

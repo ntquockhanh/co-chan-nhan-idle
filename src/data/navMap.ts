@@ -12,8 +12,8 @@ export const NAV_MAP_ART: { tall: string | null; wide: string | null } = { tall:
 /** Đoàn ngựa thương đoàn chạy trên bản đồ (Gemini TD-01, đã tách nền), quay mặt sang trái */
 export const CARAVAN_ART = thuongDoan;
 
-export type NavTab = "tu-luyen" | "tham-hiem" | "nhiem-vu" | "co-trung" | "giao-dich" | "thuong-doan" | "dau-gia" | "co-pho" | "nhan-vat";
-export type NavPlace = "tham-hiem" | "gia-toc" | "nha" | "giao-dich" | "thuong-doan" | "dau-gia";
+export type NavTab = "tu-luyen" | "tham-hiem" | "nhiem-vu" | "co-trung" | "giao-dich" | "thuong-doan" | "dau-gia" | "co-pho" | "nhan-vat" | "khach-diem";
+export type NavPlace = "tham-hiem" | "gia-toc" | "nha" | "giao-dich" | "thuong-doan" | "dau-gia" | "khach-diem";
 
 export interface NavPlaceInfo {
   id: NavPlace;
@@ -44,6 +44,9 @@ export const NAV_SPOTS: NavSpot[] = [
     tabs: [{ tab: "nhiem-vu", label: "Nhiệm vụ" }, { tab: "co-pho", label: "Cẩm nang" }] },
   { id: "nha", label: "Nhà", icon: "home", x: 86, y: 60, wx: 70, wy: 61,
     tabs: [{ tab: "nhan-vat", label: "Nhân vật" }, { tab: "tu-luyen", label: "Tu luyện" }, { tab: "co-trung", label: "Cổ trùng" }] },
+  // Nguyên tác: sơn trại có khách điếm cho Cổ Sư không nhà thuê ở. Game: vị trí trên ảnh tự chọn (một gian nhà trống giữa trại)
+  { id: "khach-diem", label: "Khách điếm", icon: "inn", x: 37, y: 51, wx: 22, wy: 51,
+    tabs: [{ tab: "khach-diem", label: "Khách điếm" }] },
   { id: "giao-dich", label: "Giao dịch", icon: "scale", x: 30, y: 75, wx: 31, wy: 67,
     tabs: [{ tab: "giao-dich", label: "Giao dịch" }] },
   // Game: sàn đấu giá đặt ở dãy nhà cạnh chợ (vị trí tự chế)

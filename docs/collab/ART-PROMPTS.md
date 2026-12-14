@@ -36,6 +36,23 @@ Từ 2026-12-09, mỗi loại ảnh vẽ theo một kiểu: **kiểu 1** (thủy
 6. Vẽ lại dần ảnh kiểu cũ sang kiểu mới (NV-01…06 đổi dải buộc tóc và đai lưng sang đỏ, 12 thú, 17 sự kiện, 7 dải nền). Làm sau các mục trên, trừ khi người chơi đổi thứ tự.
 7. Vẽ lại năm bản đồ vực (`maps/*.jpg`) theo kiểu 2, sửa chỗ sai nguyên tác: Trung Châu đang vẽ Phi Hạc Sơn ở tây bắc và Thiên Đình lộ ra. Toạ độ cờ trong `regionMaps.ts` phải chỉnh lại theo ảnh mới (nhờ [A]).
 
+## Icon vật phẩm / vật liệu cho chợ, thương đoàn, đấu giá, túi, nhà (2026-12-13, nhờ [B])
+Từ 2026-12-13 mỗi món đồ có hình nhỏ cạnh tên (`src/screens/main/GoodThumb.tsx`). Chưa có hình thì hiện ấn mực chữ đầu tên. Vẽ **kiểu 3** (icon vẽ tay bán thực tế), nền trong suốt, vuông, webp. Thả file đúng tên là game tự nhận, không cần khai báo.
+- Vật phẩm → `public/art/items/<id>.webp`. Bốn hình dùng chung: `_chieu-thu` (mọi chiêu thư), `_chan-truyen` (chân truyền các lưu phái), `_mong-canh` (mộng cảnh), `_bi-phap` (bí pháp trộn lưu phái).
+- Vật liệu → `public/art/materials/<id>.webp`. Cổ → `public/art/gu/<id>.webp`.
+- Hình Cổ / vật liệu hiện lấy từ Saga of Gu (cần mạng, chưa có giấy phép) — vẽ lại dần sẽ thay luôn.
+
+Còn thiếu hẳn hình (không có cả bên Saga of Gu), ưu tiên đồ bán ở chợ:
+- Vật phẩm (14 + 4 hình chung): hau-nhi-tuu (Hầu nhi tửu), thit-thu (Thịt thú), nuoc-suoi (Nước thác linh), sinh-co-diep (Lá sinh cơ), ca-suoi (Cá suối), mat-ong (Mật ong rừng), nam-rung (Nấm rừng), qua-dai (Quả dại), hai-san (Hải sản), gao (Bao gạo 500g), mat-dien-lang (Mắt Điện Lang), mat-dung-dien-lang (Mắt Dũng Điện Lang), tieu-loi-tho-dau (Tiêu Lôi Thổ Đậu), cha-la (Chà là ốc đảo).
+- Vật liệu thám hiểm (25): thao-duoc (Thảo dược dại), quang-sat (Quặng sắt), xuong-thu-cu (Xương thú cũ), nanh-thu (Nanh thú), long-bom-soi-gio (Lông bờm sói Gió), tui-doc-soi-rau-doc (Túi độc sói Râu Độc), long-qua-anh (Lông quạ Ảnh), vuot-dia-thu (Vuốt Địa Thử), tinh-thiet (Tinh thiết), long-tho (Lông thỏ), sung-huou (Sừng hươu), canh-doi (Cánh dơi), tui-doc (Túi độc), vay-ran (Vảy rắn), long-ung (Lông ưng), long-dien-lang (Lông Điện Lang), mat-gau (Mật gấu), bang-tuyen-tinh (Băng tuyền tinh), vay-thuy-mang (Vảy thủy mãng), vay-ban-long (Vảy Bàn Long), mat-bach-thu-vuong (Mắt Bách Thú Vương), xich-nham-hoa-tuy (Xích Nham Hỏa Tủy), suong-truc-linh-lo (Sương Trúc Linh Lộ), hoang-tho-tinh-sa (Hoàng Thổ Tinh Sa), bac-phong-han-phach (Bắc Phong Hàn Phách).
+
+## Sòng đổ thạch (2026-12-14, nhờ [B])
+Hiện đá vẽ bằng CSS (`.den-rock` trong `styles.css`). Cần kiểu 3 (icon vẽ tay bán thực tế), nền trong suốt, webp:
+- 3 viên đá: đá thường (xám), tử kim hóa thạch (tím ánh vàng), đá quầy cao giá (đen có vân vàng) → `public/art/den/<thuong|tu-kim|cao>.webp`. Khi có ảnh thì nhờ [A] đổi `.den-rock` sang ảnh.
+- Nê Bì Thiềm (Cổ, `public/art/gu/mudskin-toad.webp`): Cổ cóc bùn nhị chuyển, da như bùn vàng khô (nguyên tác: viên bùn vàng sần sùi trong tử kim hóa thạch).
+- Đất vàng (vật phẩm, `public/art/items/dat-vang.webp`).
+- (Tuỳ chọn) lều xám sòng đổ thạch cho cảnh lần đầu.
+
 ## Danh sách prompt
 | Mã | Nội dung | File đích | Trạng thái | Ghi chú |
 |---|---|---|---|---|

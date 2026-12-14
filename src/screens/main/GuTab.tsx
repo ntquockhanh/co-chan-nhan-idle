@@ -20,6 +20,8 @@ import RefineStage from "./RefineStage";
 import KillerMovesCard from "./KillerMovesCard";
 import { usableCount } from "../../game/home";
 import PetsCard from "./PetsCard";
+import DoThachCard from "./DoThachCard";
+import { HelpTip } from "./Help";
 
 const ROLE_LABEL = { combat: "Chiến đấu", passive: "Bị động", cultivate: "Tu luyện", heal: "Trị liệu", enslave: "Nô đạo" } as const;
 const guArt = guArtSrcs;
@@ -75,11 +77,8 @@ export default function GuTab({ c, p }: { c: Character; p: Progress }) {
       <RefineStage p={p} gender={c.gender} />
       {!hasVital(p) && (
         <div className="card">
-          <h4>Kho Cổ học đường</h4>
-          <p className="muted small">
-            Chọn bản mệnh Cổ — Cổ đầu tiên ngươi luyện hóa, sinh mệnh gắn liền với nó. Bản mệnh Cổ chết sẽ bị phản phệ;
-            đổi lại nó không chết khi hợp luyện thất bại (chỉ bị thương).
-          </p>
+          <h4>Kho Cổ học đường <HelpTip id="ban-menh" /></h4>
+          <p className="muted small">Chọn bản mệnh Cổ.</p>
           <div className="gu-choices">
             {academyChoices(c.factionId).map((id, i) => {
               const def = GU_GAME[id];
@@ -101,11 +100,7 @@ export default function GuTab({ c, p }: { c: Character; p: Progress }) {
 
       {unrefined.length > 0 && (
         <div className="card">
-          <h4>Chờ luyện hóa</h4>
-          <p className="muted small">
-            Dùng chân nguyên mài mòn ý chí của Cổ. Đang luyện hóa thì không tu luyện / thám hiểm được; ngừng giữa chừng ý chí sẽ hồi lại.
-            Cổ hoang có ý chí gấp đôi; Cổ cao chuyển hơn mình rất khó luyện. <b>Chủ động</b>: tự rót và củng cố, chơi tốt nhanh khoảng ×2,5.
-          </p>
+          <h4>Chờ luyện hóa <HelpTip id="luyen-hoa" /></h4>
           {unrefined.map((g) => {
             const def = defOf(g);
             const active = p.activity === "luyen-hoa" && p.refiningUid === g.uid;
@@ -139,36 +134,28 @@ export default function GuTab({ c, p }: { c: Character; p: Progress }) {
 
       <div className="card">
         <div className="row-between">
-          <h4>Không khiếu · {refined.length} Cổ</h4>
+          <h4>Không khiếu · {refined.length} Cổ <HelpTip id="nuoi-co" /></h4>
           <button className={`toggle ${p.autoFeed ? "on" : ""}`} onClick={() => updateProgress((_c, pp) => ({ ...pp, autoFeed: !pp.autoFeed }))}>
             Tự cho ăn: {p.autoFeed ? "bật" : "tắt"}
           </button>
         </div>
-        <p className="muted small">
-          Độ no về 0 → Cổ chết. Cổ chiến đấu mất độ bền mỗi lần dùng; độ bền thấp thì hiệu quả thấp, về 0 → Cổ bị phá hủy.
-          Cổ được ăn no (≥ 50) sẽ tự hồi độ bền chậm.
-        </p>
         {refined.length === 0 && <p className="small muted">Chưa có Cổ nào được luyện hóa.</p>}
         {p.linhTuyen && (
-          <p className="small">
-            Suối linh (Tuyền Noãn Cổ): cứ mỗi {formatDuration(LT_INTERVAL)} cho <b>{LT_STONES}</b> nguyên thạch — lần tới sau {formatDuration(Math.max(0, LT_INTERVAL - p.linhTuyen.timer))}.
+          <p className="small" title={`Suối linh: cứ mỗi ${formatDuration(LT_INTERVAL)} cho ${LT_STONES} nguyên thạch`}>
+            Suối linh · ◆{LT_STONES}/{formatDuration(LT_INTERVAL)} · lần tới sau {formatDuration(Math.max(0, LT_INTERVAL - p.linhTuyen.timer))}
           </p>
         )}
         {refined.map((g) => <GuCard key={g.uid} c={c} g={g} p={p} />)}
       </div>
 
+      {(p.rocks.length > 0 || p.denOffer) && <DoThachCard c={c} p={p} />}
       <PetsCard p={p} />
 
       <KillerMovesCard c={c} p={p} />
 
       <div className="card">
-        <h4>Hợp luyện</h4>
-        <p className="muted small">Phân ý niệm giữ các Cổ, ném nguyên thạch giữ luồng sáng, cho vật liệu theo trình tự với đúng hỏa hầu. Tỉ lệ thành công theo chuyển Cổ và cảnh giới Luyện đạo; thất bại bị phản phệ.</p>
-        {known.length === 0 && (
-          <p className="small muted">
-            Chưa có Cổ phương nào. Cổ phương thăng luyện bản mệnh do học đường trao khi đạt nhị chuyển; Cổ phương khác thỉnh thoảng lên sàn đấu giá.
-          </p>
-        )}
+        <h4>Hợp luyện <HelpTip id="hop-luyen" /></h4>
+        {known.length === 0 && <p className="small muted">Chưa có Cổ phương nào.</p>}
         {known.map((r) => {
           const st = recipeReady(p, r);
           const ready = st.parts && st.items && st.stones && st.rank;
@@ -201,7 +188,7 @@ export default function GuTab({ c, p }: { c: Character; p: Progress }) {
       </div>
 
       <div className="card soft row-between">
-        <span className="small muted">Mua thức ăn, vật liệu và Cổ ở tab Giao dịch.</span>
+        <span className="small muted">Thức ăn, vật liệu, Cổ</span>
         <button className="btn btn-sm" onClick={() => goTo("giao-dich")}>Tới Chợ</button>
       </div>
 
@@ -229,7 +216,7 @@ function GuCard({ c, g, p }: { c: Character; g: GuInstance; p: Progress }) {
         <small className="muted">
           {f.drainPerDay > 0
             ? <><ItemLink kind="item" id={f.item} short={stock < f.amount}>{foodLabel(def)}</ItemLink> · còn {stock} · {g.satiety > 0 ? `đói sau ~${hoursLeft >= 24 ? `${Math.floor(hoursLeft / 24)} ngày` : `${Math.max(1, Math.floor(hoursLeft))} giờ`}` : ""}</>
-            : "Cổ dùng một lần — không phải nuôi."}
+            : "Dùng một lần, không phải nuôi."}
         </small>
         {def.id === "spring-egg-gu" && springNo && <small className="muted">{springNo}</small>}
       </div>

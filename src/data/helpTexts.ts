@@ -1,0 +1,159 @@
+/**
+ * Chữ giải thích cất sau nút "?" (HelpTip) và cảnh hướng dẫn lần đầu (FirstScene) — giảm chữ luôn hiện trên màn
+ * (docs/ke-hoach/GIAM-CHU.md). Nội dung chuyển nguyên từ các thẻ cũ, không đổi luật / con số.
+ * `{tên}` trong chữ được thay bằng giá trị truyền vào HelpTip (`vars`) cho số nằm trong game/*.
+ * Lời cảnh lần đầu là game tự viết (Game:), dựa theo lời dẫn nguyên tác có sẵn trong các thẻ.
+ */
+import type { SceneLine } from "./mainScenes";
+import { KV_ENTRIES_PER_DAY, KV_EXIT_EVERY, KV_ROUNDS, KV_STAMINA } from "./khuyenVuong";
+import { TV_ENTRIES_PER_DAY, TV_REWARD_FROM, TV_STAMINA } from "./tinVuong";
+import { BV_DOOR_ROUND, BV_ENTRIES_PER_DAY, BV_HP, BV_STAMINA } from "./baoVuong";
+import { RF_ATK_WARN, RF_CONSOLIDATE_T } from "./refineSim";
+import { DEDUCE_MAX_SUPPORTS } from "./killerMoves";
+import { LAIR_STAMINA } from "./lairs";
+import { PARTY_MAX } from "./tide";
+
+export interface HelpText { title: string; body: string[]; canon?: string }
+
+export const HELP = {
+  "ban-menh": { title: "Bản mệnh Cổ", body: [
+    "Cổ đầu tiên ngươi luyện hóa, sinh mệnh gắn liền với nó. Bản mệnh Cổ chết sẽ bị phản phệ.",
+    "Đổi lại nó không chết khi hợp luyện thất bại (chỉ bị thương).",
+  ] },
+  "luyen-hoa": { title: "Luyện hóa", body: [
+    "Dùng chân nguyên mài mòn ý chí của Cổ. Đang luyện hóa thì không tu luyện / thám hiểm được; ngừng giữa chừng ý chí sẽ hồi lại.",
+    "Cổ hoang có ý chí gấp đôi; Cổ cao chuyển hơn mình rất khó luyện.",
+    "Chủ động: tự rót và củng cố, chơi tốt nhanh khoảng ×2,5 so với luyện hóa tự động. Dừng lúc nào cũng được, phần đã củng cố được giữ.",
+    `Rót chân nguyên thì ý chí Cổ giảm nhưng phần vừa chiếm được còn tạm thời; thả tay rồi Củng cố (${RF_CONSOLIDATE_T} giây) để chốt lại.`,
+    `Cổ phản kích (báo trước ${RF_ATK_WARN} giây): phần chưa củng cố tan mất; đang rót mà trúng thì chân nguyên bị đẩy ra. Chân nguyên cạn thì hút nguyên thạch.`,
+  ], canon: "rót chân nguyên vào, Cổ đẩy ra, phải củng cố từng phần đã chiếm được (ch. 10)." },
+  "nuoi-co": { title: "Nuôi Cổ", body: [
+    "Độ no về 0 → Cổ chết.",
+    "Cổ chiến đấu mất độ bền mỗi lần dùng; độ bền thấp thì hiệu quả thấp, về 0 → Cổ bị phá hủy.",
+    "Cổ được ăn no (≥ 50) sẽ tự hồi độ bền chậm.",
+    "Mua thức ăn, vật liệu và Cổ ở Giao dịch.",
+  ] },
+  "no-dao": { title: "Bầy thú · Nô đạo", body: [
+    "Một mình cũng như một đạo quân: thú nô dịch cùng chiến đấu, không tốn chân nguyên mà tốn tâm lực mỗi lần ra đòn.",
+    "Cổ Sư Nô đạo sợ nhất bị chém đầu: kẻ địch lách qua được {bypass} con để đánh thẳng vào chủ (nhiều hơn nếu nó nhanh hơn chủ, thuộc Phong / Ảnh đạo hay cao chuyển hơn bầy thú; ít hơn nếu bầy có thú vương hoặc có thú nhanh hơn nó), bầy đông hơn thế mới che chắn được.",
+    "Hồn đạo làm bầy thú mất kiểm soát. Mỗi con trói buộc một Nô đạo Cổ, thú tử trận thì Cổ chết theo.",
+    "Thú cần ăn; đói lả thì bỏ đi. Hồn lực tăng theo chuyển.",
+    "Gặp dã thú hợp loài khi thám hiểm thì chọn Thu phục.",
+  ] },
+  "sat-chieu": { title: "Sát chiêu", body: [
+    "Phối hợp một Cổ hạch tâm với các Cổ phụ thành chiêu mạnh hơn hẳn đơn chiêu, tốn chân nguyên của mọi Cổ tham gia và hao độ bền cả các Cổ phụ.",
+    "Trong trận tự động ra chiêu theo chiến thuật.",
+    "Học sát chiêu: học đường truyền sát chiêu nhập môn ở bước chính tuyến \"Săn dã thú\"; chiêu thư có ở thương đoàn, đấu giá, đôi khi trên thi thể Cổ Sư; hoặc tự suy diễn.",
+  ] },
+  "suy-dien": { title: "Suy diễn", body: [
+    `Chọn một Cổ làm hạch tâm và tối đa ${DEDUCE_MAX_SUPPORTS} Cổ phụ rồi ngồi suy diễn.`,
+    "Trúng tổ hợp thì có cơ hội ngộ ra sát chiêu, kể cả chiêu ẩn không có chiêu thư; thất bại vẫn nhận gợi ý.",
+    "Tốn nguyên thạch; trong lúc suy diễn không tu luyện hay thám hiểm được. Tư chất thấp khiến suy diễn khó thành hơn.",
+  ] },
+  "hop-luyen": { title: "Hợp luyện", body: [
+    "Phân ý niệm giữ từng Cổ (chạm vào sợi ý niệm để củng cố — buông một sợi là ánh sáng tắt).",
+    "Ném nguyên thạch giữ luồng sáng trong vùng vừa đủ (yếu thì không tiến, tắt là hỏng, quá sáng thiêu Cổ).",
+    "Tới mỗi bước của cổ phương thì đặt đúng hỏa hầu (đổi lửa mất 1 giây mới ổn định) rồi giữ đúng vật liệu đẩy vào lò tới khi tan hết.",
+    "Chân nguyên bao quanh hao dần, cạn là hỏng.",
+    "Trước khi đặt lò, xử lý từng vật liệu: giữ để nung, thả tay khi nhiệt vào giữa vùng vừa độ; quá lửa làm vật liệu tổn hại. Phẩm mỗi vật liệu nhân thẳng vào tỉ lệ thành công.",
+    "Tỉ lệ thành công theo chuyển Cổ và cảnh giới Luyện đạo. Đại sư Luyện đạo thấy trước bước kế; chuẩn tông sư cảm được tỉ lệ, dừng tay giữa chừng còn giữ nửa vật liệu.",
+    "Cổ phương tàn: có bước không rõ hỏa hầu và vật liệu, phải đoán; luyện tới đâu, lộ bước tới đó.",
+    "Thất bại: mất vật liệu và nguyên thạch đã ném, Cổ thành phần có thể chết (bản mệnh chỉ bị thương), bị phản phệ mất khí huyết; từ tam chuyển hồn bị thương.",
+    "Cổ phương thăng luyện bản mệnh do học đường trao khi đạt nhị chuyển; Cổ phương khác thỉnh thoảng lên sàn đấu giá.",
+  ], canon: "phân ý niệm giữ các Cổ, chân nguyên bao quanh, liên tục ném nguyên thạch vào luồng sáng, cho vật liệu theo trình tự với hỏa hầu đúng." },
+  kv: { title: "Cột vàng · Khuyển Vương", body: [
+    `100 vòng đấu bầy chó, cứ 10 vòng độ khó tăng vọt. Muốn vào phải luyện hóa Nô Khuyển Cổ nhất chuyển.`,
+    `Vào: −${KV_STAMINA} thể lực, ${KV_ENTRIES_PER_DAY} lần mỗi ngày. Lối ra chỉ mở sau mỗi ${KV_EXIT_EVERY} vòng; ra thì lưu mốc.`,
+    "Thua: cả bầy chó tan tác, bị đẩy ra; lần sau làm lại từ vòng 1 (Cổ đã nhận vẫn giữ).",
+    "Mùa 4 tuần, 4 đợt; mỗi đợt mở 4 ngày rồi đóng 3 ngày. Sang mùa mới mọi người làm lại từ vòng 1.",
+    "Sĩ khí và chỉ huy (theo cảnh giới Nô đạo) quyết định sức bầy chó. Mỗi Nô Khuyển Cổ giữ được một số chó (và thú vương) theo chuyển: {cap}.",
+    `Chân truyền vòng ${KV_ROUNDS} (chỉ người đầu tiên mỗi mùa): một khuyển hoàng (Ứng Minh hoặc Bá Hoàng) theo về làm thú nô dịch.`,
+  ], canon: "truyền thừa ma đạo của ba vương ngũ chuyển trên Tam Xoa sơn. Cột vàng là Khuyển Vương (Nô đạo); vòng 1–30 loại người không chuyên Nô đạo, vòng 90–100 thường phải ngũ chuyển." },
+  tv: { title: "Cột lam · Tín Vương", body: [
+    "Mỗi vòng đấu luyện Cổ với mao nhân, càng về sau mao nhân càng to lớn khôn ngoan; khoảng 20 vòng đầu có thể nịnh cho chúng phân tâm (đôi khi bị nhìn thấu).",
+    `Vật liệu thắng được giữ lại cho vòng sau; từ vòng ${TV_REWARD_FROM} có thưởng lớn (cổ phương, nguyên thạch). Muốn vào phải có Chỉ Hạc Cổ.`,
+    `Vào: −${TV_STAMINA} thể lực, ${TV_ENTRIES_PER_DAY} lần mỗi ngày (cùng lịch cột vàng); lối ra sau mỗi ${KV_EXIT_EVERY} vòng.`,
+    "Thua: bị đẩy ra, mất vật liệu đã tích; lần sau làm lại từ vòng 1. Đề là Cổ cao chuyển hơn ta thì bị loại.",
+    "Sức luyện gốc theo chuyển và cảnh giới Luyện đạo.",
+    `Chân truyền vòng ${KV_ROUNDS} (chỉ người đầu tiên mỗi mùa): Bách Chiến Bất Bại Cổ.`,
+  ], canon: "cột lam là Tín Vương (Luyện đạo); đấu luyện Cổ với mao nhân." },
+  bv: { title: "Cột đỏ · Bạo Vương", body: [
+    "Bên trong là Hồng Đản thôn — Hồng Đản nhân đánh theo bầy, phải dùng Bạo Đản Cổ diệt sạch mới sang vòng sau; tám Đản Hậu che chở các bầy; cuối cùng là cửa đá phải phá nổ. Muốn vào phải có Bạo Đản Cổ.",
+    `Vào: −${BV_STAMINA} thể lực, ${BV_ENTRIES_PER_DAY} lần mỗi ngày (cùng lịch cột vàng); lối ra sau mỗi ${KV_EXIT_EVERY} vòng.`,
+    `Khí huyết trong truyền thừa đầy ${BV_HP} mỗi lần vào; về 0 là làm lại từ vòng 1. Chưa diệt được bầy thì mất khí huyết, ở lại vòng đó.`,
+    "Sức phá gốc theo chuyển và cảnh giới Viêm đạo.",
+    `Chân truyền vòng ${BV_DOOR_ROUND} (chỉ người đầu tiên mỗi mùa): Tuyền Noãn Cổ.`,
+  ], canon: "cột đỏ là Bạo Vương (Viêm đạo); Hồng Đản thôn, Đản Hậu, cửa đá." },
+  tide: { title: "Thú triều", body: [
+    "Định kỳ có báo động: Điện Lang xuất hiện dày đặc quanh núi, rồi lang triều ập tới theo từng đợt sói; cuối cùng Lôi Quan Lang (vạn thú vương) xuất hiện.",
+    "Thủ làng: mỗi đợt phải diệt đủ số sói; tổ máy cũng chiến đấu, kết quả của họ có khi đợt kết thúc. Không đủ thì sói tràn qua tường, nhà cửa bị cướp phá.",
+    "Không đánh lui được Lôi Quan Lang thì nó tràn vào làng, làng bị tàn phá một thời gian.",
+    "Nhất chuyển ở tổ hậu cần: nộp lá sinh cơ đổi công trạng. Công trạng đổi đồ ở bảng tài nguyên.",
+    "Nguyệt Quang Cổ, Hùng Lực Cổ, Khê Lưu Cổ là Cổ đặc trưng của ba nhà, không đổi được.",
+    "Chế độ thử: mỗi 3 giờ một đợt (báo động 10 phút, lang triều 1 giờ, mỗi đợt sói 15 phút). Người cùng test phải cùng bật.",
+  ] },
+  lair: { title: "Sào huyệt thú vương", body: [
+    "Bầy thú lớn sinh ra thú vương; thú vương chuyển cao nô dịch cả bầy thú thấp hơn, trong người có dã Cổ cộng sinh.",
+    `Mỗi sào huyệt vào một lần mỗi ngày (−${LAIR_STAMINA} thể lực); qua từng tầng rồi mới tới thú vương.`,
+    "Qua một tầng thì được nghỉ lấy sức; giữa tầng không có lúc ngơi tay, khí huyết không hồi.",
+    "Rút lui giữa chừng vẫn giữ đồ đã nhặt; chết thì mất đồ mang theo.",
+    "Đi cùng tổ: trận do phòng tổ đội điều khiển, chủ phòng mở trận kế tiếp thì vào phòng để đánh tiếp.",
+  ] },
+  inherit: { title: "Bí cảnh · Truyền thừa", body: [
+    "Cổ Sư trước khi chết để lại truyền thừa: nhiều ải nối nhau, ải trước cho đồ để qua ải sau. Mỗi lần vào chỉ phá một ải rồi phải ra.",
+    "Có truyền thừa là cạm bẫy ma đạo. Chết trong bí cảnh mất sạch đồ mang theo.",
+    "Manh mối truyền thừa riêng: thám hiểm vùng càng hiểm càng dễ gặp.",
+    "Truyền thừa chung mở 08:00 và 20:00 mỗi ngày, mỗi đợt 2 giờ. Người phá ải trước lấy phần thưởng chính, người sau chỉ nhận 30% nguyên thạch. Ai phá ải cuối trước thì truyền thừa đóng với mọi người.",
+    "Chế độ thử: luôn có đợt mở (mỗi 2 giờ một đợt). Người cùng test phải cùng bật.",
+  ] },
+  party: { title: "Tổ đội", body: [
+    `Tiểu tổ ${PARTY_MAX} người là đơn vị tính chiến công khi có lang triều. Ai giết sói người đó nhận công trạng; bảng chiến công cộng điểm cả tổ.`,
+    "Thuê Cổ Sư gia tộc (1 ngày): sức chiến đấu bằng một phần người cùng chuyển, giữ một phần công trạng tự kiếm làm tiền công. Theo ta ra thủ làng khi lang triều; có thể tử trận, không hoàn tiền.",
+  ] },
+  "do-thach": { title: "Sòng đổ thạch", body: [
+    "Sòng là lều của thương đoàn: chỉ mở khi thương đoàn ghé làng.",
+    "Ba quầy đá 5, 10, 20 nguyên thạch. Nhìn ngoài viên nào cũng giống nhau; mở ra mới biết Cổ sống, Cổ chết hay đá đặc. Chín phần mười là đá đặc; Cổ chết thì bỏ.",
+    "Tử kim hóa thạch (quầy 10) hiếm khi có Nê Bì Thiềm nhị chuyển. Quầy cao giá có thể ra Cổ nhị chuyển.",
+    "Nhờ sòng mở: miễn phí; ra Cổ sống thì chủ quán trả giá mua lại, bán hay giữ tùy ngươi — ép mua là phá luật sòng.",
+    "Tự mài: cần một Cổ chiến đấu đã luyện hóa, mỗi viên tốn chân nguyên; Cổ vào thẳng không khiếu; mài tử kim hóa thạch đôi khi giữ được bột đá Tử Kim Thạch. Đá đã mua mang về, mài ở mục Cổ trùng lúc nào cũng được.",
+    "Cổ chui ra khỏi đá đang đói (tự bọc đá khi đói) và còn ý chí hoang, phải luyện hóa.",
+  ], canon: "sòng đổ thạch của thương đoàn Giả gia ở làng Cổ Nguyệt (ch. 40–43): quầy 5 / 10 / 20, chín phần mười đá đặc; Phương Nguyên tự mài bằng Nguyệt Quang Cổ, mở ra Nê Bì Thiềm, Giả Kim Sinh mua lại 500." },
+  "tu-hap-thu": { title: "Tự hấp thu nguyên thạch", body: [
+    "Bật thì khi bế quan hoặc luyện hóa Cổ, chân nguyên xuống dưới {below}% sẽ tự lấy nguyên thạch trong túi ra hấp thu, mỗi giây tối đa 1 viên ({per} chân nguyên một viên).",
+    "Tu nhanh hơn, không phải chờ chân nguyên tự hồi, nhưng nguyên thạch tiêu rất nhanh. Mặc định tắt để khỏi tiêu mất tiền mà không biết.",
+    "Tắt thì vẫn bấm \"Hấp thu 1 nguyên thạch\" bằng tay được.",
+  ], canon: "Cổ Sư hấp thu nguyên khí trong nguyên thạch để bổ sung chân nguyên khi tu luyện." },
+  "khach-diem": { title: "Khách điếm", body: [
+    "Thuê phòng: thể lực hồi nhanh gấp đôi trong một giờ. Thuê thêm thì cộng dồn thời gian.",
+    "Chỉ để nghỉ, không cất đồ. Ở nhà cũng nghỉ được, hồi chậm hơn nhưng không tốn tiền.",
+  ], canon: "Cổ Sư không nhà ở sơn trại thuê khách điếm, 2 viên nguyên thạch một lần." },
+} satisfies Record<string, HelpText>;
+
+export type HelpId = keyof typeof HELP;
+
+/** Cảnh hướng dẫn lần đầu (chạm để tiếp). Khóa = id lưu trong Progress.seenHelp. */
+export const FIRST_SCENES: Record<string, SceneLine[]> = {
+  "do-thach": [
+    { who: "ke", text: "Thương đoàn dựng một lều xám lớn: sòng đổ thạch." },
+    { who: "ke", text: "Cổ đói hay tự bọc mình vào đá. Mở ra mới biết sống, chết hay đá đặc." },
+    { who: "ke", text: "Chín phần mười là đá đặc. Chơi được thì chịu được." },
+  ],
+  "tam-vuong": [
+    { who: "ke", text: "Trên Tam Xoa sơn có ba cột đá: truyền thừa ma đạo của ba vương ngũ chuyển." },
+    { who: "ke", text: "Cột vàng đấu bầy chó, cột lam đấu luyện Cổ, cột đỏ diệt Hồng Đản nhân." },
+    { who: "ke", text: "Mỗi cột trăm vòng. Ai qua vòng cuối đầu tiên trong mùa thì lấy chân truyền." },
+  ],
+  tide: [
+    { who: "lao", text: "Điện Lang dày đặc quanh núi là lang triều sắp tới." },
+    { who: "lao", text: "Diệt sói giữ tường làng, góp công trạng đổi đồ." },
+    { who: "lao", text: "Lôi Quan Lang mà lọt vào thì làng tan hoang." },
+  ],
+  lair: [
+    { who: "ke", text: "Bầy thú lớn sinh ra thú vương; trong người nó có dã Cổ cộng sinh." },
+    { who: "ke", text: "Phá từng tầng mới tới hang thú vương. Rút lui vẫn giữ được đồ đã nhặt." },
+  ],
+  inherit: [
+    { who: "ke", text: "Cổ Sư trước khi chết thường để lại truyền thừa, ải nọ nối ải kia." },
+    { who: "ke", text: "Có truyền thừa là cạm bẫy ma đạo. Chết trong đó thì mất sạch đồ mang theo." },
+  ],
+};

@@ -33,6 +33,5 @@ Khi hai nguồn lệch nhau thì theo Saga of Gu (quy tắc bám nguyên tác tr
 - `gu-houses.tsv` — Cổ ốc phàm nhân (chỉ 2)
 - `materials-mortal.tsv` — vật liệu phàm nhân đọc được
 - Đã có sẵn trong code: Cổ chuyển 1–5 (`src/data/gu.ts`), phe phái (`src/data/factions.ts`), vật liệu (`src/data/materials.ts`)
-- `tools/gen-sog-data.py` sinh `src/data/guSog.ts` (người sở hữu, chương, tên khác của Cổ; tên Hán tự) và `src/data/moveCodex.ts` (Sát chiêu phổ: 173 chiêu Saga of Gu + 109 chiêu Cổ Tiên Lộ). Chạy lại sau khi sửa `gu.ts` hoặc dữ liệu tham khảo.
 
 Lưu ý: dữ liệu lấy qua công cụ đọc web nên được diễn đạt lại / rút gọn, không chép nguyên văn; vài danh sách dài có thể thiếu mục (đã ghi chú ở đầu từng file).

@@ -36,6 +36,7 @@ export const ITEMS: Record<string, ItemDef> = {
   "sua": { id: "sua", name: "Hũ sữa", price: 2, materialId: "milk", heal: 0.1, desc: "Thức ăn của Cốt Thương Cổ." },
   "thit-thu": { id: "thit-thu", name: "Thịt thú", price: 2, heal: 0.15, desc: "Thịt dã thú tươi (game); thức ăn cho Cổ ăn thịt." },
   "tre-ten": { id: "tre-ten", name: "Nhựa tre tên", price: 1, materialId: "arrow-bamboo", desc: "Nhựa tre đen không lá; thức ăn của Tinh Phiêu Cổ." },
+  "dat-vang": { id: "dat-vang", name: "Đất vàng", price: 1, desc: "Đất vàng (game); thức ăn của Nê Bì Thiềm." },
   "nuoc-suoi": { id: "nuoc-suoi", name: "Nước thác linh", price: 1, desc: "Nước thác sau núi Thanh Mao Sơn (game); thức ăn của Khê Lưu Cổ." },
   "sinh-co-diep": { id: "sinh-co-diep", name: "Lá sinh cơ", price: 6, heal: 0.4, desc: "Lá do Cửu Diệp Sinh Cơ Thảo mọc ra, dùng trị thương; game: hồi 40% khí huyết." },
   // đồ ăn hái lượm theo vùng thám hiểm (game)
@@ -212,6 +213,11 @@ const GU_BASE: Record<string, GuGameDef> = {
     id: "heart-sound-gu", name: "Tâm Âm Cổ", rank: 2, path: "am", role: "passive",
     desc: "Nguyên tác: cặp Cổ cho hai người mật đàm trong vòng trăm bước; một trong bốn Cổ của Tam Tâm Hợp Hồn. Game: chỉ dùng trong sát chiêu đó.", will: W1 * 4,
     food: { item: "thit-thu", amount: 1, restores: 100, drainPerDay: 34 }, passive: {}, price: 300,
+  },
+  "mudskin-toad": {
+    id: "mudskin-toad", name: "Nê Bì Thiềm", rank: 2, path: "tho", role: "passive",
+    desc: "Nguyên tác: Cổ nhị chuyển hiếm, ăn đất vàng; nền để luyện Bảo Đồng Thiềm. Phương Nguyên mở được trong tử kim hóa thạch ở sòng đổ thạch, Giả Kim Sinh mua lại 500 nguyên thạch (ch. 40–42). Game: chưa có tác dụng.", will: W1 * 4,
+    food: { item: "dat-vang", amount: 1, restores: 100, drainPerDay: 34 }, passive: {}, price: 500,
   },
   "harmony-gu": {
     id: "harmony-gu", name: "Hòa Âm Cổ", rank: 2, path: "am", role: "passive",

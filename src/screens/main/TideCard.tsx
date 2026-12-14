@@ -17,8 +17,8 @@ import { activePenalties } from "../../game/tidePenalty";
 import type { EnemyDef } from "../../combat/battle";
 import ManualBattle from "./ManualBattle";
 import { openPartyFight } from "./PartyRoom";
+import { Countdown, FirstScene, HelpTip, Stat } from "./Help";
 
-const clock = (t: number) => new Date(t).toLocaleString("vi-VN", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" });
 const left = (ms: number) => (ms >= 86400_000 ? `${Math.floor(ms / 86400_000)} ngày ${Math.floor((ms % 86400_000) / 3600_000)} giờ`
   : ms >= 3600_000 ? `${Math.floor(ms / 3600_000)} giờ ${Math.ceil((ms % 3600_000) / 60000)} phút` : `${Math.max(1, Math.ceil(ms / 60000))} phút`);
 
@@ -97,8 +97,9 @@ export default function TideCard({ c, p }: { c: Character; p: Progress }) {
 
   return (
     <div className="card tide-card">
+      <FirstScene c={c} p={p} id="tide" />
       <div className="row-between">
-        <h4>Thú triều · {villageName}</h4>
+        <h4>Thú triều · {villageName} <HelpTip id="tide" /></h4>
         <small className="muted">{store?.kind === "chung" ? "kho chung" : "giả lập trên máy"}{tideTest() ? " · chế độ thử" : ""}</small>
       </div>
       {pens.length > 0 && (
@@ -107,22 +108,26 @@ export default function TideCard({ c, p }: { c: Character; p: Progress }) {
         </div>
       )}
       {cl.phase === "binh" && now >= cl.tideEnd && now < cl.nextStart && (
-        <p className="small">{bossDead ? "Lang triều đã qua — Lôi Quan Lang bị đánh lui." : `Lang triều đã qua — Lôi Quan Lang tràn vào làng! (${breachPenalties(cl).map((x) => PENALTY_TEXT[x]).join(" · ")})`}</p>
+        <p className="small">{bossDead ? "Lang triều đã qua — Lôi Quan Lang bị đánh lui." : pens.length ? "Lang triều đã qua — Lôi Quan Lang tràn vào làng!" : `Lang triều đã qua — Lôi Quan Lang tràn vào làng! (${breachPenalties(cl).map((x) => PENALTY_TEXT[x]).join(" · ")})`}</p>
       )}
-      <p className="small">
-        {cl.phase === "binh" && <>Bình yên. Đợt lang triều kế tiếp báo động lúc <b>{clock(now < cl.start ? cl.start : cl.nextStart)}</b>.</>}
-        {cl.phase === "bao-dong" && <><b>Báo động!</b> Điện Lang xuất hiện dày đặc quanh núi. Lang triều ập tới sau <b>{left(cl.tideStart - now)}</b>.</>}
-        {cl.phase === "trieu" && !cl.boss && cur && <><b>Lang triều — đợt sói {cl.wave! + 1}/{cl.waves}</b>, còn {left(cur.end - now)}. Lôi Quan Lang xuất hiện lúc {clock(cl.bossStart)}.</>}
-        {cl.boss && <><b>Lôi Quan Lang (vạn thú vương) xuất hiện!</b> Còn {left(cl.tideEnd - now)} trước khi nó tràn vào làng.</>}
-      </p>
+      <div className="chip-row">
+        {cl.phase === "binh" && <><span className="stat-chip ok">Bình yên</span><Countdown to={now < cl.start ? cl.start : cl.nextStart} label="Báo động đợt kế sau" prefix="báo động sau" /></>}
+        {cl.phase === "bao-dong" && <><span className="stat-chip warn">Báo động!</span><Countdown to={cl.tideStart} label="Lang triều ập tới sau" prefix="lang triều sau" /></>}
+        {cl.phase === "trieu" && !cl.boss && cur && <><span className="stat-chip warn">Đợt sói {cl.wave! + 1}/{cl.waves}</span><Countdown to={cur.end} label="Đợt này còn" prefix="còn" /><Countdown to={cl.bossStart} label="Lôi Quan Lang xuất hiện sau" prefix="vương sau" /></>}
+        {cl.boss && <><span className="stat-chip warn">Lôi Quan Lang xuất hiện!</span><Countdown to={cl.tideEnd} label="Còn trước khi nó tràn vào làng" prefix="còn" /></>}
+      </div>
       {msg && <p className="small event-result">{msg}</p>}
 
       {cur && (
         <div className="inh-item">
           <b>Thủ làng</b>
-          <p className="small muted">Phải diệt ít nhất <b>{cur.need}</b> sói. Người chơi đã diệt {cur.players} (ta {cur.mine}); tổ máy đang chiến đấu, kết quả của họ có khi đợt kết thúc.</p>
+          <div className="chip-row">
+            <Stat glyph="狼" label="Số sói phải diệt">cần {cur.need}</Stat>
+            <Stat icon="party" label="Người chơi đã diệt">{cur.players}</Stat>
+            <Stat icon="fight" label="Ta đã diệt">ta {cur.mine}</Stat>
+          </div>
           {p.rank < WAVE_MIN_RANK
-            ? <p className="small">Nhất chuyển ở tổ hậu cần: nộp lá sinh cơ đổi công trạng ({MERIT_LEAF}/lá).</p>
+            ? <p className="small">Nhất chuyển: tổ hậu cần — nộp lá sinh cơ ({MERIT_LEAF}/lá).</p>
             : <button className="btn btn-sm btn-primary" disabled={!canWave}
                 onClick={() => {
                   setMsg("");
@@ -150,7 +155,12 @@ export default function TideCard({ c, p }: { c: Character; p: Progress }) {
         <div className="inh-item">
           <b>Lôi Quan Lang</b>
           <div className="bar"><div className="bar-fill" style={{ width: `${Math.max(0, 100 - (bossDone / pool) * 100)}%`, background: "#3f4a8a" }} /></div>
-          <p className="small muted">Máu còn {Math.max(0, pool - bossDone).toLocaleString("vi-VN")}/{pool.toLocaleString("vi-VN")} · tổ máy đã gây {npcBossDmg(cl, npcTotal, now).toLocaleString("vi-VN")} · người chơi {sh.bossPlayers.toLocaleString("vi-VN")} (ta {p.tide.bossDmg.toLocaleString("vi-VN")})</p>
+          <div className="chip-row">
+            <Stat icon="hp" label="Máu Lôi Quan Lang còn">{Math.max(0, pool - bossDone).toLocaleString("vi-VN")}/{pool.toLocaleString("vi-VN")}</Stat>
+            <Stat glyph="機" label="Tổ máy đã gây">{npcBossDmg(cl, npcTotal, now).toLocaleString("vi-VN")}</Stat>
+            <Stat icon="party" label="Người chơi đã gây">{sh.bossPlayers.toLocaleString("vi-VN")}</Stat>
+            <Stat icon="fight" label="Ta đã gây">ta {p.tide.bossDmg.toLocaleString("vi-VN")}</Stat>
+          </div>
           {bossDead ? <p className="small">Lôi Quan Lang trọng thương bỏ chạy!</p>
             : <button className="btn btn-sm btn-primary" disabled={!canBoss}
                 onClick={() => { setMsg(""); updateProgress((_cc, pp) => ({ ...pp, stamina: pp.stamina - BOSS_STAMINA })); setFight({ kind: "boss", enemy: bossEnemy(cl.cycleId) }); }}>
@@ -167,13 +177,16 @@ export default function TideCard({ c, p }: { c: Character; p: Progress }) {
       )}
 
       {now >= cl.tideStart && results.some((r) => r.done) && (
-        <ol className="inh-feed small">
+        <details className="small">
+          <summary>Kết quả các đợt: giữ được {results.filter((r) => r.done && r.total >= r.need).length}/{results.filter((r) => r.done).length}</summary>
+          <ol className="inh-feed small">
           {results.filter((r) => r.done).map((r, i) => (
             <li key={r.wk} className={r.total >= r.need ? "done" : "fail"}>
-              Đợt {i + 1}: diệt {r.total}/{r.need} (tổ máy {r.npc}, người chơi {r.players}) — {r.total >= r.need ? "giữ được làng" : "sói tràn qua tường, nhà cửa bị cướp phá"}
+              <span title={`Tổ máy ${r.npc}, người chơi ${r.players}`}>Đợt {i + 1}: {r.total}/{r.need} — {r.total >= r.need ? "giữ được làng" : "sói tràn qua tường"}</span>
             </li>
           ))}
-        </ol>
+          </ol>
+        </details>
       )}
 
       {active && rows.length > 0 && <>
@@ -204,11 +217,10 @@ export default function TideCard({ c, p }: { c: Character; p: Progress }) {
           );
         })}
       </ul>
-      <p className="small muted">Nguyệt Quang Cổ, Hùng Lực Cổ, Khê Lưu Cổ là Cổ đặc trưng của ba nhà, không đổi được.</p>
 
       <label className="small row-gap">
         <input type="checkbox" checked={tideTest()} onChange={(e) => { setTideTest(e.target.checked); tick((n) => n + 1); }} />
-        Chế độ thử: mỗi 3 giờ một đợt (báo động 10 phút, lang triều 1 giờ, mỗi đợt sói 15 phút). Người cùng test phải cùng bật.
+        Chế độ thử
       </label>
 
       {fight && (

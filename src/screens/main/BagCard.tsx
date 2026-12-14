@@ -7,8 +7,7 @@ import type { Progress } from "../../game/types";
 import { itemHelp } from "../../game/gameStore";
 import { ITEMS, RECIPES } from "../../data/guGame";
 import { lootName } from "../../data/exploreLoot";
-import { materialById, materialArtUrl } from "../../data/materials";
-import CodexArt from "./CodexArt";
+import GoodThumb from "./GoodThumb";
 
 type Seg = "all" | "item" | "mat" | "recipe";
 const SEG: [Seg, string][] = [["all", "Tất cả"], ["item", "Vật phẩm"], ["mat", "Vật liệu"], ["recipe", "Cổ phương"]];
@@ -38,7 +37,7 @@ export default function BagCard({ p }: { p: Progress }) {
         <div className="inventory">
           {items.map(([id, n]) => (
             <button key={id} type="button" className="inv-item" onClick={() => itemHelp.set({ kind: "item", id })}>
-              <span className="inv-glyph">{(ITEMS[id]?.name ?? id).charAt(0)}</span>
+              <GoodThumb kind="item" id={id} still />
               <small>{ITEMS[id]?.name ?? id}</small>
               <b>×{n}</b>
             </button>
@@ -50,10 +49,9 @@ export default function BagCard({ p }: { p: Progress }) {
         {seg === "all" && <h5>Vật liệu</h5>}
         <div className="inventory">
           {mats.map(([id, n]) => {
-            const m = materialById(id);
             return (
               <button key={id} type="button" className="inv-item mat-item" onClick={() => itemHelp.set({ kind: "mat", id })}>
-                <CodexArt src={m ? materialArtUrl(m) : []} alt={lootName(id)} glyph={lootName(id).charAt(0)} color="#7a6a4a" />
+                <GoodThumb kind="mat" id={id} still />
                 <small>{lootName(id)}</small>
                 <b>×{n}</b>
               </button>
@@ -67,7 +65,7 @@ export default function BagCard({ p }: { p: Progress }) {
         <div className="inventory">
           {recipes.map((r) => (
             <button key={r.id} type="button" className="inv-item recipe-item" onClick={() => itemHelp.set({ kind: "recipe", id: r.id })}>
-              <span className="inv-glyph">方</span>
+              <GoodThumb kind="recipe" id={r.id} still />
               <small>{r.name}</small>
             </button>
           ))}

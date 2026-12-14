@@ -4,8 +4,10 @@
  *
  * Nguyên tác: làng chật nên nhà rất đắt, người thường làm lụng cả đời chưa chắc mua nổi một gian trúc lâu; Cổ Sư không nhà
  * thì thuê khách điếm (2 viên nguyên thạch một lần, ở lâu thì tốn) hoặc phòng trọ trúc lâu cũ (rẻ, tính tiền theo ngày).
- * Game (đã chốt với người chơi): học đường cho ở tạm suốt nhất chuyển (chỗ cất nhỏ); sau đó tự mua trúc lâu, nâng cấp để
- * chứa nhiều hơn; khách điếm / phòng trọ chỉ làm thể lực hồi nhanh hơn, không cho cất đồ. Số liệu do game đặt.
+ * Game (đã chốt với người chơi): mới vào được cấp sẵn một nhà nhỏ miễn phí, chỉ để chứa đồ (2026-12-13, thay cho ở tạm học đường);
+ * muốn rộng hơn và có thêm chức năng thì tự mua trúc lâu, nâng cấp dần. Khách điếm là một nơi riêng trên bản đồ sơn trại,
+ * thuê phòng chỉ làm thể lực hồi nhanh hơn, không cho cất đồ; ở nhà thì nghỉ ngơi được (2026-12-14, bỏ phòng trọ).
+ * Số liệu do game đặt.
  */
 import type { GardenPlot, HomeState, Progress } from "./types";
 import { ITEMS } from "../data/guGame";
@@ -14,28 +16,26 @@ import { gardenPenalty } from "./tidePenalty";
 import { guUtil } from "./guUtil";
 
 /** Sức chứa (tổng số món vật phẩm + vật liệu; nguyên thạch không tính) */
-export const DORM_CAPACITY = 30;
-export const DORM_MAX_RANK = 1;                     // học đường cho ở tạm tới hết nhất chuyển
+/** Nhà nhỏ cấp sẵn khi mới vào (house = 0): miễn phí, chỉ chứa đồ — sức chứa do game đặt */
+export const STARTER_HOUSE = { name: "Nhà nhỏ", capacity: 30 };
 export const HOUSE_LEVELS = [
   { name: "Trúc lâu nhỏ", price: 1500, capacity: 100 },
   { name: "Trúc lâu hai gian", price: 900, capacity: 200 },
   { name: "Trúc lâu có sân", price: 1800, capacity: 400 },
   { name: "Trúc lâu ba tầng", price: 3600, capacity: 800 },
 ];
-/** Thuê chỗ nghỉ (giờ thực): thể lực hồi nhanh hơn */
+/** Thuê phòng khách điếm (giờ thực): thể lực hồi nhanh hơn. Giá 2 viên theo nguyên tác; thời gian và hệ số do game đặt. */
 export const RENTS: Record<string, { name: string; price: number; hours: number; staminaMult: number }> = {
   "khach-diem": { name: "Khách điếm", price: 2, hours: 1, staminaMult: 2 },
-  "phong-tro": { name: "Phòng trọ trúc lâu cũ", price: 1, hours: 1, staminaMult: 1.5 },
 };
+/** Game: nghỉ ngơi ở nhà, thể lực hồi ×1.5 (miễn phí, dừng khi làm việc khác) */
+export const HOME_REST_MULT = 1.5;
 
-export const newHome = (): HomeState => ({ items: {}, materials: {}, stones: 0, house: 0, rent: null });
+export const newHome = (): HomeState => ({ items: {}, materials: {}, stones: 0, house: 0, rent: null, rest: false });
 export const atHome = (p: Progress) => p.activity !== "tham-hiem" && !p.pendingEvent;
-export const inDorm = (p: Progress) => (p.home?.house ?? 0) === 0 && p.rank <= DORM_MAX_RANK;
-/** Có chỗ cất đồ không (nhà riêng, hoặc học đường khi còn nhất chuyển) */
-export const hasStorage = (p: Progress) => (p.home?.house ?? 0) > 0 || inDorm(p);
 export const capacityOfHome = (p: Progress) =>
-  (p.home?.house ? HOUSE_LEVELS[p.home.house - 1].capacity + (hasFeature(p, "mat-that") ? SECRET_ROOM_CAPACITY : 0) : inDorm(p) ? DORM_CAPACITY : 0)
-  + (hasStorage(p) ? guUtil(p).storage : 0); // Cổ trữ vật (Kim Bôi, Khí Nang…)
+  (p.home?.house ? HOUSE_LEVELS[p.home.house - 1].capacity + (hasFeature(p, "mat-that") ? SECRET_ROOM_CAPACITY : 0) : STARTER_HOUSE.capacity)
+  + guUtil(p).storage; // Cổ trữ vật (Kim Bôi, Khí Nang…)
 
 // ── Chức năng mở theo bậc nhà (đã chốt với người chơi) ──
 export type HouseFeature = "bu-nhin" | "vuon" | "mat-that" | "cho-thue";
@@ -49,9 +49,14 @@ export const SECRET_ROOM_CAPACITY = 200;
 export const storedCount = (p: Progress) =>
   Object.values(p.home?.items ?? {}).reduce((s, n) => s + n, 0) + Object.values(p.home?.materials ?? {}).reduce((s, n) => s + n, 0);
 export const spaceLeft = (p: Progress) => Math.max(0, capacityOfHome(p) - storedCount(p));
-export const lodgingName = (p: Progress) => (p.home?.house ? HOUSE_LEVELS[p.home.house - 1].name : inDorm(p) ? "Học đường (ở tạm)" : "Chưa có nhà");
+export const lodgingName = (p: Progress) => (p.home?.house ? HOUSE_LEVELS[p.home.house - 1].name : STARTER_HOUSE.name);
 export const rentActive = (p: Progress, now = Date.now()) => (p.home?.rent && p.home.rent.until > now ? p.home.rent : null);
-export const staminaRentMult = (p: Progress, now = Date.now()) => { const r = rentActive(p, now); return r ? RENTS[r.kind]?.staminaMult ?? 1 : 1; };
+export const restingAtHome = (p: Progress) => !!p.home?.rest && p.activity === "nghi" && atHome(p);
+/** Hệ số hồi thể lực từ chỗ nghỉ: khách điếm đang thuê hoặc nghỉ ở nhà (lấy cái cao hơn, không cộng dồn) */
+export const staminaRentMult = (p: Progress, now = Date.now()) => {
+  const r = rentActive(p, now);
+  return Math.max(r ? RENTS[r.kind]?.staminaMult ?? 1 : 1, restingAtHome(p) ? HOME_REST_MULT : 1);
+};
 
 const cloneHome = (p: Progress): Progress => ({
   ...p, items: { ...p.items }, materials: { ...p.materials },
@@ -70,14 +75,14 @@ export function moveGood(p: Progress, kind: "item" | "mat", id: string, qty: num
   const bag = kind === "item" ? next.items : next.materials;
   const box = kind === "item" ? next.home.items : next.home.materials;
   const from = toHome ? bag : box, to = toHome ? box : bag;
-  const n = Math.min(qty, from[id] ?? 0, toHome ? (hasStorage(p) ? spaceLeft(p) : 0) : Infinity);
+  const n = Math.min(qty, from[id] ?? 0, toHome ? spaceLeft(p) : Infinity);
   if (n <= 0) return p;
   bump(from, id, -n); bump(to, id, n);
   return next;
 }
 
 export function moveStones(p: Progress, qty: number, toHome: boolean): Progress {
-  if (!atHome(p) || (toHome && !hasStorage(p))) return p;
+  if (!atHome(p)) return p;
   const n = Math.floor(Math.min(qty, toHome ? p.nguyenThach : p.home.stones));
   if (n <= 0) return p;
   const next = cloneHome(p);
@@ -88,7 +93,7 @@ export function moveStones(p: Progress, qty: number, toHome: boolean): Progress 
 
 /** Cất nguyên thạch và vật liệu (tới hết sức chứa), giữ lại vật phẩm — thức ăn Cổ, đồ hồi khí huyết — để mang đi */
 export function stashMatsAndStones(p: Progress): Progress {
-  if (!atHome(p) || !hasStorage(p)) return p;
+  if (!atHome(p)) return p;
   const next = cloneHome(p);
   let space = spaceLeft(p);
   for (const [id, n] of Object.entries(next.materials)) {
@@ -108,14 +113,14 @@ export const FENCE_LEVELS = [
   { name: "Hàng rào tre", price: 300, lossMult: 0.5 },
   { name: "Hàng rào tre thương xanh", price: 900, lossMult: 0.25 },
 ];
-export const fenceLevel = (p: Progress) => (p.home?.house ? p.home.fence ?? 0 : 0);
+export const fenceLevel = (p: Progress) => p.home?.fence ?? 0;
 export const fenceName = (p: Progress) => (fenceLevel(p) ? FENCE_LEVELS[fenceLevel(p) - 1].name : "Chưa có hàng rào");
 /** Hệ số tổn thất đồ trong nhà khi sói tràn vào (1 = không rào) */
 export const fenceLossMult = (p: Progress) => (fenceLevel(p) ? FENCE_LEVELS[fenceLevel(p) - 1].lossMult : 1);
 export function buildFence(p: Progress): Progress {
   const lv = fenceLevel(p);
   const next = FENCE_LEVELS[lv];
-  if (!next || !atHome(p) || !p.home.house) return p;
+  if (!next || !atHome(p)) return p;
   if (p.nguyenThach + p.home.stones < next.price) return p;
   const out = cloneHome(p);
   const fromBag = Math.min(out.nguyenThach, next.price);
@@ -152,6 +157,16 @@ export function rentRoom(p: Progress, kind: string, now = Date.now()): Progress 
   const start = cur && cur.kind === kind ? cur.until : now;
   out.home.rent = { kind, until: start + r.hours * 3600_000 };
   log(out, `Thuê ${r.name} (${r.price} ◆): thể lực hồi ×${r.staminaMult} trong ${r.hours} giờ.`);
+  return out;
+}
+
+/** Nghỉ ngơi ở nhà: chuyển sang nghỉ, thể lực hồi ×HOME_REST_MULT cho tới khi làm việc khác.
+ *  Nhận p đã chuyển sang "nghi" (gọi setActivity trước) để tránh vòng import với progression. */
+export function restAtHome(p: Progress): Progress {
+  if (p.activity !== "nghi" || !atHome(p) || p.home.rest) return p;
+  const out = cloneHome(p);
+  out.home.rest = true;
+  log(out, `Về nhà nghỉ ngơi: thể lực hồi ×${HOME_REST_MULT}.`);
   return out;
 }
 

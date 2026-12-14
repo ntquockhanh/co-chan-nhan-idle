@@ -8,11 +8,20 @@ Mẫu: `- [A] <việc> — file: src/game/x.ts, src/data/y.ts — từ 2026-12-0
 - (trống)
 
 ## Chờ (người chơi chốt / nhờ bên kia)
-- Người chơi: xoá tay `src/screens/main/FusionGame.tsx` (file thừa, chỉ còn 2 dòng), rồi chạy `push.bat`.
+- Để sau: đổ thạch giai đoạn 2 — sòng lớn ở Thương gia thành (quầy giá cao, Cổ tam chuyển, chuyên gia mổ đá).
+- Nhờ [B]: vẽ hình cho sòng đổ thạch (danh sách ở `ART-PROMPTS.md`, mục "Sòng đổ thạch").
+- Nhờ [B]: vẽ icon kiểu 3 cho 14 vật phẩm + 4 hình dùng chung + 25 vật liệu (danh sách ở `ART-PROMPTS.md`, mục "Icon vật phẩm / vật liệu").
+- Nhờ [B]: giảm chữ phần của [B] theo `docs/ke-hoach/GIAM-CHU.md` — B2.3 Nhà › Nhân vật (đang ~750 từ), B2.5 Giao dịch (~260), B2.6 Tu luyện (~190), Nhiệm vụ; B3 thông báo dạng toast. Dùng sẵn `HelpTip`, `FirstScene`, `Stat`, `Countdown` trong `src/screens/main/Help.tsx`, chữ đặt ở `src/data/helpTexts.ts`; đo bằng cách đếm chữ trong `.card`.
+- Tạm lưu, chưa chốt: tuổi thọ và pháp môn tăng thọ — `docs/ke-hoach/THO-NGUYEN.md`.
 - Để sau: nghịch luyện; bình luyện (chờ Niên Cổ); Nhị Khiếu Cổ.
 - Còn mở từ trước: Kim Hồng Nhất Kích dùng Cổ thật; sát chiêu tứ chuyển; đấu giá tỉ lệ cực thấp; nguồn Hợp Hồn Cổ.
 
 ## Đã xong
+- [A] Khách điếm trên bản đồ + nghỉ ngơi ở nhà, bỏ phòng trọ (`home.ts`, `vitality.ts`, `navMap.ts`, `uiIcons.tsx`, `MainScreen.tsx`, `HomeCard.tsx`, `InnCard.tsx`, save, `helpTexts.ts`, `tests/rest.test.ts`) — 2026-12-14
+- [A] Đổ thạch giai đoạn 1 (`data/doThach.ts`, `game/doThach.ts`, `DoThachCard.tsx`, `TradeTab.tsx`, `GuTab.tsx`, `guGame.ts`, `trade.ts`, save, `helpTexts.ts`, `styles.css`, `tests/dothach.test.ts`) — 2026-12-14
+- [A] Hình nhỏ cạnh tên món đồ ở chợ / thương đoàn / đấu giá / túi / nhà / popup cách tìm / nhiệm vụ giao đồ (`GoodThumb.tsx`, `TradeTab.tsx`, `ItemHelpModal.tsx`, `BagCard.tsx`, `HomeCard.tsx`, `QuestTab.tsx`, `styles.css`) — 2026-12-13
+- [A] Nhà nhỏ miễn phí lúc đầu, chỉ chứa đồ (`game/home.ts`, `HomeCard.tsx`, `ExploreTab.tsx`, `tests/home.test.ts`) — 2026-12-13
+- [A] Giảm chữ B0 / B1 / B2.1 / B2.2 / B2.4: nút `?` + popup, cảnh lần đầu, chip số + đếm ngược, hướng dẫn tương tác hợp luyện / xử lý vật liệu / luyện hoá chủ động; rút chữ Cổ trùng, sát chiêu, bầy thú, ba cột Tam Vương, thú triều, sào huyệt, bí cảnh, tổ đội (`Help.tsx`, `PillarStatus.tsx`, `data/helpTexts.ts`, `game/help.ts`, save `seenHelp`, `tests/help.test.ts`, các thẻ trên, `styles.css`) — 2026-12-13
 - [A+B] Chấm báo ô 潮/隊/巢/傳, ô cảnh góc to + chạm phóng to, icon thay chữ (nút, dòng chỉ số, dòng vùng, nút đi xa), gợi ý "nên làm gì", chân dung gia lão CD-01 (`art/uiIcons.tsx`, `game/exploreHints.ts`, `data/npcArt.ts`, `ExploreActs.tsx`, `ExploreTab.tsx`, `ZoneWalkMap.tsx`, `QuestMarker.tsx`, `ExploreEventCard.tsx`, `SceneDialog.tsx`, `MainScreen.tsx`, `exploreArt.ts` CHOICE_ICON, `styles.css`, `tests/hints.test.ts`) — 2026-12-10
 - [A+B] Biến cố nguyên tác chương I trong cảnh (lời "chứng kiến", chỉ Thanh Mao Sơn), prompt CD-01 chân dung gia lão, thẻ sự kiện có hình + nút ấn chữ, tab Thám hiểm tối giản: bản đồ lên đầu, cảnh đi bộ thành ô nhỏ góc bản đồ, ô 潮/隊/巢/傳, desktop 2 cột vừa một màn hình, sửa thanh cuộn ngang (`mainScenes.ts`, `ExploreEventCard.tsx`, `ExploreActs.tsx`, `ExploreTab.tsx`, `ZoneWalkMap.tsx`, `exploreArt.ts` CHOICE_GLYPH, `styles.css`, `prompt-chan-dung.md`, `ART-PROMPTS.md`) — 2026-12-10
 - [A+B] Cảnh chính tuyến chương I trên bản đồ (話 / 賞, hộp thoại cảnh, nhận thưởng trên bản đồ), rút gọn thương đội (`mainScenes.ts`, `QuestMarker.tsx`, `SceneDialog.tsx`, `MainQuestCard.tsx`, `ExploreTab.tsx`, `mainQuest.ts`, save `mainQuest.seen`, `tests/scene.test.ts`) — 2026-12-10

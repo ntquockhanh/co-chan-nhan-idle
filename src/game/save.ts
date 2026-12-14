@@ -4,7 +4,7 @@ import { newTvState } from "./tinVuong";
 import { newBvState } from "./baoVuong";
 import { migrateVitalMoves, newMoveState } from "./killerMoves";
 import { newPathState } from "./paths";
-import { newHome } from "./home";
+import { RENTS, newHome } from "./home";
 import { newPartyLocal, newTideLocal } from "./tidePenalty";
 import { maxTamLuc } from "./noDao";
 import { MAIN_STEPS } from "../data/mainQuest";
@@ -32,7 +32,7 @@ export function loadSave(): SaveData | null {
     // nâng cấp bản lưu cũ (trước khi có hệ hoạt động)
     const p = data.progress as SaveData["progress"] & { exploring?: boolean };
     if (!p.activity) p.activity = "tu-luyen";
-    if (p.useStones === undefined) p.useStones = true;
+    if (p.useStones === undefined) p.useStones = false; // mặc định tắt (2026-12-14)
     p.crack ??= 0;
     p.stoneTimer ??= 0;
     delete p.exploring;
@@ -62,6 +62,8 @@ export function loadSave(): SaveData | null {
       .map((id) => [id, { gained: PERMA_STRENGTH[id] * OLD_SAVE_STRENGTH, day: "" }]));
     p.home.house ??= 0;
     p.home.rent ??= null;
+    if (p.home.rent && !RENTS[p.home.rent.kind]) p.home.rent = null; // phòng trọ đã bỏ (2026-12-14)
+    p.home.rest ??= false;
     p.hp ??= maxHpOf(p);
     p.hp = Math.min(p.hp, maxHpOf(p)); // khí huyết không còn nhân theo chuyển
     p.stamina ??= maxStaminaOf(p);
@@ -76,6 +78,9 @@ export function loadSave(): SaveData | null {
     p.areaKey ??= areaKeyOf(ch);
     p.exploreZone ??= defaultZoneId(p.areaKey);
     p.visitedZones ??= [p.exploreZone];
+    p.seenHelp ??= [];
+    p.rocks ??= [];
+    p.denOffer ??= null;
     p.quests ??= newQuestState(p.rank, p.areaKey);
     p.trade ??= { bought: {}, bids: {}, auctionSession: null, sold: {}, listings: [] };
     p.trade.sold ??= {};

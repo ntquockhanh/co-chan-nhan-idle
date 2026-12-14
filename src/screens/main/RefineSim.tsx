@@ -1,10 +1,21 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Character, GuInstance, Progress } from "../../game/types";
-import { RF_ATK_WARN, RF_CONSOLIDATE_T, RF_TICK } from "../../data/refineSim";
+import { RF_CONSOLIDATE_T, RF_TICK } from "../../data/refineSim";
 import { rfAct, rfBegin, rfStart, rfTick, rfWarning, rfWill, settleRefine, type RfState } from "../../game/refineSim";
 import { defOf } from "../../game/guSystem";
 import { capacityOf, nurtureMaxOf } from "../../game/progression";
 import { persist, updateProgress } from "../../game/gameStore";
+import { hasSeenHelp, markHelpSeen } from "../../game/help";
+import { Coach, HelpTip, type CoachStep } from "./Help";
+
+/** Hướng dẫn tương tác lần đầu (trò chơi tạm dừng tới khi xong / bỏ qua) */
+const COACH: CoachStep[] = [
+  { sel: ".fsim-bar.will", text: "Ý chí Cổ. Phần nhạt là phần vừa chiếm được, còn tạm thời." },
+  { sel: ".rsim-pour", text: "Giữ nút này để rót chân nguyên vào Cổ.", tap: true },
+  { sel: ".rsim-cung", text: `Thả tay rồi Củng cố (${RF_CONSOLIDATE_T} giây) để chốt phần đã chiếm.` },
+  { sel: ".rsim-warn", text: "Báo phản kích thì thả tay, củng cố ngay — phần chưa củng cố sẽ tan mất." },
+  { sel: ".fsim-bar.essence", text: "Chân nguyên cạn thì hút nguyên thạch." },
+];
 
 /**
  * Luyện hóa chủ động (nguyên tác ch. 10: rót chân nguyên, Cổ đẩy ra, phải củng cố từng phần đã chiếm được).
@@ -20,12 +31,15 @@ export default function RefineSim({ c, p, g, onClose }: { c: Character; p: Progr
   const [phase, setPhase] = useState<Phase>("ready");
   const [s, setS] = useState<RfState>(() => rfStart(p, g.uid, cap, nurtureMaxOf(c, p), 1));
   const [startWill, setStartWill] = useState(g.will);
+  const box = useRef<HTMLDivElement>(null);
+  const coaching = phase === "play" && !hasSeenHelp(p, "luyen-hoa-cd");
+  const coachDone = useCallback(() => updateProgress((_c, pp) => markHelpSeen(pp, "luyen-hoa-cd")), []);
 
   useEffect(() => {
-    if (phase !== "play") return;
+    if (phase !== "play" || coaching) return;
     const id = setInterval(() => setS((x) => rfTick(x)), RF_TICK * 1000);
     return () => clearInterval(id);
-  }, [phase]);
+  }, [phase, coaching]);
   useEffect(() => {
     if (phase !== "play" || s.status === "run") return;
     setPhase("result");
@@ -45,18 +59,13 @@ export default function RefineSim({ c, p, g, onClose }: { c: Character; p: Progr
 
   return (
     <div className="modal-backdrop" onClick={phase === "play" ? undefined : onClose}>
-      <div className="modal fsim rsim" onClick={(e) => e.stopPropagation()}>
-        <h3>Luyện hóa {def.name}</h3>
+      <div ref={box} className="modal fsim rsim" onClick={(e) => e.stopPropagation()}>
+        <h3>Luyện hóa {def.name} <HelpTip id="luyen-hoa" /></h3>
         {phase === "ready" && (
           <>
-            <p className="small">
-              <b>Giữ nút rót</b> để đổ chân nguyên vào — ý chí Cổ giảm nhưng phần vừa chiếm được còn <b>tạm thời</b>.
-              Thả tay rồi bấm <b>Củng cố</b> ({RF_CONSOLIDATE_T} giây) để chốt lại. Cổ <b>phản kích</b> (báo trước {RF_ATK_WARN} giây):
-              phần chưa củng cố tan mất; đang rót mà trúng thì chân nguyên bị đẩy ra. Chân nguyên cạn thì hút nguyên thạch.
-            </p>
             <ul className="small req-list">
               <li className="fs-info">Ý chí còn {fmt(g.will)}/{fmt(g.willMax)} · chân nguyên {fmt(p.chanNguyen)}/{fmt(cap)}</li>
-              <li className="fs-info">Chơi tốt nhanh khoảng ×2,5 so với luyện hóa tự động. Dừng lúc nào cũng được, phần đã củng cố được giữ.</li>
+              <li className="fs-info">Chơi tốt nhanh khoảng ×2,5 · dừng lúc nào cũng được</li>
             </ul>
             <button className="btn btn-primary btn-block" onClick={start}>Bắt đầu</button>
           </>
@@ -107,6 +116,8 @@ export default function RefineSim({ c, p, g, onClose }: { c: Character; p: Progr
             <div className="fsim-events small">{s.events.slice(0, 2).map((e, i) => <div key={i} className={i ? "muted" : ""}>{e}</div>)}</div>
           </>
         )}
+
+        {coaching && <Coach root={box} steps={COACH} onDone={coachDone} />}
 
         {phase === "result" && (
           <>

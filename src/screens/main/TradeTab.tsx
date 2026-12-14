@@ -13,6 +13,8 @@ import { itemHelp } from "../../game/gameStore";
 import { CONSIGN_MAX, cancelListing, sellGood, sellLeftToday, sellPrice } from "../../game/trade";
 import { ITEMS } from "../../data/guGame";
 import { lootName } from "../../data/exploreLoot";
+import GoodThumb from "./GoodThumb";
+import DoThachCard from "./DoThachCard";
 import { marketPenalty } from "../../game/tidePenalty";
 
 const secs = (ms: number) => formatDuration(Math.max(0, Math.round(ms / 1000)));
@@ -23,7 +25,7 @@ export default function TradeTab({ sub, c, p }: { sub: "cho" | "thuong-doan" | "
     <div className="tab-content">
       <p className="small muted" style={{ textAlign: "right" }}>Đang có <b>{Math.floor(p.nguyenThach).toLocaleString("vi-VN")}</b> nguyên thạch</p>
       {sub === "cho" && <Market c={c} p={p} />}
-      {sub === "thuong-doan" && <Caravan p={p} />}
+      {sub === "thuong-doan" && <Caravan c={c} p={p} />}
       {sub === "dau-gia" && <Auction p={p} />}
     </div>
   );
@@ -44,6 +46,7 @@ function GoodRow({ g: g0, p, multi = false, trend = false }: { g: Good; p: Progr
   const owned = g.kind === "recipe" && p.knownRecipes.includes(g.id) && !p.recipeGaps?.[g.id]?.length;
   return (
     <div className={`shop-row ${sold ? "sold" : ""}`}>
+      <GoodThumb kind={g.kind} id={g.id} />
       <span className="shop-name">
         <b>{goodName(g.kind, g.id)}</b>{g.qty > 1 && ` ×${g.qty}`}
         <small className="muted">
@@ -97,7 +100,7 @@ function Market({ c, p }: { c: Character; p: Progress }) {
   );
 }
 
-function Caravan({ p }: { p: Progress }) {
+function Caravan({ c, p }: { c: Character; p: Progress }) {
   const st = caravanState();
   const { name, goods } = caravanGoods();
   const now = Date.now();
@@ -112,11 +115,14 @@ function Caravan({ p }: { p: Progress }) {
     );
   }
   return (
+    <>
     <div className="card">
       <div className="row-between"><h4>{name}</h4><span className="small muted">rời đi sau {secs(st.leavesAt - now)}</span></div>
       <p className="small muted">Hàng mỗi chuyến một khác, số lượng có hạn.</p>
       <div className="shop-list">{goods.map((g) => <GoodRow key={g.key} g={g} p={p} />)}</div>
     </div>
+    <DoThachCard c={c} p={p} />
+    </>
   );
 }
 
@@ -152,7 +158,8 @@ function LotCard({ lot, p, now }: { lot: Lot; p: Progress; now: number }) {
   return (
     <div className={`card lot rarity-${lot.rarity}`}>
       <div className="row-between">
-        <div>
+        <GoodThumb kind={lot.kind} id={lot.id} />
+        <div className="lot-main">
           <small className="lot-rarity">{RARITY_LABEL[lot.rarity]}</small>
           <h4 style={{ margin: 0 }}>{goodName(lot.kind, lot.id)}{lot.qty > 1 ? ` ×${lot.qty}` : ""}</h4>
           {lot.kind === "gu" && <small className="muted">{RANK_NAMES[GU_GAME[lot.id].rank]} · cần luyện hóa</small>}
@@ -201,6 +208,7 @@ function SellToMarket({ p }: { p: Progress }) {
             const left = sellLeftToday(p, kind, id);
             return (
               <div key={kind + id} className="shop-row">
+                <GoodThumb kind={kind} id={id} />
                 <button type="button" className="item-link shop-name" onClick={() => itemHelp.set({ kind, id })}>
                   {kind === "item" ? ITEMS[id]?.name ?? id : lootName(id)} <small className="muted">×{n}</small>
                 </button>
@@ -228,6 +236,7 @@ function MyListings({ p, now }: { p: Progress; now: number }) {
         <p className="small muted">Chưa ký gửi gì. Bấm vào một món quý trong Túi (tab Nhân vật) hoặc một con Cổ để ký gửi lên sàn.</p>
       ) : ls.map((l) => (
         <div key={l.uid} className="shop-row">
+          <GoodThumb kind={l.kind} id={l.id} />
           <span className="shop-name">{goodName(l.kind, l.id)}{l.qty > 1 ? ` ×${l.qty}` : ""}</span>
           <span className="small muted">sàn ◆{l.reserve} · chốt sau {secs(l.endsAt - now)}</span>
           <button className="btn btn-sm" onClick={() => updateProgress((_c, pp) => cancelListing(pp, l.uid))}>Rút</button>

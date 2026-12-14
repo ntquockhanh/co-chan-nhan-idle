@@ -13,6 +13,7 @@ import { DEBUG_ENABLED } from "../../debug/debugState";
 import { openPartyFight } from "./PartyRoom";
 import { bundleEmpty, bundleText, giveFromChest, type Bundle } from "../../game/party";
 import { ITEMS, GU_GAME } from "../../data/guGame";
+import { HelpTip } from "./Help";
 import { lootName } from "../../data/exploreLoot";
 
 export const villageClans = (factionId: string) =>
@@ -63,14 +64,14 @@ export default function PartyCard({ c, p }: { c: Character; p: Progress }) {
   return (
     <div className="card party-card">
       <div className="row-between">
-        <h4>Tổ đội</h4>
+        <h4>Tổ đội <HelpTip id="party" /></h4>
         <small className="muted">{store?.kind === "chung" ? "kho chung" : "giả lập trên máy"}</small>
       </div>
       {err && <p className="small error">{err}</p>}
       {party === undefined && <p className="small muted">Đang tải…</p>}
 
       {party === null && <>
-        <p className="small muted">Tiểu tổ {PARTY_MAX} người là đơn vị tính chiến công khi có lang triều. Ai giết sói người đó nhận công trạng; bảng chiến công cộng điểm cả tổ.</p>
+        <p className="small muted">Tối đa {PARTY_MAX} người.</p>
         <div className="row-gap">
           <input value={name} placeholder="Tên tổ" maxLength={30} onChange={(e) => setName(e.target.value)} aria-label="Tên tổ" />
           <button className="btn btn-sm btn-primary" disabled={busy || !store} onClick={() => run(() => createParty(store!, me, name, village))}>Lập tổ</button>
@@ -135,9 +136,8 @@ export default function PartyCard({ c, p }: { c: Character; p: Progress }) {
         </div>
 
         <h4 className="help-sub">Thuê Cổ Sư gia tộc (1 ngày)</h4>
-        <p className="small muted">
-          Sức chiến đấu bằng {Math.round(HIRE_POWER * 100)}% người cùng chuyển, giữ {Math.round(HIRE_MERIT_CUT * 100)}% công trạng tự kiếm làm tiền công.
-          Theo ta ra thủ làng khi lang triều; có thể tử trận, không hoàn tiền.
+        <p className="small muted" title="Sức chiến đấu so với người cùng chuyển · phần công trạng tự kiếm giữ làm tiền công">
+          Sức {Math.round(HIRE_POWER * 100)}% · giữ {Math.round(HIRE_MERIT_CUT * 100)}% công trạng
         </p>
         <ul className="inh-list">
           {cands.map((h) => {

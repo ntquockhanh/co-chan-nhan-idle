@@ -70,14 +70,14 @@ export const isMaxed = (p: Progress) => p.rank >= MAX_MORTAL_RANK && isAtPeak(p)
 export function newProgress(c: Character): Progress {
   const p: Progress = {
     rank: 1, stage: 0, tuVi: 0, crack: 0, chanNguyen: 0, nguyenThach: 0, materials: {},
-    activity: "nghi", useStones: true, stoneTimer: 0,
+    activity: "nghi", useStones: false, stoneTimer: 0, // tự hấp thu nguyên thạch: mặc định tắt (người chơi chốt 2026-12-14)
     exploreTimer: 0, stipendTimer: 0, totalExplores: 0, log: [],
     gu: [], items: {}, refiningUid: null, autoFeed: true,
     hp: 0, injured: false, healTimer: 0, deathCount: 0, lastDeath: null,
     stamina: 0, autoExplore: true, resumeExplore: false, pendingEvent: null, quests: newQuestState(1, areaKeyOf(c)),
     trade: { bought: {}, bids: {}, auctionSession: null, sold: {}, listings: [] }, knownRecipes: [...DEFAULT_RECIPES],
     areaKey: areaKeyOf(c), exploreZone: defaultZoneId(areaKeyOf(c)), visitedZones: [defaultZoneId(areaKeyOf(c))],
-    mainQuest: { step: 0, counts: [], seen: false },
+    mainQuest: { step: 0, counts: [], seen: false }, seenHelp: [], rocks: [], denOffer: null,
     moves: newMoveState(),
     paths: newPathState(),
     pets: [],

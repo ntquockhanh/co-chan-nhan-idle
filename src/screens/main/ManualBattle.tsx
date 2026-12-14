@@ -94,14 +94,21 @@ export function ActionPanel({ v, disabled, onAct, onEnd }: { v: Omit<BattleView,
  * Trận tự thao tác: mỗi lượt của mình chọn đơn chiêu, sát chiêu (công / thủ / hồi phục), quyền cước, ăn đồ hồi khí huyết hoặc bỏ chạy.
  * Kết thúc thì trả BattleResult cho nơi gọi áp vào save (như trận tự động).
  */
-export default function ManualBattle({ c, p, enemy, onFinish, onCancel }: {
-  c: Character; p: Progress; enemy: EnemyDef; onFinish: (r: BattleResult) => void; onCancel?: () => void;
+/** Nhịp diễn mỗi lượt khi xem trận tự đánh (chậm hơn "tự đánh đến hết" để kịp đọc) */
+const AUTO_VIEW_MS = 600;
+
+/**
+ * `auto`: lựa chọn tự đánh — trận y như mô phỏng tự động (kể cả tự bỏ chạy khi nguy), nhưng diễn từng lượt cho người chơi xem
+ * thay vì tổng kết ngay; có nút xem kết quả ngay.
+ */
+export default function ManualBattle({ c, p, enemy, onFinish, onCancel, auto = false }: {
+  c: Character; p: Progress; enemy: EnemyDef; onFinish: (r: BattleResult) => void; onCancel?: () => void; auto?: boolean;
 }) {
   const ref = useRef<BattleSession | null>(null);
-  if (!ref.current) ref.current = createBattle(c, p, enemy, Math.random, true);
+  if (!ref.current) ref.current = createBattle(c, p, enemy, Math.random, !auto);
   const s = ref.current;
   const [, setTick] = useState(0);
-  const [autoAll, setAutoAll] = useState(false);
+  const [autoAll, setAutoAll] = useState(auto);
   const logRef = useRef<HTMLDivElement>(null);
   const v = s.view();
   const act = (a: PlayerAction) => { s.act(a); setTick((n) => n + 1); };
@@ -109,7 +116,7 @@ export default function ManualBattle({ c, p, enemy, onFinish, onCancel }: {
   useEffect(() => { logRef.current?.scrollTo({ top: logRef.current.scrollHeight }); });
   useEffect(() => {
     if (!autoAll || s.done()) return;
-    const t = setTimeout(() => act({ type: "auto" }), 350);
+    const t = setTimeout(() => act({ type: "auto" }), auto ? AUTO_VIEW_MS : 350);
     return () => clearTimeout(t);
   });
 
@@ -139,7 +146,7 @@ export default function ManualBattle({ c, p, enemy, onFinish, onCancel }: {
         </div>
 
         <div className="mb-log" ref={logRef}>
-          {lines.length === 0 && <p className="muted small">Trận đấu bắt đầu. Chọn hành động.</p>}
+          {lines.length === 0 && <p className="muted small">{auto ? "Trận đấu bắt đầu." : "Trận đấu bắt đầu. Chọn hành động."}</p>}
           {lines.map((l, i) => <p key={i} className="small">{l}</p>)}
         </div>
 
@@ -149,7 +156,11 @@ export default function ManualBattle({ c, p, enemy, onFinish, onCancel }: {
             <button className="btn btn-primary btn-block" onClick={() => onFinish(r)}>Xong</button>
           </div>
         ) : (
-          <div className="mb-actions">
+          auto ? (
+            <div className="mb-actions">
+              <button className="btn btn-sm btn-block" onClick={() => { while (!s.done()) s.act({ type: "auto" }); setTick((n) => n + 1); }}>Xem kết quả ngay</button>
+            </div>
+          ) : <div className="mb-actions">
             <ActionPanel v={v} disabled={autoAll} onAct={act} onEnd={() => { s.endTurn(); setTick((n) => n + 1); }} />
             <div className="mb-grid">
               <button className={`btn btn-sm ${autoAll ? "btn-primary" : ""}`} onClick={() => setAutoAll(!autoAll)}>{autoAll ? "Dừng tự đánh" : "Tự đánh đến hết"}<small>có thể dừng giữa chừng</small></button>
