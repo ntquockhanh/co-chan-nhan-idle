@@ -16,7 +16,8 @@ import { GO } from "./MainQuestCard";
 /** Số chữ hiện mỗi giây */
 const TYPE_CPS = 45;
 
-export default function SceneDialog({ c, p, scene, onClose }: { c: Character; p: Progress; scene: MainScene; onClose: () => void }) {
+/** `plain`: cảnh hướng dẫn lần đầu (Help.tsx FirstScene) — không hiện mục tiêu chính tuyến */
+export default function SceneDialog({ c, p, scene, onClose, plain }: { c: Character; p: Progress; scene: MainScene; onClose: () => void; plain?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   // biến cố Thanh Mao Sơn chỉ người ở Thanh Mao Sơn mới thấy
@@ -29,7 +30,7 @@ export default function SceneDialog({ c, p, scene, onClose }: { c: Character; p:
   const sp = SPEAKERS[line.who];
   const art = line.who === "ta" ? CHAR_ART[c.gender]?.stand.src : NPC_ART[line.who];
 
-  const step = currentStep(p);
+  const step = plain ? undefined : currentStep(p);
   const todo = step?.objectives.find((o, k) => { const x = objectiveProgress(p, o, k); return x.have < x.need; });
   const go = todo ? GO[todo.type] : null;
 
@@ -41,7 +42,7 @@ export default function SceneDialog({ c, p, scene, onClose }: { c: Character; p:
     const t0 = performance.now();
     const id = setInterval(() => {
       const n = Math.floor(((performance.now() - t0) / 1000) * TYPE_CPS);
-      setShown(Math.min(n, line.text.length));
+      setShown((v) => Math.max(v, Math.min(n, line.text.length))); // chạm để hiện hết thì không bị nhịp chữ kéo lùi
       if (n >= line.text.length) clearInterval(id);
     }, 30);
     return () => clearInterval(id);

@@ -1,12 +1,13 @@
 import { useState } from "react";
 import type { Character, Progress } from "../../game/types";
-import { capacityOf } from "../../game/progression";
+import { capacityOf, setActivity } from "../../game/progression";
+import { UiIcon } from "../../art/uiIcons";
 import { essenceCostMult } from "../../game/vitality";
 import { updateProgress } from "../../game/gameStore";
 import {
-  DORM_CAPACITY, HOUSE_LEVELS, RENTS, atHome, buyHouse, capacityOfHome, hasStorage, inDorm, lodgingName, moveGood, moveStones,
+  HOME_REST_MULT, HOUSE_LEVELS, atHome, buyHouse, capacityOfHome, lodgingName, moveGood, moveStones,
   LEAF_COST_RATIO, leafGrass, leafLimit, leavesToday, nurtureLeaf,
-  rentActive, rentRoom, stashMatsAndStones, storedCount,
+  restAtHome, restingAtHome, stashMatsAndStones, storedCount,
 } from "../../game/home";
 import { goodName } from "../../game/trade";
 import {
@@ -16,6 +17,7 @@ import {
 } from "../../game/home";
 import { matchMove, moveCostRatio, practiceMove, PRACTICE_GAIN_MULT } from "../../game/killerMoves";
 import { MOVE_BY_ID } from "../../data/killerMoves";
+import GoodThumb from "./GoodThumb";
 import type { HouseFeature } from "../../game/home";
 
 const hrs = (h: number) => (h >= 1 ? `${Math.round(h * 10) / 10} giờ` : `${Math.round(h * 60)} phút`);
@@ -34,7 +36,7 @@ function Features({ c, p, ok }: { c: Character; p: Progress; ok: boolean }) {
   const ripe = garden.filter((x) => x.readyAt <= now).length;
   const income = rentIncome(p, now);
   return <>
-    {p.home.house > 0 && (() => {
+    {(() => {
       const nx = FENCE_LEVELS[fenceLevel(p)];
       return <>
         <h4 className="help-sub">Hàng rào · {fenceName(p)}</h4>
@@ -114,7 +116,7 @@ function Features({ c, p, ok }: { c: Character; p: Progress; ok: boolean }) {
 function Row({ kind, id, n, toHome, disabled }: { kind: "item" | "mat"; id: string; n: number; toHome: boolean; disabled: boolean }) {
   return (
     <li className="home-row">
-      <span>{goodName(kind, id)} <b>×{n}</b></span>
+      <span className="home-good"><GoodThumb kind={kind} id={id} /><span>{goodName(kind, id)} <b>×{n}</b></span></span>
       <span className="row-gap">
         <button className="btn btn-sm" disabled={disabled} onClick={() => updateProgress((_c, pp) => moveGood(pp, kind, id, 1, toHome))}>{toHome ? "Cất 1" : "Lấy 1"}</button>
         <button className="btn btn-sm" disabled={disabled} onClick={() => updateProgress((_c, pp) => moveGood(pp, kind, id, n, toHome))}>{toHome ? "Cất hết" : "Lấy hết"}</button>
@@ -127,10 +129,8 @@ function Row({ kind, id, n, toHome, disabled }: { kind: "item" | "mat"; id: stri
 export default function HomeCard({ c, p }: { c: Character; p: Progress }) {
   const [amt, setAmt] = useState(50);
   const ok = atHome(p);
-  const canStore = hasStorage(p);
   const lv = p.home.house;
   const nextHouse = HOUSE_LEVELS[lv];
-  const rent = rentActive(p);
   const funds = p.nguyenThach + p.home.stones;
   const homeItems = Object.entries(p.home.items).filter(([, n]) => n > 0);
   const homeMats = Object.entries(p.home.materials).filter(([, n]) => n > 0);
@@ -142,10 +142,7 @@ export default function HomeCard({ c, p }: { c: Character; p: Progress }) {
         <h4>Nhà ở · {lodgingName(p)}</h4>
         <span className="small muted">Cất ở nhà: ◆ {Math.floor(p.home.stones).toLocaleString("vi-VN")} · đồ {storedCount(p)}/{capacityOfHome(p)}</span>
       </div>
-      <p className="small muted">
-        Làng chật nên nhà rất đắt. Học đường cho ở tạm suốt nhất chuyển (cất được {DORM_CAPACITY} món); sau đó phải tự mua trúc lâu mới có chỗ cất đồ.
-        {lv === 0 && !inDorm(p) && <b> Đã hết hạn ở học đường: đồ cũ vẫn lấy ra được nhưng không cất thêm được.</b>}
-      </p>
+      {lv === 0 && <p className="small muted">Nhà nhỏ cấp sẵn, chỉ để chứa đồ. Mua trúc lâu để rộng hơn và có thêm chức năng.</p>}
       <div className="row-gap home-stones">
         {nextHouse ? (
           <button className="btn btn-sm btn-primary" disabled={!ok || funds < nextHouse.price} onClick={() => updateProgress((_c, pp) => buyHouse(pp))}>
@@ -153,14 +150,12 @@ export default function HomeCard({ c, p }: { c: Character; p: Progress }) {
           </button>
         ) : <span className="small muted">Nhà đã ở bậc cao nhất.</span>}
       </div>
-      <h4 className="help-sub">Thuê chỗ nghỉ</h4>
-      <p className="small muted">Chỉ làm thể lực hồi nhanh hơn, không cho cất đồ.{rent ? ` Đang thuê ${RENTS[rent.kind].name}, còn ${Math.max(1, Math.round((rent.until - Date.now()) / 60000))} phút.` : ""}</p>
       <div className="row-gap home-stones">
-        {Object.entries(RENTS).map(([k, r]) => (
-          <button key={k} className="btn btn-sm" disabled={p.nguyenThach < r.price} onClick={() => updateProgress((_c, pp) => rentRoom(pp, k))}>
-            {r.name} · ◆ {r.price}/{r.hours} giờ · thể lực ×{r.staminaMult}
-          </button>
-        ))}
+        {restingAtHome(p)
+          ? <span className="stat-chip"><UiIcon name="stamina" /> Đang nghỉ ở nhà · ×{HOME_REST_MULT}</span>
+          : <button className="btn btn-sm" disabled={!ok} onClick={() => updateProgress((_c, pp) => restAtHome(setActivity(pp, "nghi")))}>
+              <UiIcon name="stamina" /> Nghỉ ngơi · thể lực ×{HOME_REST_MULT}
+            </button>}
       </div>
       <Features c={c} p={p} ok={ok} />
       {leafGrass(p) > 0 && (() => {
@@ -182,9 +177,9 @@ export default function HomeCard({ c, p }: { c: Character; p: Progress }) {
       {!ok && <p className="small error">Đang ở ngoài làng — về làng (dừng thám hiểm) mới cất / lấy được.</p>}
       <div className="row-gap home-stones">
         <input type="number" min={1} value={amt} onChange={(e) => setAmt(Math.max(1, Number(e.target.value) || 1))} aria-label="Số nguyên thạch" />
-        <button className="btn btn-sm" disabled={!ok || !canStore} onClick={() => updateProgress((_c, pp) => moveStones(pp, amt, true))}>Cất ◆</button>
+        <button className="btn btn-sm" disabled={!ok} onClick={() => updateProgress((_c, pp) => moveStones(pp, amt, true))}>Cất ◆</button>
         <button className="btn btn-sm" disabled={!ok} onClick={() => updateProgress((_c, pp) => moveStones(pp, amt, false))}>Lấy ◆</button>
-        <button className="btn btn-sm btn-primary" disabled={!ok || !canStore} onClick={() => updateProgress((_c, pp) => stashMatsAndStones(pp))}>Cất hết nguyên thạch + vật liệu</button>
+        <button className="btn btn-sm btn-primary" disabled={!ok} onClick={() => updateProgress((_c, pp) => stashMatsAndStones(pp))}>Cất hết nguyên thạch + vật liệu</button>
       </div>
       <h4 className="help-sub">Trong nhà</h4>
       {homeItems.length + homeMats.length === 0 && <p className="small muted">Chưa cất gì.</p>}
@@ -195,8 +190,8 @@ export default function HomeCard({ c, p }: { c: Character; p: Progress }) {
       <h4 className="help-sub">Mang theo (túi)</h4>
       {bagItems.length + bagMats.length === 0 && <p className="small muted">Túi trống.</p>}
       <ul className="home-list">
-        {bagItems.map(([id, n]) => <Row key={"i" + id} kind="item" id={id} n={n} toHome disabled={!ok || !canStore} />)}
-        {bagMats.map(([id, n]) => <Row key={"m" + id} kind="mat" id={id} n={n} toHome disabled={!ok || !canStore} />)}
+        {bagItems.map(([id, n]) => <Row key={"i" + id} kind="item" id={id} n={n} toHome disabled={!ok} />)}
+        {bagMats.map(([id, n]) => <Row key={"m" + id} kind="mat" id={id} n={n} toHome disabled={!ok} />)}
       </ul>
     </div>
   );

@@ -73,7 +73,7 @@ export const dailyFactor = (id: string, now = Date.now()) => 0.8 + seeded(`day:$
 export const CITY_GU_PER_DAY = 12;
 /** Cổ Thương gia thành luôn bán (Tâm Âm Cổ: thành phần Tam Tâm Hợp Hồn; Chỉ Hạc Cổ: chìa vào cột lam — nguyên tác mua ở thành Thương gia) */
 export const CITY_GU_FIXED = ["heart-sound-gu", "paper-crane-gu", "exploding-egg-gu"];
-export const CITY_ITEMS = ["ruou-gao", "thit-thu", "thit-heo", "ngoc-thach", "nguyet-lan", "nuoc-suoi", "sua", "tre-ten", "sinh-co-diep", "tieu-loi-tho-dau"];
+export const CITY_ITEMS = ["ruou-gao", "thit-thu", "thit-heo", "ngoc-thach", "nguyet-lan", "nuoc-suoi", "sua", "tre-ten", "sinh-co-diep", "tieu-loi-tho-dau", "dat-vang"];
 export function cityGu(now = Date.now()): string[] {
   const r = seeded(`city:${dayKey(now)}`);
   const pool = Object.values(GU_GAME).filter((g) => g.rank === 3 && g.price).map((g) => g.id).sort();

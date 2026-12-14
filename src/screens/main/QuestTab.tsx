@@ -9,6 +9,7 @@ import {
 import { factionById } from "../../data/factions";
 import { formatDuration } from "../../game/progression";
 import { ItemLink } from "./ItemHelpModal";
+import GoodThumb from "./GoodThumb";
 import { ITEMS } from "../../data/guGame";
 
 const KIND_LABEL = { giao: "Giao nộp", "tham-hiem": "Tuần tra", "san-thu": "Săn thú" } as const;
@@ -63,7 +64,8 @@ function QuestCard({ q, p, full }: { q: Quest; p: Progress; full: boolean }) {
   return (
     <div className={`quest ${q.accepted ? "accepted" : ""} ${ready ? "ready" : ""}`}>
       <div className="quest-head">
-        <div>
+        {q.kind === "giao" && <GoodThumb kind={ITEMS[q.target] ? "item" : "mat"} id={q.target} />}
+        <div className="quest-main">
           <small className="muted">{KIND_LABEL[q.kind]}</small>
           <div><b>{q.kind === "giao"
             ? <>Giao {q.n} <ItemLink kind={ITEMS[q.target] ? "item" : "mat"} id={q.target} short={have < q.n} /></>

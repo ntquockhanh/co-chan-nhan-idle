@@ -14,6 +14,7 @@ import { factionById } from "../data/factions";
 import CultivationTab from "./main/CultivationTab";
 import ExploreTab from "./main/ExploreTab";
 import CharacterTab from "./main/CharacterTab";
+import InnCard from "./main/InnCard";
 import QuestTab from "./main/QuestTab";
 import CodexTab from "./main/CodexTab";
 import GuTab from "./main/GuTab";
@@ -162,6 +163,7 @@ export default function MainScreen() {
             {tab === "dau-gia" && <TradeTab sub="dau-gia" c={c} p={p} />}
             {tab === "co-pho" && <CodexTab />}
             {tab === "nhan-vat" && <CharacterTab c={c} p={p} />}
+            {tab === "khach-diem" && <InnCard p={p} />}
           </main>
         </>
       )}

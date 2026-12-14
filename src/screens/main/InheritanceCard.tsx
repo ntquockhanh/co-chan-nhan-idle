@@ -10,6 +10,7 @@ import {
 } from "../../game/inheritance";
 import { playerTag, showWho, worldStore, type Doc, type WorldStore } from "../../game/worldStore";
 import { playerFighter } from "../../combat/battle";
+import { FirstScene, HelpTip } from "./Help";
 import ManualBattle from "./ManualBattle";
 
 const pathName = (x: string) => PATHS[x as PathId]?.name ?? x;
@@ -175,18 +176,15 @@ export default function InheritanceCard({ c, p }: { c: Character; p: Progress })
 
   return (
     <div className="card inh-card">
+      <FirstScene c={c} p={p} id="inherit" />
       <div className="row-between">
-        <h4>Bí cảnh · Truyền thừa</h4>
+        <h4>Bí cảnh · Truyền thừa <HelpTip id="inherit" /></h4>
         <small className="muted">Manh mối {list.length}/{MAX_CLUES}</small>
       </div>
-      <p className="small muted">
-        Cổ Sư trước khi chết để lại truyền thừa: nhiều ải nối nhau, ải trước cho đồ để qua ải sau. Mỗi lần vào chỉ phá một ải rồi phải ra.
-        Có truyền thừa là cạm bẫy ma đạo. Chết trong bí cảnh mất sạch đồ mang theo.
-      </p>
       {msg && <p className="small event-result">{msg}</p>}
 
       <h4 className="help-sub">Truyền thừa riêng</h4>
-      {list.length === 0 && <p className="small muted">Chưa có manh mối. Thám hiểm vùng càng hiểm càng dễ gặp.</p>}
+      {list.length === 0 && <p className="small muted">Chưa có manh mối.</p>}
       <ul className="inh-list">
         {list.map((inh) => {
           const block = enterBlock(p, inh, now);
@@ -209,9 +207,9 @@ export default function InheritanceCard({ c, p }: { c: Character; p: Progress })
       <h4 className="help-sub">Truyền thừa chung {store?.kind === "chung" ? "· kho chung" : "· giả lập trên máy"}{testMode() ? " · chế độ thử" : ""}</h4>
       <label className="small row-gap">
         <input type="checkbox" checked={testMode()} onChange={(e) => { setTestMode(e.target.checked); tick((n) => n + 1); }} />
-        Chế độ thử: luôn có đợt mở (mỗi 2 giờ một đợt). Người cùng test phải cùng bật.
+        Chế độ thử
       </label>
-      <p className="small muted">Mở 08:00 và 20:00 mỗi ngày, mỗi đợt 2 giờ. Người phá ải trước lấy phần thưởng chính, người sau chỉ nhận 30% nguyên thạch. Ai phá ải cuối trước thì truyền thừa đóng với mọi người.</p>
+      <p className="small muted">Mở 08:00 và 20:00 · mỗi đợt 2 giờ</p>
       <ul className="inh-list">
         {sharedTiers().map((t) => <SharedTierRow key={t.id} c={c} p={p} tier={t} store={store} onEnter={(x) => { setMsg(""); setCtx(x); }} />)}
       </ul>

@@ -12,6 +12,7 @@ import {
   cancelDeduce, deduceSeconds, deduceStones, failChance, matchMove, moveCostRatio, reqStatus, setTactic, startDeduce, toggleEquip,
 } from "../../game/killerMoves";
 import { formatDuration } from "../../game/progression";
+import { HelpTip } from "./Help";
 import { essenceCostMult } from "../../game/vitality";
 
 /** Mô tả ngắn hiệu quả sát chiêu */
@@ -94,10 +95,7 @@ function DeducePanel({ c, p }: { c: Character; p: Progress }) {
   const canStart = !!coreG && p.nguyenThach >= stones && !p.injured;
   return (
     <div className="deduce-box">
-      <p className="small muted">
-        Chọn một Cổ làm hạch tâm và tối đa {DEDUCE_MAX_SUPPORTS} Cổ phụ rồi ngồi suy diễn. Trúng tổ hợp thì có cơ hội ngộ ra sát chiêu, kể cả chiêu ẩn không có chiêu thư;
-        thất bại vẫn nhận gợi ý. Tốn {stones} nguyên thạch, trong lúc suy diễn không tu luyện hay thám hiểm được.
-      </p>
+      <p className="small muted">1 hạch tâm + tối đa {DEDUCE_MAX_SUPPORTS} Cổ phụ · ◆{stones}</p>
       <label className="small">Hạch tâm:{" "}
         <select value={core} onChange={(e) => { setCore(e.target.value); setSups((s) => s.filter((x) => x !== e.target.value)); }}>
           <option value="">— chọn Cổ —</option>
@@ -120,7 +118,7 @@ function DeducePanel({ c, p }: { c: Character; p: Progress }) {
           {p.injured ? "Trọng thương" : p.nguyenThach < stones ? `Cần ${stones} ◆` : "Suy diễn"}
         </button>
       </div>
-      {c.aptitude.percent < 40 && <small className="muted">Tư chất thấp khiến suy diễn khó thành hơn.</small>}
+      {c.aptitude.percent < 40 && <small className="muted">Tư chất thấp: khó thành hơn.</small>}
     </div>
   );
 }
@@ -132,12 +130,8 @@ export default function KillerMovesCard({ c, p }: { c: Character; p: Progress })
   return (
     <div className="card">
       <div className="row-between">
-        <h4>Sát chiêu · mang theo {p.moves.equipped.length}/{slots}</h4>
+        <h4>Sát chiêu · mang theo {p.moves.equipped.length}/{slots} <HelpTip id="sat-chieu" /></h4>
       </div>
-      <p className="muted small">
-        Phối hợp một Cổ hạch tâm với các Cổ phụ thành chiêu mạnh hơn hẳn đơn chiêu, tốn chân nguyên của mọi Cổ tham gia và hao độ bền cả các Cổ phụ.
-        Trong trận tự động ra chiêu theo chiến thuật.
-      </p>
       <div className="segmented" role="group" aria-label="Chiến thuật">
         {(Object.keys(TACTIC_LABEL) as Tactic[]).map((t) => (
           <button key={t} className={p.moves.tactic === t ? "on" : ""} onClick={() => updateProgress((_c, pp) => setTactic(pp, t))}>{TACTIC_LABEL[t].name}</button>
@@ -145,10 +139,10 @@ export default function KillerMovesCard({ c, p }: { c: Character; p: Progress })
       </div>
       <p className="small muted">{TACTIC_LABEL[p.moves.tactic].desc}.</p>
       {known.length === 0 && (
-        <p className="small muted">Chưa học sát chiêu nào. Học đường truyền sát chiêu nhập môn ở bước chính tuyến "Săn dã thú"; chiêu thư có ở thương đoàn, đấu giá, đôi khi trên thi thể Cổ Sư; hoặc tự suy diễn bên dưới.</p>
+        <p className="small muted">Chưa học sát chiêu nào.</p>
       )}
       {known.map((d) => <MoveRow key={d.id} p={p} def={d} />)}
-      <h4 className="help-sub">Suy diễn</h4>
+      <h4 className="help-sub">Suy diễn <HelpTip id="suy-dien" /></h4>
       <DeducePanel c={c} p={p} />
     </div>
   );

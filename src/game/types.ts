@@ -68,6 +68,9 @@ export interface Progress {
   areaKey: string;                // khu vực thám hiểm (exploreZones: Thanh Mao Sơn hoặc vực xuất phát)
   exploreZone: string;            // vùng thám hiểm đang chọn
   visitedZones: string[];         // vùng đã đặt chân tới (bản đồ: chưa tới phủ sương, đã tới có ấn son)
+  seenHelp: string[];             // hướng dẫn lần đầu đã xem (id trong data/helpTexts.ts) — đi theo tài khoản
+  rocks: DenRock[];               // đá mua ở sòng đổ thạch, chưa mở (nội dung chốt lúc mua)
+  denOffer: { gu: string; price: number } | null; // chủ quán đang trả giá mua lại Cổ vừa mở (nhờ sòng mở)
   lastExplore?: LastExplore | null;
   mainQuest: MainQuestState;      // nhiệm vụ chính tuyến // sự kiện thám hiểm gần nhất (để vẽ hoạt ảnh; không cần lưu lâu)
   quests: QuestState;
@@ -104,8 +107,9 @@ export interface HomeState {
   items: Record<string, number>;
   materials: Record<string, number>;
   stones: number;
-  house: number;                  // 0: chưa có nhà riêng (ở tạm học đường khi còn nhất chuyển) · 1–4: bậc trúc lâu đã mua
-  rent: { kind: string; until: number } | null; // đang thuê khách điếm / phòng trọ (tăng hồi thể lực, không cất đồ)
+  house: number;                  // 0: nhà nhỏ cấp sẵn (chỉ chứa đồ) · 1–4: bậc trúc lâu đã mua
+  rent: { kind: string; until: number } | null; // đang thuê phòng khách điếm (tăng hồi thể lực, không cất đồ)
+  rest: boolean;                  // đang nghỉ ngơi ở nhà (tăng hồi thể lực; tự tắt khi làm việc khác)
   garden?: GardenPlot[];          // vườn (trúc lâu có sân trở lên)
   fence?: number;                 // hàng rào xây riêng: 0 chưa có · 1 rào tre · 2 rào tre thương xanh
   rentAt?: number;                // mốc tính tiền cho thuê phòng (trúc lâu ba tầng)
@@ -218,6 +222,15 @@ export interface Listing {
 }
 
 /** Sự kiện thám hiểm cần lựa chọn */
+/** Một viên đá mua ở sòng đổ thạch (data/doThach.ts) */
+export interface DenRock {
+  uid: string;
+  counter: "thuong" | "tu-kim" | "cao";
+  boughtAt: number;
+  gu: string | null;   // Cổ sống bên trong (id GU_GAME), null nếu đá đặc / Cổ chết
+  dead?: boolean;      // có Cổ nhưng đã chết
+}
+
 export interface PendingEvent {
   id: string;          // id trong EXPLORE_EVENTS
   at: number;

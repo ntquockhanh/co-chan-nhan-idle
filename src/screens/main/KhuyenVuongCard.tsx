@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { trueClaimText, useTrueClaim } from "./useTrueClaim";
+import { FirstScene, HelpTip, Stat } from "./Help";
+import PillarStatus from "./PillarStatus";
 import type { Character, Progress } from "../../game/types";
 import { updateProgress } from "../../game/gameStore";
 import { playerTag, worldStore } from "../../game/worldStore";
-import { CAU_DAM_RANGE, DOG_BREEDS, FORMATIONS, KING_NAME, KV_ENTRIES_PER_DAY, KV_EXIT_EVERY, KV_ROUNDS, KV_STAMINA, NO_KHUYEN_CAP, type Formation } from "../../data/khuyenVuong";
+import { CAU_DAM_RANGE, DOG_BREEDS, FORMATIONS, KING_NAME, KV_ENTRIES_PER_DAY, KV_STAMINA, NO_KHUYEN_CAP, type Formation } from "../../data/khuyenVuong";
 import {
   dogCap, dogCount, kingSlots, kvBoard, kvCanExit, kvClock, kvCommand, kvEnter, kvEnterBlock, kvExit, kvFight, kvMorale, kvMustLeave, kvOffers, kvReport,
   type KvBoard, type KvFight, type KvOffer,
@@ -12,7 +14,6 @@ import {
 const rewardText = (o: KvOffer) => o.reward.kind === "no-khuyen" ? `Nô Khuyển Cổ ${o.reward.rank} chuyển ×${o.reward.n}`
   : o.reward.kind === "cau-dam" ? `Cẩu Đảm Cổ ${o.reward.rank} chuyển` : `${o.reward.n} nguyên thạch`;
 const lostText = (f: KvFight) => Object.entries(f.lost).filter(([, n]) => n).map(([b, n]) => `${n} ${DOG_BREEDS[b as keyof typeof DOG_BREEDS].name}`).join(", ") || "không mất con nào";
-const when = (t: number) => new Date(t).toLocaleString("vi-VN", { weekday: "short", hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" });
 
 /** Truyền thừa Tam Vương — cột vàng Khuyển Vương (ở Tam Xoa sơn) */
 export default function KhuyenVuongCard({ c, p }: { c: Character; p: Progress }) {
@@ -42,24 +43,23 @@ export default function KhuyenVuongCard({ c, p }: { c: Character; p: Progress })
     } else setMsg(`Thua — cả bầy chó tan tác, bị đẩy khỏi truyền thừa. Lần sau phải làm lại từ vòng 1 (Cổ đã nhận vẫn giữ).`);
   };
   const top = board ? Object.values(board.best).sort((a, b) => b.round - a.round).slice(0, 5) : [];
+  const capText = Object.entries(NO_KHUYEN_CAP).slice(0, Math.min(5, p.rank)).map(([r, v]) => `${r} chuyển ${v.dogs} con${v.king ? ` + ${KING_NAME[v.king]}` : ""}`).join(", ");
   const nk = Object.entries(s.noKhuyen).filter(([, n]) => n).map(([r, n]) => `${r} chuyển ×${n}${Number(r) > p.rank ? " (chưa dùng được)" : ""}`).join(", ");
 
   return (
     <div className="card">
-      <h4>Truyền thừa Tam Vương · cột vàng Khuyển Vương</h4>
-      <p className="small muted">Nguyên tác: truyền thừa ma đạo của ba vương ngũ chuyển trên Tam Xoa sơn. Cột vàng là Khuyển Vương (Nô đạo): 100 vòng đấu bầy chó,
-        cứ 10 vòng độ khó tăng vọt; vòng 1–30 loại người không chuyên Nô đạo, vòng 90–100 thường phải ngũ chuyển. Muốn vào phải luyện hóa Nô Khuyển Cổ nhất chuyển.
-        Chân truyền vòng {KV_ROUNDS} (chỉ người đầu tiên mỗi mùa): một khuyển hoàng (Ứng Minh hoặc Bá Hoàng) theo về làm thú nô dịch. {trueClaimText(p, "khuyen")}</p>
-      <p className="small">Mùa {clock.season + 1}, đợt {clock.wave}/4 (mùa kết thúc {when(clock.seasonEnds)} — sang mùa mới mọi người làm lại từ vòng 1).{" "}
-        {clock.open ? <>Đang mở — đóng lúc {when(clock.closesAt)}.</> : <>Đang đóng — mở lại lúc {when(clock.opensAt)}.</>}
-        {" "}Vào: −{KV_STAMINA} thể lực, {KV_ENTRIES_PER_DAY} lần mỗi ngày. Lối ra chỉ mở sau mỗi {KV_EXIT_EVERY} vòng.</p>
-      <p className="small">Đã qua <b>{s.round}</b>/{KV_ROUNDS} vòng{s.checkpoint ? ` · mốc lưu ${s.checkpoint}` : ""} · cao nhất {s.best}
-        {board?.claimedBy && <> · <b>cột vàng đã có chủ: {board.claimedBy.name}</b></>}</p>
+      <FirstScene c={c} p={p} id="tam-vuong" />
+      <h4>Cột vàng · Khuyển Vương <HelpTip id="kv" vars={{ cap: capText }} /></h4>
+      {trueClaimText(p, "khuyen") && <p className="small">{trueClaimText(p, "khuyen")}</p>}
+      <PillarStatus s={s} clock={clock} stamina={KV_STAMINA} perDay={KV_ENTRIES_PER_DAY} owner={board?.claimedBy?.name} />
       <p className="small">Bầy chó {total}/{dogCap(p, s)}: {Object.entries(s.dogs).filter(([, n]) => n).map(([b, n]) => `${DOG_BREEDS[b as keyof typeof DOG_BREEDS].name} ${n}`).join(", ") || "chưa có"}
         {s.kings.length > 0 && <> · thú vương: {s.kings.map((k) => `${DOG_BREEDS[k.breed].name} ${KING_NAME[k.tier]}`).join(", ")} ({s.kings.length}/{kingSlots(p, s).length} ô)</>}</p>
-      <p className="small muted">Sĩ khí {Math.round(kvMorale(p, s) * 100)}% · chỉ huy ×{kvCommand(p).toFixed(1)} (theo cảnh giới Nô đạo)
-        {nk && <> · Nô Khuyển Cổ: {nk}</>}{s.cauDam ? <> · Cẩu Đảm Cổ {s.cauDam} chuyển (xóa sợ cho {CAU_DAM_RANGE[s.cauDam]} con)</> : null}
-        {" "}· mỗi Nô Khuyển Cổ giữ được: {Object.entries(NO_KHUYEN_CAP).slice(0, Math.min(5, p.rank)).map(([r, v]) => `${r} chuyển ${v.dogs} con${v.king ? ` + ${KING_NAME[v.king]}` : ""}`).join(", ")}</p>
+      <div className="chip-row">
+        <Stat glyph="氣" label="Sĩ khí">{Math.round(kvMorale(p, s) * 100)}%</Stat>
+        <Stat glyph="令" label="Chỉ huy (theo cảnh giới Nô đạo)">×{kvCommand(p).toFixed(1)}</Stat>
+        {s.cauDam ? <Stat glyph="膽" label={`Cẩu Đảm Cổ ${s.cauDam} chuyển — xóa sợ cho ${CAU_DAM_RANGE[s.cauDam]} con`}>{CAU_DAM_RANGE[s.cauDam]} con</Stat> : null}
+      </div>
+      {nk && <p className="small muted">Nô Khuyển Cổ: {nk}</p>}
       {msg && <p className="small">{msg}</p>}
       {!s.inside ? (
         <>
@@ -90,7 +90,6 @@ export default function KhuyenVuongCard({ c, p }: { c: Character; p: Progress })
         </>
       )}
       {top.length > 0 && <p className="small muted">Mùa này: {top.map((x) => `${x.name} ${x.round}`).join(" · ")}</p>}
-      <p className="small muted">Cột đỏ (Bạo Vương, Hỏa đạo): chưa mở trong game.</p>
     </div>
   );
 }

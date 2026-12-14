@@ -227,6 +227,21 @@ export interface ChoiceResult { progress: Progress; message: string }
 
 /** Người chơi chọn cách xử lý sự kiện đang chờ (bất biến) */
 /** `pre`: kết quả trận đã đánh sẵn (chế độ tự thao tác) — dùng thay cho trận tự động */
+/**
+ * Lựa chọn này có dẫn tới trận đánh tự động không — có thì trả về kẻ địch để giao diện cho xem diễn biến trận,
+ * rồi gọi resolveEvent(..., pre = kết quả trận). null: không đánh, hoặc bị chặn trước trận (y như các điều kiện trong resolveEvent).
+ */
+export function eventBattle(p: Progress, choiceId: string): EnemyDef | null {
+  const pe = p.pendingEvent;
+  if (!pe || pe.id !== "da-thu" || (choiceId !== "danh" && choiceId !== "thu-phuc")) return null;
+  const enemy = encounterEnemy(pe);
+  if (choiceId === "thu-phuc") {
+    const tame = enslaveCheck(p, enemy, !!pe.king, ENEMIES);
+    if (!tame || pe.pack || !tame.ok) return null;
+  }
+  return enemy;
+}
+
 export function resolveEvent(c: Character, p0: Progress, choiceId: string, rand: () => number = Math.random, pre?: BattleResult): ChoiceResult {
   const pe = p0.pendingEvent;
   if (!pe) return { progress: p0, message: "" };

@@ -15,6 +15,7 @@ import { materialById } from "../../data/materials";
 import { RANK_NAMES } from "../../data/gu";
 import type { Progress } from "../../game/types";
 import SellPanel from "./SellPanel";
+import GoodThumb from "./GoodThumb";
 
 const ACTION: Partial<Record<SourceKind, { label: string; go: () => void }>> = {
   "cho": { label: "Tới Chợ", go: () => goTo("giao-dich") },
@@ -67,6 +68,7 @@ export default function ItemHelpModal() {
           <h3>{goodName(help.kind, help.id)}</h3>
           <button className="icon-btn" onClick={close} aria-label="Đóng">✕</button>
         </div>
+        <GoodThumb kind={help.kind} id={help.id} big still />
         <p className="small">
           <b>{help.kind === "recipe" ? (info.have ? "Đã sở hữu" : "Chưa sở hữu") : `Đang có: ${info.have}`}</b>
           {info.desc && <span className="muted"> · {info.desc}</span>}

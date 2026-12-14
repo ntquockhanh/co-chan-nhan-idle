@@ -46,6 +46,7 @@ export function staminaRegenOf(p: Progress) {
 }
 export function tickStamina(p: Progress, dt: number, doLog = true) {
   const max = maxStaminaOf(p);
+  if (p.home?.rest && p.activity !== "nghi") p.home = { ...p.home, rest: false }; // làm việc khác thì thôi nghỉ ở nhà
   p.stamina = Math.min(max, (p.stamina ?? max) + staminaRegenOf(p) * dt);
   // nghỉ vì cạn thể lực → hồi đầy thì tự lên đường tiếp
   if (p.resumeExplore && p.activity === "nghi" && p.stamina >= max - 1e-6) {

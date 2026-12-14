@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Character, Progress } from "../../game/types";
 import { GU_GAME, ITEMS, type RecipeDef } from "../../data/guGame";
 import { lootName } from "../../data/exploreLoot";
@@ -9,6 +9,23 @@ import {
 } from "../../game/fusionSim";
 import { capacityOf } from "../../game/progression";
 import { persist, updateProgress } from "../../game/gameStore";
+import { hasSeenHelp, markHelpSeen } from "../../game/help";
+import { Coach, HelpTip, type CoachStep } from "./Help";
+
+/** Hướng dẫn tương tác lần đầu (trò chơi tạm dừng tới khi xong / bỏ qua) */
+const COACH_PREP: CoachStep[] = [
+  { sel: ".fsim-bar.proc", text: "Vùng sáng là nhiệt vừa độ. Phẩm vật liệu nhân thẳng vào tỉ lệ thành công." },
+  { sel: ".rsim-pour", text: "Giữ nút để nung, thả tay khi nhiệt vào giữa vùng. Quá lửa làm vật liệu tổn hại." },
+];
+const COACH_PLAY: CoachStep[] = [
+  { sel: ".fsim-thread", text: "Mỗi sợi là ý niệm giữ một Cổ. Chạm vào sợi để củng cố.", tap: true },
+  { sel: ".fsim-bar.light", text: "Luồng sáng phải nằm trong vùng giữa: yếu thì không tiến, tắt là hỏng, quá sáng thiêu Cổ." },
+  { sel: ".fsim-throw", text: "Ném nguyên thạch để giữ luồng sáng. Thử ném một viên.", tap: true },
+  { sel: ".fsim-step", text: "Tới mỗi bước của cổ phương, ô này báo hỏa hầu và vật liệu cần cho vào." },
+  { sel: ".fsim-fires", text: "Đổi lửa cho đúng hỏa hầu — mất 1 giây mới ổn định." },
+  { sel: ".fsim-tray", text: "Giữ đúng vật liệu để đẩy vào lò tới khi tan hết." },
+  { sel: ".fsim-bar.essence", text: "Chân nguyên bao quanh hao dần, cạn là hỏng." },
+];
 
 /**
  * Hợp luyện mô phỏng (nguyên tác: phân ý niệm giữ các Cổ, chân nguyên bao quanh, liên tục ném nguyên thạch vào luồng sáng,
@@ -26,18 +43,22 @@ export default function FusionSim({ c, p, recipe, onClose }: { c: Character; p: 
   const [outcome, setOutcome] = useState<{ success: boolean; message: string; rate: number } | null>(null);
   const [pr, setPr] = useState<ProcState | null>(null);
   const [sure, setSure] = useState(false); // dùng Bách Chiến Bất Bại Cổ
+  const box = useRef<HTMLDivElement>(null);
+  const coachId = phase === "prep" ? "xu-ly-vl" : phase === "play" ? "hop-luyen" : null;
+  const coaching = coachId != null && !hasSeenHelp(p, coachId);
+  const coachDone = useCallback(() => { if (coachId) updateProgress((_c, pp) => markHelpSeen(pp, coachId)); }, [coachId]);
   // xử lý vật liệu: nhịp nung
   useEffect(() => {
-    if (phase !== "prep") return;
+    if (phase !== "prep" || coaching) return;
     const id = setInterval(() => setPr((x) => (x ? procTick(x) : x)), FS_TICK * 1000);
     return () => clearInterval(id);
-  }, [phase]);
+  }, [phase, coaching]);
   // nhịp mô phỏng
   useEffect(() => {
-    if (phase !== "play") return;
+    if (phase !== "play" || coaching) return;
     const id = setInterval(() => setS((x) => fsTick(x)), FS_TICK * 1000);
     return () => clearInterval(id);
-  }, [phase]);
+  }, [phase, coaching]);
   // kết thúc → áp kết quả một lần
   useEffect(() => {
     if (phase !== "play" || s.status === "run") return;
@@ -78,25 +99,18 @@ export default function FusionSim({ c, p, recipe, onClose }: { c: Character; p: 
 
   return (
     <div className="modal-backdrop" onClick={phase === "play" ? undefined : onClose}>
-      <div className="modal fusion fsim" onClick={(e) => e.stopPropagation()}>
-        <h3>Hợp luyện {result.name}</h3>
+      <div ref={box} className="modal fusion fsim" onClick={(e) => e.stopPropagation()}>
+        <h3>Hợp luyện {result.name} <HelpTip id="hop-luyen" /></h3>
         {phase === "ready" && (
           <>
-            <p className="small">
-              Phân ý niệm giữ từng Cổ (<b>chạm vào sợi ý niệm</b> để củng cố — buông một sợi là ánh sáng tắt), <b>ném nguyên thạch</b> giữ
-              luồng sáng trong vùng vừa đủ (yếu thì không tiến, tắt là hỏng, quá sáng thiêu Cổ), tới mỗi bước của cổ phương thì
-              <b> đặt đúng hỏa hầu</b> (đổi lửa mất 1 giây mới ổn định) rồi <b>giữ đúng vật liệu</b> đẩy vào lò tới khi tan hết.
-              Chân nguyên bao quanh hao dần, cạn là hỏng. Trước khi đặt lò, <b>xử lý từng vật liệu</b>: phẩm mỗi vật liệu nhân thẳng vào tỉ lệ thành công.
-            </p>
             <ul className="small req-list">
               <li className="fs-info">{s.steps.length} bước · {s.labels.length} sợi ý niệm ({s.labels.join(", ")}) · khoảng {Math.round(secs)} giây</li>
               <li className={p.chanNguyen >= needEssence ? "ok" : ""}>Chân nguyên cần khoảng {Math.round(needEssence)} (đang có {Math.round(p.chanNguyen)}/{Math.round(cap)})</li>
               <li className="fs-info">Mỗi lần ném: ◆{throwCost(recipe)} (dự kiến tổng ~◆{recipe.stones})</li>
-              <li className="fs-info">Tỉ lệ khi luyện chuẩn: {Math.round(fsTarget(s.rank, s.realm) * 100)}% (theo chuyển Cổ và cảnh giới Luyện đạo)</li>
-              {s.hidden.length > 0 && <li>Cổ phương tàn: {s.hidden.length} bước không rõ hỏa hầu và vật liệu — phải đoán. Luyện tới đâu, lộ bước tới đó.</li>}
+              <li className="fs-info">Tỉ lệ khi luyện chuẩn: {Math.round(fsTarget(s.rank, s.realm) * 100)}%</li>
+              {s.hidden.length > 0 && <li>Cổ phương tàn: {s.hidden.length} bước phải đoán.</li>}
               {soul > 0.005 && <li>Hồn đang bị thương ({Math.round(soul * 100)}%): ý niệm tụt nhanh hơn.</li>}
             </ul>
-            <p className="small muted">Thất bại: mất vật liệu và nguyên thạch đã ném, Cổ thành phần có thể chết (bản mệnh chỉ bị thương), bị phản phệ mất khí huyết; từ tam chuyển hồn bị thương.</p>
             {hasSureGu(p) && (
               <label className="small row-between" style={{ gap: 8, margin: "6px 0" }}>
                 <span>Dùng <b>Bách Chiến Bất Bại Cổ</b> (mất Cổ; dung hợp xong là chắc thành)</span>
@@ -109,7 +123,7 @@ export default function FusionSim({ c, p, recipe, onClose }: { c: Character; p: 
 
         {phase === "prep" && pr && (
           <>
-            <p className="small">Xử lý vật liệu {Math.min(pr.idx + 1, pr.mats.length)}/{pr.mats.length} — giữ để nung, thả tay khi nhiệt vào giữa vùng vừa độ. Quá lửa làm vật liệu tổn hại.</p>
+            <p className="small">Xử lý vật liệu {Math.min(pr.idx + 1, pr.mats.length)}/{pr.mats.length}</p>
             {procMat && (
               <>
                 <div className="row-between small">
@@ -187,7 +201,7 @@ export default function FusionSim({ c, p, recipe, onClose }: { c: Character; p: 
                 <div className="small muted">
                   {next ? (fsShowsNext(s)
                     ? <>Bước kế ({nextIdx + 1}/{s.steps.length}): {s.hidden.includes(nextIdx) ? "? · hỏa hầu ?" : `${next.label} · ${fireTxt(next.fire)}`}</>
-                    : <>Còn {s.steps.length - s.stepIdx} bước — chờ tới lúc mới biết (đại sư Luyện đạo thấy trước).</>)
+                    : <>Còn {s.steps.length - s.stepIdx} bước.</>)
                     : "Đã qua mọi bước — giữ vững tới khi Cổ thành hình."}
                 </div>
               )}
@@ -222,6 +236,8 @@ export default function FusionSim({ c, p, recipe, onClose }: { c: Character; p: 
             <div className="fsim-events small">{s.events.slice(0, 2).map((e, i) => <div key={i} className={i ? "muted" : ""}>{e}</div>)}</div>
           </>
         )}
+
+        {coaching && coachId && <Coach key={coachId} root={box} steps={coachId === "xu-ly-vl" ? COACH_PREP : COACH_PLAY} onDone={coachDone} />}
 
         {phase === "result" && outcome && (
           <>

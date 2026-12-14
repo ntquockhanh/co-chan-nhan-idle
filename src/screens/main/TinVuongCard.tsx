@@ -2,10 +2,11 @@ import { useEffect, useState } from "react";
 import type { Character, Progress } from "../../game/types";
 import { updateProgress } from "../../game/gameStore";
 import { playerTag, worldStore } from "../../game/worldStore";
-import { GU_GAME, RECIPES } from "../../data/guGame";
-import { KV_EXIT_EVERY, KV_ROUNDS } from "../../data/khuyenVuong";
-import { TV_APPROACH, TV_FLATTER_UNTIL, TV_REWARD_FROM, TV_STAMINA, TV_TRUE_GU, type TvApproach } from "../../data/tinVuong";
+import { RECIPES } from "../../data/guGame";
+import { TV_APPROACH, TV_FLATTER_UNTIL, TV_STAMINA, type TvApproach } from "../../data/tinVuong";
 import { trueClaimText, useTrueClaim } from "./useTrueClaim";
+import { HelpTip, Stat } from "./Help";
+import PillarStatus from "./PillarStatus";
 import { kvBoard, kvClock, kvReport, type KvBoard } from "../../game/khuyenVuong";
 import { TV_ENTRIES_PER_DAY, tvCanExit, tvEnter, tvEnterBlock, tvExit, tvMaxInvest, tvMustLeave, tvOdds, tvPower, tvRound, tvTask, type TvRound } from "../../game/tinVuong";
 
@@ -46,13 +47,12 @@ export default function TinVuongCard({ c, p }: { c: Character; p: Progress }) {
 
   return (
     <div className="card">
-      <h4>Truyền thừa Tam Vương · cột lam Tín Vương</h4>
-      <p className="small muted">Nguyên tác: cột lam là Tín Vương (Luyện đạo). Mỗi vòng đấu luyện Cổ với mao nhân, càng về sau mao nhân càng to lớn khôn ngoan;
-        khoảng 20 vòng đầu có thể nịnh cho chúng phân tâm. Vật liệu thắng được giữ lại cho vòng sau; từ vòng {TV_REWARD_FROM} có thưởng lớn (cổ phương, nguyên thạch).
-        Muốn vào phải có Chỉ Hạc Cổ. Chân truyền vòng {KV_ROUNDS} (chỉ người đầu tiên mỗi mùa): {GU_GAME[TV_TRUE_GU]?.name}. {trueClaimText(p, "tin")}</p>
-      <p className="small">{clock.open ? "Đang mở (cùng lịch cột vàng)." : "Đang đóng."} Vào: −{TV_STAMINA} thể lực, {TV_ENTRIES_PER_DAY} lần mỗi ngày; lối ra sau mỗi {KV_EXIT_EVERY} vòng.</p>
-      <p className="small">Đã qua <b>{s.round}</b>/{KV_ROUNDS} vòng{s.checkpoint ? ` · mốc lưu ${s.checkpoint}` : ""} · cao nhất {s.best} · vật liệu {s.mats}
-        {" "}· sức luyện gốc {tvPower(p).toFixed(1)} (theo chuyển và cảnh giới Luyện đạo){board?.claimedBy && <> · <b>cột lam đã có chủ: {board.claimedBy.name}</b></>}</p>
+      <h4>Cột lam · Tín Vương <HelpTip id="tv" /></h4>
+      {trueClaimText(p, "tin") && <p className="small">{trueClaimText(p, "tin")}</p>}
+      <PillarStatus s={s} clock={clock} stamina={TV_STAMINA} perDay={TV_ENTRIES_PER_DAY} owner={board?.claimedBy?.name}>
+        <Stat glyph="材" label="Vật liệu đã tích">{s.mats}</Stat>
+        <Stat glyph="煉" label="Sức luyện gốc (theo chuyển và cảnh giới Luyện đạo)">{tvPower(p).toFixed(1)}</Stat>
+      </PillarStatus>
       {msg && <p className="small">{msg}</p>}
       {!s.inside ? (
         <>
@@ -73,7 +73,7 @@ export default function TinVuongCard({ c, p }: { c: Character; p: Progress }) {
           <label className="small">Bỏ vật liệu: {inv}/{maxInv}{" "}
             <input type="range" min={0} max={maxInv} value={inv} onChange={(e) => setInvest(Number(e.target.value))} aria-label="Số vật liệu bỏ vào" style={{ width: "100%" }} />
           </label>
-          {canFlatter && <label className="small"><input type="checkbox" checked={flatter} onChange={(e) => setFlatter(e.target.checked)} /> Nịnh mao nhân cho phân tâm (đôi khi bị nhìn thấu)</label>}
+          {canFlatter && <label className="small"><input type="checkbox" checked={flatter} onChange={(e) => setFlatter(e.target.checked)} /> Nịnh mao nhân</label>}
           <p className="small">Cửa thắng ước chừng: <b>{Math.round(odds * 100)}%</b></p>
           <div className="row-gap">
             <button className="btn btn-primary" onClick={go}>Luyện</button>
