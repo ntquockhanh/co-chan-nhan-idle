@@ -156,3 +156,24 @@ Mẫu: `- 2026-12-08 [A] …`
 - 2026-12-14 [A] Đổ thạch giai đoạn 1: `data/doThach.ts` (quầy, tỉ lệ, hằng số), `game/doThach.ts` (mua / mở / mài / bán cho chủ quán, hàm thuần), save `rocks` + `denOffer`, `DoThachCard.tsx` ở Thương đoàn (khi thương đoàn ghé) và ở Cổ trùng (khi còn đá chưa mở / đang có giá trả). Thêm Cổ `mudskin-toad` (Nê Bì Thiềm, nhị chuyển, 500◆, chưa có tác dụng) và vật phẩm `dat-vang` (Đất vàng, thức ăn của nó, bán ở chợ). Kỳ vọng mỗi viên: 51% / 59% / 51% giá mua. Test `tests/dothach.test.ts`.
 - 2026-12-14 [A] Khách điếm thành nơi riêng trên bản đồ (`navMap.ts` spot "khach-diem", `InnCard.tsx`, icon `inn`); Nhà có nút Nghỉ ngơi ×1,5 (`home.ts`: `restAtHome`, `HOME_REST_MULT`; save `home.rest`); bỏ phòng trọ (save cũ đang thuê phòng trọ thì xoá lượt thuê). Test `tests/rest.test.ts`.
 - 2026-12-14 [A] Tự hấp thu nguyên thạch khi bế quan: mặc định tắt (`newProgress`, save rất cũ thiếu trường), thêm HelpTip "tu-hap-thu" ở `CultivationTab.tsx`. Test thêm trong `help.test.ts`.
+
+### [B] Prompt ảnh gia tộc và nhà (GT-, NH-)
+- Viết `docs/collab/prompt-gia-toc-nha.md` (13 prompt kiểu 2), dòng `chờ` trong ART-PROMPTS. Đã tra nguyên tác trang Gu Yue Village / Gu Yue Clan: lâu các 5 tầng mái cong nhọn + quảng trường, nhà tre xanh thẫm, học đường + ký túc xá. Bảng nhiệm vụ, sân đấu, kho, hình nộm, vườn, rào bậc 0–1 là tự chế.
+- Thêm NH-00 (nhà nhỏ ban đầu) và NH-04 (trúc lâu ba tầng) vào `prompt-gia-toc-nha.md`; cả hai tự chế.
+- Gia tộc đổi từ 5 ảnh rời GT-01…05 sang một bản đồ chung GT-MAP (ngang + dọc, phong cách BD-ST v5, 5 điểm bấm như navMap). Chưa làm code điểm bấm, chờ ảnh.
+- Nhà đổi sang bản đồ chung NH-MAP-0…4 (mỗi bậc một ảnh, tạo bằng Gemini sửa ảnh bậc trước; hình nộm từ bậc 2, vườn 4 luống bậc 3, 6 luống bậc 4). Hàng rào là dải ảnh đặt đè NH-RAO-1/2 lên mảng đất trống 1/6 dưới. Chưa làm code.
+- Thêm 2 ảnh cận cảnh khi bấm trên bản đồ nhà: NH-NOM-CC (hình nộm), NH-VUON-CC (6 luống đất trống để game đặt cây lên). Tự chế.
+- Người chơi chốt: hình nộm = Thảo Nhân Cổ (gu.ts), có sẵn từ đầu, không theo bậc nhà. `FEATURE_LEVEL["bu-nhin"]` 2 → 0, đổi tên hiển thị "Bù nhìn cỏ" → "Thảo Nhân Cổ" (home.ts, HomeCard.tsx, comment killerMoves.ts), test home thêm 1 dòng. Prompt NH-MAP-0 có Thảo Nhân Cổ (người cỏ, theo ch.22), NH-MAP-2 bỏ phần thêm hình nộm, NH-NOM-CC vẽ lại.
+- Đổi lại: hình nộm không phải Cổ, chỉ là hình nộm gỗ đơn giản, có từ đầu. Tên hiển thị "Hình nộm". Trên bản đồ là ảnh đặt đè NH-NOM (như hàng rào); 5 cảnh nhà chừa mảng đất trái; bỏ NH-NOM-CC.
+
+### [A+B] Bản đồ con Gia tộc và Nhà (2026-12-14)
+- Ảnh: `maps/gia-toc-ngang.jpg`, `maps/nha-0..4.jpg`, `nha/hinh-nom.webp`, `nha/rao-tre.webp`, `nha/rao-tre-thuong.webp` (xoá sao, tách nền giấy).
+- `navMap.ts`: `CLAN_MAP` (5 điểm: Học đường → Cẩm nang, Bảng nhiệm vụ → Nhiệm vụ; Đại điện, Sân đấu võ, Kho "chưa mở"), `homeMap(house, garden)` (Nhà → Nhân vật/Tu luyện/Cổ trùng, Hình nộm, Vườn khi đã mở, Hàng rào), `subSpotOf`. Thêm trang `nha-nom`, `nha-vuon`, `nha-rao` vào nơi Nhà.
+- `PlaceMap.tsx` (mới): bản đồ con; gia tộc kéo ngang trên điện thoại, nhà vừa khung; hình nộm và hàng rào đặt đè theo bậc rào.
+- `MainScreen.tsx`: chọn Gia tộc / Nhà mở bản đồ con; bấm tên nơi trên thanh điều hướng để quay lại bản đồ con; thanh trang con chỉ hiện các trang cùng công trình.
+- `HomeCard.tsx`: tách `HomePart` (rào / hình nộm / vườn) khỏi thẻ Nhà ở trang Nhân vật.
+- Chưa có: ảnh cận cảnh vườn NH-VUON-CC, bản dọc GT-MAP.
+- Hàng rào tự nhiên hơn: chân rào tan dần vào đất của cảnh (bỏ mảng đất cắt cứng), tre bớt tươi (rào tre 15%, thương xanh 20%), rào nâng lên 97.5% để không bị viền mờ khung che.
+- Prompt vẽ rào thẳng vào cảnh: NH-MAP-k-R1 (sửa từ ảnh chưa rào), NH-MAP-k-R2 (sửa từ R1, giữ đường rào). 10 ảnh. Có ảnh thì đổi code: ảnh nền chọn theo [bậc nhà][bậc rào], bỏ lớp rào đặt đè.
+- Người chơi bỏ hướng vẽ rào vào cảnh, giữ dải rào đặt đè và thêm cổng: viết lại prompt NH-RAO-1/2 (cổng hai cánh mở hé, rào thương xanh có xà ngang nặng).
+- Thay ảnh rào có cổng (NH-RAO-1/2): xoá sao, tách nền, chân rào tan vào đất. Điểm bấm Hàng rào dời sang (78%, 87%) để không che cổng. Bản đồ nhà trên khung hẹp to hơn khung 35% (mở ở giữa, kéo ngang được).

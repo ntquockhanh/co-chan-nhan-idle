@@ -276,7 +276,7 @@ export function cancelDeduce(p: Progress): Progress {
   return next;
 }
 
-// ── Bù nhìn cỏ (trúc lâu hai gian): luyện sát chiêu ở nhà. Nguyên tác: Phương Nguyên mua bù nhìn cỏ để luyện tập ở nhà.
+// ── Hình nộm (có sẵn từ đầu): luyện sát chiêu ở nhà. Game: hình nộm gỗ đơn giản, tự chế (người chơi chốt 2026-12-14).
 //    Tốn chân nguyên như thi triển thật, thuần thục tăng bằng một nửa đánh thật, không hao độ bền. Số liệu game. ──
 export const PRACTICE_GAIN_MULT = 0.5;
 /** `cost`: chân nguyên một lần luyện (nơi gọi tính bằng moveCostRatio × dung lượng chân nguyên) */

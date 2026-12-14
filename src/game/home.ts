@@ -37,11 +37,11 @@ export const capacityOfHome = (p: Progress) =>
   (p.home?.house ? HOUSE_LEVELS[p.home.house - 1].capacity + (hasFeature(p, "mat-that") ? SECRET_ROOM_CAPACITY : 0) : STARTER_HOUSE.capacity)
   + guUtil(p).storage; // Cổ trữ vật (Kim Bôi, Khí Nang…)
 
-// ── Chức năng mở theo bậc nhà (đã chốt với người chơi) ──
+// ── Chức năng mở theo bậc nhà (đã chốt với người chơi). hình nộm có sẵn từ đầu (bậc 0), không theo nhà (người chơi chốt 2026-12-14) ──
 export type HouseFeature = "bu-nhin" | "vuon" | "mat-that" | "cho-thue";
-export const FEATURE_LEVEL: Record<HouseFeature, number> = { "bu-nhin": 2, "vuon": 3, "mat-that": 4, "cho-thue": 4 };
+export const FEATURE_LEVEL: Record<HouseFeature, number> = { "bu-nhin": 0, "vuon": 3, "mat-that": 4, "cho-thue": 4 };
 export const FEATURE_NAME: Record<HouseFeature, string> = {
-  "bu-nhin": "Bù nhìn cỏ", "vuon": "Vườn, giếng", "mat-that": "Mật thất", "cho-thue": "Cho thuê phòng",
+  "bu-nhin": "Hình nộm", "vuon": "Vườn, giếng", "mat-that": "Mật thất", "cho-thue": "Cho thuê phòng",
 };
 export const hasFeature = (p: Progress, f: HouseFeature) => (p.home?.house ?? 0) >= FEATURE_LEVEL[f];
 /** Mật thất: chỗ cất kín thêm (không ảnh hưởng tu luyện, luyện Cổ) — game */

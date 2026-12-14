@@ -5,6 +5,15 @@
 import sonTraiDoc from "../assets/art/maps/son-trai-doc.jpg";
 import sonTraiNgang from "../assets/art/maps/son-trai-ngang.jpg";
 import thuongDoan from "../assets/art/maps/thuong-doan.webp";
+import giaTocNgang from "../assets/art/maps/gia-toc-ngang.jpg";
+import nha0 from "../assets/art/maps/nha-0.jpg";
+import nha1 from "../assets/art/maps/nha-1.jpg";
+import nha2 from "../assets/art/maps/nha-2.jpg";
+import nha3 from "../assets/art/maps/nha-3.jpg";
+import nha4 from "../assets/art/maps/nha-4.jpg";
+import hinhNom from "../assets/art/nha/hinh-nom.webp";
+import raoTre from "../assets/art/nha/rao-tre.webp";
+import raoTreThuong from "../assets/art/nha/rao-tre-thuong.webp";
 import type { UiIconName } from "../art/uiIcons";
 
 /** Ảnh nền bản đồ (Gemini, BD-ST v5): dọc 9:16 cho điện thoại, ngang 16:9 cho máy tính. null thì vẽ tạm bằng SVG. */
@@ -12,7 +21,7 @@ export const NAV_MAP_ART: { tall: string | null; wide: string | null } = { tall:
 /** Đoàn ngựa thương đoàn chạy trên bản đồ (Gemini TD-01, đã tách nền), quay mặt sang trái */
 export const CARAVAN_ART = thuongDoan;
 
-export type NavTab = "tu-luyen" | "tham-hiem" | "nhiem-vu" | "co-trung" | "giao-dich" | "thuong-doan" | "dau-gia" | "co-pho" | "nhan-vat" | "khach-diem";
+export type NavTab = "tu-luyen" | "tham-hiem" | "nhiem-vu" | "co-trung" | "giao-dich" | "thuong-doan" | "dau-gia" | "co-pho" | "nhan-vat" | "khach-diem" | "nha-nom" | "nha-vuon" | "nha-rao";
 export type NavPlace = "tham-hiem" | "gia-toc" | "nha" | "giao-dich" | "thuong-doan" | "dau-gia" | "khach-diem";
 
 export interface NavPlaceInfo {
@@ -43,7 +52,8 @@ export const NAV_SPOTS: NavSpot[] = [
   { id: "gia-toc", label: "Gia tộc", icon: "clan", x: 26, y: 34, wx: 41.7, wy: 32,
     tabs: [{ tab: "nhiem-vu", label: "Nhiệm vụ" }, { tab: "co-pho", label: "Cẩm nang" }] },
   { id: "nha", label: "Nhà", icon: "home", x: 86, y: 60, wx: 70, wy: 61,
-    tabs: [{ tab: "nhan-vat", label: "Nhân vật" }, { tab: "tu-luyen", label: "Tu luyện" }, { tab: "co-trung", label: "Cổ trùng" }] },
+    tabs: [{ tab: "nhan-vat", label: "Nhân vật" }, { tab: "tu-luyen", label: "Tu luyện" }, { tab: "co-trung", label: "Cổ trùng" },
+      { tab: "nha-nom", label: "Hình nộm" }, { tab: "nha-vuon", label: "Vườn" }, { tab: "nha-rao", label: "Hàng rào" }] },
   // Nguyên tác: sơn trại có khách điếm cho Cổ Sư không nhà thuê ở. Game: vị trí trên ảnh tự chọn (một gian nhà trống giữa trại)
   { id: "khach-diem", label: "Khách điếm", icon: "inn", x: 37, y: 51, wx: 22, wy: 51,
     tabs: [{ tab: "khach-diem", label: "Khách điếm" }] },
@@ -86,3 +96,49 @@ export const CARAVAN_LEGS: { tall: [number, number][][]; wide: [number, number][
 
 /** nơi chứa một trang */
 export const spotOf = (t: NavTab): NavPlaceInfo => NAV_PLACES.find((s) => s.tabs.some((x) => x.tab === t))!;
+
+// ── Bản đồ con: vào Gia tộc / Nhà thì hiện ảnh khu đó, bấm từng công trình mới mở trang (người chơi chốt 2026-12-14).
+//    Vị trí (%) đo trên ảnh; đổi ảnh thì đo lại. Game: cách bố trí và việc gom trang là tự chế.
+
+/** điểm bấm trên bản đồ con; tabs rỗng = công trình chưa mở */
+export interface SubSpot { id: string; label: string; icon: UiIconName; x: number; y: number; tabs: { tab: NavTab; label: string }[] }
+export interface SubMap {
+  art: string;
+  /** rộng / cao của ảnh */
+  ratio: number;
+  /** "scroll": phủ kín chiều cao, khung hẹp thì kéo ngang; "contain": vừa khít khung */
+  fit: "scroll" | "contain";
+  spots: SubSpot[];
+}
+
+/** Gia tộc (GT-MAP, ảnh ngang 16:9; điện thoại kéo ngang) */
+export const CLAN_MAP: SubMap = {
+  art: giaTocNgang, ratio: 1344 / 756, fit: "scroll",
+  spots: [
+    { id: "dai-dien", label: "Đại điện", icon: "clan", x: 63, y: 21, tabs: [] },
+    { id: "hoc-duong", label: "Học đường", icon: "hint", x: 25, y: 41, tabs: [{ tab: "co-pho", label: "Cẩm nang" }] },
+    { id: "kho", label: "Kho gia tộc", icon: "bag", x: 84, y: 50, tabs: [] },
+    { id: "san-dau", label: "Sân đấu võ", icon: "fight", x: 46, y: 72, tabs: [] },
+    { id: "bang-nhiem-vu", label: "Bảng nhiệm vụ", icon: "flag", x: 71, y: 76, tabs: [{ tab: "nhiem-vu", label: "Nhiệm vụ" }] },
+  ],
+};
+
+/** Nhà (NH-MAP, 4:3): ảnh theo bậc nhà, hàng rào và hình nộm là ảnh đặt đè */
+export const HOME_ART = [nha0, nha1, nha2, nha3, nha4];
+/** hàng rào theo bậc (0 = chưa có) */
+export const FENCE_ART: (string | null)[] = [null, raoTre, raoTreThuong];
+export const DUMMY_ART = hinhNom;
+/** `garden`: đã mở vườn (hasFeature "vuon"); ảnh từ bậc 3 trở lên có vẽ vườn */
+export const homeMap = (house: number, garden: boolean): SubMap => ({
+  art: HOME_ART[Math.min(house, HOME_ART.length - 1)], ratio: 4 / 3, fit: "contain",
+  spots: [
+    { id: "nha", label: "Nhà", icon: "home", x: 60, y: 42, tabs: [{ tab: "nhan-vat", label: "Nhân vật" }, { tab: "tu-luyen", label: "Tu luyện" }, { tab: "co-trung", label: "Cổ trùng" }] },
+    { id: "hinh-nom", label: "Hình nộm", icon: "fight", x: 25, y: 70, tabs: [{ tab: "nha-nom", label: "Hình nộm" }] },
+    ...(garden ? [{ id: "vuon", label: "Vườn", icon: "reward" as const, x: 80, y: 70, tabs: [{ tab: "nha-vuon" as const, label: "Vườn" }] }] : []),
+    { id: "hang-rao", label: "Hàng rào", icon: "shield", x: 78, y: 87, tabs: [{ tab: "nha-rao", label: "Hàng rào" }] },
+  ],
+});
+
+/** điểm bản đồ con chứa trang t (để chỉ hiện các trang cùng công trình) */
+export const subSpotOf = (t: NavTab): SubSpot | undefined =>
+  [...CLAN_MAP.spots, ...homeMap(HOME_ART.length - 1, true).spots].find((s) => s.tabs.some((x) => x.tab === t));

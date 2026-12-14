@@ -22,9 +22,10 @@ import type { HouseFeature } from "../../game/home";
 
 const hrs = (h: number) => (h >= 1 ? `${Math.round(h * 10) / 10} giờ` : `${Math.round(h * 60)} phút`);
 
-function Features({ c, p, ok }: { c: Character; p: Progress; ok: boolean }) {
+/** Hàng rào, hình nộm, vườn: mỗi phần mở từ công trình tương ứng trên bản đồ nhà */
+export function HomePart({ c, p, part }: { c: Character; p: Progress; part: "rao" | "nom" | "vuon" }) {
+  const ok = atHome(p);
   const now = Date.now();
-  const locked = (Object.keys(FEATURE_LEVEL) as HouseFeature[]).filter((f) => !hasFeature(p, f));
   const known = Object.keys(p.moves.known).filter((id) => MOVE_BY_ID[id]);
   const garden = p.home.garden ?? [];
   const seeds = [
@@ -34,12 +35,12 @@ function Features({ c, p, ok }: { c: Character; p: Progress; ok: boolean }) {
     ...Object.entries(p.home.materials).filter(([id, n]) => n > 0 && plantable("mat", id) && !(p.materials[id] > 0)).map(([id]) => ["mat", id] as const),
   ];
   const ripe = garden.filter((x) => x.readyAt <= now).length;
-  const income = rentIncome(p, now);
-  return <>
-    {(() => {
+  return <div className="card">
+    {!ok && <p className="small error">Đang ở ngoài làng — về làng (dừng thám hiểm) mới dùng được.</p>}
+    {part === "rao" && (() => {
       const nx = FENCE_LEVELS[fenceLevel(p)];
       return <>
-        <h4 className="help-sub">Hàng rào · {fenceName(p)}</h4>
+        <h4>Hàng rào · {fenceName(p)}</h4>
         <p className="small muted">
           Sói tràn vào làng: không rào thì mất vườn và mất 20% đồ cất ngoài mật thất; {FENCE_LEVELS.map((f) => `${f.name.toLowerCase()} giảm tổn thất còn ${Math.round(f.lossMult * 100)}%`).join(", ")}. Sau này còn chống trộm.
         </p>
@@ -48,8 +49,8 @@ function Features({ c, p, ok }: { c: Character; p: Progress; ok: boolean }) {
         </button>}
       </>;
     })()}
-    {hasFeature(p, "bu-nhin") && <>
-      <h4 className="help-sub">Bù nhìn cỏ</h4>
+    {part === "nom" && <>
+      <h4>Hình nộm</h4>
       <p className="small muted">Luyện sát chiêu ở nhà: tốn chân nguyên như đánh thật, thuần thục tăng bằng {Math.round(PRACTICE_GAIN_MULT * 100)}% đánh thật, Cổ không hao mòn.</p>
       {known.length === 0 && <p className="small muted">Chưa biết sát chiêu nào.</p>}
       <ul className="home-list">
@@ -73,8 +74,8 @@ function Features({ c, p, ok }: { c: Character; p: Progress; ok: boolean }) {
         })}
       </ul>
     </>}
-    {hasFeature(p, "vuon") && <>
-      <h4 className="help-sub">Vườn · {garden.length}/{plotCount(p)} luống</h4>
+    {part === "vuon" && <>
+      <h4>Vườn · {garden.length}/{plotCount(p)} luống</h4>
       <p className="small muted">Gieo 1 cây / vật liệu thảo mộc làm giống, chín thì thu {GARDEN_YIELD[0]}–{GARDEN_YIELD[1]}. Có giếng tưới nên cây mọc nhanh hơn; cây càng quý càng lâu. Không có hàng rào thì sói tràn vào làng sẽ phá sạch vườn.</p>
       <ul className="home-list">
         {garden.map((x, i) => (
@@ -98,6 +99,14 @@ function Features({ c, p, ok }: { c: Character; p: Progress; ok: boolean }) {
           ))}
         </ul>)}
     </>}
+  </div>;
+}
+
+function Features({ p, ok }: { p: Progress; ok: boolean }) {
+  const now = Date.now();
+  const locked = (Object.keys(FEATURE_LEVEL) as HouseFeature[]).filter((f) => !hasFeature(p, f));
+  const income = rentIncome(p, now);
+  return <>
     {hasFeature(p, "mat-that") && <>
       <h4 className="help-sub">Mật thất</h4>
       <p className="small muted">Thêm {SECRET_ROOM_CAPACITY} chỗ cất kín (đã cộng vào sức chứa). Không ảnh hưởng tu luyện hay luyện Cổ.</p>
@@ -157,7 +166,7 @@ export default function HomeCard({ c, p }: { c: Character; p: Progress }) {
               <UiIcon name="stamina" /> Nghỉ ngơi · thể lực ×{HOME_REST_MULT}
             </button>}
       </div>
-      <Features c={c} p={p} ok={ok} />
+      <Features p={p} ok={ok} />
       {leafGrass(p) > 0 && (() => {
         const cost = capacityOf(c, p) * LEAF_COST_RATIO * essenceCostMult(p, 2);
         const left = leafLimit(p) - leavesToday(p);
