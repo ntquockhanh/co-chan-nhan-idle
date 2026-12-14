@@ -26,8 +26,10 @@ import { ITEMS } from "../data/guGame";
 import { hasVital } from "../game/guSystem";
 import { DEATH_GU_LOSS, DEATH_STONE_LOSS, markDeathSeen, maxHpOf, maxStaminaOf } from "../game/vitality";
 import { UiIcon } from "../art/uiIcons";
-import { NAV_PLACES, spotOf, type NavPlace, type NavTab } from "../data/navMap";
+import { NAV_PLACES, spotOf, subSpotOf, type NavPlace, type NavTab, type SubSpot } from "../data/navMap";
 import NavMap from "./main/NavMap";
+import PlaceMap from "./main/PlaceMap";
+import { HomePart } from "./main/HomeCard";
 
 // Chiến đấu tạm ẩn (CombatTab.tsx vẫn giữ); dã thú gặp khi thám hiểm được đánh tự động
 type Tab = NavTab;
@@ -71,10 +73,12 @@ export default function MainScreen() {
   const go = useStore(nav);
   // bản đồ sơn trại là màn chính; chọn một nơi thì chuyển cảnh vào nơi đó
   const [onMap, setOnMap] = useState(true);
+  // nơi có bản đồ con (Gia tộc, Nhà) đang mở bản đồ con
+  const [sub, setSub] = useState<"gia-toc" | "nha" | null>(null);
   // trang con mở gần nhất của mỗi nơi (Nhà, Gia tộc), để quay lại đúng chỗ
   const [lastTab, setLastTab] = useState<Partial<Record<NavPlace, Tab>>>({});
   useEffect(() => { setLastTab((m) => ({ ...m, [spotOf(tab).id]: tab })); }, [tab]);
-  useEffect(() => { if (go) { setTab(go.tab as Tab); setOnMap(false); window.scrollTo({ top: 0 }); } }, [go]);
+  useEffect(() => { if (go) { setTab(go.tab as Tab); setOnMap(false); setSub(null); window.scrollTo({ top: 0 }); } }, [go]);
   if (!c || !p) return null;
   const faction = factionById(c.factionId);
   // chấm báo trên từng điểm bản đồ
@@ -85,12 +89,23 @@ export default function MainScreen() {
     "nhiem-vu": stepReady(p) || p.quests.board.some((q) => questReady(p, q)),
     "co-trung": !hasVital(p) || (p.gu ?? []).some((g) => g.refined && g.satiety < 25),
   };
-  const here = spotOf(tab);
+  const here = sub ? NAV_PLACES.find((s) => s.id === sub)! : spotOf(tab);
+  // trang cùng công trình (bản đồ con) hoặc cùng nơi
+  const siblings = subSpotOf(tab)?.tabs ?? here.tabs;
+  const hasSub = (id: NavPlace): id is "gia-toc" | "nha" => id === "gia-toc" || id === "nha";
   const mapTitle = faction?.name ?? "";
   /** chọn nơi trên bản đồ: rời bản đồ, mở trang con gần nhất của nơi đó (lần đầu là trang đầu) */
   const pick = (place: NavPlace) => {
+    setOnMap(false); window.scrollTo({ top: 0 });
+    if (hasSub(place)) { setSub(place); return; }
+    setSub(null);
     const spot = NAV_PLACES.find((s) => s.id === place)!;
-    setTab(lastTab[place] ?? spot.tabs[0].tab); setOnMap(false); window.scrollTo({ top: 0 });
+    setTab(lastTab[place] ?? spot.tabs[0].tab);
+  };
+  /** bấm công trình trên bản đồ con: mở trang gần nhất của công trình đó */
+  const pickSub = (spot: SubSpot) => {
+    const last = sub && lastTab[sub];
+    setTab(spot.tabs.some((x) => x.tab === last) ? last! : spot.tabs[0].tab); setSub(null); window.scrollTo({ top: 0 });
   };
 
   return (
@@ -133,7 +148,10 @@ export default function MainScreen() {
             <span className="nav-mini-glyph" aria-hidden="true">圖</span>Bản đồ
             {Object.values(alerts).some(Boolean) && <><i className="nmap-dot" /><span className="sr-only"> — có nơi đang có việc</span></>}
           </button>
-          <span className="nav-mini-here"><span className="nmap-seal" aria-hidden="true"><UiIcon name={here.icon} /></span><b>{here.label}</b></span>
+          {/* đang ở một trang của Gia tộc / Nhà: bấm tên nơi để về bản đồ con */}
+          {!sub && hasSub(here.id)
+            ? <button className="btn nav-mini-here" onClick={() => { const id = here.id; if (hasSub(id)) setSub(id); }}><span className="nmap-seal" aria-hidden="true"><UiIcon name={here.icon} /></span><b>{here.label}</b></button>
+            : <span className="nav-mini-here"><span className="nmap-seal" aria-hidden="true"><UiIcon name={here.icon} /></span><b>{here.label}</b></span>}
         </nav>
       )}
 
@@ -141,13 +159,17 @@ export default function MainScreen() {
         <main className="nav-map-view">
           <NavMap alerts={alerts} title={mapTitle} onPick={pick} />
         </main>
+      ) : sub ? (
+        <main className="nav-map-view scene-in" key={sub}>
+          <PlaceMap place={sub} p={p} alerts={alerts} onPick={pickSub} />
+        </main>
       ) : (
         <>
           {/* key theo nơi: mỗi lần vào nơi mới thì chạy lại hoạt ảnh vào cảnh; đổi trang con thì không */}
           <main className="tab-body scene-in" key={here.id}>
-            {here.tabs.length > 1 && (
+            {siblings.length > 1 && (
               <div className="place-tabs segmented" role="group" aria-label={here.label}>
-                {here.tabs.map((x) => (
+                {siblings.map((x) => (
                   <button key={x.tab} className={tab === x.tab ? "on" : ""} aria-pressed={tab === x.tab} onClick={() => setTab(x.tab)}>
                     {x.label}{alerts[x.tab] && <><i className="seg-dot" /><span className="sr-only"> — đang có việc</span></>}
                   </button>
@@ -164,6 +186,9 @@ export default function MainScreen() {
             {tab === "co-pho" && <CodexTab />}
             {tab === "nhan-vat" && <CharacterTab c={c} p={p} />}
             {tab === "khach-diem" && <InnCard p={p} />}
+            {tab === "nha-nom" && <HomePart c={c} p={p} part="nom" />}
+            {tab === "nha-vuon" && <HomePart c={c} p={p} part="vuon" />}
+            {tab === "nha-rao" && <HomePart c={c} p={p} part="rao" />}
           </main>
         </>
       )}

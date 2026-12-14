@@ -55,6 +55,8 @@ Chỉ ghi điều người chơi đã đồng ý. Con số nằm trong code là 
 - **Tông tranh: mực chủ đạo (2026-12-09)**: tranh / ảnh lấy **màu mực (đen / nâu đen) làm chủ đạo**, các màu khác chỉ loang nhẹ đủ nhận ra, trên nền giấy sáng (bản u tối nền đen bị loại vì quá tối). Tham khảo phong cách chung của bản đồ Vạn Kiếp Tu Tiên (nét mực vẽ tay trên giấy cũ, gần đơn sắc, điểm son); không chép bản đồ / biểu tượng của game đó. Phạm vi: chỉ tranh / ảnh, giao diện giữ nguyên. Vẽ lại bằng Gemini, đính kèm ảnh cũ để giữ bố cục (`docs/collab/prompt-u-toi.md`). Nhân vật kiểu 1 giữ nguyên.
 
 - **Nền lễ khai khiếu KK-02 (2026-12-09)**: ngoại lệ của "tông tranh mực chủ đạo": hang ngầm mực đen, biển hoa nguyệt lan **phát sáng** (cánh lam pha hồng hình trăng khuyết, thân như ngọc, nhụy sáng như ngọc trai, đốm sáng Hy Vọng Cổ), không chuyển `inkify`. Người chơi chốt các phần tự đặt: sông ngầm ngang dải đáy ảnh; không có đường mòn (lội thẳng giữa hoa); linh tuyền là quầng sáng ở điểm tụ cuối hang. Phải ra **biển hoa** phủ kín nền hang, không phải một hàng hoa.
+- **Hình nộm ở nhà (2026-12-14)**: hình nộm gỗ đơn giản (không phải Cổ), có sẵn từ đầu, không mở theo bậc nhà (trước: trúc lâu hai gian). Trên bản đồ nhà là ảnh đặt đè như hàng rào.
+- **Bản đồ gia tộc và nhà (2026-12-14)**: gia tộc là một bản đồ chung có 5 điểm bấm (đại điện, học đường, sân đấu võ, bảng nhiệm vụ, kho); nhà là một bản đồ đổi ảnh theo bậc, hàng rào và hình nộm đặt đè, bấm vườn mở ảnh cận cảnh.
 
 ## Repo
 - GitHub: `cuongcao0798/co-chan-nhan`, nhánh `main`. Người chơi tự đẩy bằng `push.bat`. `node_modules` không đưa lên.
