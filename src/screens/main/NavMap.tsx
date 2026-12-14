@@ -10,6 +10,8 @@ interface Props {
   /** tên gia tộc / sơn trại hiện ở đầu bản đồ */
   title: string;
   onPick: (place: NavPlace) => void;
+  /** chỉ đường: bong bóng nhắc trên một điểm (vd. mới vào game → Gia tộc nhận bản mệnh Cổ) */
+  guide?: { id: string; text: string } | null;
 }
 
 /** thời gian phóng vào điểm trước khi chuyển cảnh (ms), khớp với hoạt ảnh nmapZoom trong CSS */
@@ -22,7 +24,7 @@ const TRAIL_TALL = trail(90, 160, false);
 const TRAIL_WIDE = trail(160, 90, true);
 
 /** Bản đồ sơn trại phủ màn hình: bấm một điểm thì phóng vào điểm đó rồi chuyển cảnh */
-export default function NavMap({ alerts, title, onPick }: Props) {
+export default function NavMap({ alerts, title, onPick, guide }: Props) {
   const frame = useRef<HTMLDivElement>(null);
   const [zoom, setZoom] = useState<string | null>(null);
 
@@ -56,12 +58,14 @@ export default function NavMap({ alerts, title, onPick }: Props) {
           {NAV_SPOTS.map((s) => {
             // nơi có chấm báo khi một trang bên trong đang có việc
             const alert = s.tabs.some((x) => alerts[x.tab]);
+            const tip = guide?.id === s.id ? guide.text : null;
             return (
             <li key={s.id} style={{ "--x": `${s.x}%`, "--y": `${s.y}%`, "--wx": `${s.wx}%`, "--wy": `${s.wy}%` } as CSSProperties}>
-              <button className="nmap-spot" onClick={(e) => { const id = s.id; go(e.currentTarget, () => onPick(id)); }}>
+              <button className={`nmap-spot${tip ? " is-guide" : ""}`} onClick={(e) => { const id = s.id; go(e.currentTarget, () => onPick(id)); }}>
+                {tip && <span className="nmap-guide">{tip}</span>}
                 <span className="nmap-seal" aria-hidden="true"><UiIcon name={s.icon} />{alert && <i className="nmap-dot" />}</span>
                 <span className="nmap-label"><b>{s.label}</b></span>
-                {alert && <span className="sr-only"> — đang có việc</span>}
+                {alert && !tip && <span className="sr-only"> — đang có việc</span>}
               </button>
             </li>
             );

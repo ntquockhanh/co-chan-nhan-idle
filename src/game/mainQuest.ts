@@ -11,6 +11,7 @@ import { ITEMS, RECIPES, VITAL_UPGRADE } from "../data/guGame";
 import { lootName } from "../data/exploreLoot";
 import { defOf, hasVital, recipeReady } from "./guSystem";
 import { killListUsable } from "./mainQuestEvents";
+import { addContrib } from "./contrib";
 import type { MainQuestState, Progress } from "./types";
 
 export const playerLevel = (p: Progress) => levelOf(p.rank, p.stage);
@@ -66,6 +67,8 @@ export function rewardText(p: Progress, s: MainStep) {
   for (const [k, n] of Object.entries(r.items ?? {})) out.push(`${ITEMS[k]?.name ?? k} ×${n}`);
   for (const [k, n] of Object.entries(r.mats ?? {})) out.push(`${lootName(k)} ×${n}`);
   if (r.vitalMove) { const v = vital(p); const id = v && VITAL_MOVE[v.defId]; if (id) out.push(`sát chiêu ${MOVE_BY_ID[id].name}`); }
+  if (r.contrib) out.push(`${r.contrib} cống hiến`);
+  if (r.tokens) out.push(`lệnh bài đặc cách ×${r.tokens}`);
   return out;
 }
 
@@ -79,6 +82,8 @@ export function claimMainStep(p: Progress): Progress {
   if (r.vitalFood) { const v = vital(p); if (v) { const f = defOf(v).food.item; next.items[f] = (next.items[f] ?? 0) + r.vitalFood; } }
   for (const [k, n] of Object.entries(r.items ?? {})) next.items[k] = (next.items[k] ?? 0) + n;
   for (const [k, n] of Object.entries(r.mats ?? {})) next.materials[k] = (next.materials[k] ?? 0) + n;
+  addContrib(next, r.contrib ?? 0);
+  if (r.tokens) next.clan = { ...next.clan, tokens: next.clan.tokens + r.tokens };
   next.mainQuest = { step: (p.mainQuest?.step ?? 0) + 1, counts: [] };
   const done = r.vitalMove ? grantVitalMove(next, false) : next;
   done.log = [...done.log];

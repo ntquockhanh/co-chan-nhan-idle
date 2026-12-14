@@ -1,3 +1,5 @@
+import { claimTideToken } from "../../game/clanVault";
+import { TIDE_TOKEN_TOP } from "../../data/clanVault";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Character, Progress } from "../../game/types";
 import { updateProgress } from "../../game/gameStore";
@@ -111,6 +113,12 @@ export default function TideCard({ c, p }: { c: Character; p: Progress }) {
       )}
       {cl.phase === "binh" && now >= cl.tideEnd && now < cl.nextStart && (
         <p className="small">{bossDead ? "Lang triều đã qua — Lôi Quan Lang bị đánh lui." : pens.length ? "Lang triều đã qua — Lôi Quan Lang tràn vào làng!" : `Lang triều đã qua — Lôi Quan Lang tràn vào làng! (${breachPenalties(cl).map((x) => PENALTY_TEXT[x]).join(" · ")})`}</p>
+      )}
+      {/* tổ lọt top bảng công trạng sau đợt: nhận lệnh bài đặc cách (mỗi đợt một lần) */}
+      {cl.phase === "binh" && now >= cl.tideEnd && now < cl.nextStart && myRow >= 0 && myRow < TIDE_TOKEN_TOP && !p.tide.applied.includes(`token:${cl.cycleId}`) && (
+        <button className="btn btn-primary" onClick={() => updateProgress((_cc, pp) => claimTideToken(pp, cl.cycleId, myRow))}>
+          Tổ hạng {myRow + 1} · nhận lệnh bài đặc cách
+        </button>
       )}
       <div className="chip-row">
         {cl.phase === "binh" && <><span className="stat-chip ok">Bình yên</span><Countdown to={now < cl.start ? cl.start : cl.nextStart} label="Báo động đợt kế sau" prefix="báo động sau" /></>}

@@ -6,9 +6,9 @@ import { capacityOf, nurtureMaxOf, formatDuration } from "../../game/progression
 import { springBlock, plantSpringEgg } from "../../game/linhTuyen";
 import { LT_INTERVAL, LT_STONES } from "../../data/linhTuyen";
 import {
-  cancelRefining, canRefine, defOf, effectiveness, feedGu, hasVital, newGu, recipeReady, startRefining,
+  cancelRefining, canRefine, defOf, effectiveness, feedGu, hasVital, recipeReady, startRefining,
 } from "../../game/guSystem";
-import { GU_GAME, ITEMS, RECIPES, academyChoices, type GuGameDef, type RecipeDef } from "../../data/guGame";
+import { GU_GAME, ITEMS, RECIPES, type GuGameDef, type RecipeDef } from "../../data/guGame";
 import { ESSENCE_COLORS } from "../../data/realms";
 import { RANK_NAMES } from "../../data/gu";
 import CodexArt from "./CodexArt";
@@ -59,45 +59,15 @@ export default function GuTab({ c, p }: { c: Character; p: Progress }) {
   const rate = nurtureMaxOf(c, p);
   const known = RECIPES.filter((r) => (p.knownRecipes ?? []).includes(r.id));
 
-  const chooseVital = (defId: string) =>
-    updateProgress((_c, pp) => {
-      if (hasVital(pp)) return pp;
-      const def = GU_GAME[defId];
-      const g = newGu(defId, "hoc-duong", pp.rank, true);
-      return {
-        ...pp,
-        gu: [...pp.gu, g],
-        items: { ...pp.items, [def.food.item]: (pp.items[def.food.item] ?? 0) + 12 },
-        log: [`Nhận ${def.name} từ kho Cổ học đường làm bản mệnh Cổ — hãy luyện hóa nó.`, ...pp.log].slice(0, 40),
-      };
-    });
-
   return (
     <div className="tab-content">
       <RefineStage p={p} gender={c.gender} />
       {!hasVital(p) && (
-        <div className="card">
-          <h4>Kho Cổ học đường <HelpTip id="ban-menh" /></h4>
-          <p className="muted small">Chọn bản mệnh Cổ.</p>
-          <div className="gu-choices">
-            {academyChoices(c.factionId).map((id, i) => {
-              const def = GU_GAME[id];
-              return (
-                <div key={id} className={`gu-choice ${i === 0 && def ? "featured" : ""}`}>
-                  <Art def={def} />
-                  <div>
-                    <b>{def.name}</b> <small className="muted">{RANK_NAMES[def.rank]} · {ROLE_LABEL[def.role]}</small>
-                    <p className="small">{def.desc}</p>
-                    <small className="muted">{def.combat?.trait} · Thức ăn: {foodLabel(def)}</small>
-                  </div>
-                  <button className="btn" onClick={() => chooseVital(id)}>Chọn</button>
-                </div>
-              );
-            })}
-          </div>
+        <div className="card center">
+          <p className="small">Chưa có bản mệnh Cổ. <HelpTip id="ban-menh" /></p>
+          <button className="btn btn-primary" onClick={() => goTo("kho-gia-toc")}>Tới Kho gia tộc</button>
         </div>
       )}
-
       {unrefined.length > 0 && (
         <div className="card">
           <h4>Chờ luyện hóa <HelpTip id="luyen-hoa" /></h4>

@@ -8,13 +8,12 @@ import CreateCharacter from "./screens/CreateCharacter";
 import Awakening from "./screens/Awakening";
 import RegionSelect from "./screens/RegionSelect";
 import MainScreen from "./screens/MainScreen";
-import Academy from "./screens/Academy";
 import { useVeil } from "./screens/Veil";
 import { DEBUG_ENABLED } from "./debug/debugState";
 import { clearSave } from "./game/save";
 
-// thứ tự: tạo nhân vật → chọn nơi xuất phát → lễ khai khiếu → học đường (nhận Cổ chiến đấu)
-type Step = "title" | "create" | "region" | "awaken" | "academy";
+// thứ tự: tạo nhân vật → chọn nơi xuất phát → lễ khai khiếu → vào game (bản mệnh Cổ nhận ở Kho gia tộc)
+type Step = "title" | "create" | "region" | "awaken";
 
 export interface Draft {
   name: string;
@@ -63,7 +62,7 @@ export default function App() {
             veiled={veiled}
             onConfirm={(regionId: RegionId, factionId: string) => {
               setDraft((d) => ({ ...d, regionId, factionId }));
-              go(draft.aptitude ? "academy" : "awaken");
+              go("awaken");
             }}
           />
         );
@@ -74,15 +73,7 @@ export default function App() {
             gender={draft.gender}
             aptitude={draft.aptitude}
             onRolled={(aptitude) => setDraft((d) => ({ ...d, aptitude }))}
-            onNext={() => go("academy")}
-          />
-        );
-      case "academy":
-        return (
-          <Academy
-            factionId={draft.factionId!}
-            onBack={() => go("region")}
-            onConfirm={(guId) => veiled(() =>
+            onNext={() => veiled(() =>
               startNewGame({
                 name: draft.name,
                 gender: draft.gender,
@@ -90,7 +81,7 @@ export default function App() {
                 regionId: draft.regionId!,
                 factionId: draft.factionId!,
                 createdAt: Date.now(),
-              }, guId))
+              }))
             }
           />
         );

@@ -87,6 +87,7 @@ export interface Progress {
   inherit: InheritState;          // truyền thừa / bí cảnh
   party: PartyLocal;              // tổ đội (dữ liệu tổ nằm ở kho chung)
   tide: TideLocal;                // thú triều: công trạng, hình phạt
+  clan: ClanState;                // cống hiến gia tộc, lệnh bài đặc cách (kho gia tộc)
   strength: Record<string, StrengthTrain>; // sức lực vĩnh viễn tập bằng Thỉ Cổ (khóa = id Cổ)
   lair: LairState;                 // sào huyệt thú vương
   khuyenVuong: KvState;            // truyền thừa Khuyển Vương (Tam Xoa sơn)
@@ -142,6 +143,15 @@ export interface Inheritance {
 /** Cổ Sư gia tộc thuê vào tổ */
 export interface Hire { id: string; name: string; rank: number; until: number }
 export interface PartyLocal { id: string | null; hires: Hire[] }
+/** Cống hiến gia tộc (tách riêng với công trạng Lang triều) */
+export interface ClanState {
+  contrib: number;                  // cống hiến đang có
+  earned: number;                   // tổng từng kiếm được (tính mốc ban lệnh bài)
+  tokens: number;                   // lệnh bài đặc cách đang giữ
+  bought: Record<string, number>;   // đã đổi: "once:<id>" hoặc "r2:<tuần>"
+  donated: Record<string, number>;  // đã nộp hôm nay: "<ngày>|<kind>|<id>"
+}
+
 export interface TideLocal {
   merit: number;                    // điểm công trạng đang có (tiêu ở bảng tài nguyên)
   earned: number;                   // công trạng kiếm trong đợt hiện tại (bảng chiến công)

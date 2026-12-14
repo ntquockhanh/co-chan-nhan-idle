@@ -4,13 +4,16 @@ import { stepReady } from "../../game/mainQuest";
 import type { Character, Progress, Quest } from "../../game/types";
 import { updateProgress } from "../../game/gameStore";
 import {
-  MAX_ACCEPTED, REROLL_COST, abandonQuest, acceptQuest, questHave, questReady, questTitle, rerollBoard, turnInQuest,
+  MAX_ACCEPTED, REROLL_COST, abandonQuest, acceptQuest, questContrib, questHave, questReady, questTitle, rerollBoard, turnInQuest,
 } from "../../game/questBoard";
+import { donate, donateLeftToday, donateValue, guDonatable } from "../../game/clanVault";
+import { LOOT_BY_ID } from "../../data/exploreLoot";
+import { HelpTip, Stat } from "./Help";
 import { factionById } from "../../data/factions";
 import { formatDuration } from "../../game/progression";
 import { ItemLink } from "./ItemHelpModal";
 import GoodThumb from "./GoodThumb";
-import { ITEMS } from "../../data/guGame";
+import { GU_GAME, ITEMS } from "../../data/guGame";
 
 const KIND_LABEL = { giao: "Giao nộp", "tham-hiem": "Tuần tra", "san-thu": "Săn thú" } as const;
 const KIND_HINT = {
@@ -20,7 +23,7 @@ const KIND_HINT = {
 } as const;
 
 export default function QuestTab({ c, p }: { c: Character; p: Progress }) {
-  const [seg, setSeg] = useState<"chinh" | "gia-toc">("chinh");
+  const [seg, setSeg] = useState<"chinh" | "gia-toc" | "nop">("chinh");
   const faction = factionById(c.factionId);
   const accepted = p.quests.board.filter((q) => q.accepted).length;
   const left = Math.max(0, Math.round((p.quests.refreshAt - Date.now()) / 1000));
@@ -35,15 +38,16 @@ export default function QuestTab({ c, p }: { c: Character; p: Progress }) {
         <button className={seg === "gia-toc" ? "on" : ""} onClick={() => setSeg("gia-toc")}>
           Gia tộc{p.quests.board.some((q) => questReady(p, q)) && <span className="tab-dot seg-dot" />}
         </button>
+        <button className={seg === "nop" ? "on" : ""} onClick={() => setSeg("nop")}>Nộp cho tộc</button>
       </div>
-      {seg === "chinh" ? <MainQuestCard c={c} p={p} onFamily={() => setSeg("gia-toc")} /> : <>
+      {seg === "chinh" ? <MainQuestCard c={c} p={p} onFamily={() => setSeg("gia-toc")} /> : seg === "nop" ? <DonateCard p={p} /> : <>
       <div className="card">
         <div className="row-between">
           <h4>Bảng nhiệm vụ {faction?.name}</h4>
           <span className="small muted">Đã xong {p.quests.done}</span>
         </div>
         <p className="muted small">
-          Làm việc cho {faction?.name ?? "phe"} để nhận nguyên thạch. Nhận tối đa {MAX_ACCEPTED} nhiệm vụ cùng lúc.
+          Làm việc cho {faction?.name ?? "phe"} để nhận nguyên thạch và cống hiến. Nhận tối đa {MAX_ACCEPTED} nhiệm vụ cùng lúc.
           Nhiệm vụ chưa nhận tự đổi sau {formatDuration(left)}.
         </p>
         <button className="btn" disabled={p.nguyenThach < REROLL_COST || accepted === p.quests.board.length}
@@ -71,7 +75,7 @@ function QuestCard({ q, p, full }: { q: Quest; p: Progress; full: boolean }) {
             ? <>Giao {q.n} <ItemLink kind={ITEMS[q.target] ? "item" : "mat"} id={q.target} short={have < q.n} /></>
             : questTitle(q)}</b></div>
         </div>
-        <span className="quest-reward">+{q.reward} ◆</span>
+        <span className="quest-reward">+{q.reward} ◆<small> · +{questContrib(q)} cống hiến</small></span>
       </div>
       <p className="small muted" style={{ margin: "4px 0 0" }}>
         {KIND_HINT[q.kind]} {q.accepted || q.kind === "giao" ? <>Tiến độ <b>{Math.min(have, q.n)}/{q.n}</b>.</> : null}
@@ -89,6 +93,51 @@ function QuestCard({ q, p, full }: { q: Quest; p: Progress; full: boolean }) {
           </>
         )}
       </div>
+    </div>
+  );
+}
+
+/** Nộp Cổ (trừ bản mệnh) và vật liệu cho tộc lấy cống hiến; mỗi ngày tộc nhận có hạn */
+function DonateCard({ p }: { p: Progress }) {
+  const mats = Object.entries(p.materials).filter(([id, n]) => n > 0 && donateValue("mat", id) > 0);
+  const gus = p.gu.filter((g) => guDonatable(p, g.uid));
+  return (
+    <div className="card">
+      <div className="row-between">
+        <h4>Nộp cho tộc <HelpTip id="kho-gia-toc" /></h4>
+        <Stat icon="reward" label="Cống hiến">{p.clan.contrib}</Stat>
+      </div>
+      {!mats.length && !gus.length && <p className="small muted">Chưa có Cổ hay vật liệu để nộp.</p>}
+      {gus.map((g) => {
+        const left = donateLeftToday(p, "gu", g.defId);
+        return (
+          <div key={g.uid} className={`shop-row ${left < 1 ? "sold" : ""}`}>
+            <GoodThumb kind="gu" id={g.defId} />
+            <span className="shop-name"><b>{GU_GAME[g.defId].name}</b><small className="muted"> {g.refined ? `bền ${Math.round(g.durability)}%` : "chưa luyện hóa"}</small></span>
+            <span className="row-gap">
+              <span className="price">+{donateValue("gu", g.defId, p, g.uid)}</span>
+              {left < 1 ? <span className="small muted">Hôm nay đủ</span>
+                : <button className="btn btn-sm" onClick={() => updateProgress((_c, pp) => donate(pp, "gu", g.defId, 1, g.uid))}>Nộp</button>}
+            </span>
+          </div>
+        );
+      })}
+      {mats.map(([id, n]) => {
+        const left = donateLeftToday(p, "mat", id);
+        return (
+          <div key={id} className={`shop-row ${left < 1 ? "sold" : ""}`}>
+            <GoodThumb kind="mat" id={id} />
+            <span className="shop-name"><b>{LOOT_BY_ID[id]?.name ?? id}</b><small className="muted"> ×{n}</small></span>
+            <span className="row-gap">
+              <span className="price">+{donateValue("mat", id)}/cái</span>
+              {left < 1 ? <span className="small muted">Hôm nay đủ</span> : <>
+                <button className="btn btn-sm" onClick={() => updateProgress((_c, pp) => donate(pp, "mat", id, 1))}>Nộp</button>
+                {Math.min(n, left) > 1 && <button className="btn btn-sm" onClick={() => updateProgress((_c, pp) => donate(pp, "mat", id, n))}>×{Math.min(n, left)}</button>}
+              </>}
+            </span>
+          </div>
+        );
+      })}
     </div>
   );
 }
