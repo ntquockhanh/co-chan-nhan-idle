@@ -13,11 +13,11 @@ export default function StepScreen({ className = "", bg, bgPos, children }: { cl
   );
 }
 
-/** Bốn chấm mực chỉ bước: đã qua tô mực, bước hiện tại là triện son */
+/** Ba chấm mực chỉ bước: đã qua tô mực, bước hiện tại là triện son */
 export function StepDots({ at }: { at: number }) {
   return (
-    <span className="step-dot" role="img" aria-label={`Bước ${at}/4`}>
-      {[1, 2, 3, 4].map((i) => <i key={i} className={i < at ? "done" : i === at ? "now" : ""} />)}
+    <span className="step-dot" role="img" aria-label={`Bước ${at}/3`}>
+      {[1, 2, 3].map((i) => <i key={i} className={i < at ? "done" : i === at ? "now" : ""} />)}
     </span>
   );
 }

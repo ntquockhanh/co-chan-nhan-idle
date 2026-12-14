@@ -29,7 +29,7 @@ export const MAIN_SCENES: Record<string, MainScene> = {
   "khai-khieu": { at: TRAI, lines: [
     { who: "ke", text: "Phương Chính giáp đẳng, cả trại xôn xao. Anh hắn, Phương Nguyên, chỉ bính đẳng.", tms: true },
     { who: "lao", text: "Không khiếu đã mở. Từ hôm nay các ngươi là Cổ Sư." },
-    { who: "lao", text: "Vào kho Cổ học đường, mỗi người chọn một con làm bản mệnh." },
+    { who: "lao", text: "Tới kho gia tộc, mỗi người chọn một con làm bản mệnh." },
   ] },
   "luyen-hoa": { at: TRAI, lines: [
     { who: "lao", text: "Cổ mới nhận còn ý chí riêng." },

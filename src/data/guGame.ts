@@ -355,8 +355,10 @@ const ACADEMY_FALLBACK = ["moonlight-gu", "stream-gu", "bear-strength-gu"];
 export const academyChoices = (factionId: string) =>
   ACADEMY_BY_FACTION[factionId] ? [...ACADEMY_BY_FACTION[factionId], ...ACADEMY_COMMON] : [...ACADEMY_FALLBACK, ...ACADEMY_COMMON];
 export const isFactionSpecial = (factionId: string, guId: string) => (ACADEMY_BY_FACTION[factionId] ?? []).includes(guId);
-/** Nguyên thạch học đường tặng khi nhận Cổ */
+/** Nguyên thạch học đường tặng sau lễ khai khiếu (nhận ngay khi vào game) */
 export const ACADEMY_GIFT_STONES = 10;
+/** Game: thức ăn kèm theo khi nhận bản mệnh Cổ ở Kho gia tộc */
+export const VITAL_START_FOOD = 12;
 
 // ── Hợp luyện ──
 export interface RecipeDef {

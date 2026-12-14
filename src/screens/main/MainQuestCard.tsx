@@ -8,7 +8,7 @@ import SceneDialog from "./SceneDialog";
 
 /** Mục tiêu → tab cần tới và nhãn nút */
 export const GO: Record<MainObjective["type"], [string, string]> = {
-  hasVital: ["co-trung", "Tới Cổ trùng"], vitalRefined: ["co-trung", "Tới Cổ trùng"], refinedGu: ["giao-dich", "Tới Giao dịch"],
+  hasVital: ["kho-gia-toc", "Tới Kho gia tộc"], vitalRefined: ["co-trung", "Tới Cổ trùng"], refinedGu: ["giao-dich", "Tới Giao dịch"],
   vitalRank: ["co-trung", "Tới Hợp luyện"], vitalRecipeReady: ["co-trung", "Xem Cổ phương"], feed: ["co-trung", "Tới Cổ trùng"],
   level: ["tu-luyen", "Tu luyện"], items: ["giao-dich", "Tới Giao dịch"],
   explore: ["tham-hiem", "Đi thám hiểm"], kill: ["tham-hiem", "Đi thám hiểm"], family: ["nhiem-vu", "Nhiệm vụ gia tộc"],

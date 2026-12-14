@@ -15,6 +15,7 @@ import { tickSpring } from "./linhTuyen";
 import { newPathState } from "./paths";
 import { newHome } from "./home";
 import { newPartyLocal, newTideLocal } from "./tidePenalty";
+import { newClanState } from "./contrib";
 import { maxTamLuc, tickPets } from "./noDao";
 import { ENEMIES } from "../combat/battle";
 import { cloneMoves, newMoveState, tickDeduce } from "./killerMoves";
@@ -87,6 +88,7 @@ export function newProgress(c: Character): Progress {
     inherit: { list: [] },
     party: newPartyLocal(),
     tide: newTideLocal(),
+    clan: newClanState(),
     strength: {},
     lair: newLairState(),
     khuyenVuong: newKvState(),

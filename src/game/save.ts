@@ -6,6 +6,7 @@ import { migrateVitalMoves, newMoveState } from "./killerMoves";
 import { newPathState } from "./paths";
 import { RENTS, newHome } from "./home";
 import { newPartyLocal, newTideLocal } from "./tidePenalty";
+import { newClanState } from "./contrib";
 import { maxTamLuc } from "./noDao";
 import { MAIN_STEPS } from "../data/mainQuest";
 import type { SaveData } from "./types";
@@ -49,6 +50,7 @@ export function loadSave(): SaveData | null {
     p.inherit ??= { list: [] };
     p.party ??= newPartyLocal();
     p.tide ??= newTideLocal();
+    p.clan ??= newClanState();
     p.lair ??= newLairState();
     p.khuyenVuong ??= newKvState();
     p.tinVuong ??= newTvState();

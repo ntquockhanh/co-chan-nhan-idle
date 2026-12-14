@@ -17,6 +17,8 @@ Mẫu: `- [A] <việc> — file: src/game/x.ts, src/data/y.ts — từ 2026-12-0
 - Còn mở từ trước: Kim Hồng Nhất Kích dùng Cổ thật; sát chiêu tứ chuyển; đấu giá tỉ lệ cực thấp; nguồn Hợp Hồn Cổ.
 
 ## Đã xong
+- [A] Kho gia tộc khoá, cống hiến, lệnh bài đặc cách, hầm Cổ, nộp cho tộc — 2026-12-14
+- [A] Chọn bản mệnh Cổ ở Kho gia tộc thay cho màn học đường lúc tạo nhân vật — 2026-12-14
 - [A] Khách điếm trên bản đồ + nghỉ ngơi ở nhà, bỏ phòng trọ (`home.ts`, `vitality.ts`, `navMap.ts`, `uiIcons.tsx`, `MainScreen.tsx`, `HomeCard.tsx`, `InnCard.tsx`, save, `helpTexts.ts`, `tests/rest.test.ts`) — 2026-12-14
 - [A] Đổ thạch giai đoạn 1 (`data/doThach.ts`, `game/doThach.ts`, `DoThachCard.tsx`, `TradeTab.tsx`, `GuTab.tsx`, `guGame.ts`, `trade.ts`, save, `helpTexts.ts`, `styles.css`, `tests/dothach.test.ts`) — 2026-12-14
 - [A] Hình nhỏ cạnh tên món đồ ở chợ / thương đoàn / đấu giá / túi / nhà / popup cách tìm / nhiệm vụ giao đồ (`GoodThumb.tsx`, `TradeTab.tsx`, `ItemHelpModal.tsx`, `BagCard.tsx`, `HomeCard.tsx`, `QuestTab.tsx`, `styles.css`) — 2026-12-13

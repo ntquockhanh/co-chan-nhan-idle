@@ -208,7 +208,7 @@ export default function Awakening({ name, gender, aptitude, onRolled, onNext }: 
               </span>
             ))}
           </div>
-          <button className="btn btn-primary btn-block" onClick={onNext}>Tới học đường nhận Cổ</button>
+          <button className="btn btn-primary btn-block" onClick={onNext}>Vào sơn trại</button>
         </div>
       )}
     </StepScreen>

@@ -13,7 +13,7 @@
 import { gainPathXp } from "./paths";
 import { takeForUse } from "./home";
 import { XP_FEED, XP_REFINE } from "../data/pathTraits";
-import { GU_GAME, ITEMS, RECIPES, VITAL_UPGRADE, type GuGameDef, type RecipeDef } from "../data/guGame";
+import { GU_GAME, ITEMS, RECIPES, VITAL_START_FOOD, VITAL_UPGRADE, type GuGameDef, type RecipeDef } from "../data/guGame";
 import type { GuInstance, Progress } from "./types";
 import { mainQuestEvent } from "./mainQuestEvents";
 
@@ -52,6 +52,18 @@ export function newGu(defId: string, source: GuInstance["source"], playerRank: n
 }
 
 export const hasVital = (p: Progress) => (p.gu ?? []).some((g) => g.vital);
+
+/** Nhận bản mệnh Cổ ở Kho gia tộc (kèm thức ăn). Đã có bản mệnh hoặc Cổ không nằm trong danh sách kho thì giữ nguyên. */
+export function claimVital(p: Progress, defId: string, choices: string[]): Progress {
+  if (hasVital(p) || !choices.includes(defId)) return p;
+  const def = GU_GAME[defId];
+  return {
+    ...p,
+    gu: [...p.gu, newGu(defId, "hoc-duong", p.rank, true)],
+    items: { ...p.items, [def.food.item]: (p.items[def.food.item] ?? 0) + VITAL_START_FOOD },
+    log: [`Nhận ${def.name} ở Kho gia tộc làm bản mệnh Cổ. Hãy luyện hóa nó ở Nhà → Cổ trùng.`, ...p.log].slice(0, 40),
+  };
+}
 
 /** Cổ chết / bị phá hủy */
 function killGu(p: Progress, g: GuInstance, reason: string) {

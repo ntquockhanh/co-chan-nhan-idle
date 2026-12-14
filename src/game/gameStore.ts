@@ -1,5 +1,4 @@
-import { GU_GAME, ACADEMY_GIFT_STONES } from "../data/guGame";
-import { newGu } from "./guSystem";
+import { ACADEMY_GIFT_STONES } from "../data/guGame";
 import { createStore } from "./store";
 import { loadSave, writeSave, clearSave } from "./save";
 import { newProgress, simulateOffline, type TickSummary } from "./progression";
@@ -40,18 +39,11 @@ export function persist() {
   }
 }
 
-/** Bắt đầu game: nhận Cổ chiến đấu (bản mệnh) từ học đường + nguyên thạch tặng */
-export function startNewGame(c: Character, starterGu?: string) {
+/** Bắt đầu game: học đường tặng nguyên thạch; bản mệnh Cổ thì tự tới Kho gia tộc chọn (claimVital) */
+export function startNewGame(c: Character) {
   const p = newProgress(c);
-  if (starterGu) {
-    const def = GU_GAME[starterGu];
-    p.gu.push(newGu(starterGu, "hoc-duong", p.rank, true));
-    p.items[def.food.item] = 12;
-    p.nguyenThach += ACADEMY_GIFT_STONES;
-    p.log.unshift(
-      `Học đường trao ${def.name} làm bản mệnh Cổ, tặng ${ACADEMY_GIFT_STONES} khối nguyên thạch. Hãy luyện hóa nó ở tab Cổ trùng.`,
-    );
-  }
+  p.nguyenThach += ACADEMY_GIFT_STONES;
+  p.log.unshift(`Khai khiếu xong, học đường tặng ${ACADEMY_GIFT_STONES} khối nguyên thạch. Tới Gia tộc → Kho gia tộc chọn bản mệnh Cổ.`);
   game.set({ character: c, progress: p, offline: null });
   persist();
 }

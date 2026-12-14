@@ -7,6 +7,8 @@
  * Số liệu là game tự đặt.
  */
 import { mainQuestEvent } from "./mainQuestEvents";
+import { addContrib } from "./contrib";
+import { QUEST_CONTRIB_RATIO } from "../data/clanVault";
 import { BEAST_LOOT, LOOT_BY_ID } from "../data/exploreLoot";
 import { zonesOf } from "../data/exploreZones";
 import { ITEMS } from "../data/guGame";
@@ -140,6 +142,9 @@ export function abandonQuest(p: Progress, id: string): Progress {
   return next;
 }
 
+/** Cống hiến thưởng thêm của một nhiệm vụ gia tộc */
+export const questContrib = (q: Quest) => Math.round(q.reward * QUEST_CONTRIB_RATIO);
+
 export function turnInQuest(p: Progress, id: string): Progress {
   const q = p.quests.board.find((x) => x.uid === id);
   if (!q || !questReady(p, q)) return p;
@@ -152,10 +157,12 @@ export function turnInQuest(p: Progress, id: string): Progress {
     if (left) next.items[q.target] -= left;
   }
   next.nguyenThach += q.reward;
+  const contrib = questContrib(q);
+  addContrib(next, contrib);
   next.quests.done += 1;
   mainQuestEvent(next, { type: "family" });
   next.quests.board = refill(next.quests.board, next.rank, (x) => x.uid === id, next.areaKey);
-  log(next, `Hoàn thành "${questTitle(q)}": +${q.reward} nguyên thạch.`);
+  log(next, `Hoàn thành "${questTitle(q)}": +${q.reward} nguyên thạch, +${contrib} cống hiến.`);
   return next;
 }
 

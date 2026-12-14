@@ -17,6 +17,7 @@ import CharacterTab from "./main/CharacterTab";
 import InnCard from "./main/InnCard";
 import QuestTab from "./main/QuestTab";
 import CodexTab from "./main/CodexTab";
+import ClanVault from "./main/ClanVault";
 import GuTab from "./main/GuTab";
 import TradeTab from "./main/TradeTab";
 import ItemHelpModal from "./main/ItemHelpModal";
@@ -87,13 +88,16 @@ export default function MainScreen() {
     "thuong-doan": caravanState().here,
     "dau-gia": Object.keys(p.trade.bids).length > 0,
     "nhiem-vu": stepReady(p) || p.quests.board.some((q) => questReady(p, q)),
-    "co-trung": !hasVital(p) || (p.gu ?? []).some((g) => g.refined && g.satiety < 25),
+    "co-trung": (p.gu ?? []).some((g) => g.refined && g.satiety < 25),
+    "kho-gia-toc": !hasVital(p) || p.clan.tokens > 0,
   };
   const here = sub ? NAV_PLACES.find((s) => s.id === sub)! : spotOf(tab);
   // trang cùng công trình (bản đồ con) hoặc cùng nơi
   const siblings = subSpotOf(tab)?.tabs ?? here.tabs;
   const hasSub = (id: NavPlace): id is "gia-toc" | "nha" => id === "gia-toc" || id === "nha";
   const mapTitle = faction?.name ?? "";
+  // chỉ đường cho người mới: chưa có bản mệnh Cổ thì nhắc tới Gia tộc → Kho gia tộc
+  const noVital = !hasVital(p);
   /** chọn nơi trên bản đồ: rời bản đồ, mở trang con gần nhất của nơi đó (lần đầu là trang đầu) */
   const pick = (place: NavPlace) => {
     setOnMap(false); window.scrollTo({ top: 0 });
@@ -157,11 +161,11 @@ export default function MainScreen() {
 
       {onMap ? (
         <main className="nav-map-view">
-          <NavMap alerts={alerts} title={mapTitle} onPick={pick} />
+          <NavMap alerts={alerts} title={mapTitle} onPick={pick} guide={noVital ? { id: "gia-toc", text: "Nhận bản mệnh Cổ" } : null} />
         </main>
       ) : sub ? (
         <main className="nav-map-view scene-in" key={sub}>
-          <PlaceMap place={sub} p={p} alerts={alerts} onPick={pickSub} />
+          <PlaceMap place={sub} p={p} alerts={alerts} onPick={pickSub} guide={noVital && sub === "gia-toc" ? { id: "kho", text: "Chọn bản mệnh Cổ" } : null} />
         </main>
       ) : (
         <>
@@ -184,6 +188,7 @@ export default function MainScreen() {
             {tab === "thuong-doan" && <TradeTab sub="thuong-doan" c={c} p={p} />}
             {tab === "dau-gia" && <TradeTab sub="dau-gia" c={c} p={p} />}
             {tab === "co-pho" && <CodexTab />}
+            {tab === "kho-gia-toc" && <ClanVault c={c} p={p} />}
             {tab === "nhan-vat" && <CharacterTab c={c} p={p} />}
             {tab === "khach-diem" && <InnCard p={p} />}
             {tab === "nha-nom" && <HomePart c={c} p={p} part="nom" />}

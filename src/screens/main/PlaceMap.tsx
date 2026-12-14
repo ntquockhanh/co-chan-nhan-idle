@@ -9,10 +9,12 @@ interface Props {
   p: Progress;
   alerts: Partial<Record<NavTab, boolean>>;
   onPick: (spot: SubSpot) => void;
+  /** chỉ đường: bong bóng nhắc trên một công trình */
+  guide?: { id: string; text: string } | null;
 }
 
 /** Bản đồ con của Gia tộc / Nhà: ảnh khu đó, bấm từng công trình để mở trang của nó */
-export default function PlaceMap({ place, p, alerts, onPick }: Props) {
+export default function PlaceMap({ place, p, alerts, onPick, guide }: Props) {
   const map = place === "nha" ? homeMap(p.home.house, hasFeature(p, "vuon")) : CLAN_MAP;
   const box = useRef<HTMLDivElement>(null);
   const fence = place === "nha" ? FENCE_ART[fenceLevel(p)] : null;
@@ -28,12 +30,14 @@ export default function PlaceMap({ place, p, alerts, onPick }: Props) {
           {map.spots.map((s) => {
             const open = s.tabs.length > 0;
             const alert = s.tabs.some((x) => alerts[x.tab]);
+            const tip = open && guide?.id === s.id ? guide.text : null;
             return (
               <li key={s.id} style={{ "--x": `${s.x}%`, "--y": `${s.y}%`, "--wx": `${s.x}%`, "--wy": `${s.y}%` } as CSSProperties}>
-                <button className={`nmap-spot${open ? "" : " is-locked"}`} disabled={!open} onClick={() => onPick(s)}>
+                <button className={`nmap-spot${open ? "" : " is-locked"}${tip ? " is-guide" : ""}`} disabled={!open} onClick={() => onPick(s)}>
+                  {tip && <span className="nmap-guide">{tip}</span>}
                   <span className="nmap-seal" aria-hidden="true"><UiIcon name={open ? s.icon : "lock"} />{alert && <i className="nmap-dot" />}</span>
                   <span className="nmap-label"><b>{s.label}</b>{!open && <small>chưa mở</small>}</span>
-                  {alert && <span className="sr-only"> — đang có việc</span>}
+                  {alert && !tip && <span className="sr-only"> — đang có việc</span>}
                 </button>
               </li>
             );

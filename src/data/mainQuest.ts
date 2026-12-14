@@ -25,6 +25,8 @@ export type MainObjective =
   | { type: "family"; n: number; label: string };
 
 export interface MainReward { stones?: number; items?: Record<string, number>; mats?: Record<string, number>; vitalFood?: number;
+  /** cống hiến gia tộc, lệnh bài đặc cách (game) */
+  contrib?: number; tokens?: number;
   /** học đường truyền sát chiêu ứng với bản mệnh Cổ hiện tại */
   vitalMove?: boolean }
 
@@ -48,8 +50,8 @@ const L = (rank: number, stage: number) => rank * 4 + stage;
 export const MAIN_STEPS: MainStep[] = [
   // ── Chương I · Khai khiếu ──
   { id: "khai-khieu", chapter: 1, title: "Lễ khai khiếu", skipAt: L(2, 0),
-    story: "Không khiếu đã mở. Trưởng lão học đường dẫn các thiếu niên vào kho Cổ: mỗi người được chọn một con làm bản mệnh Cổ.",
-    objectives: [{ type: "hasVital", label: "Chọn bản mệnh Cổ ở kho Cổ học đường" }],
+    story: "Không khiếu đã mở. Trưởng lão học đường dẫn các thiếu niên vào kho gia tộc: mỗi người được chọn một con làm bản mệnh Cổ.",
+    objectives: [{ type: "hasVital", label: "Chọn bản mệnh Cổ ở Gia tộc → Kho gia tộc" }],
     reward: { stones: 10 } },
   { id: "luyen-hoa", chapter: 1, title: "Luyện hóa bản mệnh", skipAt: L(2, 0),
     story: "Cổ trùng mới nhận vẫn còn ý chí riêng. Dùng chân nguyên mài mòn ý chí của nó thì mới sai khiến được.",
@@ -70,7 +72,7 @@ export const MAIN_STEPS: MainStep[] = [
   { id: "viec-toc", chapter: 1, title: "Việc trong tộc", skipAt: L(2, 0),
     story: "Gia tộc nuôi ngươi, ngươi cũng phải góp sức. Bảng nhiệm vụ gia tộc luôn có việc cần người làm.",
     objectives: [{ type: "family", n: 1, label: "Trả 1 nhiệm vụ gia tộc" }],
-    reward: { stones: 20 } },
+    reward: { stones: 20, contrib: 20 } },
   { id: "san-thu", chapter: 1, title: "Săn dã thú", skipAt: L(2, 0),
     story: "Dã thú quanh núi là mối họa, cũng là nguồn thịt và vật liệu. Thử sức với chúng. Ai làm được, học đường truyền cho một sát chiêu nhập môn hợp với bản mệnh Cổ.",
     objectives: [{ type: "kill", n: 3, label: "Hạ 3 dã thú" }],
@@ -90,7 +92,7 @@ export const MAIN_STEPS: MainStep[] = [
   { id: "nhi-chuyen", chapter: 1, title: "Xung kích nhị chuyển", skipAt: L(2, 0),
     story: "Dồn chân nguyên đánh vỡ tinh bích. Thành công thì bước vào hàng Cổ Sư nhị chuyển, được học đường trao Cổ phương thăng luyện bản mệnh.",
     objectives: [{ type: "level", rank: 2, stage: 0, label: "Đột phá Chuyển 2" }],
-    reward: { stones: 60 } },
+    reward: { stones: 60, contrib: 30 } },
 
   // ── Chương II · Thăng bản mệnh ──
   { id: "nguyen-lieu", chapter: 2, title: "Chuẩn bị thăng luyện", skipAt: L(3, 0),
@@ -100,7 +102,7 @@ export const MAIN_STEPS: MainStep[] = [
   { id: "thang-luyen", chapter: 2, title: "Thăng luyện bản mệnh", skipAt: L(3, 0),
     story: "Hợp luyện là canh bạc: thất bại thì mất nguyên thạch, vật liệu và Cổ phụ. Bản mệnh Cổ chỉ bị thương, không chết.",
     objectives: [{ type: "vitalRank", n: 2, label: "Bản mệnh Cổ đạt nhị chuyển" }],
-    reward: { stones: 80, vitalMove: true } },
+    reward: { stones: 80, vitalMove: true, contrib: 30 } },
   { id: "vung-hiem", chapter: 2, title: "Vùng nguy hiểm", skipAt: L(3, 0),
     story: "Cổ mạnh hơn thì đi xa hơn. Vùng nguy hiểm có vật liệu quý nhưng dã thú cũng dữ hơn.",
     objectives: [{ type: "explore", n: 10, minDanger: 2, label: "Thám hiểm 10 lượt ở vùng Nguy hiểm trở lên" }],
@@ -126,7 +128,7 @@ export const MAIN_STEPS: MainStep[] = [
   { id: "lang-vuong", chapter: 3, title: "Thú vương", skipAt: L(3, 0),
     story: "Phía sau bầy sói là thú vương dẫn đàn. Không hạ được nó, lang triều sẽ còn quay lại.",
     objectives: [{ type: "kill", n: 1, enemies: ["loi-quan-lang", "cuong-dien-lang"], minRank: 2, label: "Hạ Lôi Quan Lang hoặc Cuồng Điện Lang", altLabel: "Hạ 1 dã thú chuyển 2 trở lên" }],
-    reward: { stones: 120, mats: { "thunder-crown-wolf-fur": 1 } } },
+    reward: { stones: 120, mats: { "thunder-crown-wolf-fur": 1 }, contrib: 50 } },
   { id: "dinh-phong-2", chapter: 3, title: "Đỉnh phong nhị chuyển", skipAt: L(3, 0),
     story: "Qua lang triều, Cổ Sư sống sót đều tiến bộ vượt bậc. Đẩy khiếu bích tới cực hạn nhị chuyển.",
     objectives: [{ type: "level", rank: 2, stage: 3, label: "Đạt Chuyển 2 Đỉnh phong" }],
@@ -134,7 +136,7 @@ export const MAIN_STEPS: MainStep[] = [
   { id: "tam-chuyen", chapter: 3, title: "Tam chuyển", skipAt: L(3, 1),
     story: "Đánh vỡ tinh bích lần nữa. Cổ Sư tam chuyển đã là trụ cột của một gia tộc nhỏ.",
     objectives: [{ type: "level", rank: 3, stage: 0, label: "Đột phá Chuyển 3 Sơ giai" }],
-    reward: { stones: 150 } },
+    reward: { stones: 150, tokens: 1 } }, // qua chương Lang triều: gia tộc ban lệnh bài đặc cách (game)
 ];
 
 export const levelOf = (rank: number, stage: number) => L(rank, stage);

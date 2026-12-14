@@ -123,6 +123,11 @@ export const HELP = {
     "Tu nhanh hơn, không phải chờ chân nguyên tự hồi, nhưng nguyên thạch tiêu rất nhanh. Mặc định tắt để khỏi tiêu mất tiền mà không biết.",
     "Tắt thì vẫn bấm \"Hấp thu 1 nguyên thạch\" bằng tay được.",
   ], canon: "Cổ Sư hấp thu nguyên khí trong nguyên thạch để bổ sung chân nguyên khi tu luyện." },
+  "kho-gia-toc": { title: "Kho gia tộc", body: [
+    "Kho luôn khoá. Vào được khi: chưa có bản mệnh (chọn Cổ thưởng), có lệnh bài đặc cách, hoặc đủ cống hiến đổi một món.",
+    "Cống hiến kiếm từ nhiệm vụ gia tộc, nộp Cổ và vật liệu ở Bảng nhiệm vụ, và vài bước chính tuyến. Cống hiến khác công trạng Lang triều.",
+    "Lệnh bài đặc cách: qua chương Lang triều, tổ lọt top 3 bảng công trạng một đợt, hoặc mỗi 2000 cống hiến tích luỹ. Mỗi lệnh bài xuống hầm chọn một Cổ tam chuyển.",
+  ], canon: "Cổ Sư nộp Cổ cho tộc lấy điểm, dùng điểm đổi Cổ, nguyên thạch, lương thực; Cổ đặc trưng không đổi được; ai có Thưởng lệnh mới được xuống hầm Cổ chọn một con (ch. 123–158)." },
   "khach-diem": { title: "Khách điếm", body: [
     "Thuê phòng: thể lực hồi nhanh gấp đôi trong một giờ. Thuê thêm thì cộng dồn thời gian.",
     "Chỉ để nghỉ, không cất đồ. Ở nhà cũng nghỉ được, hồi chậm hơn nhưng không tốn tiền.",
