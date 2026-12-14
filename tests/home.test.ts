@@ -1,12 +1,13 @@
 const LS: Record<string, string> = {}; (globalThis as any).localStorage = { getItem: (k: string) => LS[k] ?? null, setItem: (k: string, v: string) => { LS[k] = v; }, removeItem: (k: string) => { delete LS[k]; } };
 import { newProgress } from "../src/game/progression";
-import { FENCE_LEVELS, HOUSE_LEVELS, STARTER_HOUSE, buildFence, buyHouse, capacityOfHome, fenceLevel, lodgingName, moveGood, moveStones } from "../src/game/home";
+import { FENCE_LEVELS, HOUSE_LEVELS, STARTER_HOUSE, buildFence, hasFeature, buyHouse, capacityOfHome, fenceLevel, lodgingName, moveGood, moveStones } from "../src/game/home";
 let fail = 0; const ok = (cnd: unknown, m: string) => { if (!cnd) { fail++; console.log("FAIL", m); } else console.log("ok", m); };
 const c: any = { name: "Giáp", gender: "nam", regionId: "nam-cuong", factionId: "co-nguyet", aptitude: { percent: 50 } };
 
 const p0: any = { ...newProgress(c), activity: "nghi", pendingEvent: null };
 ok(p0.home.house === 0 && lodgingName(p0) === STARTER_HOUSE.name, "mới vào: có nhà nhỏ cấp sẵn");
 ok(capacityOfHome(p0) >= STARTER_HOUSE.capacity, "nhà nhỏ chứa được đồ");
+ok(hasFeature(p0, "bu-nhin") && !hasFeature(p0, "vuon"), "hình nộm có từ đầu, vườn thì chưa");
 // cất đồ được ở mọi chuyển (không còn hạn nhất chuyển)
 const p2: any = { ...p0, rank: 3, materials: { "thanh-mao-co": 50 }, nguyenThach: 100 };
 const s1 = moveGood(p2, "mat", "thanh-mao-co", 50, true);
