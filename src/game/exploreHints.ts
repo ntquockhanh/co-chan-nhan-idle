@@ -2,6 +2,7 @@
  * Gợi ý "nên làm gì" cho tab Thám hiểm và chấm báo cho các ô hoạt động (thú triều, tổ đội, sào huyệt, truyền thừa).
  * Hàm thuần: nhận Character / Progress / now, không đụng React.
  */
+import { atFork, scoutSight } from "./exploreForks";
 import type { Character, Progress } from "./types";
 import type { UiIconName } from "../art/uiIcons";
 import { capacityOf } from "./progression";
@@ -30,6 +31,7 @@ export function exploreHint(c: Character, p: Progress): ExploreHint | null {
   const zone = currentZone(p);
   const resting = { ...p, activity: "nghi" as const };
   if (p.pendingEvent) return { id: "event", icon: "fight", text: "Đang gặp chuyện trên đường — chọn cách xử lý ở thẻ sự kiện." };
+  if (atFork(p)) return { id: "fork", icon: "hint", text: scoutSight(p) ? "Ngã rẽ — Cổ điều tra đã dò trước, chọn một lối." : "Ngã rẽ — sương che, không biết lối nào dẫn tới đâu. Có Cổ điều tra sẽ thấy trước." };
 
   const maxHp = maxHpOf(p);
   if (p.injured) {

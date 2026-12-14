@@ -7,6 +7,7 @@ import { FirstScene, HelpTip, Stat } from "./Help";
 import ManualBattle from "./ManualBattle";
 import { openPartyFight } from "./PartyRoom";
 import { lairTitle } from "../../game/partyKinds";
+import { LAIR_ART } from "../../data/sceneArt";
 import { playerTag, worldStore } from "../../game/worldStore";
 
 /** Sào huyệt thú vương: danh sách ở vùng đang đứng + lần vào đang dở */
@@ -31,6 +32,7 @@ export default function LairCard({ c, p }: { c: Character; p: Progress }) {
       <h4>Sào huyệt thú vương <HelpTip id="lair" /></h4>
       {run && l && run.party ? (
         <div className="inh-stage">
+          {LAIR_ART[l.id] && <img className="scene-banner" src={LAIR_ART[l.id]} alt="" />}
           <p><b>{l.name}</b> · {stepName(l, run)} · <b>đi cùng tổ</b></p>
           <p className="small muted">Vào phòng tổ đội để đánh tiếp. <Stat icon="hp" label="Khí huyết">{Math.round(p.hp)}</Stat></p>
           <button className="btn btn-danger" onClick={() => { updateProgress((_c, pp) => leaveLair(pp)); setMsg(`Rút khỏi ${l.name}.`); }}>Rút lui</button>
@@ -40,6 +42,7 @@ export default function LairCard({ c, p }: { c: Character; p: Progress }) {
         const resting = run.fight === 0 && run.floor > 0;
         return (
           <div className="inh-stage">
+            {LAIR_ART[l.id] && <img className="scene-banner" src={LAIR_ART[l.id]} alt="" />}
             <p><b>{l.name}</b> · {stepName(l, run)}</p>
             <p className="small">
               {isKingStep(l, run) ? "♛ " : ""}<b>{e.name}</b> (chuyển {e.rank}) · khí huyết {e.hp} · công {e.atk}
@@ -77,6 +80,7 @@ export default function LairCard({ c, p }: { c: Character; p: Progress }) {
             const cleared = p.lair?.cleared.includes(x.id);
             return (
               <div key={x.id} className="home-row" style={{ alignItems: "flex-start" }}>
+                {LAIR_ART[x.id] && <img className="lair-thumb" src={LAIR_ART[x.id]} alt="" />}
                 <div style={{ flex: 1 }}>
                   <details className="lair-desc">
                     <summary><b>{x.name}</b> <small className="muted">từ {x.minRank} chuyển · {x.floors.length + 1} tầng{cleared ? " · đã phá" : ""}{p.lair?.done[x.id] === today ? " · hôm nay đã vào" : ""}</small></summary>

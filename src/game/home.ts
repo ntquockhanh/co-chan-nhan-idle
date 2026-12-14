@@ -170,22 +170,26 @@ export function restAtHome(p: Progress): Progress {
   return out;
 }
 
+/** id là vật liệu (không phải vật phẩm): Cổ ăn vật liệu, ví dụ Địa Thính Nhĩ Thảo ăn rễ nhân sâm */
+const slot = (id: string) => (!ITEMS[id] && LOOT_BY_ID[id] ? "materials" : "items");
+
 /** Lấy đồ để dùng: túi trước, đang ở trong làng thì lấy thêm từ nhà (đột biến p). Trả về true nếu đủ. */
 export function takeForUse(p: Progress, id: string, qty: number): boolean {
-  const bag = p.items[id] ?? 0;
-  const home = atHome(p) ? p.home?.items[id] ?? 0 : 0;
+  const k = slot(id);
+  const bag = p[k][id] ?? 0;
+  const home = atHome(p) ? p.home?.[k][id] ?? 0 : 0;
   if (bag + home < qty) return false;
   const fromBag = Math.min(bag, qty);
-  if (fromBag) p.items = { ...p.items, [id]: bag - fromBag };
+  if (fromBag) p[k] = { ...p[k], [id]: bag - fromBag };
   const rest = qty - fromBag;
   if (rest) {
-    const items = { ...p.home.items, [id]: home - rest };
-    if (items[id] <= 0) delete items[id];
-    p.home = { ...p.home, items };
+    const store = { ...p.home[k], [id]: home - rest };
+    if (store[id] <= 0) delete store[id];
+    p.home = { ...p.home, [k]: store };
   }
   return true;
 }
-export const usableCount = (p: Progress, id: string) => (p.items[id] ?? 0) + (atHome(p) ? p.home?.items[id] ?? 0 : 0);
+export const usableCount = (p: Progress, id: string) => { const k = slot(id); return (p[k][id] ?? 0) + (atHome(p) ? p.home?.[k][id] ?? 0 : 0); };
 
 // ── G · Thúc lá sinh cơ (nguyên tác: Phương Nguyên dùng 20% chân nguyên nhị chuyển thúc ra một lá sinh cơ;
 //    chú thím hắn sống nhờ bán lá sinh cơ). Cần Cửu Diệp Sinh Cơ Thảo đã luyện hóa, đang ở trong làng. ──

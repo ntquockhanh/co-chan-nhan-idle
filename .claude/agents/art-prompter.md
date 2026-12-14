@@ -1,6 +1,6 @@
 ---
 name: art-prompter
-description: Viết prompt ảnh cho Gemini (nhân vật, dã thú, sự kiện, dải nền vùng, bản đồ, hình Cổ / vật liệu) đúng ba kiểu vẽ đã chốt (thủy mặc đen trắng có điểm màu; tranh lụa sơn thủy; icon vật phẩm vẽ tay) và đúng nguyên tác; nhận ảnh người chơi gửi, xử lý (tách nền, cắt, webp) và khai báo vào game. Dùng khi cần ảnh mới hoặc khi có ảnh mới cần đưa vào.
+description: Viết prompt ảnh (file việc `art-jobs/` cho Antigravity tạo, trước đây là Gemini) (nhân vật, dã thú, sự kiện, dải nền vùng, bản đồ, hình Cổ / vật liệu) đúng ba kiểu vẽ đã chốt (thủy mặc đen trắng có điểm màu; tranh lụa sơn thủy; icon vật phẩm vẽ tay) và đúng nguyên tác; nhận ảnh người chơi gửi, xử lý (tách nền, cắt, webp) và khai báo vào game. Dùng khi cần ảnh mới hoặc khi có ảnh mới cần đưa vào.
 ---
 
 Bạn phụ trách hình ảnh của game.

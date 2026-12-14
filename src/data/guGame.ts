@@ -214,6 +214,12 @@ const GU_BASE: Record<string, GuGameDef> = {
     desc: "Nguyên tác: cặp Cổ cho hai người mật đàm trong vòng trăm bước; một trong bốn Cổ của Tam Tâm Hợp Hồn. Game: chỉ dùng trong sát chiêu đó.", will: W1 * 4,
     food: { item: "thit-thu", amount: 1, restores: 100, drainPerDay: 34 }, passive: {}, price: 300,
   },
+  // ── Cổ điều tra nhị chuyển (nguyên tác ch. 128–228; Saga of Gu) — người chơi chốt 2026-12-14: bán ở chợ làng ──
+  "earth-communication-ear-grass": {
+    id: "earth-communication-ear-grass", name: "Địa Thính Nhĩ Thảo", rank: 2, path: null, role: "passive",
+    desc: "Nguyên tác: Cổ cỏ nhị chuyển hình tai người nhỏ, ăn rễ nhân sâm; cắt tai phải đắp vào, rễ bám đất thì nghe được tiếng bước chân trong khoảng ba trăm bước, sương khói không cản. Phương Nguyên có được trong động đá ở Thanh Mao Sơn (ch. 128). Game: Cổ điều tra — thấy trước 1 bước ở ngã rẽ thám hiểm.", will: W1 * 4,
+    food: { item: "ginseng-roots", amount: 1, restores: 100, drainPerDay: 34 }, passive: {}, util: { scout: { find: 0, avoid: 0 } }, price: 450,
+  },
   "mudskin-toad": {
     id: "mudskin-toad", name: "Nê Bì Thiềm", rank: 2, path: "tho", role: "passive",
     desc: "Nguyên tác: Cổ nhị chuyển hiếm, ăn đất vàng; nền để luyện Bảo Đồng Thiềm. Phương Nguyên mở được trong tử kim hóa thạch ở sòng đổ thạch, Giả Kim Sinh mua lại 500 nguyên thạch (ch. 40–42). Game: chưa có tác dụng.", will: W1 * 4,

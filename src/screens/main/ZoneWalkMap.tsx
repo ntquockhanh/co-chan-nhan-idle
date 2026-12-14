@@ -1,5 +1,5 @@
 /**
- * Bản đồ khu vực dạng icon: mỗi vùng một icon mực, nối bằng đường mòn.
+ * Bản đồ khu vực dạng icon: mỗi vùng một icon mực; không vẽ đường mòn, trỏ / chọn vùng nào thì hiện đường son tới đó.
  *  - Chạm vùng nào cũng được: nhân vật tự đi qua các vùng giữa (đường ngắn nhất), tốn thể lực theo độ dài đường.
  *  - Vùng chưa tới phủ sương (không hiện tên), vùng đã tới có ấn son, vùng đang đứng có vòng son.
  *  - Gặp biến cố giữa đường thì dừng ở vùng đó (logic ở game/zoneWalk.ts).
@@ -9,7 +9,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Character, Progress } from "../../game/types";
 import { ZONE_BY_ID, zonesOf, DANGER_LABEL, type ExploreZone } from "../../data/exploreZones";
-import { ZONE_ICON, zoneLinks } from "../../data/zoneLinks";
+import { ZONE_ICON } from "../../data/zoneLinks";
 import { ZONE_MAPS } from "../../data/zoneMaps";
 import { ZONE_ICON_ART } from "../../art/zoneIcons";
 import { landscapeUri } from "../../art/ui";
@@ -33,7 +33,8 @@ function insetSpot(zones: ExploreZone[]) {
   return INSET_SPOTS.reduce((best, s) => (hits(s) < hits(best) ? s : best))[0];
 }
 
-export default function ZoneWalkMap({ c, p, inset }: { c: Character; p: Progress; inset?: ReactNode }) {
+/** `onMsg`: báo lý do không đi được ra ngoài (khung bản đồ cuộn được nên chữ trong bản đồ dễ khuất) */
+export default function ZoneWalkMap({ c, p, inset, onMsg }: { c: Character; p: Progress; inset?: ReactNode; onMsg?: (m: string) => void }) {
   const zones = zonesOf(p.areaKey);
   const here = currentZone(p);
   const img = ZONE_MAPS[p.areaKey];
@@ -43,6 +44,7 @@ export default function ZoneWalkMap({ c, p, inset }: { c: Character; p: Progress
   const visited = new Set([...p.visitedZones, here.id]);
 
   const [route, setRoute] = useState<string[] | null>(null);
+  const [aim, setAim] = useState<string[] | null>(null); // đường son tới vùng đang trỏ / chọn (không vẽ đường mòn đen)
   const [msg, setMsg] = useState("");
   const layer = useRef<HTMLDivElement>(null);
   const sprite = useRef<HTMLImageElement>(null);
@@ -63,7 +65,7 @@ export default function ZoneWalkMap({ c, p, inset }: { c: Character; p: Progress
   function go(id: string) {
     if (route) return;
     const block = walkBlock(p, id);
-    if (block) { setMsg(block); return; }
+    if (block) { setAim(null); (onMsg ?? setMsg)(block); return; }
     const plan = planWalk(p, id);
     if (!plan) return;
     const pts = plan.path.slice(0, plan.stop + 1).map((z) => ZONE_BY_ID[z]);
@@ -76,6 +78,7 @@ export default function ZoneWalkMap({ c, p, inset }: { c: Character; p: Progress
       if (plan.event) requestAnimationFrame(() => document.querySelector(".event-card")?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" }));
     };
     if (reduce) { finish(); return; }
+    setAim(null);
     setRoute(plan.path.slice(0, plan.stop + 1));
     const total = secs.reduce((a, b) => a + b, 0);
     const t0 = performance.now();
@@ -93,16 +96,13 @@ export default function ZoneWalkMap({ c, p, inset }: { c: Character; p: Progress
   }
 
   const P = (id: string) => ZONE_BY_ID[id].pos;
-  const routeD = route?.map((id, i) => `${i ? "L" : "M"}${P(id)[0] * 150} ${P(id)[1] * 100}`).join(" ");
+  const routeD = (route ?? aim)?.map((id, i) => `${i ? "L" : "M"}${P(id)[0] * 150} ${P(id)[1] * 100}`).join(" ");
 
   return (
     <div className="zmap-wrap">
       <div className={`zmap ${img ? "" : "zmap-blank"}`}>
         <img className="zmap-bg" src={img ?? landscapeUri((p.areaKey.length % 3) + 1, false)} alt="" draggable={false} />
         <svg className="zmap-roads" viewBox="0 0 150 100" aria-hidden="true">
-          {zoneLinks(p.areaKey).map(([a, b]) => (
-            <line key={a + b} x1={P(a)[0] * 150} y1={P(a)[1] * 100} x2={P(b)[0] * 150} y2={P(b)[1] * 100} />
-          ))}
           {routeD && <path className="zmap-route" d={routeD} />}
         </svg>
         {zones.map((z) => {
@@ -113,16 +113,19 @@ export default function ZoneWalkMap({ c, p, inset }: { c: Character; p: Progress
           return (
             <button key={z.id} type="button" className={`zmap-node d${z.danger}${on ? " on" : ""}${seen ? " seen" : " fog"}${locked ? " locked" : ""}`}
               style={{ left: `${z.pos[0] * 100}%`, top: `${z.pos[1] * 100}%` }}
-              aria-label={label} title={label} disabled={!!route} onClick={() => go(z.id)}>
+              aria-label={label} title={label} disabled={!!route} onClick={() => go(z.id)}
+              onPointerEnter={() => setAim(path)} onPointerLeave={() => setAim(null)} onFocus={() => setAim(path)} onBlur={() => setAim(null)}>
               <svg viewBox="0 0 32 32" aria-hidden="true">
                 {ZONE_ICON_ART[ZONE_ICON[z.id] ?? "nui"].map((s, i) => <path key={i} d={s.d} className={s.fill ? "f" : ""} />)}
               </svg>
               {seen && !on && <i className="zmap-seal" aria-hidden="true">印</i>}
-              {seen && <span>{z.name}</span>}
+              {/* vùng chưa tới / chưa đủ chuyển: chú thích thay cho tên */}
+              {locked ? <span className="zmap-note"><UiIcon name="lock" />Cần {z.minRank} chuyển</span>
+                : seen ? <span>{z.name}</span> : <span className="zmap-note">Chưa tới</span>}
             </button>
           );
         })}
-        <div ref={layer} className="zmap-walker" aria-hidden="true">
+        <div ref={layer} className={`zmap-walker${route ? " is-walking" : ""}`} aria-hidden="true">
           <img ref={sprite} src={route ? frames[0] : standSrc} alt="" draggable={false} />
         </div>
         {inset && (

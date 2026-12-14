@@ -43,7 +43,7 @@ export const LAIRS: LairDef[] = [
   },
   {
     id: "da-tru-vuong", name: "Hang Dã Trư Vương", src: "nguyen-tac", area: "thanh-mao", minRank: 2, advice: "Dã Trư Vương tam chuyển — nên từ tam chuyển trung giai.",
-    desc: "Rừng sâu nơi bầy heo rừng tụ về dưới trướng Dã Trư Vương — con thú Phương Nguyên phải chui vào bụng mới hạ được.",
+    desc: "Rừng sâu nơi bầy heo rừng tụ về dưới trướng Dã Trư Vương — phải ba tổ Cổ Sư mới hạ được; Phương Nguyên từng trốn bầy Điện Lang trong bụng xác nó.",
     floors: [
       { name: "Bãi heo", fights: 2, leader: "heo-rung", member: "heo-rung", size: [2, 4] },
       { name: "Hang ổ", fights: 1, leader: "heo-rung", member: "heo-rung", size: [4, 6] },

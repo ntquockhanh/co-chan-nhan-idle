@@ -69,9 +69,10 @@ Gemini thường không xuất nền trong suốt → luôn xin **nền trắng 
 
 ## Quy trình
 1. Lấy mã kế tiếp trong `docs/collab/ART-PROMPTS.md`, ghi dòng mới trạng thái `chờ`.
-2. Viết prompt: chủ thể + tư thế/cảnh + câu theo loại ảnh + khối phong cách đúng kiểu (thay `[ACCENT]`). Một prompt một ảnh. Gửi người chơi trong khối code để dễ chép.
-3. Người chơi tạo ảnh, gửi lại. Xem ảnh: đúng nguyên tác? đúng kiểu vẽ của loại ảnh (đặt cạnh ảnh kiểu mới đã làm mà so; kiểu 1 thì có đúng một điểm màu không)? có chữ / watermark? Không đạt → sửa prompt, nói rõ sửa gì.
+2. Viết prompt: chủ thể + tư thế/cảnh + câu theo loại ảnh + khối phong cách đúng kiểu (thay `[ACCENT]`). Một prompt một ảnh.
+   **Từ 2026-12-14 ảnh tạo bằng Antigravity** (người chơi chốt): ghi prompt thành file việc `art-jobs/<MÃ>.md` theo mẫu trong `art-jobs/README.md` (Trạng thái: chờ · Tỉ lệ · Ảnh mẫu nếu là sửa ảnh · Lưu ảnh: `art-inbox/<MÃ>.png` · Dùng cho · Nguồn nguyên tác / tự chế · khối `Prompt` viết đủ, không dùng chỗ trống kiểu "[khối phong cách]"). Giao việc bằng `tools/agy-chat.sh "Làm theo @art-jobs/README.md cho các file việc đang chờ (@art-jobs/<MÃ>.md)"` (Cmd+L mở ô agent của Antigravity IDE, dán câu lệnh, bấm Enter), rồi theo dõi `art-inbox/` + trạng thái file việc (vòng lặp chạy bằng bash, không phải zsh). Báo người chơi tên file việc; không cần dán prompt vào chat.
+3. Antigravity tạo ảnh vào `art-inbox/` (không lên git) và đổi trạng thái thành `đã tạo`. Xem ảnh: đúng nguyên tác? đúng kiểu vẽ của loại ảnh (đặt cạnh ảnh kiểu mới đã làm mà so; kiểu 1 thì có đúng một điểm màu không)? có chữ / watermark? Không đạt → sửa prompt, nói rõ sửa gì.
 4. Xử lý (Python + Pillow): tách nền, khử viền, cắt, đổi cỡ, lưu webp (`quality≈85`). Ghi lại công cụ và mức chỉnh tay vào `CREDITS.md` (mục Bổ sung: "Ảnh tạo bằng Gemini, đã tách nền / cắt / chỉnh màu").
 5. Khai báo trong file map tương ứng (bảng trong `ART-PROMPTS.md`). Không import ảnh rải rác ở chỗ khác.
 6. Mở game khung 390×844 xem ảnh hiện đúng chỗ, đúng cỡ (`w` trong `beastArt.ts`, `h` trong `charArt.ts`).
-7. Chuyển trạng thái `xong`, ghi `NHAT-KY.md`.
+7. Chuyển trạng thái `xong` (trong file việc và `ART-PROMPTS.md`), ghi `NHAT-KY.md`.

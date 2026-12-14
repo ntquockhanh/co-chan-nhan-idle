@@ -65,6 +65,8 @@ export interface Progress {
   autoExplore: boolean;           // hết thể lực thì nghỉ, hồi đầy tự đi tiếp
   resumeExplore: boolean;         // đang nghỉ vì cạn thể lực (chờ đi tiếp)
   pendingEvent: PendingEvent | null; // sự kiện thám hiểm đang chờ người chơi chọn
+  exploreForks: { zone: string; steps: string[][] } | null; // ngã rẽ rút trước: steps[0] là bước sắp tới, mỗi lối một id sự kiện
+  exploreMode: "tranh" | "danh";  // tự đi có Cổ điều tra: tránh chiến hay tìm dã thú mà đánh
   areaKey: string;                // khu vực thám hiểm (exploreZones: Thanh Mao Sơn hoặc vực xuất phát)
   exploreZone: string;            // vùng thám hiểm đang chọn
   visitedZones: string[];         // vùng đã đặt chân tới (bản đồ: chưa tới phủ sương, đã tới có ấn son)

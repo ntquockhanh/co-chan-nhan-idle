@@ -48,7 +48,7 @@ function foodLabel(def: GuGameDef) {
   const f = def.food;
   const perDay = (f.amount * f.drainPerDay) / f.restores;
   const per = perDay >= 1 ? `${+perDay.toFixed(1)}/ngày` : `1 mỗi ${Math.round(1 / perDay)} ngày`;
-  return `${ITEMS[f.item].name} · ${per}`;
+  return `${ITEMS[f.item]?.name ?? lootName(f.item)} · ${per}`;
 }
 
 export default function GuTab({ c, p }: { c: Character; p: Progress }) {

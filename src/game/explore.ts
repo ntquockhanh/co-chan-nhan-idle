@@ -112,14 +112,30 @@ export function pickEnemy(p: Progress, rand: () => number = Math.random) {
   return weightedPick(zone, ([e, w]) => w * (e.rank > p.rank ? 0.35 * hide : 1), rand)[0];
 }
 
-/** Một lượt thám hiểm (đột biến p). Gọi khi đủ thể lực. */
-export function exploreTurn(c: Character, p: Progress, sum: ExploreSummary | null, weights: Record<PathId, number>, doLog = true, forceId?: string) {
+const BAD = new Set(["truot-doc", "mua-rung", "ran-doc"]);
+
+/** Vùng hiện tại với độ hiểm thực tế */
+function effectiveZone(p: Progress): ExploreZone {
   const z0 = currentZone(p);
   // làng bị phá: sói tàn quân lảng vảng, vùng quanh làng nguy hiểm hơn
   const z1 = dangerPenalty(p) ? { ...z0, danger: Math.min(3, z0.danger + dangerPenalty(p)) as 1 | 2 | 3 } : z0;
   // Cổ chiếu sáng (Tinh Huỳnh Cổ): vùng hang động bớt một bậc nguy hiểm
+  return guUtil(p).light && CAVE_ZONE.test(z1.id) && z1.danger > 1 ? { ...z1, danger: (z1.danger - 1) as 1 | 2 | 3 } : z1;
+}
+
+/** Rút một sự kiện theo vùng (dùng để rút trước các lối ở ngã rẽ) */
+export function rollEventId(p: Progress, rand: () => number = Math.random): string {
+  const zone = effectiveZone(p);
   const util = guUtil(p);
-  const zone = util.light && CAVE_ZONE.test(z1.id) && z1.danger > 1 ? { ...z1, danger: (z1.danger - 1) as 1 | 2 | 3 } : z1;
+  // Cổ trinh sát: dễ gặp vật liệu, tránh tai nạn
+  const scoutMult = (e: ExploreEventDef) => (e.id === "nhat-vat-lieu" || e.id === "hai-luom" ? 1 + util.scoutFind : BAD.has(e.id) ? 1 - util.scoutAvoid : 1);
+  return weightedPick(EXPLORE_EVENTS.filter((e) => (e.minRank ?? 1) <= p.rank), (e) => zoneEventWeight(zone, e) * scoutMult(e), rand).id;
+}
+
+/** Một lượt thám hiểm (đột biến p). Gọi khi đủ thể lực. forceId: sự kiện đã rút trước (lối người chơi chọn ở ngã rẽ) */
+export function exploreTurn(c: Character, p: Progress, sum: ExploreSummary | null, weights: Record<PathId, number>, doLog = true, forceId?: string) {
+  const zone = effectiveZone(p);
+  const util = guUtil(p);
   p.stamina -= zone.stamina;
   p.totalExplores += 1;
   if (sum) sum.explores += 1;
@@ -129,10 +145,7 @@ export function exploreTurn(c: Character, p: Progress, sum: ExploreSummary | nul
   if (clue) { log(p, `${zone.name}: ${clue}`); if (sum) sum.clues = (sum.clues ?? 0) + 1; }
 
   void c;
-  const BAD = new Set(["truot-doc", "mua-rung", "ran-doc"]);
-  // Cổ trinh sát: dễ gặp vật liệu, tránh tai nạn
-  const scoutMult = (e: ExploreEventDef) => (e.id === "nhat-vat-lieu" || e.id === "hai-luom" ? 1 + util.scoutFind : BAD.has(e.id) ? 1 - util.scoutAvoid : 1);
-  const ev = (forceId && EVENT_BY_ID[forceId]) || weightedPick(EXPLORE_EVENTS.filter((e) => (e.minRank ?? 1) <= p.rank), (e) => zoneEventWeight(zone, e) * scoutMult(e));
+  const ev = EVENT_BY_ID[forceId ?? ""] ?? EVENT_BY_ID[rollEventId(p)];
   const say = (m: string) => {
     if (!doLog) return;
     log(p, `${zone.name} · ${ev.name}: ${m}`);

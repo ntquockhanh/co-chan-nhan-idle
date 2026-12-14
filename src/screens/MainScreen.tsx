@@ -1,5 +1,5 @@
 import { maxTamLuc } from "../game/noDao";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { stepReady } from "../game/mainQuest";
 import { combatAnimating, dismissOffline, game, nav, persist, updateProgress } from "../game/gameStore";
 import { useStore } from "../game/store";
@@ -79,6 +79,16 @@ export default function MainScreen() {
   const [lastTab, setLastTab] = useState<Partial<Record<NavPlace, Tab>>>({});
   useEffect(() => { setLastTab((m) => ({ ...m, [spotOf(tab).id]: tab })); }, [tab]);
   useEffect(() => { if (go) { setTab(go.tab as Tab); setOnMap(false); setSub(null); window.scrollTo({ top: 0 }); } }, [go]);
+  // Thám hiểm: bản đồ / cảnh phủ cả màn, thanh trên nằm đè; đo chiều cao thanh để nút trong bản đồ lùi xuống
+  const immersive = !onMap && !sub && tab === "tham-hiem";
+  const layout = useRef<HTMLDivElement>(null), chrome = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = chrome.current, box = layout.current;
+    if (!el || !box || !immersive) return;
+    const ro = new ResizeObserver(() => box.style.setProperty("--chrome-h", `${el.offsetHeight}px`));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [immersive]);
   if (!c || !p) return null;
   const faction = factionById(c.factionId);
   // chấm báo trên từng điểm bản đồ
@@ -108,8 +118,11 @@ export default function MainScreen() {
     setTab(spot.tabs.some((x) => x.tab === last) ? last! : spot.tabs[0].tab); setSub(null); window.scrollTo({ top: 0 });
   };
 
+
   return (
-    <div className="main-layout">
+    <div ref={layout} className={`main-layout${immersive ? " is-immersive" : ""}`}>
+      {/* thanh trên: bình thường xếp như cũ (display: contents); ở Thám hiểm thì nằm đè trong suốt lên bản đồ */}
+      <div ref={chrome} className="chrome">
       <header className="top-bar">
         <div>
           <div className="char-name">{c.name}</div>
@@ -154,6 +167,7 @@ export default function MainScreen() {
             : <span className="nav-mini-here"><span className="nmap-seal" aria-hidden="true"><UiIcon name={here.icon} /></span><b>{here.label}</b></span>}
         </nav>
       )}
+      </div>
 
       {onMap ? (
         <main className="nav-map-view">

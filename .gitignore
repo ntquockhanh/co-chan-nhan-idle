@@ -9,3 +9,4 @@ push-log.txt
 .DS_Store
 .playwright-cli/
 package-lock.json
+art-inbox/

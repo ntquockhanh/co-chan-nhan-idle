@@ -6,6 +6,8 @@ import sonTraiDoc from "../assets/art/maps/son-trai-doc.jpg";
 import sonTraiNgang from "../assets/art/maps/son-trai-ngang.jpg";
 import thuongDoan from "../assets/art/maps/thuong-doan.webp";
 import giaTocNgang from "../assets/art/maps/gia-toc-ngang.jpg";
+import giaTocDoc from "../assets/art/maps/gia-toc-doc.jpg";
+import vuon from "../assets/art/nha/vuon.jpg";
 import nha0 from "../assets/art/maps/nha-0.jpg";
 import nha1 from "../assets/art/maps/nha-1.jpg";
 import nha2 from "../assets/art/maps/nha-2.jpg";
@@ -122,12 +124,23 @@ export const CLAN_MAP: SubMap = {
     { id: "bang-nhiem-vu", label: "Bảng nhiệm vụ", icon: "flag", x: 71, y: 76, tabs: [{ tab: "nhiem-vu", label: "Nhiệm vụ" }] },
   ],
 };
+/** Gia tộc ảnh dọc 9:16 (GT-MAP-DOC) cho khung đứng: cùng công trình, vị trí đo lại */
+const CLAN_TALL_POS: Record<string, [number, number]> = {
+  "dai-dien": [66, 26], "hoc-duong": [20, 46], kho: [85, 50], "san-dau": [46, 66], "bang-nhiem-vu": [79, 74],
+};
+export const CLAN_MAP_TALL: SubMap = {
+  art: giaTocDoc, ratio: 756 / 1344, fit: "contain",
+  spots: CLAN_MAP.spots.map((s) => ({ ...s, x: CLAN_TALL_POS[s.id][0], y: CLAN_TALL_POS[s.id][1] })),
+};
 
 /** Nhà (NH-MAP, 4:3): ảnh theo bậc nhà, hàng rào và hình nộm là ảnh đặt đè */
 export const HOME_ART = [nha0, nha1, nha2, nha3, nha4];
 /** hàng rào theo bậc (0 = chưa có) */
 export const FENCE_ART: (string | null)[] = [null, raoTre, raoTreThuong];
 export const DUMMY_ART = hinhNom;
+/** cảnh vườn cận cảnh (NH-VUON-CC, 4:3) và tâm 6 luống (%), xếp theo thứ tự mở: hàng trước rồi hàng sau */
+export const GARDEN_ART = vuon;
+export const GARDEN_BEDS: [number, number][] = [[24, 61], [45, 69], [68, 77], [44, 48], [64, 53], [83, 58]];
 /** `garden`: đã mở vườn (hasFeature "vuon"); ảnh từ bậc 3 trở lên có vẽ vườn */
 export const homeMap = (house: number, garden: boolean): SubMap => ({
   art: HOME_ART[Math.min(house, HOME_ART.length - 1)], ratio: 4 / 3, fit: "contain",

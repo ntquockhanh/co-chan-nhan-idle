@@ -57,6 +57,8 @@ Chỉ ghi điều người chơi đã đồng ý. Con số nằm trong code là 
 - **Nền lễ khai khiếu KK-02 (2026-12-09)**: ngoại lệ của "tông tranh mực chủ đạo": hang ngầm mực đen, biển hoa nguyệt lan **phát sáng** (cánh lam pha hồng hình trăng khuyết, thân như ngọc, nhụy sáng như ngọc trai, đốm sáng Hy Vọng Cổ), không chuyển `inkify`. Người chơi chốt các phần tự đặt: sông ngầm ngang dải đáy ảnh; không có đường mòn (lội thẳng giữa hoa); linh tuyền là quầng sáng ở điểm tụ cuối hang. Phải ra **biển hoa** phủ kín nền hang, không phải một hàng hoa.
 - **Hình nộm ở nhà (2026-12-14)**: hình nộm gỗ đơn giản (không phải Cổ), có sẵn từ đầu, không mở theo bậc nhà (trước: trúc lâu hai gian). Trên bản đồ nhà là ảnh đặt đè như hàng rào.
 - **Bản đồ gia tộc và nhà (2026-12-14)**: gia tộc là một bản đồ chung có 5 điểm bấm (đại điện, học đường, sân đấu võ, bảng nhiệm vụ, kho); nhà là một bản đồ đổi ảnh theo bậc, hàng rào và hình nộm đặt đè, bấm vườn mở ảnh cận cảnh.
+- **Tạo ảnh bằng Antigravity (2026-12-14)**: prompt ảnh ghi thành file việc `art-jobs/<MÃ>.md`; Antigravity mở repo, tạo ảnh vào `art-inbox/` (không lên git), Claude xử lý và đưa vào game. Không dán prompt vào chat nữa.
+- **Thám hiểm theo ngã rẽ (2026-12-14)**: mỗi bước có 2–3 lối, mỗi lối dẫn tới một sự kiện đã rút trước. Không có Cổ điều tra thì mọi lối phủ sương (chọn mù); có thì thấy trước: nhị chuyển 1 bước, tam chuyển trở lên 2 bước. Tự đi: không có Cổ thì chọn bừa; có Cổ thì theo công tắc Tránh chiến / Tìm thú. Tách hai màn: chọn vùng (bản đồ, lên đường) và đang thám hiểm (cảnh to, ngã rẽ, sự kiện, Rút về). Số lối, tầm nhìn, bảng điểm tự chọn: tự chế.
 
 ## Repo
 - GitHub: `cuongcao0798/co-chan-nhan`, nhánh `main`. Người chơi tự đẩy bằng `push.bat`. `node_modules` không đưa lên.

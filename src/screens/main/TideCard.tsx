@@ -18,6 +18,7 @@ import type { EnemyDef } from "../../combat/battle";
 import ManualBattle from "./ManualBattle";
 import { openPartyFight } from "./PartyRoom";
 import { Countdown, FirstScene, HelpTip, Stat } from "./Help";
+import { TIDE_ART } from "../../data/sceneArt";
 
 const left = (ms: number) => (ms >= 86400_000 ? `${Math.floor(ms / 86400_000)} ngày ${Math.floor((ms % 86400_000) / 3600_000)} giờ`
   : ms >= 3600_000 ? `${Math.floor(ms / 3600_000)} giờ ${Math.ceil((ms % 3600_000) / 60000)} phút` : `${Math.max(1, Math.ceil(ms / 60000))} phút`);
@@ -98,6 +99,7 @@ export default function TideCard({ c, p }: { c: Character; p: Progress }) {
   return (
     <div className="card tide-card">
       <FirstScene c={c} p={p} id="tide" />
+      {(() => { const art = TIDE_ART[cl.phase === "trieu" ? (cl.boss ? "vuong" : "trieu") : "bao-dong"]; return art && <img className="scene-banner" src={art} alt="" />; })()}
       <div className="row-between">
         <h4>Thú triều · {villageName} <HelpTip id="tide" /></h4>
         <small className="muted">{store?.kind === "chung" ? "kho chung" : "giả lập trên máy"}{tideTest() ? " · chế độ thử" : ""}</small>

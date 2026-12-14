@@ -70,6 +70,8 @@ export function loadSave(): SaveData | null {
     p.autoExplore ??= true;
     p.resumeExplore ??= false;
     p.pendingEvent ??= null;
+    p.exploreForks ??= null;
+    p.exploreMode ??= "tranh";
     // phe phái đã đổi/bỏ sau khi đối chiếu Saga of Gu
     const RENAMED: Record<string, string> = { "dien-tin": "son-xuyen", "linh-diep": "linh-duyen", "ha-dh": "nam-cung" };
     const ch = data.character as { factionId: string; regionId: RegionId };

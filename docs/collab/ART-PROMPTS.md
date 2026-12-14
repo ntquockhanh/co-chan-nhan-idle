@@ -190,8 +190,15 @@ Dọc 9:16: đổi `wide 16:9` thành `vertical 9:16`, núi ở phía trên; v�
 **BD-ST-X** (gửi kèm từng ảnh, mỗi ảnh một lần, chat mới): xem prompt trong tin nhắn bàn giao; ý chính: chỉ xoá đoàn xe ngựa + người ở góc trái dưới, vẽ lại con đường đất trống, giữ nguyên mọi thứ khác (tỉ lệ, màu, vị trí nhà).
 **TD-01**: đoàn buôn nhỏ (2 xe mui bạt, 2 ngựa, 2 người dắt), nhìn ngang quay sang trái, nét sơn thủy mảnh như bản đồ, nền trắng phẳng. Tự chế: số xe, số ngựa, mui bạt (nguyên tác chỉ nói thương đoàn Giả gia ghé sơn trại, không tả xe).
 
-### GT-MAP, NH-MAP-0…4, NH-RAO-1…2, NH-NOM, NH-VUON-CC (2026-12-14) — xong (trừ NH-VUON-CC và GT-MAP dọc: chờ)
+### GT-MAP, NH-MAP-0…4, NH-RAO-1…2, NH-NOM, NH-VUON-CC (2026-12-14) — xong
 Công trình gia tộc và nhà, kiểu 2, mỗi ảnh một công trình trên nền trắng. Prompt và danh sách nguyên tác / tự chế: `prompt-gia-toc-nha.md`.
 
 ### NH-RAO-1, NH-RAO-2 có cổng (2026-12-14) — xong
 Dải rào đặt đè, thêm cổng hai cánh mở hé ở giữa. Bỏ hướng vẽ rào thẳng vào cảnh (người chơi chọn).
+
+### Từ 2026-12-14: tạo ảnh bằng Antigravity
+Prompt mới nằm trong `art-jobs/<MÃ>.md` (xem `art-jobs/README.md`); ảnh gốc về `art-inbox/`. Đã xong: NH-VUON-CC (`nha/vuon.jpg`), GT-MAP-DOC (`maps/gia-toc-doc.jpg`).
+
+### TT-*, SH-*, BD-* (2026-12-14) — chờ Antigravity
+Thú triều (3), sào huyệt (5), bản đồ khu vực (7). Prompt trong `art-jobs/`. TT-VUONG, SH-LOI-QUAN đang giữ (câu hỏi màu Lôi Quan Lang).
+

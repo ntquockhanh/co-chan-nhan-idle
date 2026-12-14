@@ -4,6 +4,7 @@ import { createBattle, type BattleEvent, type BattleResult, type BattleSession, 
 import { PATHS } from "../../data/paths";
 import { STATUS_LABEL, type StatusId } from "../../data/pathTraits";
 import { TAM_TAM_COST, TAM_TAM_LEAVE_TURNS } from "../../data/killerMoves";
+import BattleStage from "./BattleStage";
 
 export const describe = (ev: BattleEvent, me: string, enemy: string): string | null => {
   if (ev.type === "attack") {
@@ -144,6 +145,8 @@ export default function ManualBattle({ c, p, enemy, onFinish, onCancel, auto = f
             {statusText(v.enemy.st) && <small className="mb-status">{statusText(v.enemy.st)}</small>}
           </div>
         </div>
+
+        <BattleStage c={c} enemy={enemy} events={v.events} outcome={r?.outcome} />
 
         <div className="mb-log" ref={logRef}>
           {lines.length === 0 && <p className="muted small">{auto ? "Trận đấu bắt đầu." : "Trận đấu bắt đầu. Chọn hành động."}</p>}

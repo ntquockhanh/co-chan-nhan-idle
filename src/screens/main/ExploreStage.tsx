@@ -19,6 +19,7 @@ import { PATHS } from "../../data/paths";
 import { FACTIONS } from "../../data/factions";
 import { CHAR_ART, type Pose } from "../../data/charArt";
 import { BEAST_ART } from "../../data/beastArt";
+import { atFork } from "../../game/exploreForks";
 
 const uri = (s: string) => toDataUri(s);
 const GROUND = uri(`<svg xmlns="http://www.w3.org/2000/svg" width="320" height="46" viewBox="0 0 320 46">
@@ -28,11 +29,12 @@ const GROUND = uri(`<svg xmlns="http://www.w3.org/2000/svg" width="320" height="
 <path d="M30 20 l-3 -7 M33 20 l1 -8 M36 20 l4 -6"/><path d="M140 18 l-2 -6 M143 18 l2 -7"/><path d="M250 19 l-3 -6 M253 19 l0 -8 M256 19 l3 -6"/>
 </g><g fill="${INK}" opacity=".35"><ellipse cx="80" cy="30" rx="6" ry="2.4"/><ellipse cx="200" cy="34" rx="9" ry="3"/><ellipse cx="290" cy="31" rx="4" ry="1.8"/></g></svg>`);
 
-type Float = { key: number; text: string; tone: string };
+type Float = { key: number; title: string; text: string; tone: string };
 
 export default function ExploreStage({ c, p }: { c: Character; p: Progress }) {
   const zone = zoneOf(p.areaKey, p.exploreZone);
-  const walking = p.activity === "tham-hiem" && !p.pendingEvent;
+  const fork = atFork(p);
+  const walking = p.activity === "tham-hiem" && !p.pendingEvent && !fork;
   const resting = p.activity === "nghi" && p.resumeExplore;
   const pe = p.pendingEvent;
   const last = p.lastExplore ?? null;
@@ -73,9 +75,9 @@ export default function ExploreStage({ c, p }: { c: Character; p: Progress }) {
     if (last.tone !== "wait") later(2600, () => setBubble(null));
     if (last.text) {
       const key = last.at;
-      const short = last.text.length > 60 ? last.text.slice(0, 58) + "…" : last.text;
-      setFloats((f) => [...f.slice(-2), { key, text: short, tone: last.tone }]);
-      later(3200, () => setFloats((f) => f.filter((x) => x.key !== key)));
+      // giữ nguyên câu đầy đủ; khung nhỏ (bản đồ) tự cắt bằng CSS
+      setFloats((f) => [...f.slice(-2), { key, title: EVENT_BY_ID[last.id]?.name ?? "", text: last.text, tone: last.tone }]);
+      later(4000, () => setFloats((f) => f.filter((x) => x.key !== key)));
     }
     if (last.tone === "bad") { setFlash("bad"); later(700, () => setFlash("")); }
     if (last.tone === "good" && last.id !== "yen-binh") { setFlash("good"); later(700, () => setFlash("")); }
@@ -117,7 +119,7 @@ export default function ExploreStage({ c, p }: { c: Character; p: Progress }) {
       {DARK_ZONES.has(zone.id) && <div className="xstage-torch" />}
 
       {art ? (
-        <div className={`xfig xfig-img ${state} ${fighting ? `fight-${last!.outcome}` : ""}`} style={{ height: `${Math.round(132 * art[pose].h)}px` }}>
+        <div className={`xfig xfig-img ${state} ${fighting ? `fight-${last!.outcome}` : ""}`} style={{ height: `calc(${art[pose].h} * var(--fig-h, 132px))` }}>
           <img src={art[pose].src} alt="" draggable={false} />
           {resting && <span className="xfig-zz">z z</span>}
         </div>
@@ -153,11 +155,13 @@ export default function ExploreStage({ c, p }: { c: Character; p: Progress }) {
         </div>
       )}
 
+      {/* ngã rẽ: đường tách lối trong sương, nhân vật đứng lại nhìn */}
+      {fork && <div className="xstage-fork"><i /><i /><i /><b>岔</b></div>}
       {seal && <img className="xseal" src={uri(fx.seal(seal))} alt="" />}
       {fighting && last?.outcome === "win" && <img className="xsplash" src={uri(fx.inkSplash())} alt="" />}
 
       <div className="xfloats">
-        {floats.map((f) => <span key={f.key} className={`xfloat ${f.tone}`}>{f.text}</span>)}
+        {floats.map((f) => <span key={f.key} className={`xfloat ${f.tone}`}>{f.title && <b className="xfloat-title">{f.title}</b>}{f.text}</span>)}
       </div>
       <span className="xstage-zone">{zone.name}</span>
     </div>

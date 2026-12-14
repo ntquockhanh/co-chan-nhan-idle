@@ -25,7 +25,8 @@ import {
 } from "../data/realms";
 import { REGIONS } from "../data/regions";
 import { grantVitalRecipe, guBonus, tickGu } from "./guSystem";
-import { EXPLORE_INTERVAL, EXPLORE_STAMINA, exploreTurn, zoneStamina, type ExploreSummary } from "./explore";
+import { EXPLORE_INTERVAL, EXPLORE_STAMINA, zoneStamina, type ExploreSummary } from "./explore";
+import { atFork, autoForkIndex, ensureForks, scoutSight, takeFork } from "./exploreForks";
 import { areaKeyOf, defaultZoneId } from "../data/exploreZones";
 import { newQuestState, questTick } from "./questBoard";
 import { DEFAULT_RECIPES, pruneBought, settleAuctions, settleListings } from "./trade";
@@ -74,7 +75,7 @@ export function newProgress(c: Character): Progress {
     exploreTimer: 0, stipendTimer: 0, totalExplores: 0, log: [],
     gu: [], items: {}, refiningUid: null, autoFeed: true,
     hp: 0, injured: false, healTimer: 0, deathCount: 0, lastDeath: null,
-    stamina: 0, autoExplore: true, resumeExplore: false, pendingEvent: null, quests: newQuestState(1, areaKeyOf(c)),
+    stamina: 0, autoExplore: true, resumeExplore: false, pendingEvent: null, exploreForks: null, exploreMode: "tranh", quests: newQuestState(1, areaKeyOf(c)),
     trade: { bought: {}, bids: {}, auctionSession: null, sold: {}, listings: [] }, knownRecipes: [...DEFAULT_RECIPES],
     areaKey: areaKeyOf(c), exploreZone: defaultZoneId(areaKeyOf(c)), visitedZones: [defaultZoneId(areaKeyOf(c))],
     mainQuest: { step: 0, counts: [], seen: false }, seenHelp: [], rocks: [], denOffer: null,
@@ -223,8 +224,11 @@ export function tickMut(c: Character, p: Progress, dt: number, sum: TickSummary,
         if (log) pushLog(p, p.autoExplore ? "Thể lực cạn — nghỉ ngơi, hồi đầy sẽ tự đi tiếp." : "Thể lực cạn — dừng thám hiểm, nghỉ ngơi.");
         break;
       }
+      // tắt tự đi: đứng ở ngã rẽ chờ người chơi chọn lối (chooseFork)
+      if (!p.autoExplore) { p.exploreTimer = EXPLORE_INTERVAL; ensureForks(p); break; }
       p.exploreTimer -= EXPLORE_INTERVAL;
-      exploreTurn(c, p, sum, weights, log);
+      const step = ensureForks(p).steps[0];
+      takeFork(c, p, autoForkIndex(step, scoutSight(p), p.exploreMode), sum, weights, log);
     }
   }
 
@@ -261,6 +265,15 @@ export const clone = (p: Progress): Progress => ({
   body: { ...p.body },
   home: { ...p.home, items: { ...p.home.items }, materials: { ...p.home.materials }, garden: p.home.garden ? [...p.home.garden] : undefined },
 });
+
+/** Người chơi chọn lối i ở ngã rẽ (bất biến) */
+export function chooseFork(c: Character, p0: Progress, i: number): Progress {
+  if (!atFork(p0) || p0.stamina < zoneStamina(p0)) return p0;
+  const p = clone(p0);
+  p.exploreTimer = 0;
+  takeFork(c, p, i, null, resourceWeights(c));
+  return p;
+}
 
 /** Bước online: trả về Progress mới (bất biến cho React) */
 export function tick(c: Character, p: Progress, dt: number): Progress {

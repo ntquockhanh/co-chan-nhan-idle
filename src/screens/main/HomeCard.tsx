@@ -17,6 +17,7 @@ import {
 } from "../../game/home";
 import { matchMove, moveCostRatio, practiceMove, PRACTICE_GAIN_MULT } from "../../game/killerMoves";
 import { MOVE_BY_ID } from "../../data/killerMoves";
+import { GARDEN_ART, GARDEN_BEDS } from "../../data/navMap";
 import GoodThumb from "./GoodThumb";
 import type { HouseFeature } from "../../game/home";
 
@@ -77,14 +78,17 @@ export function HomePart({ c, p, part }: { c: Character; p: Progress; part: "rao
     {part === "vuon" && <>
       <h4>Vườn · {garden.length}/{plotCount(p)} luống</h4>
       <p className="small muted">Gieo 1 cây / vật liệu thảo mộc làm giống, chín thì thu {GARDEN_YIELD[0]}–{GARDEN_YIELD[1]}. Có giếng tưới nên cây mọc nhanh hơn; cây càng quý càng lâu. Không có hàng rào thì sói tràn vào làng sẽ phá sạch vườn.</p>
-      <ul className="home-list">
-        {garden.map((x, i) => (
-          <li key={i} className="home-row">
-            <span>{goodName(x.kind, x.id)}</span>
-            <span className="small muted">{x.readyAt <= now ? "Đã chín" : `còn ${hrs((x.readyAt - now) / 3600_000)}`}</span>
-          </li>
-        ))}
-      </ul>
+      {/* cảnh vườn: luống đã gieo hiện cây, luống chưa mở (theo bậc nhà) thì mờ */}
+      <div className="garden">
+        <img src={GARDEN_ART} alt="" draggable={false} />
+        {GARDEN_BEDS.map(([x, y], i) => {
+          const g = garden[i];
+          return <div key={i} className={`garden-bed${i >= plotCount(p) ? " is-locked" : ""}`} style={{ left: `${x}%`, top: `${y}%` }}>
+            {g ? <><GoodThumb kind={g.kind} id={g.id} still /><small>{g.readyAt <= now ? "Đã chín" : `còn ${hrs((g.readyAt - now) / 3600_000)}`}</small></>
+              : i >= plotCount(p) ? <UiIcon name="lock" /> : <small>trống</small>}
+          </div>;
+        })}
+      </div>
       <div className="row-gap home-stones">
         <button className="btn btn-sm btn-primary" disabled={!ok || ripe === 0} onClick={() => updateProgress((_c, pp) => harvest(pp))}>Thu hoạch ({ripe})</button>
       </div>

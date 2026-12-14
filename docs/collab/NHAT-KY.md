@@ -177,3 +177,37 @@ Mẫu: `- 2026-12-08 [A] …`
 - Prompt vẽ rào thẳng vào cảnh: NH-MAP-k-R1 (sửa từ ảnh chưa rào), NH-MAP-k-R2 (sửa từ R1, giữ đường rào). 10 ảnh. Có ảnh thì đổi code: ảnh nền chọn theo [bậc nhà][bậc rào], bỏ lớp rào đặt đè.
 - Người chơi bỏ hướng vẽ rào vào cảnh, giữ dải rào đặt đè và thêm cổng: viết lại prompt NH-RAO-1/2 (cổng hai cánh mở hé, rào thương xanh có xà ngang nặng).
 - Thay ảnh rào có cổng (NH-RAO-1/2): xoá sao, tách nền, chân rào tan vào đất. Điểm bấm Hàng rào dời sang (78%, 87%) để không che cổng. Bản đồ nhà trên khung hẹp to hơn khung 35% (mở ở giữa, kéo ngang được).
+
+### [B] Chuyển tạo ảnh sang Antigravity (2026-12-14)
+- Thêm `art-jobs/` (README hướng dẫn Antigravity + file việc NH-VUON-CC, GT-MAP-DOC), `art-inbox/` vào .gitignore. Sửa skill prompt-anh-gemini (bước 2–3, 7) ở cả `claude-config/` và `.claude/`, mô tả agent art-prompter. Ghi QUYET-DINH.
+- Thêm `tools/agy-chat.sh`: giao việc cho agent Antigravity IDE (`antigravity-ide chat -m agent`) rồi tự bấm Enter bằng osascript. Cách chạy được: bật app, Cmd+L mở khung agent, dán, Enter (`antigravity-ide chat` không điền vào khung agent). Cần quyền Accessibility.
+- Antigravity đã tạo xong NH-VUON-CC và GT-MAP-DOC (tự đổi trạng thái `đã tạo`; mình chuyển `xong`).
+- `navMap.ts`: `CLAN_MAP_TALL` (ảnh dọc, cùng 5 công trình, vị trí đo lại), `GARDEN_ART`, `GARDEN_BEDS` (6 luống, mở theo thứ tự hàng trước rồi hàng sau). `PlaceMap.tsx`: màn đứng dùng ảnh gia tộc dọc (thay cho kéo ngang). `HomeCard.tsx`: trang Vườn hiện cảnh vườn, mỗi luống ghi cây đang trồng / trống / khoá (luống quá `plotCount`).
+
+### [A] Thám hiểm theo ngã rẽ (2026-12-14)
+- `game/exploreForks.ts` (mới): rút sẵn 2 bước, mỗi bước 2–3 lối (`FORK_SIZE`, `FORK_AHEAD`); `scoutSight` (Cổ có `util.scout` đã luyện hoá: nhị chuyển 1 bước, tam chuyển trở lên 2); `autoForkIndex` theo `FORK_SCORE` + `FORK_BEAST_SCORE` (tránh −10 / đánh +10). Mọi số là tự chế.
+- `explore.ts`: tách `rollEventId` (cùng trọng số cũ) để rút trước; `exploreTurn` dùng nó khi không có `forceId`. Chọn bừa vẫn ra đúng phân bố cũ.
+- `progression.ts`: tắt tự đi thì đi hết một lượt là đứng ở ngã rẽ (`atFork`), chờ `chooseFork`; bật tự đi thì tự chọn lối. Save: `exploreForks` (null), `exploreMode` ("tranh").
+- Giao diện: `ExploreTab` tách hai màn — chọn vùng (bản đồ không còn ô cảnh góc) và đang thám hiểm (cảnh to, thẻ lối lật / sương trôi, hàng "Bước sau", nút Tránh chiến / Tìm thú, ‹ Rút về). `ExploreStage` đứng lại ở ngã rẽ, vẽ ba vệt đường + chữ 岔.
+- Còn thiếu: chưa có Cổ điều tra nhị chuyển nào lấy được trong game (Cổ có tác dụng trinh sát đều từ tam chuyển). Ứng viên nguyên tác: Địa Thính Nhĩ Thảo (nhị chuyển).
+- Thêm **Địa Thính Nhĩ Thảo** (`earth-communication-ear-grass`, nhị chuyển, Cổ điều tra thấy 1 bước): ăn rễ nhân sâm (vật liệu — `takeForUse` / `usableCount` trong `home.ts` nay lấy được vật liệu khi id không phải vật phẩm), bán ở chợ làng 450 ◆ (tự chế; nguyên tác Phương Nguyên lấy trong động truyền thừa, ch. 128). Test trong `forks.test.ts`.
+
+### [B] Ảnh thú triều, sào huyệt, bản đồ khu vực (2026-12-14)
+- File việc: TT-BAO-DONG, TT-TRIEU, TT-VUONG (giữ), SH-THACH-HAU, SH-DA-TRU, SH-LOI-QUAN (giữ), SH-ANH-BAO, SH-SOI-GIO (kiểu 1, 2:1); BD-THUONG-DOI, BD-TAM-XOA, BD-NAM-CUONG, BD-TRUNG-CHAU, BD-BAC-NGUYEN, BD-DONG-HAI, BD-TAY-MAC (kiểu 2, 3:2).
+- TT-VUONG, SH-LOI-QUAN giữ lại: nguyên tác Lôi Quan Lang vảy xanh lam, lông vàng — trái kiểu 1, chờ người chơi chốt.
+
+
+### 2026-12-14 — [A] Màn bản đồ thám hiểm toàn màn
+- Thanh trên thu gọn (2 hàng) nằm đè lên bản đồ; bản đồ phủ kín, giữ chuột kéo / vuốt để di, mở ra tự canh vùng đang đứng.
+- Nhân vật trên bản đồ thành quân cờ tròn (khung đầu), đứng yên đậu góc trên trái vùng.
+- Bỏ đường mòn đen; trỏ chuột / focus vào vùng nào thì hiện đường son tới đó (đi thì vẫn vẽ đường son).
+- Bỏ ô gợi ý trên bản đồ; 4 nút Thú triều / Tổ đội / Sào huyệt / Truyền thừa gom vào nút "事 Hoạt động"; đi khu khác, cất đồ, tỉ lệ rơi gom vào ngăn "Khu khác".
+- File: ExploreTab.tsx, ExploreActs.tsx, ZoneWalkMap.tsx, MainScreen.tsx, styles.css. Không đổi save.
+
+### 2026-12-14 — [A] Hoạt ảnh trận đấu
+- `BattleStage.tsx` (mới): sân diễn trong hộp thoại trận (ManualBattle, cả tự đánh lẫn tự thao tác). Mỗi sự kiện: bên đánh lao tới, bên trúng rung + loé đỏ, né thì lùi; số sát thương / "Bạo kích" / "Né" / trạng thái bay lên; sát chiêu loang mực + tên chiêu; bỏ chạy; kết trận ngã xuống + chữ 勝 / 敗 / 走 / 和.
+- Sự kiện xếp hàng diễn ~0,5 s mỗi cái, dồn nhiều thì 0,22 s. Nhật ký chữ giữ lại, thu thấp hơn. Không đổi save.
+- Bản đồ thám hiểm: hiện lại cảnh báo vì sao chưa đi được (trọng thương ~N phút, đang bế quan / luyện hoá, hết thể lực, khí huyết / chân nguyên thấp); chạm vùng không đi được thì lý do hiện ở góc trên trái (trước đây nằm dưới đáy bản đồ, bị thanh dưới che); nút đi khu khác bị khoá có title ghi lý do.
+- Cảnh báo trên bản đồ: bỏ dòng trùng (chạm vùng khi đang trọng thương / thiếu thể lực thì chỉ rung cảnh báo); lý do khác (cần N chuyển…) hiện 3,5 s rồi tự ẩn. Hiệu ứng: trượt vào, viền son nhịp, rung + loé hồng khi chạm vùng bị chặn (tắt khi giảm chuyển động).
+- Sửa: khung thông báo trên bản đồ hiện thanh cuộn khi cảnh báo trượt / rung (tràn ngang) — chừa lề, ẩn tràn ngang và thanh cuộn.
+- Màn đang thám hiểm: thông báo nhặt được / mất gì chuyển ra giữa màn (chữ 17px, khung nền, viền màu tốt / xấu, bật lên), hiện 4 s thay vì nhãn nhỏ ở mép phải 3,2 s; một hàng: nhãn tên sự kiện (nền xanh / đỏ / xám) + câu đầy đủ, không cắt chữ. Đã soát khung 390×844: bản đồ, Khu khác, Hoạt động, ngã rẽ, trận đấu — không vỡ, không cuộn trang, không lỗi console.
