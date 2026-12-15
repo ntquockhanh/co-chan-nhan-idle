@@ -25,3 +25,6 @@ export const debugCaravan = createStore<number | null>(null);
 /** DEV: chạy thử cả quãng đường thương đoàn (20 phút thật) gói trong 40 giây, mỗi khúc đi 4 giây */
 export const CARAVAN_PREVIEW_MS = 40_000;
 export const CARAVAN_PREVIEW_MOVE_MS = 4_000;
+
+/** DEV: bỏ hết sương trên bản đồ lớn (chỉ trong phiên, không vào save) */
+export const debugNoFog = createStore<boolean>(false);

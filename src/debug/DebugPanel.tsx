@@ -15,7 +15,8 @@ import { MATERIALS } from "../data/materials";
 import { EXPLORE_EVENTS } from "../data/exploreEvents";
 import { exploreTurn, pickEnemy } from "../game/explore";
 import { loadSave } from "../game/save";
-import { CARAVAN_PREVIEW_MS, debugCaravan, debugSpeed } from "./debugState";
+import { CARAVAN_PREVIEW_MS, debugCaravan, debugNoFog, debugSpeed } from "./debugState";
+import { ROUTE_AREAS, areaKeyOf, zonesOf } from "../data/exploreZones";
 import type { Progress } from "../game/types";
 import { GU_GAME, ITEMS } from "../data/guGame";
 import { newGu } from "../game/guSystem";
@@ -36,6 +37,7 @@ const clampStage = (p: Progress): Progress => {
 export default function DebugPanel() {
   const { character: c, progress: p } = useStore(game);
   const speed = useStore(debugSpeed);
+  const noFog = useStore(debugNoFog);
   const [open, setOpen] = useState(false);
   const [stones, setStones] = useState("1000");
   const [saveText, setSaveText] = useState("");
@@ -56,6 +58,23 @@ export default function DebugPanel() {
     const r = simulateOffline(s.character, s.progress, seconds);
     game.set({ ...s, progress: r.progress, offline: { seconds: r.seconds, summary: r.summary } });
     persist();
+  };
+
+  /** Mở hết bản đồ: đánh dấu đã tới mọi vùng của khu nhà và khu thương đội, nâng chuyển đủ vào mọi vùng, bỏ lượt chặn đường farm, đầy thể lực */
+  const openAll = () => {
+    const areas = [areaKeyOf(c), ...Object.keys(ROUTE_AREAS)];
+    const zones = areas.flatMap((k) => zonesOf(k));
+    const need = Math.min(MAX_MORTAL_RANK, Math.max(...zones.map((z) => z.minRank), ...Object.values(ROUTE_AREAS).map((r) => r.minRank)));
+    up((pp) => {
+      const rank = Math.max(pp.rank, need);
+      return clampStage({
+        ...pp, rank, crack: rank === pp.rank ? pp.crack : 0,
+        chanNguyen: Math.min(pp.chanNguyen, capacityOf(c, { ...pp, rank })),
+        visitedZones: [...new Set([...pp.visitedZones, ...zones.map((z) => z.id)])],
+        zoneTurns: 999, stamina: maxStaminaOf({ ...pp, rank }),
+      });
+    });
+    flash(`Đã mở ${zones.length} vùng ở ${areas.length} khu${need > p.rank ? `, lên ${need} chuyển` : ""}`);
   };
 
   const setAptitude = (grade: Grade, percent: number) =>
@@ -224,6 +243,14 @@ export default function DebugPanel() {
               </optgroup>
             ))}
           </select>
+        </section>
+
+        <section>
+          <h5>Bản đồ lớn</h5>
+          <div className="dbg-row">
+            <button onClick={openAll}>Mở hết vùng</button>
+            <button className={noFog ? "on" : ""} onClick={() => debugNoFog.set(!noFog)}>{noFog ? "Bật lại sương" : "Tắt sương"}</button>
+          </div>
         </section>
 
         <section>

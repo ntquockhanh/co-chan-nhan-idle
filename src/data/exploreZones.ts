@@ -9,6 +9,8 @@ import type { Character } from "../game/types";
 import { areaOfFaction } from "./localAreas";
 import { GU_GAME } from "./guGame";
 import type { PathId } from "./paths";
+import { WORLD_SITES, type SiteTerrain } from "./worldSites";
+import type { RegionId } from "./regions";
 
 /** Cổ tam chuyển hoang (sinh theo khuôn) thuộc các lưu phái này — dùng cho vùng đường thương đội */
 const tamWild = (...paths: PathId[]) => Object.values(GU_GAME).filter((g) => g.rank === 3 && g.path && paths.includes(g.path) && !g.util?.brood).map((g) => g.id);
@@ -524,6 +526,50 @@ export function areaKeyOf(c: Pick<Character, "factionId" | "regionId">): string 
 
 export const zonesOf = (areaKey: string) => EXPLORE_ZONES[areaKey] ?? EXPLORE_ZONES["thanh-mao-son"];
 export const defaultZoneId = (areaKey: string) => zonesOf(areaKey)[0].id;
+
+/** Khu chứa mọi địa danh nguyên tác trên bản đồ lớn (worldSites.ts); tới nơi bằng cách chạm trên bản đồ (game/worldTravel.ts) */
+export const SITE_AREA = "vien-dia";
+/**
+ * Game: chuyển tối thiểu để vào một địa danh, theo chương nó xuất hiện đầu tiên — mốc là các chặng truyện của Phương Nguyên
+ * (Cổ Nguyệt trại 1–59 · Thanh Mao sơn 60–199 · Bạch Cốt sơn / thành Thương gia / Tam Vương 200–364 · phúc địa Hồ Tiên 365–498 · Vương Đình 499+).
+ */
+const CHAPTER_RANK: [chapter: number, rank: number][] = [[499, 5], [365, 4], [200, 3], [60, 2], [1, 1]];
+export const chapterRank = (ch: number) => CHAPTER_RANK.find(([c]) => ch >= c)![1];
+/** Game: độ hiểm theo địa hình (1 an toàn · 2 nguy hiểm · 3 hiểm địa) */
+const TERRAIN_DANGER: Record<SiteTerrain, 1 | 2 | 3> = {
+  thanh: 1, oc: 1, nuoc: 1, nguyen: 2, nui: 2, rung: 2, hang: 2, tuyet: 2, bien: 2, dao: 2, sa: 2, phuc: 3, chien: 3,
+};
+/** Game: địa danh mượn bảng hái lượm / dã thú / Cổ hoang / biến cố của vùng cùng kiểu trong cùng vực (thiếu thì lấy mục đầu) */
+const SITE_TEMPLATE: Record<RegionId, Partial<Record<SiteTerrain, string>>> = {
+  "nam-cuong": { nui: "nc-van-thu", rung: "nc-rung-chuong", nuoc: "nc-dam-doc", hang: "nc-hang-doi", thanh: "nc-ven-trai", phuc: "tx-phuc-dia", chien: "tc-co-chien-truong" },
+  "bac-nguyen": { nguyen: "bn-thao-nguyen", tuyet: "bn-tuyet-nguyen", nui: "bn-gio-bac", nuoc: "bn-ho-nuoc", hang: "bn-gio-bac", thanh: "bn-dong-co", rung: "bn-dong-co", phuc: "bn-tuyet-nguyen", chien: "bn-tuyet-nguyen" },
+  "trung-chau": { nui: "tc-thien-the-son", rung: "tc-truc-lam", nuoc: "tc-linh-diep-coc", hang: "tc-mo-dong", thanh: "tc-dong-ruong", phuc: "tc-lac-phach-coc", chien: "tc-co-chien-truong" },
+  "dong-hai": { bien: "dh-ran-san-ho", dao: "dh-dao-hoang", nguyen: "dh-bai-cat", phuc: "dh-dao-hoang", nuoc: "dh-ngap-man" },
+  "tay-mac": { sa: "tm-sa-mac", oc: "tm-oc-dao", nui: "tm-xich-nham", thanh: "tm-han-thon", phuc: "tm-phe-tich" },
+};
+const REGION_NAME: Record<RegionId, string> = { "nam-cuong": "Nam Cương", "bac-nguyen": "Bắc Nguyên", "trung-chau": "Trung Châu", "dong-hai": "Đông Hải", "tay-mac": "Tây Mạc" };
+const TERRAIN_NAME: Record<SiteTerrain, string> = {
+  nui: "Núi non", rung: "Rừng", nuoc: "Sông hồ", hang: "Hang hố", thanh: "Nơi người ở", phuc: "Phúc địa, bí cảnh", nguyen: "Đồng bằng, thảo nguyên",
+  tuyet: "Đồng tuyết", chien: "Chiến trường", bien: "Hải vực", dao: "Đảo", sa: "Sa mạc", oc: "Ốc đảo",
+};
+/** Vực của từng địa danh */
+export const SITE_REGION: Record<string, RegionId> = Object.fromEntries(WORLD_SITES.map(([id, , region]) => [id, region]));
+/** Toạ độ địa danh trên tranh Ngũ Vực (pixel) */
+export const SITE_AT: Record<string, [number, number]> = Object.fromEntries(WORLD_SITES.map(([id, , , , , at]) => [id, at]));
+{
+  const all = Object.values(EXPLORE_ZONES).flat();
+  const tpl = (id: string) => all.find((z) => z.id === id)!;
+  EXPLORE_ZONES[SITE_AREA] = WORLD_SITES.map(([id, name, region, terrain, ch, at, note]) => {
+    const t = tpl(SITE_TEMPLATE[region][terrain] ?? Object.values(SITE_TEMPLATE[region])[0]!);
+    return Z({
+      id, name, src: "nguyen-tac", minRank: chapterRank(ch), danger: TERRAIN_DANGER[terrain],
+      desc: `${note ? note + " " : ""}${TERRAIN_NAME[terrain]} ở ${REGION_NAME[region]} (nguyên tác, chương ${ch}). Game: sản vật, dã thú như ${t.name}.`,
+      gather: t.gather, forage: t.forage, beasts: t.beasts, wildGu: t.wildGu, events: t.events,
+      // toạ độ theo cả tranh Ngũ Vực (khung khu = cả tranh, xem areaRect)
+      pos: [at[0] / 1536, at[1] / 1024],
+    });
+  });
+}
 
 export const ZONE_BY_ID: Record<string, ExploreZone> =
   Object.fromEntries(Object.values(EXPLORE_ZONES).flat().map((z) => [z.id, z]));

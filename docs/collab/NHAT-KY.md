@@ -267,3 +267,40 @@ Mẫu: `- 2026-12-08 [A] …`
 - 2026-12-15 [A] Giảng đường: `data/academyLecture.ts`, `game/academyLecture.ts` (lưu phái hôm nay, nghe giảng trong tick, vấn đáp, Cổ kinh), hoạt động mới `nghe-giang`, save `lecture`, `LectureHall.tsx` (tab trong Học đường). Test `tests/lecture.test.ts`.
 - 2026-12-15 [A] Sân đấu võ: `data/arena.ts`, `game/arena.ts` (Giờ võ theo lượt, Khảo hạch tuần), save `arena`, `ArenaHall.tsx`. `EnemyDef.human` để vẽ đối thủ là người (ảnh nhân vật lật ngang) trong `BattleStage.tsx`, đòn "Quyền cước" trong `battle.ts`. Test `tests/arena.test.ts`.
 - 2026-12-15 [A] Đại điện: `data/greatHall.ts` (dữ kiện Từ đường viết lại bằng lời game), `game/greatHall.ts`, save `hall`, `GreatHall.tsx` (nút giữ để thắp hương). Bản đồ Gia tộc: Đại điện, Sân đấu võ đã mở. Test `tests/hall.test.ts`. Đã soát 390×844, không lỗi console.
+- 2026-12-15 Tạo ảnh qua Gemini web (Chrome, tài khoản người chơi chọn); ảnh gốc ở `art-inbox/` (không vào git). Lấy ảnh bằng nút "Copy image" rồi lưu từ clipboard (Gemini chặn tải nhiều file liên tiếp).
+  - DD-TO-6 xong: huy hiệu `places/gt-duoc-duong.webp`, `gt-bi-dia.webp` (tờ lưới 2×2 có 2 ô neo kho / học đường để khớp nét DD-TO-5). `PlaceMap` tự dùng theo tên, không sửa code.
+  - (đã đưa vào game ngay sau đó, xem dòng dưới) Đã tạo: TD-02 (sprite thương đoàn có cóc), EV-TD (sự kiện, màu nhấn vàng cam của cóc), BD-ST-X-DOC (bản đồ dọc đã xoá đoàn xe; góc phải dưới có dấu sao Gemini → chỉ ghép phần góc trái dưới lên ảnh cũ), GT-MAP-2-NGANG / GT-MAP-2-DOC (Gia tộc thêm Dược đường + cửa hầm; đưa vào thì đo lại vị trí `duoc-duong`, `bi-dia`, kiểm dấu sao góc phải dưới).
+  - Luật mới (người chơi chốt): ảnh nhỏ cùng kiểu gom thành một tờ lưới lớn cho đỡ tốn lượt tạo — ghi trong skill `prompt-anh-gemini` và `art-jobs/README.md`.
+  - Đưa vào game: `son-trai-doc.jpg` (ghép góc trái dưới của BD-ST-X-DOC, hết đoàn xe vẽ sẵn); `gia-toc-ngang.jpg` / `gia-toc-doc.jpg` (chỉ ghép hai vùng Dược đường + cửa hầm lên ảnh cũ, các điểm cũ giữ nguyên); đo lại `duoc-duong` (ngang 20,69 · dọc 14.5,64) và `bi-dia` (ngang 68,55 · dọc 60,47) trong `navMap.ts`; `thuong-doan.webp` = TD-02 tách nền (493×200); `events/ev-thuong-doan.webp` (EV-TD) hiện ở đầu trang Thương đoàn (`CARAVAN_SCENE` trong `navMap.ts`, lớp `.caravan-scene` multiply + mép tan), thay ký hiệu ◈ (bỏ `.caravan-glyph`).
+
+## 2026-12-15 — [A] Tân trang Gia tộc: tranh thay chữ, thắp nhang có hình
+- Ảnh GT-NOI-1 (Gemini, tờ lưới 3×3 kiểu 1) cắt thành `src/assets/art/clan/*.webp`, khai báo trong `data/clanArt.ts` (`CLAN_ART`, `SHRINE_SPOTS` = toạ độ lư hương / nến đo trên tranh).
+- Từ đường (`GreatHall.tsx`): tranh bàn thờ, ba nén nhang + hai ngọn nến + khói vẽ bằng SVG đè lên; giữ nút (hoặc giữ lên tranh) thì nhang bắt lửa lần lượt; chuỗi ngày thành 7 chấm mực (chấm cuối ấn son +15) — hàm thuần `incenseMarks` trong `game/greatHall.ts`, có test. Bỏ CSS `.incense` cũ.
+- Tranh đầu trang (`ClanScene.tsx`, lớp `.clan-scene` / `.clan-banner` / `.clan-cap`): Trưởng lão, Dược đường, Giảng đường, Sân đấu võ, Kho. Bí địa: ba gian thành ba tranh chạm được (`.bidia-zones`), câu giải thích khi khoá rút thành chú thích có khoá. Chữ giải thích đầy đủ vẫn ở nút `?`.
+- Không đổi save, không đổi số liệu. `tests/util.test.ts` chập chờn (ca trận ngẫu nhiên "bom ném mở màn", "Quang Lan trói chân"), có từ trước, chưa sửa.
+
+## 2026-12-15 — [A] Bỏ thanh nav-mini ở đầu, thay bằng đường dẫn ở đáy
+- `MainScreen.tsx`: bỏ `.nav-mini` (nút Bản đồ + tên nơi). Thay bằng `nav.crumbs` ở đáy màn: Bản đồ › nơi › công trình (vd. Bản đồ › Gia tộc › Đại điện), chặng trước là nút để lùi về, chặng cuối `aria-current`. Chấm báo "có việc" nằm trên chặng Bản đồ.
+- Đường dẫn nằm đè lên bản đồ (nền giấy nhạt dần lên trên), bản đồ Gia tộc / Nhà / Thám hiểm chạy xuống tới đáy; Thám hiểm: `.zov-bar`, `.xmap-pan` lùi lên trên đường dẫn. Trang chữ có `crumbs-pad` chừa chỗ để không che dòng cuối.
+- Nút debug "Xoá save" dời lên cho khỏi đè đường dẫn.
+- Đường dẫn căn giữa màn (người chơi yêu cầu).
+- Cảnh đang đi (Thám hiểm): .xfield-ov chừa đáy cho đường dẫn, thanh thể lực không còn bị đè.
+
+## 2026-12-15 — [A] Bản đồ lớn Ngũ Vực thay cảnh đi bộ
+- Người chơi chốt: bản đồ cả Ngũ Vực; Sơn trại là một điểm (chạm vào mở bản đồ làng cũ); tới đâu tan sương tới đó; giữ cơ chế thám hiểm (lượt, thể lực, biến cố, ngã rẽ) nhưng bỏ cảnh đi bộ, nhân vật chỉ là dấu ảnh chân dung.
+- `data/worldMap.ts`: mọi toạ độ theo pixel tranh Ngũ Vực (1536×1024). Tranh vực đặt trong khung vực (`REGION_BBOX`, giữ tỉ lệ, căn giữa); tranh khu rộng `AREA_W` = 200 px-tranh-vực, đặt tại `AREA_AT`. Phóng to thì tranh sâu hơn hiện dần (`REGION_FADE`, `AREA_FADE`). Tất cả là số tự đặt, chờ người chơi chốt.
+- `game/worldFog.ts` (hàm thuần): điểm tan sương = làng, vùng đã tới, vùng kề đi được, các khu thương đội chưa tới (mờ). `WorldFog.tsx` vẽ sương bằng canvas.
+- `WorldMap.tsx` + `useWorldCamera.ts`: kéo, lăn chuột, chụm hai ngón, nút +/−/về chỗ đang đứng/xem cả Ngũ Vực. Chạm vùng trong khu đang ở thì đi ngay (`planWalk` + `commitWalk`), khung nhìn bay theo dấu nhân vật; chạm khu khác thì hỏi theo thương đội.
+- `MainScreen.tsx`: bản đồ lớn là màn chính; người mới chưa có bản mệnh Cổ thì vẫn mở ở Sơn trại. Đường dẫn: Bản đồ › Sơn trại › …
+- `ExploreForks.tsx`: hàng chọn lối luôn hiện (không còn lối vẽ trên cảnh).
+- Không đổi save. `ExploreStage.tsx`, `ZoneWalkMap.tsx` và CSS `.xmap-pan` không còn được dùng, chưa xoá (chờ người chơi xem có quay lại cảnh đi bộ không).
+- Soát 390×844 và 1440×900: không lỗi console; tsc sạch; 34 file test qua.
+
+## 2026-12-15 — [A] Bản đồ lớn: địa danh nguyên tác khắp Ngũ Vực + công cụ DEV
+- DEV (bảng công cụ, mục "Bản đồ lớn"): "Mở hết vùng" (đánh dấu đã tới mọi vùng khu nhà + khu thương đội, nâng chuyển đủ vào, bỏ lượt chặn đường farm, đầy thể lực); "Tắt sương" (`debugNoFog`, chỉ trong phiên).
+- Người chơi chốt: mọi địa danh đều thám hiểm được; làm cả Ngũ Vực một lần; vực khác thấy dấu nhưng khoá theo chuyển.
+- `data/worldSites.ts`: 164 địa danh từ `docs/ref/sagaofgu` (Nam Cương 50, Bắc Nguyên 58, Trung Châu 31, Đông Hải 17, Tây Mạc 9), toạ độ trên tranh Ngũ Vực xếp tự động trong ranh giới vực (`worldMapShapes.ts`), tránh tranh khu cũ; sửa tay được. Bỏ: nơi đã có trong game, nơi trong thành (quán, sòng, thanh lâu, phòng, điện), nơi không phải đất (thiên, kết giới, mộng cảnh, sinh vật). Tên Hán Việt chuyển từ phiên âm, chưa đối chiếu chữ Hán.
+- `exploreZones.ts`: khu `vien-dia` (`SITE_AREA`) chứa mọi địa danh. Tự đặt: `chapterRank` (chương đầu → chuyển tối thiểu: <60 → 1, <200 → 2, <365 → 3, <499 → 4, còn lại 5), `TERRAIN_DANGER`, `SITE_TEMPLATE` (mượn bảng hái lượm / dã thú / Cổ hoang / biến cố của vùng cùng địa hình trong vực).
+- `game/worldTravel.ts` (hàm thuần): `siteCost` (`SITE_STAMINA` 10 + 1 mỗi 40 px, trần 40), `siteLock` (chuyển; vực khác cần `REGION_GATE_RANK` = 5), `siteBlock`, `travelToSite`.
+- `WorldMap.tsx`: dấu địa danh hiện khi phóng vào vực (tên hiện từ mức phóng 1.5), khoá thì mờ có ổ khoá; chạm mở thẻ (vực, độ hiểm, chuyển, lời tả, "Đi tới · −thể lực"). Đứng ở địa danh: dấu chân dung ở đó, "Lên đường" thám hiểm như vùng thường; về núi nhà qua "Khu khác".
+- Không thêm trường save (areaKey = "vien-dia", exploreZone = id địa danh). Test `tests/worldmap.test.ts` (thêm 17 ca), `tests/walk.test.ts` bỏ khu `vien-dia` khỏi ca "tới được mọi vùng".

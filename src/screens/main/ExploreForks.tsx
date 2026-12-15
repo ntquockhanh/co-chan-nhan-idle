@@ -22,7 +22,8 @@ export default function ExploreForks({ p }: { p: Progress }) {
   const [now, after] = steps;
   return (
     <div className={`xforks ${waiting ? "is-waiting" : ""}`}>
-      {!waiting && <div className="xforks-row" key={now.join() + p.totalExplores}>
+      {/* bản đồ lớn không còn cảnh lối rẽ: chọn lối ngay ở đây */}
+      <div className="xforks-row" key={now.join() + p.totalExplores}>
         {now.map((id, i) => {
           const ev = sight ? EVENT_BY_ID[id] : null;
           return (
@@ -37,7 +38,7 @@ export default function ExploreForks({ p }: { p: Progress }) {
             </button>
           );
         })}
-      </div>}
+      </div>
       {sight >= 2 && after && (
         <p className="xforks-next small muted">Bước sau: {after.map((id) => EVENT_BY_ID[id]?.name ?? "?").join(" · ")}</p>
       )}

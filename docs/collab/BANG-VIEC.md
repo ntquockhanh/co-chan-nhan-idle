@@ -18,6 +18,9 @@ Mẫu: `- [A] <việc> — file: src/game/x.ts, src/data/y.ts — từ 2026-12-0
 - Còn mở từ trước: Kim Hồng Nhất Kích dùng Cổ thật; sát chiêu tứ chuyển; đấu giá tỉ lệ cực thấp; nguồn Hợp Hồn Cổ.
 
 ## Đã xong
+- [A] Bản đồ lớn: 164 địa danh nguyên tác đều thám hiểm được, khoá theo chuyển / vực bích; DEV mở hết vùng, tắt sương (`data/worldSites.ts`, `exploreZones.ts`, `zoneLinks.ts`, `worldMap.ts`, `game/worldTravel.ts`, `WorldMap.tsx`, `debug/DebugPanel.tsx`, `debug/debugState.ts`, `styles.css`, `tests/worldmap.test.ts`, `tests/walk.test.ts`) — 2026-12-15
+- [A] Bản đồ lớn Ngũ Vực: tranh lồng ba tầng (Ngũ Vực › vực › khu), sương tan nơi đã tới, dấu nhân vật nhảy, bỏ cảnh đi bộ (`data/worldMap.ts`, `game/worldFog.ts`, `WorldMap.tsx`, `WorldFog.tsx`, `useWorldCamera.ts`, `ExploreTab.tsx`, `ExploreForks.tsx`, `MainScreen.tsx`, `styles.css`, `tests/worldmap.test.ts`) — 2026-12-15
+- [A] Tân trang Gia tộc: tranh đầu trang mỗi công trình (GT-NOI-1), thắp nhang Từ đường có hình, bớt chữ (`GreatHall.tsx`, `MedicineHall.tsx`, `SecretGround.tsx`, `LectureHall.tsx`, `ArenaHall.tsx`, `ClanVault.tsx`, `data/clanArt.ts`, `assets/art/clan/`, `styles.css`) — 2026-12-15
 - [A] Thám hiểm theo tuyến: điểm lớn nguyên tác + đường farm 10–15 lượt, chướng ngại có lựa chọn, màn lên đường dọc, nhân vật tách mảnh (`exploreZones.ts`, `zoneLinks.ts`, `obstacles.ts`, `obstacleArt.ts`, `pathArt.ts`, `explore.ts`, `exploreForks.ts`, `zoneWalk.ts`, save `zoneTurns` / `zoneFrom`, `pathTile.ts`, `inkRig.tsx`, `zoneIcons.ts`, `ExploreStage.tsx`, `ExploreEventCard.tsx`, `ExploreForks.tsx`, `ZoneWalkMap.tsx`, `BattleStage.tsx`, `styles.css`, `tests/walk.test.ts`, `tests/obstacles.test.ts`) — 2026-12-15
 - [A] Giảng đường (Học đường), Sân đấu võ (Giờ võ, Khảo hạch tuần), Đại điện (Từ đường, phong trưởng lão, bổng lộc) — 2026-12-15
 - [A] Dược đường, Bí địa (Hầm Cổ, Tàng phương thất, Nguyên tuyền) — 2026-12-15

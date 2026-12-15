@@ -82,7 +82,8 @@ export default function MainScreen() {
   const [tab, setTab] = useState<Tab>("tu-luyen");
   const go = useStore(nav);
   // bản đồ sơn trại là màn chính; chọn một nơi thì chuyển cảnh vào nơi đó
-  const [onMap, setOnMap] = useState(true);
+  // bản đồ lớn (Thám hiểm) là màn chính; chưa có bản mệnh Cổ thì mở thẳng bản đồ sơn trại để tới Kho gia tộc
+  const [onMap, setOnMap] = useState(() => !!p && !hasVital(p));
   // nơi có bản đồ con (Gia tộc, Nhà) đang mở bản đồ con
   const [sub, setSub] = useState<"gia-toc" | "nha" | null>(null);
   // trang con mở gần nhất của mỗi nơi (Nhà, Gia tộc), để quay lại đúng chỗ
@@ -91,6 +92,8 @@ export default function MainScreen() {
   useEffect(() => { if (go) { setTab(go.tab as Tab); setOnMap(false); setSub(null); window.scrollTo({ top: 0 }); } }, [go]);
   // Thám hiểm: bản đồ / cảnh phủ cả màn, thanh trên nằm đè; đo chiều cao thanh để nút trong bản đồ lùi xuống
   const immersive = !onMap && !sub && tab === "tham-hiem";
+  // màn gốc là bản đồ lớn: không cần đường dẫn
+  const atWorld = immersive;
   const layout = useRef<HTMLDivElement>(null), chrome = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = chrome.current, box = layout.current;
@@ -119,6 +122,11 @@ export default function MainScreen() {
   // trang cùng công trình (bản đồ con) hoặc cùng nơi
   const siblings = subSpotOf(tab)?.tabs ?? here.tabs;
   const hasSub = (id: NavPlace): id is "gia-toc" | "nha" => id === "gia-toc" || id === "nha";
+  /** về bản đồ lớn (màn chính) */
+  const goWorld = () => { setOnMap(false); setSub(null); setTab("tham-hiem"); window.scrollTo({ top: 0 }); };
+  // chặng cuối của đường dẫn: công trình đang mở trong Gia tộc / Nhà (bỏ khi trùng tên nơi, như Nhà › Nhà)
+  const subSpot = !sub && hasSub(here.id) ? subSpotOf(tab) : undefined;
+  const building = subSpot && subSpot.label !== here.label ? subSpot.label : null;
   const mapTitle = faction?.name ?? "";
   // chỉ đường cho người mới: chưa có bản mệnh Cổ thì nhắc tới Gia tộc → Kho gia tộc
   const noVital = !hasVital(p);
@@ -138,7 +146,7 @@ export default function MainScreen() {
 
 
   return (
-    <div ref={layout} className={`main-layout${immersive ? " is-immersive" : ""}`}>
+    <div ref={layout} className={`main-layout${immersive ? " is-immersive" : ""}${atWorld ? "" : " has-crumbs"}${!onMap && !sub && !immersive ? " crumbs-pad" : ""}`}>
       {/* thanh trên: bình thường xếp như cũ (display: contents); ở Thám hiểm thì nằm đè trong suốt lên bản đồ */}
       <div ref={chrome} className="chrome">
       <header className="top-bar">
@@ -172,19 +180,6 @@ export default function MainScreen() {
         </span>
       </div>
 
-      {/* thanh điều hướng (nút về bản đồ + nơi đang ở) nằm dưới activity bar, chỉ hiện khi đã vào một nơi */}
-      {!onMap && (
-        <nav className="nav-mini" aria-label="Điều hướng">
-          <button className="btn nav-mini-open" onClick={() => setOnMap(true)}>
-            <span className="nav-mini-glyph" aria-hidden="true"><UiIcon name="mountain" /></span>Bản đồ
-            {Object.values(alerts).some(Boolean) && <><i className="nmap-dot" /><span className="sr-only"> — có nơi đang có việc</span></>}
-          </button>
-          {/* đang ở một trang của Gia tộc / Nhà: bấm tên nơi để về bản đồ con */}
-          {!sub && hasSub(here.id)
-            ? <button className="btn nav-mini-here" onClick={() => { const id = here.id; if (hasSub(id)) setSub(id); }}><span className="nmap-seal" aria-hidden="true"><UiIcon name={here.icon} /></span><b>{here.label}</b></button>
-            : <span className="nav-mini-here"><span className="nmap-seal" aria-hidden="true"><UiIcon name={here.icon} /></span><b>{here.label}</b></span>}
-        </nav>
-      )}
       </div>
 
       {onMap ? (
@@ -213,7 +208,7 @@ export default function MainScreen() {
               </div>
             )}
             {tab === "tu-luyen" && <CultivationTab c={c} p={p} />}
-            {tab === "tham-hiem" && <ExploreTab c={c} p={p} />}
+            {tab === "tham-hiem" && <ExploreTab c={c} p={p} onVillage={() => { setSub(null); setOnMap(true); }} />}
             {tab === "nhiem-vu" && <QuestTab c={c} p={p} />}
             {tab === "co-trung" && <GuTab c={c} p={p} />}
             {tab === "giao-dich" && <TradeTab sub="cho" c={c} p={p} />}
@@ -233,6 +228,34 @@ export default function MainScreen() {
             {tab === "nha-rao" && <HomePart c={c} p={p} part="rao" />}
           </main>
         </>
+      )}
+
+      {/* đường dẫn ở đáy màn: Bản đồ › nơi › công trình; bấm một chặng để lùi về chặng đó */}
+      {!atWorld && (
+        <nav className="crumbs" aria-label="Đang ở">
+          <ol>
+            <li>
+              <button type="button" className="crumb" onClick={goWorld}>
+                <UiIcon name="mountain" />Bản đồ
+                {alerts["tham-hiem"] && <><i className="nmap-dot" /><span className="sr-only"> — đang có chuyện ở ngoài</span></>}
+              </button>
+            </li>
+            <li>
+              {onMap
+                ? <span className="crumb" aria-current="page"><UiIcon name="clan" />Sơn trại</span>
+                : <button type="button" className="crumb" onClick={() => { setSub(null); setOnMap(true); }}>
+                    <UiIcon name="clan" />Sơn trại
+                    {Object.entries(alerts).some(([k, v]) => v && k !== "tham-hiem") && <><i className="nmap-dot" /><span className="sr-only"> — có nơi đang có việc</span></>}
+                  </button>}
+            </li>
+            {!onMap && here.id !== "tham-hiem" && <li>
+              {!sub && hasSub(here.id)
+                ? <button type="button" className="crumb" onClick={() => { const id = here.id; if (hasSub(id)) setSub(id); }}><UiIcon name={here.icon} />{here.label}</button>
+                : <span className="crumb" aria-current="page"><UiIcon name={here.icon} />{here.label}</span>}
+            </li>}
+            {!onMap && building && <li><span className="crumb" aria-current="page">{building}</span></li>}
+          </ol>
+        </nav>
       )}
 
       <PartyRoomDock c={c} p={p} />

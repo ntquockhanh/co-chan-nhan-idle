@@ -5,7 +5,7 @@ import { commitWalk, crossLeft, pathStamina, planWalk, walkBlock, walkPath, zone
 import { exploreTurn } from "../src/game/explore";
 import { clone } from "../src/game/progression";
 import { zoneLinks } from "../src/data/zoneLinks";
-import { EXPLORE_ZONES, ZONE_BY_ID } from "../src/data/exploreZones";
+import { EXPLORE_ZONES, SITE_AREA, ZONE_BY_ID } from "../src/data/exploreZones";
 let fail = 0; const ok = (cnd: unknown, m: string) => { if (!cnd) { fail++; console.log("FAIL", m); } else console.log("ok", m); };
 const c: any = { name: "Giáp", gender: "nam", regionId: "nam-cuong", factionId: "co-nguyet", aptitude: { percent: 50 } };
 const never = () => 0.999, always = () => 0;
@@ -83,7 +83,8 @@ const mid = mk(); const pl = planWalk(mid, "tms-thac-nuoc", never)!; mid.stamina
 ok(commitWalk(c, mid, pl) === mid, "hết thể lực giữa lúc đi → huỷ");
 
 // mọi khu: mọi vùng đủ cảnh giới đều tới được
-for (const [area, zs] of Object.entries(EXPLORE_ZONES)) {
+// địa danh trên bản đồ lớn không nối đường (đi thẳng bằng worldTravel), kiểm ở worldmap.test.ts
+for (const [area, zs] of Object.entries(EXPLORE_ZONES).filter(([k]) => k !== SITE_AREA)) {
   const ids = new Set(zs.map((z) => z.id));
   ok(zoneLinks(area).every(([a, b]) => ids.has(a) && ids.has(b)), `${area}: đường nối đúng id`);
   ok(zs.every((z) => zonePath(area, zs[0].id, z.id, 9) !== null), `${area}: tới được mọi vùng`);

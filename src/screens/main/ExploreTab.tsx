@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import type { Character, Progress } from "../../game/types";
 import { EXPLORE_INTERVAL, resourceWeights, setActivity } from "../../game/progression";
 import { REGIONS } from "../../data/regions";
@@ -10,10 +10,9 @@ import { LOOT_BY_ID, lootName } from "../../data/exploreLoot";
 import { ROUTE_AREAS, TRAVEL_STAMINA, areaKeyOf } from "../../data/exploreZones";
 import { LOCAL_AREAS } from "../../data/localAreas";
 import { GU_GAME } from "../../data/guGame";
-import ExploreStage from "./ExploreStage";
 import ExploreForks from "./ExploreForks";
 import { scoutSight } from "../../game/exploreForks";
-import ZoneWalkMap from "./ZoneWalkMap";
+import WorldMap from "./WorldMap";
 import ExploreEventCard from "./ExploreEventCard";
 import ExploreActs from "./ExploreActs";
 import ExploreLog from "./ExploreLog";
@@ -37,7 +36,8 @@ const BLOCK_MS = 3500;
 const STA_LOW_TURNS = 2;
 const WARN_HINTS = new Set(["injured", "busy", "stamina", "low-hp", "low-essence"]);
 
-export default function ExploreTab({ c, p }: { c: Character; p: Progress }) {
+/** Thám hiểm trên bản đồ lớn; `onVillage`: vào sơn trại nhà mình */
+export default function ExploreTab({ c, p, onVillage }: { c: Character; p: Progress; onVillage: () => void }) {
   const region = REGIONS[c.regionId];
   const faction = factionById(c.factionId);
   const [block, setBlock] = useState<{ text: string; n: number } | null>(null); // lý do vừa chạm vùng không đi được
@@ -70,56 +70,12 @@ export default function ExploreTab({ c, p }: { c: Character; p: Progress }) {
     updateProgress((cc, pp) => resolveEvent(cc, pp, choiceId).progress);
   };
 
-  // đo phần cảnh còn trống giữa thanh trên và thẻ sự kiện / thanh dưới → cảnh xếp nhân vật, chướng ngại vào đúng khoảng đó
-  const fieldRef = useRef<HTMLDivElement>(null);
-  const evId = ev?.id ?? "";
-  useLayoutEffect(() => {
-    const f = fieldRef.current;
-    if (!f) return;
-    const top = f.querySelector(".xfield-top"), mid = f.querySelector(".xfield-mid"), bot = f.querySelector(".xfield-bottom");
-    const measure = () => {
-      const r = f.getBoundingClientRect();
-      // thẻ sự kiện nằm lệch sang bên (màn rộng) thì không chiếm chỗ của cảnh giữa
-      const card = mid?.firstElementChild?.getBoundingClientRect();
-      const low = card && card.left < r.left + r.width * 0.55 && mid!.firstElementChild!.classList.contains("xev") ? mid!.firstElementChild : bot;
-      f.style.setProperty("--scene-top", `${Math.round((top?.getBoundingClientRect().bottom ?? r.top) - r.top)}px`);
-      f.style.setProperty("--scene-low", `${Math.round(r.bottom - (low?.getBoundingClientRect().top ?? r.bottom))}px`);
-    };
-    const ro = new ResizeObserver(measure);
-    [f, top, bot, mid?.firstElementChild].forEach((e) => e && ro.observe(e));
-    // thẻ / trận / ngã rẽ hiện-ẩn không đổi cỡ khung → theo dõi thêm thay đổi con để đo lại (tránh giữ số đo cũ sau trận)
-    const mo = new MutationObserver(measure);
-    [mid, bot].forEach((e) => e && mo.observe(e, { childList: true }));
-    measure();
-    return () => { ro.disconnect(); mo.disconnect(); };
-  }, [evId, fight]);
-
   const startLabel = p.injured ? "Đang trọng thương" : p.stamina < zone.stamina ? "Thiếu thể lực"
     : p.activity === "tu-luyen" ? "Xuất quan để đi" : p.activity === "luyen-hoa" ? "Dừng luyện hóa để đi" : p.activity === "suy-dien" ? "Dừng suy diễn để đi" : "Lên đường";
 
   const sight = scoutSight(p);
-  // mở bản đồ: cuộn tới vùng đang đứng
-  const pan = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const b = pan.current; if (!b) return;
-    b.scrollLeft = zone.pos[0] * b.scrollWidth - b.clientWidth / 2;
-    b.scrollTop = zone.pos[1] * b.scrollHeight - b.clientHeight / 2;
-  }, [zone.id, exploring]); // eslint-disable-line react-hooks/exhaustive-deps
-  // máy tính: giữ chuột kéo để di bản đồ (điện thoại vuốt sẵn); kéo quá 5px thì nuốt cú bấm để không chọn nhầm vùng
-  const drag = useRef<{ x: number; y: number; l: number; t: number; moved: boolean } | null>(null);
-  const dragPan = {
-    onPointerDown: (e: React.PointerEvent<HTMLDivElement>) => {
-      if (e.pointerType !== "mouse" || e.button !== 0) return;
-      drag.current = { x: e.clientX, y: e.clientY, l: e.currentTarget.scrollLeft, t: e.currentTarget.scrollTop, moved: false };
-    },
-    onPointerMove: (e: React.PointerEvent<HTMLDivElement>) => {
-      const d = drag.current; if (!d) return;
-      if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) > 5) { d.moved = true; e.currentTarget.setPointerCapture(e.pointerId); }
-      if (d.moved) { e.currentTarget.scrollLeft = d.l - (e.clientX - d.x); e.currentTarget.scrollTop = d.t - (e.clientY - d.y); }
-    },
-    onPointerUp: () => { setTimeout(() => { drag.current = null; }); },
-    onClickCapture: (e: React.MouseEvent) => { if (drag.current?.moved) { e.stopPropagation(); e.preventDefault(); } },
-  };
+  // bản đồ lớn nằm dưới mọi thứ; nhân vật chỉ là dấu ấn, không còn cảnh đi bộ
+  const map = <WorldMap c={c} p={p} onVillage={onVillage} onMsg={(text) => setBlock((b) => ({ text, n: (b?.n ?? 0) + 1 }))} />;
   const warn = hint && WARN_HINTS.has(hint.id) ? hint : null;
   // lý do chặn trùng với cảnh báo đang hiện (trọng thương / thiếu thể lực) thì chỉ rung cảnh báo, không thêm dòng
   const sameAsWarn = !!block && ((warn?.id === "injured" && block.text === "Đang trọng thương.") || (warn?.id === "stamina" && block.text.includes("thể lực")));
@@ -150,9 +106,9 @@ export default function ExploreTab({ c, p }: { c: Character; p: Progress }) {
   // màn "đang thám hiểm": đang đi, đang gặp chuyện, đang đánh, hoặc nghỉ giữa đường chờ hồi thể lực
   if (exploring || ev || fight || (p.activity === "nghi" && p.resumeExplore)) return (
     <div className="tab-content">
-      <div className="xfield" ref={fieldRef}>
-        <ExploreStage c={c} p={p} />
-        {/* mọi thứ đè lên cảnh: không cuộn, nhìn trọn diễn biến */}
+      <div className="xfield xworld">
+        {map}
+        {/* mọi thứ đè lên bản đồ: không cuộn, nhìn trọn diễn biến */}
         <div className="xfield-ov">
           <div className="xfield-top">
             <button type="button" className="btn btn-sm" disabled={!!ev || !!fight}
@@ -260,6 +216,7 @@ export default function ExploreTab({ c, p }: { c: Character; p: Progress }) {
         {staBar}
         {autoTog}
         <button type="button" className="xctl-tog" title="Mở túi" aria-label="Mở túi" onClick={() => goTo("nhan-vat")}><UiIcon name="bag" /></button>
+        <button type="button" className="btn btn-sm" onClick={onVillage}><UiIcon name="home" />Sơn trại</button>
         <button type="button" className={`btn btn-sm zov-more-btn${more ? " on" : ""}`} aria-expanded={more} onClick={() => setMore(!more)}>Khu khác ▴</button>
       </div>
       {more && <div className="travel-bar zov-more">
@@ -283,9 +240,9 @@ export default function ExploreTab({ c, p }: { c: Character; p: Progress }) {
   </>;
   return (
     <div className="tab-content">
-      {/* bản đồ phủ kín khung (kéo được), mọi thứ khác nằm đè trong khung */}
-      <div className="xmapscreen">
-        <div ref={pan} className="xmap-pan" {...dragPan}><ZoneWalkMap c={c} p={p} onMsg={(text) => setBlock((b) => ({ text, n: (b?.n ?? 0) + 1 }))} /></div>
+      {/* bản đồ lớn phủ kín khung (kéo, phóng được), mọi thứ khác nằm đè trong khung */}
+      <div className="xmapscreen xworld">
+        {map}
         <div className="zov">
           {controls}
           <div className="zov-cards">

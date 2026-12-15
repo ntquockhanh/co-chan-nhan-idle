@@ -4,7 +4,7 @@
  * Khu chưa có đường riêng: mọi vùng nối thẳng về vùng đầu danh sách (trại / chỗ vào khu).
  * Mọi con số ở đây là game tự đặt (Game:), chờ người chơi chốt.
  */
-import { zonesOf } from "./exploreZones";
+import { SITE_AREA, zonesOf } from "./exploreZones";
 
 /** Loại icon (icon đơn giản dùng chung cho nhiều vùng) — hình vẽ ở `art/zoneIcons.ts` */
 export type ZoneIconKind =
@@ -167,6 +167,7 @@ export function roadPts(a: { id: string; pos: [number, number] }, b: { id: strin
 /** Đường nối của khu (riêng, hoặc hình sao từ vùng đầu) */
 export function zoneLinks(areaKey: string): [string, string][] {
   if (LINKS[areaKey]) return LINKS[areaKey];
+  if (areaKey === SITE_AREA) return []; // địa danh trên bản đồ lớn: không nối nhau, chạm là đi thẳng (worldTravel.ts)
   const [home, ...rest] = zonesOf(areaKey);
   return rest.map((z) => [home.id, z.id]);
 }
