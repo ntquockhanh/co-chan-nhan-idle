@@ -1364,50 +1364,43 @@ button.chip { cursor: pointer; min-height: 30px; }
 @keyframes xPop { 0% { opacity: 0; transform: scale(.7); } 8% { opacity: 1; transform: scale(1.06); } 14% { transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-20px); } }
 .xfield-ov { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; pointer-events: none; }
 .xfield-ov > * > * { pointer-events: auto; }
-.xfield-top { display: flex; align-items: center; gap: 10px; }
+.xfield-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.xfield-top > .btn, .xfield-top > b, .xfield-sight { white-space: nowrap; }
+/* đang đi bộ: dòng đi đường xuống hàng riêng, nền giấy cho dễ đọc trên tranh */
 .xfield-top b { font-family: var(--serif); font-size: 17px; padding: 1px 8px; border-radius: 8px; background: rgba(243,236,219,.8); }
 .xfield-sight { margin-left: auto; padding: 1px 8px; border-radius: 10px; background: rgba(243,236,219,.85); color: var(--jade); }
 .xfield-mid { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: center; }
-.xfield-mid > * { width: min(100%, 480px); background: var(--paper); box-shadow: 0 6px 24px rgba(40,30,10,.25); }
+.xfield-mid > :not(.modal-backdrop) { width: min(100%, 480px); background: var(--paper); box-shadow: 0 6px 24px rgba(40,30,10,.25); }
 .xfield-bottom { display: flex; flex-direction: column; gap: 6px; }
 .xfield-bottom > * { width: min(100%, 760px); margin: 0 auto; }
 .xfield .xctl { margin: 0 auto; padding: 4px 8px; border-radius: 12px; background: rgba(243,236,219,.88); }
 .xfield .xhint { margin: 0 auto; }
 .xfield .xev-result { background: rgba(243,236,219,.9); padding: 4px 10px; border-radius: 8px; }
-.xfield .xforks-row { gap: 6px; }
-.xfield .xfork { background: rgba(243,236,219,.92); padding: 4px 4px 6px; }
-.xfield .xfork-pic { aspect-ratio: 2 / 1; }
-.xfield .xforks-next { text-align: center; background: rgba(243,236,219,.85); border-radius: 8px; padding: 2px 8px; }
 @media (min-width: 900px) {
   .xfield { --chrome: 200px; margin: -22px -28px -48px; }
-  .xfield .xforks-row { max-width: 640px; margin-inline: auto; }
 }
 .xctl-mode { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .xctl-mode .ui-ico { width: 16px; height: 16px; }
 /* thẻ lối ở ngã rẽ: úp thì sương mù trôi, lật thì hiện tranh sự kiện */
-.xforks-row { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; perspective: 600px; }
-.xfork { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; padding: 6px 6px 8px; border: 1px solid var(--line-strong); border-radius: 10px;
-  background: var(--card); color: var(--ink); cursor: pointer; animation: xForkIn .5s both; transition: translate .15s, box-shadow .15s; }
-.xfork:disabled { cursor: default; }
-.xfork:not(:disabled):hover { translate: 0 -2px; box-shadow: 0 0 0 3px rgba(173,67,54,.2); }
-.xfork:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-.xfork.is-beast { border-color: var(--cinnabar); }
-.xfork-pic { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 6px; background: var(--paper-2); }
-.xfork-pic img { width: 100%; height: 100%; object-fit: cover; }
-.xfork-pic i { font-style: normal; font-family: var(--brush); font-size: 36px; opacity: .75; }
-.xfork.is-fog .xfork-pic { background: radial-gradient(ellipse at 50% 70%, #f7f2e6, #cbc2ae); }
-.xfork.is-fog .xfork-pic i { opacity: .35; }
-.xfork.is-fog .xfork-pic::after { content: ""; position: absolute; inset: -20% -60%;
-  background: radial-gradient(ellipse 30% 22% at 30% 45%, rgba(255,252,244,.85), transparent), radial-gradient(ellipse 34% 20% at 70% 65%, rgba(255,252,244,.7), transparent);
-  animation: xFog 7s ease-in-out infinite alternate; }
-.xfork small { font-size: 11px; color: var(--muted); }
-.xfork b { font-size: 13px; line-height: 1.2; text-align: center; }
-.xforks-next { margin: 6px 0 0; }
-.xforks-next span { margin-left: 6px; font-family: var(--brush); font-size: 16px; color: var(--ink); }
 @keyframes xForkIn { from { opacity: 0; transform: rotateY(75deg); } to { opacity: 1; transform: none; } }
+/* dấu động tĩnh quanh nhân vật khi săn (thay thẻ ngã rẽ) */
+/* động tĩnh phía trước: thẻ to giữa màn thám hiểm */
+.xsigns { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; pointer-events: auto; }
+.xsign { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 104px; padding: 8px 6px 10px; border: 2px solid rgba(43,38,30,.45); border-radius: 10px; background: rgba(243,236,219,.95); color: var(--ink); cursor: pointer; box-shadow: 0 3px 10px rgba(0,0,0,.22); animation: xForkIn .45s both; transition: transform .15s, box-shadow .15s; }
+.xsign:disabled { cursor: default; opacity: .85; }
+.xsign i { display: grid; place-items: center; width: 72px; height: 72px; overflow: hidden; border-radius: 8px; background: rgba(43,38,30,.06); font: 700 30px/1 var(--brush); font-style: normal; }
+.xsign i img { width: 100%; height: 100%; object-fit: cover; mix-blend-mode: multiply; }
+.xsign i .ui-ico, .xsign i svg { width: 30px; height: 30px; }
+.xsign b { font: 600 13px/1.3 var(--serif); text-align: center; }
+.xsign:not(.seen) i { opacity: .75; }
+.xsign.beast, .xsign.trail { border-color: var(--cinnabar); }
+.xsign.trail i { color: var(--cinnabar); }
+.xsign:not(:disabled):hover { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(0,0,0,.26), 0 0 0 3px rgba(173,67,54,.22); }
+.xsign:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.wmap-site .wmap-nest { translate: 50% calc(-100% - 8px); background: #8a6a2a; }
 @keyframes xFog { from { translate: -12% 0; } to { translate: 12% 0; } }
 
-@media (prefers-reduced-motion: reduce) { .xfork, .xfork-pic::after { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .xsign { animation: none !important; } }
 .xctl-tog:has(input:checked) { color: #fff; background: var(--ink-2); border-color: var(--ink-2); }
 .xctl-tog:has(input:focus-visible), .xctl-tog:focus-visible { outline: 2px solid var(--cinnabar); outline-offset: 2px; }
 .xev-hero { position: relative; margin: -4px -4px 6px; aspect-ratio: 5 / 2; overflow: hidden; display: grid; place-items: center; }
@@ -1813,7 +1806,6 @@ span.good-thumb { cursor: inherit; }
   .xfield .xfield-bottom > .xside { position: absolute; left: calc(50% + var(--col-w) / 2 + 18px); width: min(400px, calc(50% - var(--col-w) / 2 - 40px));
     bottom: calc(var(--scene-low, 90px) + 10px); display: flex; flex-direction: column; gap: 8px; }
   .xfield .xside > .xev-result { margin: 0; text-align: left; }
-  .xfield .xside .xforks-row { max-width: none; }
 }
 
 /* màn hẹp: khối ngã rẽ / kết quả không tạo hộp riêng */
@@ -1932,12 +1924,9 @@ span.good-thumb { cursor: inherit; }
 .wmap:active { cursor: grabbing; }
 .wmap-world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .wmap-img { position: absolute; left: 0; top: 0; max-width: none; pointer-events: none; }
-/* tranh vực, tranh khu: mép tan vào tranh bên dưới */
-.wmap-soft { mask-image: radial-gradient(ellipse closest-side, #000 70%, transparent); }
-/* tranh ô địa danh: lớp mỗi vực có mặt nạ ranh giới (WorldMap.tsx), từng ô loang mép để ô kề nhau hoà vào nhau */
-.wmap-vd { position: absolute; left: 0; top: 0; pointer-events: none; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
-.wmap-vd-tile { -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cfilter id='b' x='-.2' y='-.2' width='1.4' height='1.4'%3E%3CfeGaussianBlur stdDeviation='1.5'/%3E%3C/filter%3E%3Crect x='3' y='3' width='94' height='94' filter='url(%23b)'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cfilter id='b' x='-.2' y='-.2' width='1.4' height='1.4'%3E%3CfeGaussianBlur stdDeviation='1.5'/%3E%3C/filter%3E%3Crect x='3' y='3' width='94' height='94' filter='url(%23b)'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
-.wmap-fog { position: absolute; left: 0; top: 0; pointer-events: none; }
+/* ô tranh nét: toạ độ theo pixel ô, cả lớp thu về đơn vị Ngũ Vực */
+.wmap-tiles { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; }
+.wmap-fog { position: absolute; left: 0; top: 0; max-width: none; pointer-events: none; }
 .wmap-ov { position: absolute; inset: 0; pointer-events: none; }
 .wmap-ov > button, .wmap-ov > [role="dialog"] { pointer-events: auto; }
 .wmap-region { position: absolute; translate: -50% -50%; font: 700 clamp(15px, 2.2vw, 26px)/1 var(--serif); letter-spacing: .25em; white-space: nowrap;
@@ -1975,7 +1964,9 @@ span.good-thumb { cursor: inherit; }
 .wmap-site i { position: absolute; left: 50%; top: 50%; translate: -50% -50%; display: grid; place-items: center; width: 14px; height: 14px; rotate: 45deg;
   border: 2px solid var(--ink-2); background: rgba(243,236,219,.95); box-shadow: 0 1px 4px rgba(40,30,10,.35); }
 .wmap-site i svg { width: 9px; height: 9px; rotate: -45deg; }
-.wmap-site.seen i { background: var(--ink-2); }
+/* đã tới: ô son viền giấy, quầng sáng cho nổi trên tranh mực */
+.wmap-site.seen i { border-color: #f3ecdb; background: var(--cinnabar); box-shadow: 0 0 0 1.5px rgba(173,67,54,.55), 0 0 8px 2px rgba(243,236,219,.9); }
+.wmap-site.seen b { color: #8a2f24; }
 .wmap-site.locked i { border-color: rgba(60,52,40,.55); background: rgba(225,216,196,.9); color: rgba(60,52,40,.75); }
 .wmap-site.picked i, .wmap-site:hover i { border-color: var(--cinnabar); scale: 1.15; }
 .wmap-site:focus-visible i { outline: 2px solid var(--cinnabar); outline-offset: 3px; }
@@ -1986,6 +1977,140 @@ span.good-thumb { cursor: inherit; }
 .wmap-site.on b { color: var(--cinnabar); font-weight: 700; }
 .wmap-site .wmap-me { left: 50%; top: 50%; translate: -50% -80%; }
 .wmap-site-card { max-width: min(270px, 86vw); }
+.wmap-site-card.below { translate: -50% 28px; }
+/* bấm địa danh: chuột đã có bảng hover nên thẻ chỉ còn tên + nút đi; máy cảm ứng vẫn hiện thông tin */
+.wmap-site-more { display: contents; }
+.wmap-site-more > b:first-child { display: none; }
+@media (hover: hover) { .wmap-site-more { display: none; } }
 .wmap-site-card p { margin: 0; font-size: 12.5px; line-height: 1.45; text-align: left; }
 .wmap-site.sm i { width: 7px; height: 7px; border-width: 1.5px; }
 .wmap-site.sm i svg { display: none; }
+
+/* bản đồ lớn: dấu biến cố ở địa danh (Bầy thú lớn / Dã Cổ lộ diện) */
+.wmap-site.boon i { border-color: var(--cinnabar); }
+.wmap-boon { position: absolute; left: 50%; top: 50%; translate: -50% calc(-100% - 8px); display: grid; place-items: center; width: 22px; height: 22px;
+  border-radius: 50%; background: var(--cinnabar); color: #fff8ea; box-shadow: 0 1px 4px rgba(40,30,10,.35); animation: wmap-boon 2.4s ease-in-out infinite; }
+.wmap-boon svg { width: 13px; height: 13px; }
+.wmap-site.boon-da-co .wmap-boon { background: #3f6b4f; }
+@keyframes wmap-boon { 50% { scale: 1.12; } }
+@media (prefers-reduced-motion: reduce) { .wmap-boon { animation: none; } }
+.wmap-card-boon { color: var(--cinnabar); }
+.wmap-site-card p.wmap-card-boon { text-align: left; }
+.wmap-card-boon svg { width: 13px; height: 13px; vertical-align: -2px; }
+.wmap-hunt { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; margin: 0; font-size: 12.5px; line-height: 1.4; text-align: left; width: 100%; }
+.wmap-hunt dt { color: var(--muted); }
+.wmap-hunt dd { margin: 0; }
+/* đang trên đường tới địa danh xa */
+.wmap-route { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; z-index: 2; }
+.wmap-route polyline { fill: none; stroke: var(--cinnabar); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.wmap-route polyline.short { stroke: var(--ink); stroke-dasharray: 3 4; opacity: .6; }
+.wmap-trip-me { translate: -50% -50%; }
+/* hoạt động đang mở, dấu cạnh sơn trại */
+.wmap-act { position: absolute; z-index: 4; translate: -50% -50%; display: grid; place-items: center; width: 34px; height: 34px; padding: 0;
+  border: 2px solid var(--cinnabar); border-radius: 50%; background: rgba(243,236,219,.95); color: var(--cinnabar); cursor: pointer; box-shadow: 0 1px 4px rgba(40,30,10,.3); }
+.wmap-act svg { width: 18px; height: 18px; }
+.wmap-act.picked, .wmap-act:hover { background: #fff8ea; scale: 1.08; }
+.wmap-act:focus-visible { outline: 2px solid var(--cinnabar); outline-offset: 2px; }
+/* thanh dưới: đang đi xa */
+/* tranh khu đang đứng trên bản đồ lớn: mép tan vào tranh Ngũ Vực */
+.wmap-soft { mask-image: radial-gradient(ellipse closest-side, #000 70%, transparent); }
+/* bản đồ lớn: rê chuột vào địa danh, thông tin ở góc trái */
+.wmap-hover { position: absolute; z-index: 5; right: 64px; top: calc(var(--chrome-h, 0px) + 90px); display: grid; gap: 6px; width: min(280px, 40vw); padding: 10px 12px;
+  border-radius: 12px; background: rgba(243,236,219,.96); box-shadow: 0 6px 20px rgba(40,30,10,.25); pointer-events: none; }
+.wmap-hover > b { font: 700 15px/1.3 var(--serif); }
+.wmap-hover small { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); flex-wrap: wrap; }
+.wmap-hover small svg { width: 13px; height: 13px; }
+.wmap-hover p { margin: 0; font-size: 12.5px; line-height: 1.45; }
+.wmap-hover-go { color: var(--ink) !important; font-weight: 600; }
+@media (hover: none) { .wmap-hover { display: none; } }
+/* bản đồ lớn: nét mực chi tiết khi phóng sát (WorldInk) */
+
+/* chuyến đi có mục tiêu: thẻ chọn mục tiêu / đặt bẫy, thẻ hết chuyến, chip tiến độ */
+.xgoal { position: relative; z-index: 8; display: grid; gap: 8px; max-width: 520px; margin: 0 auto 8px; padding: 12px; pointer-events: auto; text-align: left; }
+.xgoal > b { font: 700 14px/1.3 var(--serif); }
+.xgoal p { margin: 0; font-size: 13px; }
+.xgoal-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.xgoal-list .btn { display: inline-flex; align-items: center; gap: 4px; }
+.xgoal-end { max-width: 420px; }
+.xgoal-chip { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 8px; background: rgba(243,236,219,.9); font: 600 12px/1.6 var(--serif); white-space: nowrap; }
+.xgoal-chip .ui-ico, .xgoal-chip svg { width: 13px; height: 13px; color: var(--cinnabar); }
+.wmap-trap { position: absolute; z-index: 3; translate: -50% -50%; display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 2px solid var(--ink-2); border-radius: 50%; background: rgba(243,236,219,.95); color: var(--ink); cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
+.wmap-trap.ready { border-color: var(--cinnabar); color: var(--cinnabar); box-shadow: 0 0 0 3px rgba(173,67,54,.25); }
+.wmap-trap svg { width: 14px; height: 14px; }
+
+/* bảng tin gập được trên bản đồ (thẻ Tam Vương…); không có thẻ nào thì ẩn */
+.xinfo { border-radius: 10px; overflow: hidden; }
+.xinfo:has(> .xinfo-body:empty) { display: none; }
+.xinfo-head { display: flex; align-items: center; gap: 6px; width: 100%; padding: 8px 12px; border: 0; background: none; color: var(--ink); font: inherit; cursor: pointer; text-align: left; }
+.xinfo-head b { flex: 1; font: 700 14px/1.3 var(--serif); }
+.xinfo-head span { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.xinfo-head .ui-ico, .xinfo-head > svg { width: 16px; height: 16px; color: var(--cinnabar); }
+.xinfo-head:focus-visible { outline: 2px solid var(--cinnabar); outline-offset: -2px; }
+.xinfo-body { display: grid; gap: 8px; padding: 0 8px 8px; }
+.xinfo-body > * { margin: 0; }
+.xinfo-body[hidden] { display: none; }
+/* trên bản đồ: đầu bảng đứng yên, chỉ thân bảng cuộn (khỏi cuộn mất đầu bảng) */
+.zov-cards > .xinfo { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.zov-cards > .xinfo > .xinfo-head { flex: none; position: sticky; top: 0; z-index: 2; background: var(--paper); }
+.zov-cards > .xinfo > .xinfo-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.xinfo:not(.open) { width: max-content; }
+
+/* nhật ký đường đi giữa thanh trên (Thám hiểm); bung ra thì thả xuống đè bản đồ, không đẩy thanh trên */
+.top-log { position: relative; flex: 0 1 440px; min-width: 0; height: 32px; margin: 0 10px; }
+.top-log .xlog { position: absolute; top: 0; left: 0; right: 0; z-index: 3; }
+.top-log .xlog-head { padding: 6px 10px; }
+/* bảng tin: khung ngoài không cuộn, chỉ thân bảng cuộn */
+.zov-cards:has(> .xinfo) { overflow: hidden; }
+.is-immersive .top-bar > div:first-child { flex: none; }
+
+/* bảng "Lên đường": nền tối, bảng giấy giữa màn, tab + lưới ô tranh cuộn bên trong */
+.xpick-wrap { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 12px; background: rgba(20,15,8,.45); }
+.xpick { display: flex; flex-direction: column; width: min(560px, 100%); max-height: min(80dvh, 640px); border-radius: 14px; background: var(--paper); box-shadow: 0 12px 40px rgba(0,0,0,.35); overflow: hidden; }
+.xpick-head { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 8px; padding: 12px 14px 8px; }
+.xpick-head b { font: 700 18px/1.2 var(--serif); }
+.xpick-head small { grid-column: 1; color: var(--muted); font-size: 12px; }
+.xpick-x { grid-row: 1 / span 2; grid-column: 2; width: 36px; height: 36px; border: 0; border-radius: 50%; background: rgba(43,38,30,.08); color: var(--ink); font-size: 16px; cursor: pointer; }
+.xpick-x:hover { background: rgba(43,38,30,.16); }
+.xpick-tabs { display: flex; gap: 4px; padding: 0 10px; border-bottom: 1px solid var(--line); }
+.xpick-tabs button { flex: 1 1 0; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 8px 4px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--muted); font: 600 13px/1.2 var(--serif); cursor: pointer; white-space: nowrap; }
+.xpick-tabs button.on { color: var(--ink); border-bottom-color: var(--cinnabar); }
+.xpick-tabs button:disabled { opacity: .4; cursor: default; }
+.xpick-tabs button svg, .xpick-tabs button .ui-ico { width: 15px; height: 15px; }
+.xpick-tabs i { min-width: 18px; padding: 0 5px; border-radius: 9px; background: rgba(43,38,30,.1); font: 600 11px/18px var(--sans, inherit); font-style: normal; }
+.xpick-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; padding: 10px; overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
+.xpick-tile { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; border: 1.5px solid var(--line); border-radius: 10px; background: rgba(255,255,255,.35); color: var(--ink); cursor: pointer; text-align: center; transition: border-color .15s, transform .15s; }
+.xpick-tile:not(:disabled):hover { border-color: var(--cinnabar); transform: translateY(-1px); }
+.xpick-tile:focus-visible { outline: 2px solid var(--cinnabar); outline-offset: 2px; }
+.xpick-tile:disabled { opacity: .45; cursor: default; }
+.xpick-tile > b { font: 600 12.5px/1.25 var(--serif); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.xpick-tile > small { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); }
+.xpick-tile > small.short { color: var(--cinnabar); }
+.xpick-tile .good-thumb, .xpick-beast { width: 56px; height: 56px; }
+.xpick-tile .good-thumb .gu-art { width: 56px; height: 56px; }
+.xpick-beast { display: grid; place-items: center; }
+.xpick-beast img { max-width: 100%; max-height: 100%; object-fit: contain; mix-blend-mode: multiply; }
+.xpick-beast b { font: 700 22px/1 var(--brush); color: var(--ink-2); }
+.xpick-dot { width: 8px; height: 8px; border-radius: 50%; box-shadow: 0 0 0 1px rgba(0,0,0,.25); }
+.xpick-note { grid-column: 1 / -1; margin: 8px 4px; display: flex; gap: 6px; align-items: center; font-size: 13px; }
+.xpick-foot { display: flex; justify-content: center; padding: 8px 10px 12px; border-top: 1px solid var(--line); }
+@media (max-width: 420px) { .xpick-tabs { padding: 0 4px; gap: 0; } .xpick-tabs button { gap: 3px; font-size: 12px; } .xpick-tabs button > svg, .xpick-tabs button > .ui-ico { display: none; } .xpick-grid { grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); } }
+
+/* động tĩnh: nằm giữa màn, nền trong suốt, thẻ to để người chơi chú ý chọn */
+.xfield-mid > .xsigns { width: auto; max-width: 100%; margin: auto 0; align-self: center; translate: 0 clamp(80px, 14vh, 130px); /* ngay dưới dấu nhân vật ở tâm bản đồ */ background: none; box-shadow: none; gap: clamp(10px, 3vw, 20px); }
+.xsigns .xsign { width: clamp(104px, 28vw, 168px); padding: 10px 8px 12px; border-width: 2.5px; border-radius: 14px; box-shadow: 0 8px 24px rgba(0,0,0,.3); }
+.xsigns .xsign i { width: clamp(84px, 24vw, 140px); height: clamp(84px, 24vw, 140px); border-radius: 10px; }
+.xsigns .xsign b { font-size: clamp(14px, 3.6vw, 17px); }
+/* thẻ sự kiện, chướng ngại, trận đánh: ra giữa màn (cả màn rộng), đè lên nút phóng bản đồ */
+.xworld .xfield-ov { z-index: 6; }
+.xfield-mid { justify-content: center; align-items: center; }
+@media (min-width: 900px) { .xfield-mid { align-items: center; } .xfield-mid > .xev { width: min(440px, 40vw); } }
+
+/* thông báo kết quả lối vừa chọn: ngay trên hàng thẻ động tĩnh */
+.xfield-mid > .xtoast { width: auto; max-width: min(92%, 420px); margin: auto 0 0; align-self: center; translate: 0 clamp(60px, 10vh, 110px); padding: 8px 14px; border-radius: 10px; border-left: 4px solid var(--ink-2); font-size: 14px; line-height: 1.4; text-align: center; animation: toastIn .25s ease-out; }
+.xfield-mid > .xtoast + .xsigns { margin-top: 12px; }
+.xtoast.tone-good { border-left-color: #4d6b3a; } .xtoast.tone-good b { color: #4d6b3a; }
+.xtoast.tone-bad { border-left-color: var(--cinnabar); } .xtoast.tone-bad b { color: var(--cinnabar); }
+@keyframes toastIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .xtoast { animation: none; } }
+/* bảng rê chuột vào địa danh nằm trên lớp thám hiểm (khỏi bị nút Rút về / thẻ đè) */
+.xworld .wmap-hover { z-index: 7; }

@@ -32,6 +32,8 @@ import { REGIONS } from "../data/regions";
 import { grantVitalRecipe, guBonus, tickGu } from "./guSystem";
 import { EXPLORE_INTERVAL, EXPLORE_STAMINA, zoneStamina, type ExploreSummary } from "./explore";
 import { atFork, autoForkIndex, ensureForks, scoutSight, takeFork } from "./exploreForks";
+import { settleOuting } from "./outing";
+import { GOAL_EVENT, outingHere } from "./outingRules";
 import { areaKeyOf, defaultZoneId } from "../data/exploreZones";
 import { newQuestState, questTick } from "./questBoard";
 import { DEFAULT_RECIPES, pruneBought, settleAuctions, settleListings } from "./trade";
@@ -83,7 +85,7 @@ export function newProgress(c: Character): Progress {
     hp: 0, injured: false, healTimer: 0, deathCount: 0, lastDeath: null,
     stamina: 0, autoExplore: true, resumeExplore: false, pendingEvent: null, exploreForks: null, exploreMode: "tranh", quests: newQuestState(1, areaKeyOf(c)),
     trade: { bought: {}, bids: {}, auctionSession: null, sold: {}, listings: [] }, knownRecipes: [...DEFAULT_RECIPES],
-    areaKey: areaKeyOf(c), exploreZone: defaultZoneId(areaKeyOf(c)), visitedZones: [defaultZoneId(areaKeyOf(c))], zoneTurns: 0, zoneFrom: null,
+    areaKey: areaKeyOf(c), exploreZone: defaultZoneId(areaKeyOf(c)), visitedZones: [defaultZoneId(areaKeyOf(c))], zoneTurns: 0, zoneFrom: null, track: null, outing: null, traps: [], beastLore: {}, boonTurns: { key: "", n: 0 },
     mainQuest: { step: 0, counts: [], seen: false }, seenHelp: [], rocks: [], denOffer: null,
     moves: newMoveState(),
     paths: newPathState(),
@@ -225,6 +227,9 @@ export function tickMut(c: Character, p: Progress, dt: number, sum: TickSummary,
     if (p.crack > 0) p.crack = Math.max(0, p.crack - crackHealOf(c, p) * dt);
   }
 
+  // chuyến đi có mục tiêu: đổi chỗ thì bỏ; xong sự kiện ở chặng cuối thì kết thúc chuyến
+  if (p.outing && !outingHere(p)) p.outing = null;
+  settleOuting(p);
   if (p.activity === "tham-hiem" && !p.pendingEvent) {
     // Thám hiểm: mỗi lượt tiêu thể lực, rút một sự kiện ngẫu nhiên (không phát nguyên thạch trực tiếp)
     p.exploreTimer += dt;
@@ -241,7 +246,8 @@ export function tickMut(c: Character, p: Progress, dt: number, sum: TickSummary,
       if (!p.autoExplore) { p.exploreTimer = EXPLORE_INTERVAL; ensureForks(p); break; }
       p.exploreTimer -= EXPLORE_INTERVAL;
       const step = ensureForks(p).steps[0];
-      takeFork(c, p, autoForkIndex(step, scoutSight(p), p.exploreMode), sum, weights, log);
+      const o = outingHere(p);
+      takeFork(c, p, autoForkIndex(step, scoutSight(p), p.exploreMode, Math.random, o && !o.done ? GOAL_EVENT[o.goal.kind] : undefined), sum, weights, log);
     }
   }
 
@@ -268,7 +274,7 @@ export function tickMut(c: Character, p: Progress, dt: number, sum: TickSummary,
 }
 
 export const clone = (p: Progress): Progress => ({
-  ...p, materials: { ...p.materials }, log: [...p.log], gu: (p.gu ?? []).map((g) => ({ ...g })), items: { ...(p.items ?? {}) },
+  ...p, traps: [...(p.traps ?? [])], materials: { ...p.materials }, log: [...p.log], gu: (p.gu ?? []).map((g) => ({ ...g })), items: { ...(p.items ?? {}) },
   quests: { ...p.quests, board: p.quests.board.map((q) => ({ ...q })) },
   trade: { ...p.trade, bought: { ...p.trade.bought }, bids: { ...p.trade.bids } },
   knownRecipes: [...p.knownRecipes],

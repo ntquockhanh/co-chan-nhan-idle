@@ -30,8 +30,8 @@ ok(fogPoints(other, newProgress(other) as any).length > 0, "thế lực vực kh
 
 // địa danh nguyên tác trên bản đồ lớn
 import { WORLD_SITES } from '../src/data/worldSites';
-import { EXPLORE_ZONES, SITE_AREA, ZONE_BY_ID, chapterRank } from '../src/data/exploreZones';
-import { REGION_GATE_RANK, SITE_STAMINA, siteBlock, siteCost, siteLock, travelToSite } from '../src/game/worldTravel';
+import { EXPLORE_ZONES, SITE_AREA, SITE_AT, ZONE_BY_ID, chapterRank } from '../src/data/exploreZones';
+import { REGION_GATE_RANK, commitTravel, planTravel, siteLock, travelBlock as roadBlock } from '../src/game/worldTravel';
 import { loadSave } from '../src/game/save';
 import { travelTo } from '../src/game/explore';
 const ids = WORLD_SITES.map((s) => s[0]);
@@ -42,20 +42,17 @@ const z0 = ZONE_BY_ID['vnc-khuong-son'];
 ok(z0 && z0.src === 'nguyen-tac' && Object.keys(z0.gather).length > 0 && Object.keys(z0.beasts).length > 0, 'địa danh có bảng hái lượm, dã thú');
 ok(chapterRank(1) === 1 && chapterRank(201) === 3 && chapterRank(2000) === 5, 'chuyển theo chương: 1 → 1, 201 → 3, 2000 → 5');
 const p3: any = { ...newProgress(c), rank: 3, stamina: 100 };
-ok(siteBlock(c, p3, 'vnc-khuong-son') === null, 'tam chuyển: tới được Khương sơn');
-const cost = siteCost(c, p3, 'vnc-khuong-son');
-ok(cost >= SITE_STAMINA.base && cost <= SITE_STAMINA.max, 'thể lực đi trong khoảng');
-const t = travelToSite(c, p3, 'vnc-khuong-son');
-ok(t.areaKey === SITE_AREA && t.exploreZone === 'vnc-khuong-son' && t.stamina === 100 - cost && t.visitedZones.includes('vnc-khuong-son'), 'tới nơi: đứng ở đó, trừ thể lực, tan sương');
+ok(roadBlock(c, p3, 'vnc-khuong-son') === null, 'tam chuyển: tới được Khương sơn');
+const plan: any = planTravel(c, { ...p3, stamina: 1000 }, 'vnc-khuong-son', 'bo', () => 1);
+const t: any = commitTravel(c, { ...p3, stamina: 1000 }, plan);
+ok(t.areaKey === SITE_AREA && t.exploreZone === 'vnc-khuong-son' && t.stamina === 1000 - plan.cost && t.visitedZones.includes('vnc-khuong-son'), 'đi đường tới nơi: đứng ở đó, tốn thể lực, tan sương');
 ok(p3.areaKey !== SITE_AREA && p3.stamina === 100, 'bất biến: bản cũ không đổi');
-ok(siteBlock(c, t, 'vnc-khuong-son') === 'Đang ở đây rồi.', 'chạm chỗ đang đứng: không đi');
 ok(fogPoints(c, t).length > fogPoints(c, p3).length, 'tới địa danh: tan thêm sương');
-ok(!!siteBlock(c, { ...p3, rank: 1 }, 'vnc-khuong-son'), '1 chuyển chưa vào được nơi chương 201');
-ok(!!siteBlock(c, { ...p3, stamina: 1 }, 'vnc-khuong-son'), 'thiếu thể lực không đi được');
-ok(!!siteBlock(c, { ...p3, pendingEvent: { id: 'x', at: 0 } }, 'vnc-khuong-son') && !!siteBlock(c, { ...p3, injured: true }, 'vnc-khuong-son'), 'đang có sự kiện / trọng thương không đi được');
+ok(!!roadBlock(c, { ...p3, rank: 1 }, 'vnc-khuong-son'), '1 chuyển chưa vào được nơi chương 201');
+ok(!!roadBlock(c, { ...p3, pendingEvent: { id: 'x', at: 0 } }, 'vnc-khuong-son') && !!roadBlock(c, { ...p3, injured: true }, 'vnc-khuong-son'), 'đang có sự kiện / trọng thương không đi được');
 ok(/Vực bích/.test(siteLock(c, 4, 'vbn-lang-gia') ?? '') && siteLock(c, REGION_GATE_RANK, 'vbn-lang-gia') === null, 'vực khác: vực bích chặn tới 5 chuyển');
 ok(siteLock({ regionId: 'bac-nguyen' } as any, 4, 'vbn-lang-gia') === null, 'người Bắc Nguyên vào vực nhà không bị vực bích');
-const home = travelTo(c, { ...t, stamina: 100 }, 'thanh-mao-son');
+const home = travelTo(c, { ...t, stamina: 100, activity: 'nghi' }, 'thanh-mao-son');
 ok(home.areaKey === 'thanh-mao-son', 'từ địa danh theo thương đội về núi nhà');
 LS['ccn-save-v1'] = JSON.stringify({ version: 1, character: c, progress: t, lastSaved: Date.now() });
 const back = loadSave();

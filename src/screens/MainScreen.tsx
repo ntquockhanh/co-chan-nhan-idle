@@ -1,3 +1,4 @@
+import ExploreLog from "./main/ExploreLog";
 import { maxTamLuc } from "../game/noDao";
 import { useEffect, useState, useRef } from "react";
 import { stepReady } from "../game/mainQuest";
@@ -157,6 +158,8 @@ export default function MainScreen() {
             {" · "}{faction?.name}
           </div>
         </div>
+        {/* Thám hiểm: nhật ký đường đi nằm giữa thanh trên */}
+        {immersive && <div className="top-log"><ExploreLog p={p} /></div>}
         <div className="stone-count" title="Nguyên thạch">◆ {Math.floor(p.nguyenThach).toLocaleString("vi-VN")}</div>
       </header>
 

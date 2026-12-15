@@ -10,16 +10,24 @@ import { LOOT_BY_ID, lootName } from "../../data/exploreLoot";
 import { ROUTE_AREAS, TRAVEL_STAMINA, areaKeyOf } from "../../data/exploreZones";
 import { LOCAL_AREAS } from "../../data/localAreas";
 import { GU_GAME } from "../../data/guGame";
-import ExploreForks from "./ExploreForks";
-import { scoutSight } from "../../game/exploreForks";
+import { TRACK_FOLLOW, TRACK_START, atFork, forkKey, scoutSight, trackHere } from "../../game/exploreForks";
+import { chooseFork } from "../../game/progression";
+import { EVENT_BY_ID } from "../../data/exploreEvents";
+import { EVENT_ART } from "../../data/exploreArt";
+import { OBSTACLE_ART } from "../../data/obstacleArt";
+import { OBSTACLE_BY_ID } from "../../data/obstacles";
+import { FOG_SCENE } from "../../data/forkArt";
+import { endOuting, extendOuting, goalName, placeTrap, startOuting } from "../../game/outing";
+import OutingPicker from "./OutingPicker";
+import { OUTING_EXTRA, OUTING_STEPS, outingHere } from "../../game/outingRules";
 import WorldMap from "./WorldMap";
 import ExploreEventCard from "./ExploreEventCard";
 import ExploreActs from "./ExploreActs";
-import ExploreLog from "./ExploreLog";
 import ManualBattle from "./ManualBattle";
 import KhuyenVuongCard from "./KhuyenVuongCard";
 import TinVuongCard from "./TinVuongCard";
 import BaoVuongCard from "./BaoVuongCard";
+import InfoPanel from "./InfoPanel";
 import { stashMatsAndStones } from "../../game/home";
 import { ENEMIES, type EnemyDef } from "../../combat/battle";
 import { BEAST_LOOT } from "../../data/exploreLoot";
@@ -32,6 +40,8 @@ import { exploreHint } from "../../game/exploreHints";
 /** Gợi ý dạng cảnh báo (vì sao chưa đi / chưa nên đi) vẫn hiện trên bản đồ; gợi ý hướng dẫn thì ẩn */
 /** Lý do chạm vùng không đi được hiện bao lâu (ms) */
 const BLOCK_MS = 3500;
+/** Thông báo kết quả lối vừa chọn hiện bao lâu (ms) */
+const TOAST_MS = 3000;
 /** Thể lực còn dưới số lượt này thì thanh chuyển son, nhấp nháy báo sắp cạn */
 const STA_LOW_TURNS = 2;
 const WARN_HINTS = new Set(["injured", "busy", "stamina", "low-hp", "low-essence"]);
@@ -42,7 +52,19 @@ export default function ExploreTab({ c, p, onVillage }: { c: Character; p: Progr
   const faction = factionById(c.factionId);
   const [block, setBlock] = useState<{ text: string; n: number } | null>(null); // lý do vừa chạm vùng không đi được
   useEffect(() => { if (!block) return; const t = setTimeout(() => setBlock(null), BLOCK_MS); return () => clearTimeout(t); }, [block]);
-  const [more, setMore] = useState(false); // ngăn "đi khu khác / cất đồ / tỉ lệ rơi" ở thanh dưới
+  const [more, setMore] = useState(false);
+  const [goalOpen, setGoalOpen] = useState(false); // thẻ chọn mục tiêu chuyến đi / đặt bẫy
+  const [toast, setToast] = useState<{ title: string; text: string; tone: string; n: number } | null>(null); // kết quả lối vừa chọn
+  useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), TOAST_MS); return () => clearTimeout(t); }, [toast]);
+  /** Chọn một lối động tĩnh, báo ngay đã gặp gì (gặp dã thú / sự kiện thì thẻ sự kiện tự hiện, không cần báo) */
+  const pickSign = (i: number) => updateProgress((cc, pp) => {
+    const next = chooseFork(cc, pp, i);
+    if (next === pp || next.pendingEvent) return next;
+    const e = next.exploreLog?.[0], fresh = e && e !== pp.exploreLog?.[0];
+    const line = next.log[next.log.length - 1];
+    setToast({ title: fresh ? e.title : "Đi tiếp", text: fresh ? e.text : line !== pp.log[pp.log.length - 1] ? line.replace(/^[^:·]*· /, "") : "Yên bình, không gặp gì.", tone: fresh ? e.tone : "neutral", n: Date.now() });
+    return next;
+  }); // ngăn "đi khu khác / cất đồ / tỉ lệ rơi" ở thanh dưới
   const exploring = p.activity === "tham-hiem";
   const maxSta = maxStaminaOf(p);
   const ev = pendingDef(p);
@@ -72,6 +94,19 @@ export default function ExploreTab({ c, p, onVillage }: { c: Character; p: Progr
 
   const startLabel = p.injured ? "Đang trọng thương" : p.stamina < zone.stamina ? "Thiếu thể lực"
     : p.activity === "tu-luyen" ? "Xuất quan để đi" : p.activity === "luyen-hoa" ? "Dừng luyện hóa để đi" : p.activity === "suy-dien" ? "Dừng suy diễn để đi" : "Lên đường";
+  const outing = outingHere(p);
+  /** Tiến độ chuyến đi (mục tiêu, chặng) */
+  const outingChip = outing && (
+    <span className="xgoal-chip" title="Mục tiêu chuyến đi">
+      <UiIcon name="flag" />{goalName(outing.goal)} · {Math.min(outing.got, outing.goal.need)}/{outing.goal.need} · chặng {Math.min(outing.step, OUTING_STEPS + outing.extra)}/{OUTING_STEPS + outing.extra}
+    </span>
+  );
+  const go = (fn: (pp: Progress) => Progress) => { updateProgress((_c, pp) => setActivity(fn(pp), "tham-hiem")); setGoalOpen(false); };
+  /** Bảng chọn mục tiêu + bẫy ở nơi đang đứng */
+  const goalCard = goalOpen && (
+    <OutingPicker p={p} onClose={() => setGoalOpen(false)} onGoal={(g) => go((pp) => startOuting(pp, g))}
+      onTrap={(target) => { updateProgress((_c, pp) => placeTrap(pp, target, Date.now())); setGoalOpen(false); }} />
+  );
 
   const sight = scoutSight(p);
   // bản đồ lớn nằm dưới mọi thứ; nhân vật chỉ là dấu ấn, không còn cảnh đi bộ
@@ -104,7 +139,7 @@ export default function ExploreTab({ c, p, onVillage }: { c: Character; p: Progr
   );
 
   // màn "đang thám hiểm": đang đi, đang gặp chuyện, đang đánh, hoặc nghỉ giữa đường chờ hồi thể lực
-  if (exploring || ev || fight || (p.activity === "nghi" && p.resumeExplore)) return (
+  if (exploring || ev || fight || (p.activity === "nghi" && p.resumeExplore) || outing?.done) return (
     <div className="tab-content">
       <div className="xfield xworld">
         {map}
@@ -114,10 +149,47 @@ export default function ExploreTab({ c, p, onVillage }: { c: Character; p: Progr
             <button type="button" className="btn btn-sm" disabled={!!ev || !!fight}
               onClick={() => updateProgress((_c, pp) => (pp.activity === "tham-hiem" ? setActivity(pp, "nghi") : { ...pp, resumeExplore: false }))}>‹ Rút về</button>
             <b>{zone.name}</b>
+            {outingChip}
             {sight > 0 && <span className="xfield-sight small" title="Cổ điều tra: thấy trước các lối">Dò trước {sight} bước</span>}
           </div>
           <div className="xfield-mid">
             {ev && !fight && <ExploreEventCard p={p} onChoose={choose} />}
+            {/* hết chuyến: về hay đi thêm */}
+            {outing?.done && !ev && !fight && (
+              <div className="card xgoal xgoal-end" role="dialog" aria-label="Hết chuyến">
+                <b>Hết chuyến · {goalName(outing.goal)}</b>
+                <p>{outing.got >= outing.goal.need ? "Đã xong mục tiêu, được thưởng thêm (xem nhật ký)." : `Chưa xong: ${outing.got}/${outing.goal.need}.`}</p>
+                <div className="xgoal-list">
+                  <button type="button" className="btn btn-sm btn-primary" onClick={() => updateProgress((_c, pp) => endOuting(pp))}>Về</button>
+                  {!outing.extra && <button type="button" className="btn btn-sm" disabled={p.stamina < zone.stamina}
+                    onClick={() => updateProgress((_c, pp) => setActivity(extendOuting(pp), "tham-hiem"))}>Đi thêm {OUTING_EXTRA} chặng (dễ gặp thú mạnh, của quý)</button>}
+                  <button type="button" className="btn btn-sm" disabled={p.stamina < zone.stamina}
+                    onClick={() => updateProgress((_c, pp) => setActivity(startOuting(pp, outing.goal), "tham-hiem"))}>Chuyến mới</button>
+                </div>
+              </div>
+            )}
+            {toast && !ev && !fight && <p key={toast.n} className={`xtoast tone-${toast.tone}`} role="status"><b>{toast.title}</b> {toast.text}</p>}
+            {/* động tĩnh phía trước: thẻ to giữa màn. Không có Cổ điều tra thì chỉ thấy động tĩnh mờ; dấu chân thú vương thì ai cũng thấy */}
+            {!ev && !fight && exploring && p.exploreForks?.zone === forkKey(p) && (() => {
+              const t = trackHere(p), waiting = atFork(p);
+              return (
+                <div className="xsigns" role="group" aria-label="Động tĩnh phía trước">
+                  {p.exploreForks.steps[0].map((id, i) => {
+                    const trail = id === TRACK_START || id === TRACK_FOLLOW, seen = trail || sight > 0;
+                    const name = id === TRACK_START ? "Dấu chân thú vương" : id === TRACK_FOLLOW ? `Theo dấu · còn ${t?.left ?? 1}` : seen ? EVENT_BY_ID[id]?.name ?? OBSTACLE_BY_ID[id]?.name ?? "?" : "Động tĩnh";
+                    const art = trail ? undefined : seen ? EVENT_ART[id] ?? OBSTACLE_ART[id] : FOG_SCENE;
+                    return (
+                      <button key={`${p.totalExplores}-${i}`} type="button" className={`xsign${seen ? " seen" : ""}${trail ? " trail" : ""}${id === "da-thu" && seen ? " beast" : ""}`}
+                        style={{ animationDelay: `${i * 90}ms` }} disabled={!waiting} title={waiting ? `${name} — bấm để đi về phía này` : name}
+                        onClick={() => pickSign(i)}>
+                        <i aria-hidden="true">{art ? <img src={art} alt="" draggable={false} /> : trail ? <UiIcon name="fight" /> : "?"}</i>
+                        <b>{name}</b>
+                      </button>
+                    );
+                  })}
+                </div>
+              );
+            })()}
             {fight && ev && (
               <ManualBattle key={fight.choice} c={c} p={p} enemy={fight.enemy} auto={fight.choice !== "danh-tay"} onCancel={() => setFight(null)}
                 onFinish={(r) => {
@@ -129,8 +201,6 @@ export default function ExploreTab({ c, p, onVillage }: { c: Character; p: Progr
           <div className="xfield-bottom">
             {/* màn rộng: ngã rẽ + kết quả dạt sang phải đường mòn (không ép nhân vật); màn hẹp: nằm trên thanh dưới như cũ */}
             <div className="xside">
-              {!ev && <ExploreForks p={p} />}
-              {!ev && <ExploreLog p={p} />}
             </div>
             <div className="xctl">
               {staBar}
@@ -209,10 +279,13 @@ export default function ExploreTab({ c, p, onVillage }: { c: Character; p: Progr
   const controls = <>
     <div className="zov-acts"><ExploreActs c={c} p={p} /></div>
     <div className="zov-bar">
+      {goalCard}
       <div className="xctl">
         <span className="zov-here"><b>{zone.name}</b><small className={`zone-danger d${zone.danger}`}>{Array.from({ length: zone.danger }, (_, k) => <UiIcon key={k} name="shield" />)}</small><small><UiIcon name="stamina" />−{zone.stamina}</small></span>
         <button type="button" className="btn btn-primary xctl-go" disabled={p.injured || p.stamina < zone.stamina}
-          onClick={() => updateProgress((_c, pp) => setActivity(pp, "tham-hiem"))}>{startLabel}</button>
+          onClick={() => (outing && !outing.done ? updateProgress((_c, pp) => setActivity(pp, "tham-hiem")) : setGoalOpen(!goalOpen))}>
+          {outing && !outing.done && startLabel === "Lên đường" ? `Đi tiếp · chặng ${outing.step}/${OUTING_STEPS + outing.extra}` : startLabel}
+        </button>
         {staBar}
         {autoTog}
         <button type="button" className="xctl-tog" title="Mở túi" aria-label="Mở túi" onClick={() => goTo("nhan-vat")}><UiIcon name="bag" /></button>
@@ -249,10 +322,12 @@ export default function ExploreTab({ c, p, onVillage }: { c: Character; p: Progr
             {/* chỉ giữ cảnh báo vì sao chưa đi được (trọng thương, bận, hết thể lực, khí huyết / chân nguyên thấp) */}
             {warn && <p key={`w${block?.n ?? 0}`} className={`xhint zov-warn${block ? " bump" : ""}`} role="status"><UiIcon name={warn.icon} />{warn.text}</p>}
             {block && !sameAsWarn && <p key={`b${block.n}`} className="xhint zov-warn bump" role="status"><UiIcon name="lock" />{block.text}</p>}
-            <ExploreLog p={p} />
-            <KhuyenVuongCard c={c} p={p} />
-            <TinVuongCard c={c} p={p} />
-            <BaoVuongCard c={c} p={p} />
+            {/* thẻ thông tin của nơi đang đứng: gom vào bảng tin gập được */}
+            <InfoPanel title="Bảng tin">
+              <KhuyenVuongCard c={c} p={p} />
+              <TinVuongCard c={c} p={p} />
+              <BaoVuongCard c={c} p={p} />
+            </InfoPanel>
           </div>
         </div>
       </div>

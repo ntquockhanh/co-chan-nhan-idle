@@ -20,6 +20,13 @@ export interface Character {
   createdAt: number;
 }
 
+/** Mục tiêu chuyến đi: bắt một loài dã Cổ, gom một loại vật liệu, săn một loài thú */
+export interface OutingGoal { kind: "vat" | "thu"; id: string; need: number }
+/** Chuyến đi ở nơi `zone` ("areaKey:zoneId"): đã đi `step` chặng, được `got` / goal.need; `extra` = số chặng đi thêm; `done` = hết chặng, chờ về / đi thêm */
+export interface Outing { zone: string; goal: OutingGoal; step: number; got: number; extra: number; done: boolean }
+/** Bẫy thú đặt ở một nơi: thịt dụ thú `target`; chín lúc `readyAt`, lần gặp dã thú kế tiếp ở đó là nó, đã mất máu */
+export interface Trap { area: string; zone: string; kind: "thu"; target: string; setAt: number; readyAt: number }
+
 /** Hoạt động hiện tại — chỉ làm được MỘT việc một lúc */
 export type Activity = "tu-luyen" | "tham-hiem" | "nghi" | "luyen-hoa" | "suy-dien" | "nghe-giang";
 
@@ -72,6 +79,11 @@ export interface Progress {
   visitedZones: string[];         // vùng đã đặt chân tới (bản đồ: chưa tới phủ sương, đã tới có ấn son)
   zoneTurns: number;              // số lượt đã đi trong vùng hiện tại lần này (đường farm: đủ `cross` mới sang đầu bên kia)
   zoneFrom: string | null;        // vùng vừa đi từ đó tới (quay lại đầu này không cần vượt); null = không rõ (save cũ)
+  track: { zone: string; enemyId: string; left: number } | null; // đang lần dấu thú vương ở vùng `zone` ("areaKey:zoneId"), còn `left` bước
+  outing: Outing | null;          // chuyến đi có mục tiêu đang dở ở một nơi (null = dạo tự do)
+  traps: Trap[];                  // bẫy đang đặt (tối đa TRAP_MAX)
+  beastLore: Record<string, number>; // hiểu biết loài: số lần thắng mỗi loài dã thú
+  boonTurns: { key: string; n: number }; // số lượt đã hưởng "Bầy thú lớn" ở dấu hiện tại (key = khung giờ:địa danh)
   seenHelp: string[];             // hướng dẫn lần đầu đã xem (id trong data/helpTexts.ts) — đi theo tài khoản
   rocks: DenRock[];               // đá mua ở sòng đổ thạch, chưa mở (nội dung chốt lúc mua)
   denOffer: { gu: string; price: number } | null; // chủ quán đang trả giá mua lại Cổ vừa mở (nhờ sòng mở)
@@ -297,6 +309,7 @@ export interface PendingEvent {
   pack?: number;       // Lôi Quan Lang dẫn bầy: số Điện Lang theo cùng
   wildGu?: string[];   // dã Cổ ký sinh trong thú vương / thủ lĩnh bầy
   mult?: number;       // thú ở vùng đi xa: hệ số máu / công
+  trapped?: boolean;   // thú sa bẫy: mất TRAP_HP_CUT khí huyết
   offer?: { item: string; qty: number; price: number }; // thương nhân
 }
 

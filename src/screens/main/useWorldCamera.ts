@@ -10,6 +10,8 @@ const DRAG_PX = 5;
 const WHEEL_K = 0.0015;
 /** Thời gian bay tới một chỗ (ms) */
 const FLY_MS = 450;
+/** Cuộn chuột: độ phóng đuổi theo mức đích, mỗi ms rút ngắn khoảng cách theo hằng số thời gian này (ms) */
+const WHEEL_EASE_MS = 90;
 
 /**
  * Kéo để di, cuộn chuột / chụm hai ngón để phóng (giữ điểm dưới tay đứng yên), bay tới một chỗ.
@@ -22,6 +24,8 @@ export function useWorldCamera(zMaxOf: (s: { w: number; h: number }) => number) 
   const [cam, setCamRaw] = useState<Cam>({ x: WORLD_W / 2, y: WORLD_H / 2, z: 0 });
   const camRef = useRef(cam);
   const fly = useRef(0);
+  /** cuộn chuột đang đuổi theo mức đích; t = 0 khi không chạy */
+  const wheel = useRef({ z: 0, sx: 0, sy: 0, t: 0 });
   const zMin = size.w ? Math.min(size.w / WORLD_W, size.h / WORLD_H) : 0;
 
   /** Giữ máy quay trong tranh: phóng trong [zMin, zMax], tâm không trôi khỏi mép */
@@ -45,7 +49,7 @@ export function useWorldCamera(zMaxOf: (s: { w: number; h: number }) => number) 
 
   /** Bay tới (x, y, z) mượt; người chơi chọn giảm chuyển động thì nhảy thẳng */
   const flyTo = useCallback((to: Cam) => {
-    cancelAnimationFrame(fly.current);
+    cancelAnimationFrame(fly.current); wheel.current.t = 0;
     const from = camRef.current, end = clamp(to);
     if (!from.z || matchMedia("(prefers-reduced-motion: reduce)").matches) { setCam(end); return; }
     const t0 = performance.now();
@@ -63,20 +67,48 @@ export function useWorldCamera(zMaxOf: (s: { w: number; h: number }) => number) 
     const c = camRef.current;
     const z = Math.min(Math.max(c.z * k, zMin), zMax);
     const wx = c.x + (sx - size.w / 2) / c.z, wy = c.y + (sy - size.h / 2) / c.z;
-    setCam({ x: wx - (sx - size.w / 2) / z, y: wy - (sy - size.h / 2) / z, z });
-  }, [setCam, size.w, size.h, zMin, zMax]);
+    const at = (z: number): Cam => ({ x: wx - (sx - size.w / 2) / z, y: wy - (sy - size.h / 2) / z, z });
+    // giới hạn làm đổi độ phóng: tính lại tâm theo độ phóng thật để điểm dưới tay vẫn đứng yên (không trôi)
+    const got = clamp(at(z)).z;
+    setCam(at(got));
+  }, [clamp, setCam, size.w, size.h, zMin, zMax]);
 
-  // cuộn chuột: cần listener không passive để chặn cuộn trang
+  /** Phóng mượt tới mức z quanh điểm màn (sx, sy): dùng cho nút +/− */
+  const zoomTo = useCallback((z: number, sx: number, sy: number) => {
+    const c = camRef.current, k = Math.min(Math.max(z, zMin), zMax) / c.z;
+    const wx = c.x + (sx - size.w / 2) / c.z, wy = c.y + (sy - size.h / 2) / c.z;
+    flyTo({ x: wx - (wx - c.x) / k, y: wy - (wy - c.y) / k, z: c.z * k });
+  }, [flyTo, size.w, size.h, zMin, zMax]);
+
+  // cuộn chuột: cộng dồn vào mức đích, mỗi khung hình đuổi dần theo (không nhảy bậc). Cần listener không passive để chặn cuộn trang
+  const zoomRef = useRef(zoomAt);
+  zoomRef.current = zoomAt;
   useEffect(() => {
     const el = box.current; if (!el) return;
+    const step = (now: number) => {
+      const W = wheel.current, c = camRef.current;
+      // mốc giờ của khung hình có thể sớm hơn lúc ghi cú cuộn: không cho âm, kẻo bước đầu phóng ngược chiều
+      const e = 1 - Math.exp(-Math.max(0, now - W.t) / WHEEL_EASE_MS);
+      W.t = Math.max(W.t, now);
+      const d = Math.log(W.z / c.z), done = Math.abs(d) < 0.003;
+      zoomRef.current(done ? W.z / c.z : Math.exp(d * e), W.sx, W.sy);
+      // mức đích đã kẹp trong [zMin, zMax] nên luôn tới được: chỉ dừng khi tới nơi
+      if (!done) fly.current = requestAnimationFrame(step);
+      else W.t = 0;
+    };
     const onWheel = (e: WheelEvent) => {
-      e.preventDefault(); cancelAnimationFrame(fly.current);
-      const r = el.getBoundingClientRect();
-      zoomAt(Math.exp(-e.deltaY * WHEEL_K), e.clientX - r.left, e.clientY - r.top);
+      e.preventDefault();
+      const W = wheel.current, r = el.getBoundingClientRect();
+      // hoạt ảnh trước đã dừng (xong, hoặc bị kéo / bay cắt ngang) thì lấy mức đang có làm gốc
+      const live = W.t > 0;
+      if (!live) { cancelAnimationFrame(fly.current); W.z = camRef.current.z; }
+      W.z = Math.min(Math.max(W.z * Math.exp(-e.deltaY * WHEEL_K), zMin), zMax);
+      W.sx = e.clientX - r.left; W.sy = e.clientY - r.top;
+      if (!live) { W.t = performance.now(); fly.current = requestAnimationFrame(step); }
     };
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => el.removeEventListener("wheel", onWheel);
-  }, [zoomAt]);
+  }, [zMin, zMax]);
 
   // kéo (một ngón / chuột) và chụm (hai ngón)
   const pts = useRef(new Map<number, { x: number; y: number }>());
@@ -84,7 +116,7 @@ export function useWorldCamera(zMaxOf: (s: { w: number; h: number }) => number) 
   const bind = {
     onPointerDown: (e: RPointerEvent<HTMLDivElement>) => {
       if (e.pointerType === "mouse" && e.button !== 0) return;
-      cancelAnimationFrame(fly.current);
+      cancelAnimationFrame(fly.current); wheel.current.t = 0;
       pts.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (pts.current.size === 1) drag.current = { moved: false, sx: e.clientX, sy: e.clientY, pinch: 0 };
     },
@@ -116,5 +148,5 @@ export function useWorldCamera(zMaxOf: (s: { w: number; h: number }) => number) 
     onClickCapture: (e: RMouseEvent) => { if (drag.current.moved) { e.stopPropagation(); e.preventDefault(); drag.current.moved = false; } },
   };
 
-  return { box, size, cam, setCam, flyTo, zoomAt, zMin, bind };
+  return { box, size, cam, setCam, flyTo, zoomAt, zoomTo, zMin, bind };
 }

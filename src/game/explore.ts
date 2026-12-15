@@ -33,6 +33,8 @@ import { OBSTACLE_BY_ID, OBSTACLE_CHANCE, OBSTACLE_STR, obstaclesOf, type Obstac
 import { ZONE_ICON } from "../data/zoneLinks";
 import { permaStrength } from "./strength";
 import { bodyOf } from "./vitality";
+import { BOON_LOOT_MULT, BOON_WILD_MULT, NEST_WILD_MULT, boonHere, lootBoonLeft, nestHere } from "./siteBoons";
+import { GOAL_GATHER_MULT, TRAP_HP_CUT, addGoal, goalOf, outingEventMult, springTrap } from "./outingRules";
 
 /** Vùng hang động (Cổ chiếu sáng có tác dụng) */
 const CAVE_ZONE = /hang|khe-da|bach-cot/;
@@ -104,11 +106,16 @@ const hurt = (p: Progress, ratio: number) => { p.hp = Math.max(0, p.hp - maxHpOf
 const tire = (p: Progress, n: number) => { p.stamina = Math.max(0, p.stamina - n); };
 
 /** Vật liệu theo bảng rơi của vùng × ưu thế vực / phe (resourceWeights) */
-function gather(p: Progress, sum: ExploreSummary | null, weights: Record<PathId, number>, rand: () => number = Math.random) {
-  const [id] = weightedPick(zoneGatherWeights(currentZone(p), weights), (x) => x[1], rand);
+function gather(p: Progress, sum: ExploreSummary | null, weights: Record<PathId, number>, rand: () => number = Math.random, mult = 1) {
+  // chuyến đi gom vật liệu: nhặt đúng thứ đang tìm, gom kỹ hơn
+  const goal = goalOf(p, "vat"), list = zoneGatherWeights(currentZone(p), weights);
+  const id = goal && list.some(([g]) => g === goal.id) ? goal.id : weightedPick(list, (x) => x[1], rand)[0];
+  if (id === goal?.id) mult *= GOAL_GATHER_MULT;
   const value = LOOT_BY_ID[id]?.value ?? 1;
-  const n = value >= 6 ? 1 : randInt(1, 2, rand);
+  // mult: dấu "Bầy thú lớn" (phần lẻ thành xác suất thêm 1)
+  const n = Math.floor((value >= 6 ? 1 : randInt(1, 2, rand)) * mult + (mult > 1 ? rand() : 0));
   addMat(p, sum, id, n);
+  addGoal(p, "vat", id, n);
   return `${lootName(id)} ×${n}`;
 }
 
@@ -118,6 +125,9 @@ export function pickEnemy(p: Progress, rand: () => number = Math.random) {
   const zone = Object.entries(z.beasts)
     .map(([id, w]) => [ENEMIES.find((e) => e.id === id)!, w] as const)
     .filter(([e]) => e && e.rank <= p.rank + 1);
+  // chuyến đi săn một loài: gặp đúng loài đó
+  const goal = goalOf(p, "thu"), want = goal && zone.find(([e]) => e.id === goal.id);
+  if (want) return want[0];
   if (!zone.length) return ENEMIES.filter((e) => e.rank <= p.rank && !e.unique).sort((a, b) => a.hp - b.hp)[0] ?? ENEMIES[0];
   const hide = 1 - guUtil(p).stealth; // Cổ che khí tức (Liễm Tức, Lam Diện): ít gặp thú mạnh hơn mình
   return weightedPick(zone, ([e, w]) => w * (e.rank > p.rank ? 0.35 * hide : 1), rand)[0];
@@ -143,7 +153,9 @@ export function rollEventId(p: Progress, rand: () => number = Math.random): stri
   const util = guUtil(p);
   // Cổ trinh sát: dễ gặp vật liệu, tránh tai nạn
   const scoutMult = (e: ExploreEventDef) => (e.id === "nhat-vat-lieu" || e.id === "hai-luom" ? 1 + util.scoutFind : BAD.has(e.id) ? 1 - util.scoutAvoid : 1);
-  return weightedPick(EXPLORE_EVENTS.filter((e) => (e.minRank ?? 1) <= p.rank), (e) => zoneEventWeight(zone, e) * scoutMult(e), rand).id;
+  // dấu "Dã Cổ lộ diện" ở địa danh: dễ gặp dã Cổ hơn
+  const wildMult = (boonHere(p, Date.now())?.kind === "da-co" ? BOON_WILD_MULT : 1) * (nestHere(p, Date.now()) ? NEST_WILD_MULT : 1);
+  return weightedPick(EXPLORE_EVENTS.filter((e) => (e.minRank ?? 1) <= p.rank), (e) => zoneEventWeight(zone, e) * scoutMult(e) * (e.id === "co-hoang" ? wildMult : 1) * outingEventMult(p, e.id), rand).id;
 }
 
 /** Một lượt thám hiểm (đột biến p). Gọi khi đủ thể lực. forceId: sự kiện đã rút trước (lối người chơi chọn ở ngã rẽ) */
@@ -156,6 +168,10 @@ export function exploreTurn(c: Character, p: Progress, sum: ExploreSummary | nul
   p.zoneTurns = (p.zoneTurns ?? 0) + 1;
   if (zone.kind === "duong" && p.zoneTurns === zone.cross) log(p, `Đã vượt qua ${zone.name} — có thể sang đầu bên kia.`);
   if (sum) sum.explores += 1;
+  // dấu "Bầy thú lớn" ở địa danh: vật liệu nhiều hơn trong số lượt đầu của khung giờ
+  const boon = boonHere(p, Date.now());
+  const lootMult = lootBoonLeft(p, Date.now()) > 0 ? BOON_LOOT_MULT : 1;
+  if (boon && lootMult > 1) p.boonTurns = { key: boon.key, n: (p.boonTurns.key === boon.key ? p.boonTurns.n : 0) + 1 };
   questOnExplore(p);
   mainQuestEvent(p, { type: "explore", danger: zone.danger });
   const clue = rollClue(p, zone.danger);
@@ -172,11 +188,11 @@ export function exploreTurn(c: Character, p: Progress, sum: ExploreSummary | nul
 
   switch (ev.id) {
     case "yen-binh": if (doLog) p.lastExplore = { id: ev.id, at: Date.now(), text: "", tone: "neutral" }; return; // không ghi nhật ký cho đỡ rối
-    case "nhat-vat-lieu": say(gather(p, sum, weights)); return;
+    case "nhat-vat-lieu": say(gather(p, sum, weights, Math.random, lootMult)); return;
     case "hai-luom": {
       const ids = Object.keys(zone.forage);
       const item = weightedPick(ids, (id) => zone.forage[id]);
-      const n = randInt(1, 3);
+      const n = Math.floor(randInt(1, 3) * lootMult + (lootMult > 1 ? Math.random() : 0));
       addItem(p, sum, item, n);
       say(`${ITEMS[item].name} ×${n}`);
       return;
@@ -196,12 +212,13 @@ export function exploreTurn(c: Character, p: Progress, sum: ExploreSummary | nul
       let first = true;
       const soul = util.soulClue && Math.random() < util.soulClue ? rollClue(p, zone.danger, () => (first ? ((first = false), 0) : Math.random())) : null;
       if (soul && sum) sum.clues = (sum.clues ?? 0) + 1;
-      say(`+${n} nguyên thạch, ${gather(p, sum, weights)}${book ? `, nhặt được ${ITEMS[book].name}!` : ""}${soul ? ` Sưu Hồn: ${soul}` : ""}`);
+      say(`+${n} nguyên thạch, ${gather(p, sum, weights, Math.random, lootMult)}${book ? `, nhặt được ${ITEMS[book].name}!` : ""}${soul ? ` Sưu Hồn: ${soul}` : ""}`);
       return;
     }
     case "co-hoang": {
-      if (!zone.wildGu.length) { say(gather(p, sum, weights)); return; }
-      const id = zone.wildGu[randInt(0, zone.wildGu.length - 1)];
+      if (!zone.wildGu.length) { say(gather(p, sum, weights, Math.random, lootMult)); return; }
+      // tổ dã Cổ: gặp đúng loài của tổ
+      const id = nestHere(p, Date.now())?.gu ?? zone.wildGu[randInt(0, zone.wildGu.length - 1)];
       p.gu.push(newGu(id, "hoang", p.rank));
       if (sum) sum.wildGu += 1;
       say(`bắt được ${GU_GAME[id].name}!`);
@@ -228,6 +245,9 @@ export function exploreTurn(c: Character, p: Progress, sum: ExploreSummary | nul
       const pending: Progress["pendingEvent"] = { id: ev.id, at: Date.now() };
       if (ev.id === "da-thu") {
         pending.enemyId = pickEnemy(p).id;
+        // bẫy đã chín ở đây: thú mồi dụ tới, sa bẫy mất máu
+        const trapped = springTrap(p, currentZone(p).id, Date.now());
+        if (trapped) { pending.enemyId = trapped; pending.trapped = true; }
         // lang triều / báo động: Điện Lang tràn khắp núi
         if (p.areaKey === areaKeyOf(c) && tideClock(villageOf(c.factionId)).phase !== "binh" && Math.random() < TIDE_WOLF_CHANCE) pending.enemyId = Math.random() < 0.15 ? "dung-dien-lang" : "dien-lang";
         const route = !!ROUTE_AREAS[p.areaKey];
@@ -316,6 +336,8 @@ export function resolveEvent(c: Character, p0: Progress, choiceId: string, rand:
       if (r.outcome === "win") {
         applyBattleHp(p, r.hpAfter);
         questOnKill(p, enemy.id);
+        p.beastLore = { ...p.beastLore, [enemy.id]: (p.beastLore[enemy.id] ?? 0) + 1 };
+        addGoal(p, "thu", enemy.id, 1);
         mainQuestEvent(p, { type: "kill", enemyId: enemy.id, rank: enemy.rank });
         if (tame?.gu && rand() < enslaveChance(tame.gu, enemy, !!pe.king)) {
           addPet(p, enemyDefOf(enemy.id), !!pe.king, tame.gu, `pet-${Date.now().toString(36)}-${Math.floor(rand() * 1e6)}`);
@@ -498,8 +520,10 @@ function rollBook(p: Progress, chance: number, rand: () => number = Math.random)
 
 const enemyDefOf = (id?: string) => ENEMIES.find((e) => e.id === id) ?? ENEMIES[0];
 /** Dã thú đang gặp (có tính thú vương) */
-export const encounterEnemy = (pe: { enemyId?: string; king?: boolean; pack?: number; wildGu?: string[]; mult?: number }): EnemyDef =>
-  ({ ...routeScale(pe.pack ? packEnemy(pe.pack, pe.enemyId) : beastStats(enemyDefOf(pe.enemyId), !!pe.king), pe.mult ?? 1), wildGu: pe.wildGu });
+export function encounterEnemy(pe: { enemyId?: string; king?: boolean; pack?: number; wildGu?: string[]; mult?: number; trapped?: boolean }): EnemyDef {
+  const e = routeScale(pe.pack ? packEnemy(pe.pack, pe.enemyId) : beastStats(enemyDefOf(pe.enemyId), !!pe.king), pe.mult ?? 1);
+  return { ...e, hp: pe.trapped ? Math.round(e.hp * (1 - TRAP_HP_CUT)) : e.hp, wildGu: pe.wildGu };
+}
 
 export const pendingDef = (p: Progress) => (p.pendingEvent ? EVENT_BY_ID[p.pendingEvent.id] : null);
 export { lootName, maxStaminaOf };

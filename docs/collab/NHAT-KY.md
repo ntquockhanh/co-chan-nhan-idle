@@ -321,3 +321,87 @@ Mẫu: `- 2026-12-08 [A] …`
 - Ảnh: `src/assets/art/vien-dia/bd-vd-*.jpg` (cắt giữa 4:3 → 3:2, 1536×1024, che dấu sao Gemini), khai báo ở `src/data/vienDiaArt.ts` (`SITE_TILES`: vực, ảnh, khung trên Ngũ Vực).
 - `WorldMap.tsx`: mỗi vực một lớp có mặt nạ theo ranh giới (`worldMapShapes.ts`, loang mép `REGION_EDGE_BLUR` = 6 px) chứa các ô của vực; ô hiện dần theo `AREA_FADE` tính trên cỡ ô, ngoài khung nhìn thì không vẽ; vẽ dưới tranh khu. Mỗi ô loang mép ~3–6% (CSS `.wmap-vd-tile`). Bỏ cách 1 (tranh khu vực đặt giữa vực cho mọi người chơi) vì ô đã phủ kín.
 - Soát 1440×900 và 390×844 năm vực, không lỗi console. Chỗ hai ô kề nhau hiện thành dải sương mỏng.
+
+## 2026-12-15 — [A] Bản đồ lớn: sương trắng, phóng mượt, bớt chồng tranh
+- `WorldFog.tsx`: sương màu trắng (`FOG_RGB` 255,255,255), bỏ vân mây nâu. Vẽ một lần lên canvas 1536×1024 theo toạ độ Ngũ Vực, đặt trong `.wmap-world` (đi theo phép phóng); chỉ vẽ lại khi điểm tan sương đổi, không vẽ lại mỗi lần kéo / phóng.
+- `useWorldCamera.ts`: cuộn chuột cộng dồn vào mức đích rồi đuổi dần theo mỗi khung hình (`WHEEL_EASE_MS` = 90, tự đặt); thêm `zoomTo` (bay mượt) cho nút +/−. Đo: 60 khung/giây, không rớt khung.
+- `WorldMap.tsx`: bỏ lớp tranh vực (`REGION_MAPS`) vì 16 ô địa danh đã phủ kín, vẽ hai lớp là lệch địa hình. Cả lớp ô hiện cùng một độ rõ theo `TILE_FADE` [1.15, 1.6] × mức cả Ngũ Vực vừa khung (trước đây mỗi ô tính theo cỡ riêng nên ô đậm ô nhạt). Chỉ vẽ tranh khu đang ở (không vẽ tranh khu thương đội / Tam Xoa chồng lên ô), hiện theo `AREA_ART_FADE` [0.5, 0.8] (tự đặt). Hai hằng số này chờ người chơi chốt.
+- tsc sạch, 34 file test qua, soát 1440×900 và 390×844, không lỗi console.
+
+## 2026-12-15 — [A] Săn ở đây, đi xa mất thời gian, dấu biến cố trên bản đồ (người chơi chọn A + C + D)
+- A: nút "Lên đường" → "Săn ở đây" (lõi lượt 10 giây giữ nguyên). Thẻ địa danh ghi dã thú, dã Cổ, sản vật (lấy từ `beasts` / `wildGu` / `gather` của vùng); thẻ tự lật xuống khi địa danh ở nửa trên, không tràn mép.
+- C: `worldTravel.ts` — địa danh xa hơn `TRIP_NEAR_PX` 150 px thì đi mất giờ thật theo `TRIP_BANDS` (≤450 px: 1 giờ / 30 thể lực; ≤900: 4 giờ / 60; xa hơn: 8 giờ / 100). Trên đường không nhận gì (người chơi sẽ thêm biến cố đường đi sau), không săn / tu luyện; `settleTrip` trong `tick` và `simulateOffline`; "Bỏ chuyến" ở lại chỗ cũ, không hoàn thể lực. Bản đồ vẽ nét đứt và dấu nhân vật trượt theo giờ. Nguyên tác: đi giữa các núi Nam Cương theo thương đội nhiều ngày (ch. ~228–250).
+- D: `game/siteBoons.ts` — mỗi khung 2 giờ, mỗi vực 3 dấu bốc theo giờ (mọi người cùng thấy): "Bầy thú lớn" vật liệu ×1,5 trong 30 lượt săn đầu; "Dã Cổ lộ diện" sự kiện gặp dã Cổ ×2 (chỉ nơi có dã Cổ). Áp trong `explore.ts` (`gather`, hái lượm, `rollEventId`). Thú triều / sào huyệt / truyền thừa đang mở: dấu cạnh sơn trại (theo `actStatus`).
+- Save mới: `trip`, `boonTurns` (types, newProgress, save.ts). Test `tests/siteTrip.test.ts`.
+- Ảnh hưởng nhiều người chơi: dấu D bốc theo khung giờ, sau này máy chủ chốt.
+- tsc sạch, 35 file test qua, soát 1440×900 và 390×844, không lỗi console.
+
+## 2026-12-15 — [A] Bản đồ Ngũ Vực một tranh (BD-NV-HD), bỏ tranh ghép
+- Người chơi không thích bản đồ ghép. Antigravity không nhận được lệnh (đang có cửa sổ khác trên cùng) nên tạo bằng Gemini web /u/5: sửa trên tranh cũ (kê dải sương thành 4:3), ra 2336×1752, cắt về 3:2 2336×1557, vá dấu sao; đè `ban-do-ngu-vuc.jpg`. Bố cục khớp tranh cũ nên `worldMapShapes.ts`, toạ độ địa danh giữ nguyên (không chạy lại `ngu-vuc-mask.mjs`).
+- `WorldMap.tsx`: bỏ lớp 16 tranh ô vien-dia (cùng `REGION_MASK`, `TILE_FADE`) và lớp tranh khu (`AREA_ART_FADE`); CSS `.wmap-soft`, `.wmap-vd*` bỏ theo. `src/data/vienDiaArt.ts`, `assets/art/vien-dia/*.jpg`, `zoneMaps` còn trong repo nhưng bản đồ lớn không dùng nữa (chờ người chơi quyết xoá hay giữ).
+- Phóng sát tầm khu (Thanh Mao Sơn) tranh mờ vì một tranh 2336 px phủ cả Ngũ Vực.
+- tsc sạch, 35 file test qua, soát 1440×900, không lỗi console.
+- Người chơi chọn: giới hạn phóng + giữ tranh khu đang đứng + xoá tranh ô. `WorldMap.tsx`: `WORLD_SHARP_Z` = 2.5 (tự đặt; tranh 2336 px còn nét), sát hơn chỉ khi tâm nhìn trong khu đang đứng có tranh khu (`limit` truyền vào `useWorldCamera`: phóng vào chỗ khác dừng ở mức nét, đang sát mà kéo ra ngoài thì giữ tâm trong khu). Tranh khu hiện theo `AREA_ART_FADE` [1, 1.3] × `WORLD_SHARP_Z` (tự đặt), CSS `.wmap-soft` giữ lại. Đứng ở địa danh nguyên tác: tối đa 2.5. Con lăn dừng đuổi khi chạm giới hạn.
+- Xoá `src/data/vienDiaArt.ts` và 16 ảnh `src/assets/art/vien-dia/` (git rm). `zoneMaps.ts` giữ vì tranh khu cần.
+- tsc sạch, 35 file test qua, soát 1440×900 và 390×844, không lỗi console.
+- Sửa phóng: kẹt ở 2.5 khi phóng vào Thanh Mao Sơn bằng con lăn (luật cũ đòi tâm khung nằm trong khu) và bản đồ trôi khi chạm giới hạn. Luật mới: phóng sát được khi tâm tranh khu còn trong `DEEP_VIEW` = 0.9 khung nhìn (tự đặt); `zoomAt` tính lại tâm theo độ phóng thật để điểm dưới tay đứng yên. Rê chuột vào địa danh: bảng thông tin ở góc trái (`.wmap-hover`, ẩn trên máy cảm ứng), dùng chung `siteInfo` với thẻ chạm.
+
+### 2026-12-15 [A] Bản đồ lớn: lớp nét mực chi tiết (phương án 1)
+- Mới `src/art/inkDetail.ts` (hàm thuần): `traceEdges` dò mép đậm nhạt của tranh Ngũ Vực, đặt nét ngắn dọc sống núi / bờ nước; `scatterInk` rải hình rừng / cồn cát / sóng / cỏ theo màu tranh và vực. Test `tests/inkDetail.test.ts`.
+- Mới `src/screens/main/WorldInk.tsx`: SVG trong `.wmap-world`, chỉ vẽ ô 128px trong khung nhìn, mép gom thành một path mỗi ô. Hiện dần khi phóng (INK_FADE 1.6→2.6).
+- `WORLD_SHARP_Z` 2.5 → 6. Đo: 60fps khi zoom, không cần thư viện (PixiJS là phương án dự phòng nếu máy yếu giật).
+- Số tự đặt chờ chốt: EDGE_STEP 3.5, EDGE_MIN 34, EDGE_STRONG 60, INK_STEP 7, tỉ lệ giữ hình 0.45 (rừng) / 0.3 (khác), màu nét trong WorldInk.
+- (cùng ngày) Người chơi chê nét mực xấu → **bỏ hẳn** lớp nét (xoá inkDetail.ts, WorldInk.tsx, test, CSS). Bỏ luôn giới hạn "chỉ phóng sát trong khu đang đứng" (WORLD_SHARP_Z, DEEP_VIEW, tham số `limit` của useWorldCamera) vì làm zoom kẹt ở chỗ khác: giờ phóng tối đa như nhau ở mọi nơi.
+- (cùng ngày) Sửa kẹt zoom ở mức tối đa / tối thiểu: mốc giờ khung hình rAF sớm hơn lúc ghi cú cuộn → bước đầu phóng ngược chiều, bị kẹp, vòng đuổi tưởng chạm giới hạn mà dừng. Kẹp dt ≥ 0, chỉ dừng khi tới mức đích (useWorldCamera).
+
+### 2026-12-15 [A] Đi bộ tự do trên bản đồ lớn (thay chuyến đi xa 1/4/8 giờ)
+- Bấm chỗ trống hoặc "Đi tới" ở thẻ địa danh: đi bộ tới đúng điểm đó theo thời gian thật (`walkTo`, `tickWalk` trong `worldTravel.ts`, chạy trong `tickMut` nên offline cũng đi). Vừa đi vừa săn: chỗ săn = địa danh / vùng khu nhà gần nhất (đã mở khoá), tan sương dọc đường. Tới nơi đứng đúng chỗ bấm, săn tiếp. "Dừng lại" đứng giữa đường.
+- Đi bộ không tốn thể lực; hết thể lực thì vẫn đi, nghỉ chờ hồi rồi tự săn. Đang đi chỉ săn hoặc nghỉ (không tu luyện).
+- Số tự đặt (người chơi chốt hướng 2026-12-15): `WALK_CROSS_MS` 2 giờ (nhất chuyển đi ngang Nam Cương), `WALK_RANK_MULT` 1,5 mỗi chuyển. Bỏ `TRIP_NEAR_PX`, `TRIP_BANDS`, `SITE_STAMINA`.
+- Save: `SiteTrip` đổi thành {site, from, to, ms, done}; thêm `pos` (chỗ dừng chân lẻ). Save cũ đang đi chuyến kiểu cũ → chuyển sang đi bộ, giữ phần đường đã đi.
+- Giữ nguyên: đi trong khu nhà (bấm vùng), theo thương đội.
+
+### 2026-12-15 [A] Săn trên bản đồ: dấu động tĩnh, lần dấu thú vương, hiểu biết loài, tổ dã Cổ
+- Thẻ ngã rẽ (Lối trái / phải) → **dấu động tĩnh** quanh nhân vật trên bản đồ (`WorldMap.tsx`, CSS `.wmap-sign`); xoá `ExploreForks.tsx` + CSS `.xfork*`. Logic ngã rẽ giữ nguyên (`exploreForks.ts`). Ảnh sương cũ dùng cho dấu chưa rõ.
+- **Lần dấu thú vương** (`exploreForks.ts`): vùng độ hiểm ≥2, lối dã thú có `TRACK_CHANCE` 0,15 thành "Dấu chân thú vương"; lần `TRACK_STEPS` 4 bước (−1 mỗi bậc Cổ điều tra, −1 mỗi mốc hiểu biết loài `LORE_TIERS` [10, 30], ít nhất 1) thì gặp đúng con thú vương đó. Mỗi bước tốn thể lực như một lượt.
+- **Hiểu biết loài** `beastLore`: +1 mỗi lần thắng một loài (`resolveEvent`).
+- **Tổ dã Cổ** (`siteBoons.ts`): mỗi vực `NEST_COUNT` 2 tổ, dời chỗ sau `NEST_WINDOW_MS` 3 ngày (seeded, mọi người chơi thấy như nhau — ảnh hưởng nhiều người chơi), dã Cổ ×`NEST_WILD_MULT` 3 và đúng loài của tổ. Dấu trên bản đồ + dòng trong thẻ địa danh.
+- Camera hai tầng: lên đường thì lùi ra thấy cả đường; tới nơi thì phóng vào khu.
+- Save: thêm `track`, `beastLore` (types, newProgress, save). Test `tests/hunt.test.ts`.
+- Chưa làm: kỳ ngộ ẩn trên đường (chờ chốt nội dung — lưu ý `inheritance.ts` đã quyết không dùng truyền thừa Hoa Tửu Hành Giả).
+
+### 2026-12-15 [A] Bản đồ lớn phóng nét: ô tranh Real-ESRGAN (phương án A)
+- Phóng `ban-do-ngu-vuc.jpg` ×4 (9344×6228) bằng Real-ESRGAN ncnn (x4plus, chạy trên máy; công cụ không đưa vào repo), cắt ô 512 px hai tầng ×2 (70 ô), ×4 (247 ô) → `src/assets/art/world-tiles/` (3 MB webp q70). Khai báo `src/data/worldTiles.ts` (glob).
+- `WorldTiles.tsx`: chọn tầng theo `cam.z × devicePixelRatio`, chỉ vẽ ô trong khung nhìn, đè lên tranh gốc. Ô đặt theo toạ độ pixel ô trong lớp `.wmap-tiles` thu nhỏ — đặt theo đơn vị Ngũ Vực thì Chrome làm tròn vị trí trước khi phóng, lệch ~4 px màn thành vết kẻ.
+- Đo: zoom 60 khung/giây, 0 khung chậm; build qua. Chi tiết thêm là AI đoán (hơi bệt), không có nét vẽ thật.
+
+## 2026-12-15 [A] Đi đường mòn + bay bằng Cổ cánh; bỏ đi bộ tự do; động tĩnh thành thẻ
+- Bỏ đi bộ tự do thời gian thật (trường `trip`, `pos`; `walkTo/tickWalk/cancelTrip`). Save cũ đang đi → coi như đã tới nơi (`save.ts`).
+- `worldTravel.ts`: mạng đường mòn (3 láng giềng gần + cây khung mỗi vực; cửa ải giữa hai vực nếu cặp địa danh gần nhất ≤ 200px; cổng khu nhà nối 3 địa danh gần). `planTravel` (đi bộ: Dijkstra theo thể lực, tung biến cố từng chặng, thiếu sức dừng giữa đường; bay: thẳng, tốn chân nguyên) + `commitTravel` (bất biến).
+- Cổ cánh nguyên tác (Lôi Dực, Ưng Dực, Tí Cốt Dực, Cốt Dực, Yến Dực, Ưng Dương) cho bay; Cổ bộ pháp (Huyết Bộ, Hồng Quang, Lang Bôn, Truy Phong) giảm thể lực đi bộ.
+- `WorldMap`: chạm địa danh / vùng khu nhà → thẻ xem trước tuyến (nét son) + nút Đi bộ / Bay; dấu nhân vật chạy theo đường ≤ 2,5 giây. Bấm chỗ trống chỉ đóng thẻ. Nét đường mòn mờ trên tranh.
+- Động tĩnh khi săn: bỏ dấu tròn quanh nhân vật, thành hàng thẻ to ở giữa màn thám hiểm (`.xsign` trong `ExploreTab`).
+- Số tự đặt chờ chốt: ROAD_K 3, GATE_MAX_PX 200, ROAD_PX_PER_STAMINA 8, ROAD_DANGER_COST [1; 1,25; 1,5], FLY_RANGE_PX {3: 600, 4: 1000, 5: 1500}, RUN_STAMINA_MULT 0,5, LEG_MS 350, TRAVEL_MAX_MS 2500.
+- 2026-12-15 [A] Bỏ nét đường mòn luôn hiện; tuyến chỉ hiện khi rê chuột vào địa danh hoặc khi thẻ đang mở (điện thoại), nét son mảnh 1,5px.
+- 2026-12-15 [A] Địa danh đã tới: ô son viền giấy + quầng sáng, chữ tên màu son (trước là ô mực đậm, chìm vào tranh).
+- 2026-12-15 [A] Sơn trại của thế lực chưa có VILLAGE_AT (trùng vùng đầu) đè lên tên vùng / dấu nhân vật: WorldMap đẩy dấu sơn trại lên trên vùng sát nhất khi cách dưới VILLAGE_GAP = 90px màn.
+
+## 2026-12-15 [A] "Lên đường": chuyến đi có mục tiêu + bẫy (thay "Săn ở đây")
+- `outingRules.ts` (luật, không import explore) + `outing.ts` (goalsOf, startOuting, extendOuting, endOuting, stepOuting, settleOuting; baitOf, placeTrap, trapBlock, collectTrap). Móc vào `explore.ts` (gather / pickEnemy / co-hoang / thắng trận đếm mục tiêu; rollEventId × outingEventMult), `exploreForks.takeFork` (đếm chặng), `tickMut` (đổi chỗ bỏ chuyến; kết thúc khi xong sự kiện).
+- Save: `outing: Outing | null`, `traps: Trap[]` (types, newProgress, save.ts). Test: `tests/outing.test.ts`.
+- UI: nút "Lên đường" mở thẻ chọn mục tiêu + đặt bẫy; chip tiến độ trên màn thám hiểm; thẻ hết chuyến (Về / Đi thêm 3 chặng / Chuyến mới); nút "Thu bẫy"; dấu bẫy trên bản đồ (chín thì viền son).
+- Số người chơi đã chốt: 5 chặng, +3 đi thêm, thẻ khớp ×2, thưởng ×1,5, gom 8, mồi ×2 phần ăn, bẫy 4 giờ, 60/25/15%, tối đa 3, hỏng sau 24 giờ.
+- Số mình thêm (chờ chốt): GOAL_GATHER_MULT ×2 (nhặt đúng vật liệu đang tìm gấp đôi), EXTRA_MULT ×1,5 (chặng đi thêm), bẫy thú mồi 2 thịt thú, mỗi nơi 1 bẫy.
+- 2026-12-15 [A] Người chơi chốt cả 4 số thêm (×2 nhặt đúng vật liệu, ×1,5 chặng đi thêm, 2 thịt thú mồi, 1 bẫy mỗi nơi) và giữ gom 8. Ghi vào QUYET-DINH.md.
+- 2026-12-15 [A] Thẻ Tam Vương (Khuyển / Tín / Bạo) trên bản đồ không đóng được → gom vào InfoPanel ('Bảng tin', gập / mở, nhớ trạng thái ở localStorage 'ccn-info-closed', tự ẩn khi không có thẻ). Thẻ thông tin tương tự sau này bỏ vào đây.
+- 2026-12-16 [A] Dòng nhật ký (ExploreLog) trên bản đồ bị Bảng tin che → gom vào đầu Bảng tin.
+- 2026-12-16 [A] Bảng tin trên bản đồ: đầu bảng đứng yên, chỉ thân bảng cuộn (trước cả khung zov-cards cuộn, mất đầu bảng).
+- 2026-12-16 [A] Nhật ký đường đi chuyển lên giữa thanh trên (MainScreen, chỉ ở Thám hiểm; bung ra thả xuống đè bản đồ); bỏ khỏi Bảng tin và màn đang đi. Bảng tin: khung zov-cards không cuộn nữa (:has(.xinfo)), chỉ thân bảng cuộn — sửa lỗi mất đầu bảng ở cửa sổ thấp.
+- 2026-12-16 [A] Bảng 'Lên đường' làm lại (OutingPicker.tsx): bảng giữa màn (portal), tab Bắt Cổ / Gom / Săn / Đặt bẫy có đếm, lưới ô tranh (GoodThumb cho Cổ / vật liệu, BEAST_ART cho thú), chấm màu chuyển, mồi có/cần; cuộn bên trong, ✕ / chạm nền để đóng. Thay thẻ chữ dài cũ.
+- 2026-12-16 [A] Màn thám hiểm: thẻ động tĩnh ra giữa (ngay dưới nhân vật), to hơn, nền trong suốt; thẻ sự kiện và trận đánh cũng ra giữa (cả màn rộng), lớp thám hiểm z-index 6 trên nút phóng; `.xfield-mid > *` bỏ áp cho .modal-backdrop (trận đánh từng bị bóp thành cột trái). Bấm động tĩnh hiện thông báo kết quả 3 giây (`.xtoast`, TOAST_MS). Bảng rê chuột địa danh chuyển sang phải (dưới Hoạt động), khỏi đè nút Rút về / Bảng tin.
+
+## 2026-12-16 · [A] Bỏ farm Cổ, bẫy chỉ làm thú mất máu, thẻ địa danh gọn
+- `outing.ts` / `outingRules.ts` / `types.ts`: bỏ mục tiêu "co" và bẫy dã Cổ; bỏ `collectTrap`, `TRAP_ODDS`, `baitOf`. Bẫy chín → `springTrap` ở lượt gặp dã thú: thú mồi dụ tới, `pendingEvent.trapped`, `encounterEnemy` trừ `TRAP_HP_CUT` = 0,3 khí huyết (tự đặt, chờ chốt).
+- `save.ts`: save cũ có chuyến bắt Cổ → bỏ chuyến; bẫy dã Cổ → bỏ.
+- UI: OutingPicker còn Gom / Săn / Đặt bẫy; bỏ nút "Thu bẫy"; dấu bẫy trên bản đồ chỉ mở thẻ đi. Thẻ bấm địa danh chỉ tên + nút đi (thông tin chỉ hiện khi máy không có hover).
+- Còn giữ (chờ người chơi): sự kiện ngẫu nhiên "Cổ hoang", tổ dã Cổ, phúc địa "Dã Cổ lộ diện".

@@ -1,56 +1,223 @@
-// Đi tới một địa danh trên bản đồ lớn (hàm thuần): tốn thể lực theo đường xa, khoá theo chuyển và theo vực bích.
-import { SITE_AREA, SITE_AT, SITE_REGION, ZONE_BY_ID } from "../data/exploreZones";
-import { REGIONS } from "../data/regions";
-import { inRect } from "../data/worldMap";
-import { currentZone, log } from "./explore";
+// Đi đường trên bản đồ lớn (hàm thuần): các địa danh nối nhau bằng đường mòn; bấm địa danh → xem trước tuyến → đi bộ (thể lực)
+// hoặc bay bằng Cổ cánh (chân nguyên). Tới nơi ngay sau hoạt cảnh, không chờ thời gian thật. Khoá theo chuyển và vực bích.
+// Người chơi chốt hướng 2026-12-15 (đường mòn + xem trước tuyến; Cổ di chuyển thay "cước lực"; bỏ kiểu bấm đâu đi đó).
+import { EXPLORE_EVENTS } from "../data/exploreEvents";
+import { SITE_AREA, SITE_AT, SITE_REGION, ZONE_BY_ID, areaKeyOf, zonesOf } from "../data/exploreZones";
+import { REGIONS, type RegionId } from "../data/regions";
+import { areaRegion, inRect } from "../data/worldMap";
+import { ROAD_EVENT_CHANCE, zoneLinks } from "../data/zoneLinks";
+import { GU_GAME } from "../data/guGame";
+import { currentZone, exploreTurn, log, zoneEventWeight } from "./explore";
+import { capacityOf, clone, resourceWeights } from "./progression";
+import { weightedPick } from "./rng";
 import { areaBox } from "./worldFog";
+import { exitBlock } from "./zoneWalk";
 import type { Character, Progress } from "./types";
 
-/** Game (tự đặt): thể lực đi tới một địa danh = gốc + 1 mỗi SITE_STAMINA_PX pixel tranh Ngũ Vực, không quá mức trần */
-export const SITE_STAMINA = { base: 10, perPx: 40, max: 40 } as const;
 /**
  * Nguyên tác: vực bích ngăn năm vực, phàm nhân hầu như không vượt được.
  * Game (tự đặt): sang địa danh ở vực khác vực nhà cần đạt chuyển này (chuyển cao nhất của phàm nhân).
  */
 export const REGION_GATE_RANK = 5;
 
+/** Game (tự đặt): mỗi địa danh nối với ROAD_K địa danh gần nhất cùng vực (thêm cây khung để vực nào cũng đi khắp được) */
+export const ROAD_K = 3;
+/** Game (tự đặt): hai vực có cặp địa danh gần nhau dưới mức này (pixel tranh Ngũ Vực) thì có một cửa ải nối qua vực bích */
+export const GATE_MAX_PX = 200;
+/** Game (tự đặt): đi bộ tốn 1 thể lực mỗi ROAD_PX_PER_STAMINA pixel đường; đường hiểm tốn hơn theo độ hiểm [1, 2, 3] */
+export const ROAD_PX_PER_STAMINA = 8;
+export const ROAD_DANGER_COST = [1, 1.25, 1.5] as const;
+
+/**
+ * Cổ di chuyển trong nguyên tác (Saga of Gu, loại "Movement"), đều từ tam chuyển:
+ * Cổ cánh thì bay thẳng, tốn chân nguyên — một không khiếu đầy bay được FLY_RANGE_PX theo chuyển của Cổ (số tự đặt);
+ * Cổ chạy (bộ pháp) thì đi bộ đỡ tốn thể lực, còn RUN_STAMINA_MULT (số tự đặt).
+ */
+export const FLY_GU = ["thunderwings-gu", "eagle-wings-gu", "arm-bone-wings-gu", "bone-wings-gu", "swallow-wings-gu", "eagle-rise-gu"] as const;
+export const RUN_GU = ["blood-steps-gu", "rainbow-light-gu", "wolf-sprint-gu", "chasing-wind-gu"] as const;
+export const FLY_RANGE_PX: Record<number, number> = { 3: 600, 4: 1000, 5: 1500 };
+export const RUN_STAMINA_MULT = 0.5;
+
+type Who = Pick<Character, "regionId" | "factionId">;
+/** Một chặng trên mạng đường: địa danh, hoặc vùng của khu nhà */
+export interface Node { id: string; area: string; at: [number, number]; region: RegionId }
+interface Graph { nodes: Map<string, Node>; adj: Map<string, string[]>; edges: [string, string][] }
+
+const dist = (a: Node, b: Node) => Math.hypot(a.at[0] - b.at[0], a.at[1] - b.at[1]);
+const danger = (id: string) => ZONE_BY_ID[id]?.danger ?? 1;
+
+const graphCache = new Map<string, Graph>();
+/** Mạng đường của một người chơi (khu nhà mỗi thế lực một chỗ). Tính một lần rồi giữ */
+export function roadGraph(c: Who): Graph {
+  const key = `${c.regionId}/${c.factionId}`;
+  const hit = graphCache.get(key);
+  if (hit) return hit;
+  const home = areaKeyOf(c), box = areaBox(c, home), homeRegion = areaRegion(home, c.regionId) as RegionId;
+  const nodes = new Map<string, Node>();
+  for (const [id, at] of Object.entries(SITE_AT)) nodes.set(id, { id, area: SITE_AREA, at, region: SITE_REGION[id] });
+  for (const z of zonesOf(home)) nodes.set(z.id, { id: z.id, area: home, at: inRect(box, z.pos), region: homeRegion });
+  const set = new Set<string>();
+  const add = (a: string, b: string) => { if (a !== b) set.add(a < b ? `${a}|${b}` : `${b}|${a}`); };
+  const sites = [...nodes.values()].filter((n) => n.area === SITE_AREA);
+  // trong vực: k láng giềng gần nhất + cây khung nhỏ nhất (Prim)
+  for (const r of new Set(sites.map((n) => n.region))) {
+    const rs = sites.filter((n) => n.region === r);
+    for (const n of rs) rs.filter((m) => m !== n).sort((a, b) => dist(n, a) - dist(n, b)).slice(0, ROAD_K).forEach((m) => add(n.id, m.id));
+    const inTree = new Set([rs[0].id]);
+    while (inTree.size < rs.length) {
+      let best: [number, string, string] = [Infinity, "", ""];
+      for (const a of rs) if (inTree.has(a.id)) for (const b of rs) if (!inTree.has(b.id) && dist(a, b) < best[0]) best = [dist(a, b), a.id, b.id];
+      add(best[1], best[2]); inTree.add(best[2]);
+    }
+  }
+  // cửa ải qua vực bích: cặp địa danh gần nhất giữa hai vực kề nhau
+  const regions = [...new Set(sites.map((n) => n.region))];
+  for (let i = 0; i < regions.length; i++) for (let j = i + 1; j < regions.length; j++) {
+    let best: [number, string, string] = [Infinity, "", ""];
+    for (const a of sites) if (a.region === regions[i]) for (const b of sites) if (b.region === regions[j] && dist(a, b) < best[0]) best = [dist(a, b), a.id, b.id];
+    if (best[0] <= GATE_MAX_PX) add(best[1], best[2]);
+  }
+  // khu nhà: đường trong khu giữ nguyên; vùng đầu (cổng) nối ra các địa danh gần nhất cùng vực
+  for (const [a, b] of zoneLinks(home)) add(a, b);
+  const gate = nodes.get(zonesOf(home)[0].id)!;
+  sites.filter((n) => n.region === homeRegion).sort((a, b) => dist(gate, a) - dist(gate, b)).slice(0, ROAD_K).forEach((m) => add(gate.id, m.id));
+  const edges = [...set].map((s) => s.split("|") as [string, string]);
+  const adj = new Map<string, string[]>();
+  for (const [a, b] of edges) { adj.set(a, [...(adj.get(a) ?? []), b]); adj.set(b, [...(adj.get(b) ?? []), a]); }
+  const g = { nodes, adj, edges };
+  graphCache.set(key, g);
+  return g;
+}
+
+/** Chặng đang đứng */
+export const hereId = (p: Pick<Progress, "exploreZone">) => p.exploreZone;
 /** Chỗ nhân vật đang đứng (toạ độ Ngũ Vực) */
-export function herePos(c: Pick<Character, "regionId" | "factionId">, p: Progress): [number, number] {
-  return inRect(areaBox(c, p.areaKey), currentZone(p).pos);
+export function herePos(c: Who, p: Progress): [number, number] {
+  return p.areaKey === SITE_AREA ? SITE_AT[p.exploreZone] : inRect(areaBox(c, p.areaKey), currentZone(p).pos);
 }
 
-/** Thể lực đi từ chỗ đang đứng tới địa danh */
-export function siteCost(c: Pick<Character, "regionId" | "factionId">, p: Progress, id: string): number {
-  const [x0, y0] = herePos(c, p), [x1, y1] = SITE_AT[id];
-  return Math.min(SITE_STAMINA.max, SITE_STAMINA.base + Math.floor(Math.hypot(x1 - x0, y1 - y0) / SITE_STAMINA.perPx));
-}
-
-/** Khoá theo chuyển và vực bích (không xét thể lực, đang bận): null = mở */
+/** Khoá theo chuyển và vực bích (không xét đang bận): null = mở */
 export function siteLock(c: Pick<Character, "regionId">, rank: number, id: string): string | null {
   const z = ZONE_BY_ID[id], region = SITE_REGION[id];
   if (!z || !region) return "Không có đường tới nơi này.";
   if (region !== c.regionId && rank < REGION_GATE_RANK) return `Vực bích ngăn đường sang ${REGIONS[region].name}: cần đạt ${REGION_GATE_RANK} chuyển.`;
   return rank < z.minRank ? `Cần đạt ${z.minRank} chuyển.` : null;
 }
+const nodeLock = (c: Who, rank: number, n: Node) =>
+  n.area === SITE_AREA ? siteLock(c, rank, n.id) : rank < (ZONE_BY_ID[n.id]?.minRank ?? 1) ? `Cần đạt ${ZONE_BY_ID[n.id].minRank} chuyển.` : null;
 
-/** Lý do chưa đi được (null = đi được) */
-export function siteBlock(c: Character, p: Progress, id: string): string | null {
-  if (p.areaKey === SITE_AREA && p.exploreZone === id) return "Đang ở đây rồi.";
-  if (p.activity === "tham-hiem" || p.pendingEvent) return "Đang thám hiểm — dừng lại trước đã.";
-  if (p.injured) return "Đang trọng thương.";
-  const lock = siteLock(c, p.rank, id);
-  if (lock) return lock;
-  const cost = siteCost(c, p, id);
-  return p.stamina < cost ? `Cần ${cost} thể lực.` : null;
+/** Cổ di chuyển đã luyện hoá, chuyển cao nhất (0 = không có) */
+const bestGu = (p: Progress, ids: readonly string[]) =>
+  Math.max(0, ...(p.gu ?? []).filter((g) => g.refined && ids.includes(g.defId)).map((g) => GU_GAME[g.defId]?.rank ?? 0));
+export const flyRank = (p: Progress) => bestGu(p, FLY_GU);
+const runs = (p: Progress) => bestGu(p, RUN_GU) > 0;
+
+/** Thể lực đi bộ một đoạn đường */
+export function legStamina(c: Who, p: Progress, a: string, b: string) {
+  const { nodes } = roadGraph(c), na = nodes.get(a)!, nb = nodes.get(b)!;
+  const s = (dist(na, nb) / ROAD_PX_PER_STAMINA) * ROAD_DANGER_COST[Math.max(danger(a), danger(b)) - 1];
+  return Math.max(1, Math.round(s * (runs(p) ? RUN_STAMINA_MULT : 1)));
 }
 
-/** Tới địa danh: đứng ở đó, tính là đã tới (tan sương), trừ thể lực */
-export function travelToSite(c: Character, p: Progress, id: string): Progress {
-  if (siteBlock(c, p, id)) return p;
-  const next: Progress = {
-    ...p, areaKey: SITE_AREA, exploreZone: id, exploreTimer: 0, zoneTurns: 0, zoneFrom: null,
-    stamina: p.stamina - siteCost(c, p, id), visitedZones: [...new Set([...p.visitedZones, id])], log: [...p.log],
-  };
-  log(next, `Lên đường tới ${ZONE_BY_ID[id].name}.`);
+/**
+ * Tuyến đi bộ đỡ tốn thể lực nhất (Dijkstra). Không đi qua chặng còn khoá, không qua vực bích khi chưa đủ chuyển,
+ * không đi xuyên đường farm của khu nhà (gặp thì dừng lại vượt, như đi trong khu). null = không có đường.
+ */
+export function roadPath(c: Who, p: Progress, to: string): string[] | null {
+  const { nodes, adj } = roadGraph(c), from = hereId(p);
+  if (!nodes.has(from) || !nodes.has(to)) return null;
+  const cost = new Map([[from, 0]]), prev = new Map<string, string>(), done = new Set<string>();
+  for (;;) {
+    let cur: string | undefined;
+    for (const [id, d] of cost) if (!done.has(id) && (cur === undefined || d < cost.get(cur)!)) cur = id;
+    if (cur === undefined) return null;
+    if (cur === to) break;
+    done.add(cur);
+    if (cur !== from && ZONE_BY_ID[cur]?.kind === "duong") continue; // đường farm: chỉ là điểm dừng
+    for (const n of adj.get(cur) ?? []) {
+      const nn = nodes.get(n)!;
+      if (done.has(n) || nodeLock(c, p.rank, nn)) continue;
+      if (nn.region !== nodes.get(cur)!.region && p.rank < REGION_GATE_RANK) continue;
+      const d = cost.get(cur)! + legStamina(c, p, cur, n);
+      if (d < (cost.get(n) ?? Infinity)) { cost.set(n, d); prev.set(n, cur); }
+    }
+  }
+  const path = [to];
+  while (path[0] !== from) path.unshift(prev.get(path[0])!);
+  return path;
+}
+
+export interface TravelPlan {
+  mode: "bo" | "bay";
+  path: string[];   // từ chặng đang đứng tới đích (bay: chỉ hai đầu)
+  stop: number;     // chỉ số chặng sẽ dừng: đích, chặng xa nhất còn đủ thể lực, hoặc chỗ gặp biến cố
+  cost: number;     // thể lực (đi bộ) / chân nguyên (bay) tới path[stop]
+  event: boolean;   // gặp biến cố trên đoạn tới path[stop]
+}
+
+/** Lý do không đi được (không xét thể lực / chân nguyên): null = được */
+export function travelBlock(c: Character, p: Progress, to: string): string | null {
+  const n = roadGraph(c).nodes.get(to);
+  if (!n) return "Không có đường tới nơi này.";
+  if (to === hereId(p)) return "Đang ở đây rồi.";
+  if (p.pendingEvent) return "Giải quyết sự kiện đang chờ trước đã.";
+  if (p.activity === "suy-dien") return "Đang suy diễn sát chiêu — dừng lại trước đã.";
+  if (p.injured) return "Đang trọng thương.";
+  return nodeLock(c, p.rank, n);
+}
+
+/** Chân nguyên bay thẳng tới chặng (null = không có Cổ cánh) */
+export function flyCost(c: Character, p: Progress, to: string): number | null {
+  const r = flyRank(p), { nodes } = roadGraph(c);
+  if (!r || !nodes.has(to)) return null;
+  return Math.ceil((dist(nodes.get(hereId(p))!, nodes.get(to)!) / FLY_RANGE_PX[Math.min(5, r)]) * capacityOf(c as Character, p));
+}
+
+/** Lên kế hoạch (thuần). Đi bộ: tung biến cố từng đoạn theo độ hiểm chặng đến; thiếu thể lực thì dừng ở chặng xa nhất còn tới được */
+export function planTravel(c: Character, p: Progress, to: string, mode: TravelPlan["mode"], rand: () => number = Math.random): TravelPlan | { why: string } {
+  const why = travelBlock(c, p, to);
+  if (why) return { why };
+  const here = hereId(p), { nodes } = roadGraph(c);
+  if (mode === "bay") {
+    const cost = flyCost(c, p, to);
+    if (cost === null) return { why: "Chưa có Cổ cánh để bay." };
+    if (nodes.get(to)!.region !== nodes.get(here)!.region && p.rank < REGION_GATE_RANK) return { why: `Vực bích chắn: cần đạt ${REGION_GATE_RANK} chuyển.` };
+    if (p.chanNguyen < cost) return { why: `Cần ${cost} chân nguyên để bay.` };
+    return { mode, path: [here, to], stop: 1, cost, event: false };
+  }
+  const path = roadPath(c, p, to);
+  if (!path) return { why: "Không có đường tới nơi này." };
+  const stuck = exitBlock(p, path[1]);
+  if (stuck) return { why: stuck };
+  let cost = 0, stop = 0;
+  for (let i = 1; i < path.length; i++) {
+    const s = legStamina(c, p, path[i - 1], path[i]);
+    if (cost + s > p.stamina) break;
+    cost += s; stop = i;
+    if (rand() < ROAD_EVENT_CHANCE[danger(path[i]) - 1]) return { mode, path, stop, cost, event: true };
+  }
+  if (!stop) return { why: `Cần ${legStamina(c, p, path[0], path[1])} thể lực cho chặng đầu.` };
+  return { mode, path, stop, cost, event: false };
+}
+
+/** Tới nơi (bất biến): trạng thái đã đổi giữa lúc xem trước và lúc đi thì huỷ */
+export function commitTravel(c: Character, p: Progress, plan: TravelPlan, rand: () => number = Math.random): Progress {
+  if (hereId(p) !== plan.path[0] || travelBlock(c, p, plan.path[plan.stop])) return p;
+  if (plan.mode === "bo" ? p.stamina < plan.cost : p.chanNguyen < plan.cost) return p;
+  const walked = plan.path.slice(0, plan.stop + 1), end = roadGraph(c).nodes.get(walked[walked.length - 1])!;
+  const next = clone(p);
+  if (plan.mode === "bo") next.stamina -= plan.cost; else next.chanNguyen -= plan.cost;
+  Object.assign(next, {
+    areaKey: end.area, exploreZone: end.id, exploreTimer: 0, zoneTurns: 0, zoneFrom: walked[walked.length - 2],
+    visitedZones: [...new Set([...p.visitedZones, ...walked])],
+  });
+  const zone = currentZone(next);
+  const route = zone.kind === "duong" ? ` Phải đi ${zone.cross} lượt mới ra đầu bên kia.` : "";
+  const partial = plan.stop < plan.path.length - 1 && !plan.event ? " Hết sức, dừng chân nghỉ." : "";
+  if (!plan.event) { log(next, `${plan.mode === "bay" ? "Bay" : "Đi"} tới ${zone.name}.${route}${partial}`); return next; }
+  // biến cố dọc đường: một lượt thám hiểm ở chặng vừa tới (không trừ thêm thể lực của lượt)
+  const ev = weightedPick(EXPLORE_EVENTS.filter((e) => (e.minRank ?? 1) <= next.rank && e.id !== "yen-binh"), (e) => zoneEventWeight(zone, e), rand);
+  next.stamina += zone.stamina;
+  exploreTurn(c, next, null, resourceWeights(c), true, ev.id);
   return next;
 }

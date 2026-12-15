@@ -19,7 +19,7 @@ import { newQuestState } from "./questBoard";
 import { DEFAULT_RECIPES } from "./trade";
 import { grantVitalRecipe } from "./guSystem";
 import { newMainQuest } from "./mainQuest";
-import { areaKeyOf, defaultZoneId } from "../data/exploreZones";
+import { SITE_AREA, SITE_AT, areaKeyOf, defaultZoneId } from "../data/exploreZones";
 import { OLD_SAVE_STRENGTH, PERMA_STRENGTH } from "../data/guGame";
 import type { RegionId } from "../data/regions";
 
@@ -81,6 +81,11 @@ export function loadSave(): SaveData | null {
     p.resumeExplore ??= false;
     p.pendingEvent ??= null;
     p.exploreForks ??= null;
+    p.outing ??= null;
+    p.traps ??= [];
+    // 2026-12-16: bỏ mục tiêu bắt Cổ và bẫy dã Cổ (Cổ chỉ rơi từ thú)
+    if ((p.outing?.goal.kind as string) === "co") p.outing = null;
+    p.traps = p.traps.filter((t) => t.kind === "thu");
     p.exploreMode ??= "tranh";
     // phe phái đã đổi/bỏ sau khi đối chiếu Saga of Gu
     const RENAMED: Record<string, string> = { "dien-tin": "son-xuyen", "linh-diep": "linh-duyen", "ha-dh": "nam-cung" };
@@ -92,6 +97,13 @@ export function loadSave(): SaveData | null {
     p.visitedZones ??= [p.exploreZone];
     p.zoneTurns ??= 0;      // thám hiểm theo tuyến (2026-12-15)
     p.zoneFrom ??= null;
+    // đang đi chuyến xa / đi bộ kiểu cũ (bỏ 2026-12-15, giờ đi đường tới ngay): coi như đã tới nơi
+    const old = p as unknown as { trip?: { site?: string } | null; pos?: unknown };
+    if (old.trip?.site && SITE_AT[old.trip.site]) Object.assign(p, { areaKey: SITE_AREA, exploreZone: old.trip.site, visitedZones: [...new Set([...p.visitedZones, old.trip.site])] });
+    delete old.trip; delete old.pos;
+    p.track ??= null;      // lần dấu thú vương (2026-12-15)
+    p.beastLore ??= {};
+    p.boonTurns ??= { key: "", n: 0 };
     p.seenHelp ??= [];
     p.rocks ??= [];
     p.denOffer ??= null;
