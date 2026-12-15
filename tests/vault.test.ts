@@ -6,7 +6,7 @@ import { ACADEMY_GIFT_STONES, GU_GAME, VITAL_START_FOOD, academyChoices } from "
 import { CLAN_MAP, spotOf, subSpotOf } from "../src/data/navMap";
 import { GO } from "../src/screens/main/MainQuestCard";
 import { addContrib } from "../src/game/contrib";
-import { caveGu, claimTideToken, cheapestCost, donate, donateValue, exchangeGood, goodLeft, takeFromCave, vaultAccess, vaultGoods } from "../src/game/clanVault";
+import { claimTideToken, cheapestCost, donate, donateValue, exchangeGood, goodLeft, vaultAccess, vaultGoods } from "../src/game/clanVault";
 import { DONATE_DAILY_CAP, R2_PER_WEEK, TOKEN_PER_CONTRIB, VAULT_GOODS, WEEK_MS } from "../src/data/clanVault";
 import { SIGNATURE_GU } from "../src/data/tide";
 import { basePrice } from "../src/game/trade";
@@ -57,7 +57,8 @@ ok(vaultAccess(c, pv, NOW) === null, "có bản mệnh, không cống hiến, kh
 ok(cheapestCost(c, pv, NOW) === 1, "món rẻ nhất 1 cống hiến");
 const rich: any = { ...pv, clan: { ...pv.clan, contrib: 1000, earned: 1000 } };
 ok(vaultAccess(c, rich, NOW) === "cong-hien", "đủ cống hiến: kho mở");
-ok(vaultAccess(c, { ...pv, clan: { ...pv.clan, tokens: 1 } } as any, NOW) === "lenh-bai", "có lệnh bài: kho mở");
+ok(vaultAccess(c, { ...pv, clan: { ...pv.clan, tokens: 1 } } as any, NOW) === null, "lệnh bài không mở kho (dùng ở Bí địa)");
+ok(!VAULT_GOODS.some((g) => g.kind === "recipe"), "Cổ phương đã chuyển sang Tàng phương thất");
 
 // Cổ đặc trưng không có trên quầy; Nguyệt Mang chỉ phe Cổ Nguyệt
 ok(!VAULT_GOODS.some((g) => SIGNATURE_GU.includes(g.id)), "Cổ đặc trưng không đổi được");
@@ -72,22 +73,11 @@ ok(e.clan.contrib === 1000 - r2[0].cost && e.gu.length === rich.gu.length + 1, "
 ok(exchangeGood(c, e, r2[1], NOW) === e && goodLeft(e, r2[1], NOW) === 0, `Cổ nhị chuyển ${R2_PER_WEEK}/tuần`);
 ok(goodLeft(e, r2[1], NOW + WEEK_MS) === R2_PER_WEEK, "tuần sau đổi lại được");
 ok(rich.clan.contrib === 1000 && rich.gu.length === p1.gu.length, "không sửa object cũ");
-const rc = VAULT_GOODS.find((g) => g.kind === "recipe" && g.id === "white-jade")!;
-e = exchangeGood(c, e, rc, NOW);
-ok(e.knownRecipes.includes("white-jade") && goodLeft(e, rc, NOW) === 0, "Cổ phương đổi một lần");
 ok(exchangeGood(c, { ...pv, clan: { ...pv.clan, contrib: 10 } } as any, r2[0], NOW).clan.contrib === 10, "thiếu cống hiến thì không đổi");
 
 // lệnh bài: tích luỹ đủ mốc thì được ban
 const t: any = { ...pv, clan: { ...pv.clan } };
 ok(addContrib(t, TOKEN_PER_CONTRIB - 1) === 0 && addContrib(t, 1) === 1 && t.clan.tokens === 1, `mỗi ${TOKEN_PER_CONTRIB} cống hiến tích luỹ ban 1 lệnh bài`);
-// hầm Cổ
-const cave = caveGu(NOW);
-ok(cave.length === 5 && new Set(cave).size === 5 && cave.every((id) => GU_GAME[id].rank === 3), "hầm Cổ: 5 Cổ tam chuyển khác nhau");
-ok(caveGu(NOW + 3600_000).join() === cave.join(), "cùng tuần cùng hàng");
-const tk = takeFromCave(t, cave[0], NOW);
-ok(tk.clan.tokens === 0 && tk.gu.some((g) => g.defId === cave[0]), "dùng lệnh bài lấy Cổ, lệnh bài mất");
-ok(takeFromCave(tk, cave[1], NOW) === tk, "hết lệnh bài thì không lấy được");
-ok(takeFromCave(t, "moonlight-gu", NOW) === t, "Cổ không bày trong hầm thì không lấy được");
 // lệnh bài từ Lang triều: top 3, mỗi đợt một lần
 const tt = claimTideToken(pv, "thanh-mao-1", 2);
 ok(tt.clan.tokens === 1 && claimTideToken(tt, "thanh-mao-1", 0) === tt, "top 3 công trạng: 1 lệnh bài mỗi đợt");

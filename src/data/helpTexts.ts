@@ -124,10 +124,39 @@ export const HELP = {
     "Tắt thì vẫn bấm \"Hấp thu 1 nguyên thạch\" bằng tay được.",
   ], canon: "Cổ Sư hấp thu nguyên khí trong nguyên thạch để bổ sung chân nguyên khi tu luyện." },
   "kho-gia-toc": { title: "Kho gia tộc", body: [
-    "Kho luôn khoá. Vào được khi: chưa có bản mệnh (chọn Cổ thưởng), có lệnh bài đặc cách, hoặc đủ cống hiến đổi một món.",
+    "Kho luôn khoá. Vào được khi: chưa có bản mệnh (chọn Cổ thưởng), hoặc đủ cống hiến đổi một món.",
     "Cống hiến kiếm từ nhiệm vụ gia tộc, nộp Cổ và vật liệu ở Bảng nhiệm vụ, và vài bước chính tuyến. Cống hiến khác công trạng Lang triều.",
-    "Lệnh bài đặc cách: qua chương Lang triều, tổ lọt top 3 bảng công trạng một đợt, hoặc mỗi 2000 cống hiến tích luỹ. Mỗi lệnh bài xuống hầm chọn một Cổ tam chuyển.",
-  ], canon: "Cổ Sư nộp Cổ cho tộc lấy điểm, dùng điểm đổi Cổ, nguyên thạch, lương thực; Cổ đặc trưng không đổi được; ai có Thưởng lệnh mới được xuống hầm Cổ chọn một con (ch. 123–158)." },
+    "Lệnh bài đặc cách: qua chương Lang triều, tổ lọt top 3 bảng công trạng một đợt, hoặc mỗi 2000 cống hiến tích luỹ. Dùng ở hầm Cổ trong Bí địa.",
+  ], canon: "Cổ Sư nộp Cổ cho tộc lấy điểm, dùng điểm đổi Cổ, nguyên thạch, lương thực; Cổ đặc trưng không đổi được (ch. 123–132)." },
+  "dai-dien": { title: "Đại điện", body: [
+    "Từ đường: mỗi ngày giữ nút để thắp hương, được cống hiến; thắp nhiều ngày liền thưởng thêm. Thắp xong đọc một dữ kiện về gia tộc.",
+    "Lên tam chuyển thì được phong trưởng lão: nhận quà phong một lần, sau đó mỗi tuần nhận bổng lộc.",
+  ], canon: "Cổ sư tam chuyển trong tộc được phong trưởng lão, hưởng bổng lộc của tộc." },
+  "gio-vo": { title: "Giờ võ", body: [
+    "Đấu quyền cước trong vòng tròn, không dùng Cổ. Mỗi hiệp chọn một thế: Đánh thắng Xô, Xô thắng Đỡ, Đỡ thắng Đánh.",
+    "Thua thế thì bị đẩy lùi (Đỡ thua bị đẩy 2 bước). Cùng ra Đánh hoặc Xô thì cả hai cùng lùi. Ra khỏi vòng là thua; hết 10 hiệp ai xa mép hơn thì thắng.",
+    "Mỗi đối thủ có thói quen riêng, đôi khi đoán thế bạn. Thắng được cống hiến, thắng liên tiếp đủ chuỗi thưởng thêm.",
+  ], canon: "Học viên Cổ Nguyệt luyện quyền cước, đấu võ trên sân trước khi có Cổ chiến đấu." },
+  "khao-hach": { title: "Khảo hạch tuần", body: [
+    "Mỗi tuần ghi danh một lần: 8 người cùng chuyển đấu loại 3 vòng, dùng Cổ như trận thường.",
+    "Trước mỗi vòng được chữa lành, đầy chân nguyên; thua không chết, không mất khí huyết. Cổ vẫn hao độ bền, vật phẩm sát chiêu vẫn tiêu.",
+    "Đối thủ mạnh dần qua từng vòng. Vào tứ cường trở lên có giải nguyên thạch và cống hiến.",
+  ], canon: "Khảo hạch học đường đấu loại, giữa các vòng được trị thương (ch. 60–62)." },
+  "giang-duong": { title: "Giảng đường", body: [
+    "Mỗi ngày học đường giảng một lưu phái (lưu phái chính được giảng nhiều hơn). Nghe đủ 10 phút được lĩnh ngộ; đang nghe thì không tu luyện, thám hiểm.",
+    "Nghe xong có 3 câu vấn đáp bằng hình; mỗi câu trả lời một lần, đúng thì thêm lĩnh ngộ, đúng hết thêm nữa.",
+    "Cổ kinh: trả cống hiến đọc kinh nghiệm một lưu phái tự chọn, mỗi tuần có hạn. Đường này chỉ đưa tới Chuẩn đại sư.",
+  ], canon: "Học đường trưởng lão giảng cho học viên ngồi nghe (ch. 7); cảnh giới lưu phái cô đọng từ kinh nghiệm." },
+  "duoc-duong": { title: "Dược đường", body: [
+    "Trả phí để hồi đầy khí huyết, hết trọng thương ngay. Phí theo phần khí huyết đã mất và theo chuyển; trả bằng nguyên thạch hoặc cống hiến.",
+    "Nộp thảo dược, lá sinh cơ, Cửu Diệp Sinh Cơ Thảo lấy cống hiến. Mỗi ngày Dược đường nhận có hạn.",
+    "Trong đợt lang triều: phí trị thương ×2, cống hiến trưng thu ×1,5.",
+  ], canon: "Dược đường giữ các Cổ Sư trị thương của tộc; thời lang triều ra lệnh mọi người có Cửu Diệp Sinh Cơ Thảo phải tạm giao cho tộc (ch. 148–159)." },
+  "bi-dia": { title: "Bí địa", body: [
+    "Hầm Cổ: có lệnh bài đặc cách mới xuống được và mới thấy Cổ bày tuần này; mỗi lệnh bài chọn một con (Cổ tam chuyển; từ tam chuyển có thêm Cổ tứ chuyển).",
+    "Tàng phương thất: chép Cổ phương, trả nguyên thạch hoặc cống hiến. Nhất, nhị chuyển nộp cống hiến mới được vào; chỉ xem được Cổ phương tới chuyển của mình (ít nhất nhị chuyển).",
+    "Nguyên tuyền: trưởng lão (từ tam chuyển) ngồi tu luyện cạnh nguyên tuyền, tu luyện và hồi chân nguyên nhanh hơn, mỗi ngày có hạn.",
+  ], canon: "Hang dưới sơn trại có nguyên tuyền nuôi cả tộc; Cổ Sư thường không được xuống; mật thất giữ Cổ phương; hầm Cổ giữ Cổ tam, tứ chuyển, có Thưởng lệnh mới được chọn (ch. 156–158)." },
   "khach-diem": { title: "Khách điếm", body: [
     "Thuê phòng: thể lực hồi nhanh gấp đôi trong một giờ. Thuê thêm thì cộng dồn thời gian.",
     "Chỉ để nghỉ, không cất đồ. Ở nhà cũng nghỉ được, hồi chậm hơn nhưng không tốn tiền.",

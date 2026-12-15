@@ -53,6 +53,12 @@ Hiện đá vẽ bằng CSS (`.den-rock` trong `styles.css`). Cần kiểu 3 (ic
 - Đất vàng (vật phẩm, `public/art/items/dat-vang.webp`).
 - (Tuỳ chọn) lều xám sòng đổ thạch cho cảnh lần đầu.
 
+## Dược đường, Bí địa (2026-12-15, nhờ [B])
+Ảnh Gia tộc (GT-MAP ngang + GT-MAP-DOC dọc) cần vẽ thêm, giữ nguyên các công trình cũ:
+- **Dược đường**: nhà thấp mái ngói có sân phơi thảo dược, vài nong lá, khói thuốc nhẹ; đặt ở dãy nhà dưới học đường (ngang khoảng 17%, 57%; dọc khoảng 16%, 56%).
+- **Cửa hầm Bí địa**: cửa đá thấp khoét vào thềm đá dưới sân Đại điện, hai Cổ Sư canh, đèn lồng (ngang khoảng 63%, 58%; dọc khoảng 57%, 53%).
+- (Tuỳ chọn) icon thay cho icon vẽ tay `herb` / `lair`.
+
 ## Danh sách prompt
 | Mã | Nội dung | File đích | Trạng thái | Ghi chú |
 |---|---|---|---|---|

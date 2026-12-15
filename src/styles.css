@@ -466,6 +466,50 @@ p { margin: .3em 0; }
 .vault-lock { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; border: 1.5px solid var(--muted); color: var(--muted); }
 .vault-lock svg { width: 28px; height: 28px; }
 .vault-need { width: min(280px, 100%); display: grid; gap: 4px; }
+.segmented button svg { width: 14px; height: 14px; vertical-align: -2px; margin-right: 3px; }
+/* đại điện */
+.incense { display: flex; justify-content: center; gap: 14px; height: 54px; align-items: flex-end; margin: 6px 0; }
+.incense i { width: 3px; height: 40px; background: #7a3b2e; border-radius: 2px; position: relative; }
+.incense i::after { content: ""; position: absolute; top: -3px; left: -1px; width: 5px; height: 5px; border-radius: 50%; background: #5d5850; }
+.incense.lit i::after { background: #d9662f; box-shadow: 0 0 6px #f0a050; }
+.incense.lit i::before { content: ""; position: absolute; bottom: 42px; left: -4px; width: 10px; height: 26px; border-radius: 50%; background: linear-gradient(transparent, rgba(120,110,100,.35)); animation: smoke 3s ease-in-out infinite; }
+@keyframes smoke { 0% { transform: translateY(4px) scaleX(.6); opacity: 0; } 40% { opacity: .8; } 100% { transform: translateY(-14px) scaleX(1.4); opacity: 0; } }
+.lore { font-style: italic; text-align: center; }
+.hold-btn { background-image: linear-gradient(90deg, rgba(255,255,255,.28) calc(var(--k) * 100%), transparent 0); user-select: none; -webkit-user-select: none; touch-action: none; }
+@media (prefers-reduced-motion: reduce) { .incense.lit i::before { animation: none; opacity: .6; } }
+/* sân đấu võ */
+.ring { position: relative; height: 64px; margin: 8px auto; max-width: 320px; border: 2px solid var(--ink); border-radius: 50%; background: radial-gradient(ellipse, rgba(140,110,70,.12), transparent 70%); }
+.ring-dot { position: absolute; top: 50%; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 11px; font-weight: 700; color: #fff; transition: left .35s ease; }
+.ring-dot.me { background: #4d6a5c; }
+.ring-dot.them { background: var(--cinnabar); }
+.spar-last { text-align: center; }
+.stance-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.btn.stance { display: grid; justify-items: center; gap: 2px; min-height: 64px; }
+.btn.stance .glyph { font-size: 22px; line-height: 1; }
+.spar-result { text-align: center; font-weight: 700; margin: 8px 0; }
+.spar-result.r-win { color: #4d6a5c; }
+.spar-result.r-lose { color: var(--cinnabar); }
+.foe-list { display: grid; gap: 6px; margin-top: 8px; }
+.foe-card { display: grid; text-align: left; gap: 2px; padding: 10px 12px; min-height: 44px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--paper); cursor: pointer; }
+.foe-card:disabled { opacity: .5; cursor: default; }
+.bracket { display: flex; gap: 6px; margin: 8px 0; }
+.bracket span { flex: 1; text-align: center; font-size: 12px; padding: 4px; border-radius: 8px; border: 1px solid var(--line); }
+.bracket span.done { background: rgba(77,106,92,.15); }
+.bracket span.now { border-color: var(--cinnabar); font-weight: 700; }
+/* giảng đường */
+.book-row { display: grid; gap: 8px; margin-top: 6px; }
+.path-chip { font-size: 12px; font-weight: 700; border: 1.5px solid; border-radius: 999px; padding: 2px 10px; }
+.lecture-run { display: grid; gap: 4px; margin-top: 8px; }
+.quiz-q { border-top: 1px dashed var(--line); padding: 10px 0 4px; }
+.quiz-prompt { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.quiz-opts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.quiz-opts.k-rank { grid-template-columns: repeat(2, 1fr); }
+.quiz-opt { display: grid; justify-items: center; gap: 4px; padding: 8px 4px; min-height: 44px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--paper); cursor: pointer; }
+.quiz-opt small { font-size: 11px; line-height: 1.2; text-align: center; }
+.quiz-opt.right { border-color: #4d6a5c; background: rgba(77,106,92,.12); }
+.quiz-opt.wrong { border-color: var(--cinnabar); background: rgba(173,67,54,.1); }
+.quiz-opt:disabled { cursor: default; }
+.activity-now.act-nghe-giang::before { background: #5a62a8; }
 .nmap-spot.is-guide .nmap-seal { box-shadow: 0 0 0 3px rgba(173,67,54,.35); }
 @media (prefers-reduced-motion: no-preference) { .nmap-guide { animation: guide-bob 1.6s ease-in-out infinite; } }
 @keyframes guide-bob { 50% { transform: translate(-50%, -10px); } }
@@ -1578,6 +1622,10 @@ span.good-thumb { cursor: inherit; }
 .bfig-e { right: 8%; width: 170px; }
 .bfig-e img { width: 100%; height: auto; filter: drop-shadow(0 2px 2px rgba(40,30,10,.25)); }
 .bfig-e.fly { bottom: 60px; }
+/* đối thủ là người (khảo hạch): cao như nhân vật, quay mặt sang trái */
+.bfig-e.human { width: auto; height: 160px; }
+.bfig-e.human > img { width: auto; height: 100%; transform: scaleX(-1); }
+.bfig-e.human .bfig-layers { width: 100px; height: 120px; transform: scaleX(-1); }
 .bfig-layers { position: relative; display: block; width: 100px; height: 120px; }
 .bfig-e .bfig-layers { width: 170px; height: 105px; }
 .bfig-layers img { position: absolute; inset: 0; width: 100%; height: 100%; }

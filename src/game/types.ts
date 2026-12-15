@@ -21,7 +21,7 @@ export interface Character {
 }
 
 /** Hoạt động hiện tại — chỉ làm được MỘT việc một lúc */
-export type Activity = "tu-luyen" | "tham-hiem" | "nghi" | "luyen-hoa" | "suy-dien";
+export type Activity = "tu-luyen" | "tham-hiem" | "nghi" | "luyen-hoa" | "suy-dien" | "nghe-giang";
 
 /** Một con Cổ người chơi sở hữu */
 export interface GuInstance {
@@ -91,6 +91,10 @@ export interface Progress {
   party: PartyLocal;              // tổ đội (dữ liệu tổ nằm ở kho chung)
   tide: TideLocal;                // thú triều: công trạng, hình phạt
   clan: ClanState;                // cống hiến gia tộc, lệnh bài đặc cách (kho gia tộc)
+  secret: SecretState;            // bí địa: lượt vào Tàng phương, nguyên tuyền
+  lecture: LectureState;          // giảng đường học đường
+  arena: ArenaState;              // sân đấu võ
+  hall: HallState;                // đại điện
   strength: Record<string, StrengthTrain>; // sức lực vĩnh viễn tập bằng Thỉ Cổ (khóa = id Cổ)
   lair: LairState;                 // sào huyệt thú vương
   khuyenVuong: KvState;            // truyền thừa Khuyển Vương (Tam Xoa sơn)
@@ -146,6 +150,45 @@ export interface Inheritance {
 /** Cổ Sư gia tộc thuê vào tổ */
 export interface Hire { id: string; name: string; rank: number; until: number }
 export interface PartyLocal { id: string | null; hires: Hire[] }
+/** Đại điện: thắp hương, phong trưởng lão, bổng lộc */
+export interface HallState {
+  incenseDay: string;               // ngày thắp hương gần nhất
+  incenseStreak: number;            // số ngày thắp liền
+  elderAt: number;                  // lúc được phong trưởng lão (0: chưa)
+  salaryWeek: number;               // tuần đã nhận bổng lộc
+}
+
+/** Sân đấu võ: Giờ võ trong ngày, chuỗi thắng, khảo hạch tuần */
+export interface ArenaState {
+  day: string;                      // ngày tính lượt Giờ võ
+  fights: number;                   // số trận Giờ võ hôm nay
+  streak: number;                   // chuỗi thắng hiện tại
+  best: number;                     // chuỗi thắng dài nhất
+  /** trận Giờ võ đang đấu: khoảng cách tới mép vòng của mỗi bên, thế vừa ra [mình, đối thủ] */
+  match: { foe: number; me: number; them: number; round: number; last: ["danh" | "do" | "xo", "danh" | "do" | "xo"] | null; result?: "win" | "lose" | "draw" } | null;
+  /** khảo hạch tuần: vòng đang tới, hạng chung cuộc (null: còn đấu), đã nhận giải */
+  exam: { week: number; rank: number; round: number; place: number | null; claimed: boolean } | null;
+}
+
+/** Giảng đường học đường: buổi giảng hôm nay, vấn đáp, Cổ kinh trong tuần */
+export interface LectureState {
+  day: string;                      // ngày của buổi giảng
+  path: string | null;              // lưu phái được giảng hôm nay
+  left: number;                     // giây nghe giảng còn lại
+  heard: boolean;                   // đã nghe xong
+  answers: number[];                // đáp án đã chọn (vấn đáp)
+  bookWeek: number;                 // tuần tính Cổ kinh
+  books: number;                    // số lần đọc Cổ kinh trong tuần
+}
+
+/** Bí địa gia tộc: lượt vào Tàng phương thất, tu luyện ở nguyên tuyền */
+export interface SecretState {
+  passUntil: number;                // nhất, nhị chuyển: hạn lượt vào Tàng phương thất (ms)
+  spring: boolean;                  // đang tu luyện cạnh nguyên tuyền
+  springDay: string;                // ngày tính giới hạn nguyên tuyền
+  springUsed: number;               // số giây đã dùng nguyên tuyền trong ngày
+}
+
 /** Cống hiến gia tộc (tách riêng với công trạng Lang triều) */
 export interface ClanState {
   contrib: number;                  // cống hiến đang có

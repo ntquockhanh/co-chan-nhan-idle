@@ -8,7 +8,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Character } from "../../game/types";
 import type { BattleEvent, BattleOutcome, EnemyDef } from "../../combat/battle";
-import { beastParts, toDataUri } from "../../art/ink";
+import { beastParts, figureParts, toDataUri } from "../../art/ink";
+import { CHAR_ART } from "../../data/charArt";
 import { BEAST_ART } from "../../data/beastArt";
 import { GU_GAME } from "../../data/guGame";
 import { KILLER_MOVES } from "../../data/killerMoves";
@@ -93,12 +94,14 @@ export default function BattleStage({ c, enemy, events, outcome }: {
   }, [busy, pending]);
 
   void c;
-  const beastImg = BEAST_ART[enemy.id];
+  const foeArt = enemy.human ? CHAR_ART[enemy.human.gender] : undefined;
+  const beastImg = enemy.human ? undefined : BEAST_ART[enemy.id];
   const beast = useMemo(() => {
-    if (beastImg) return null;
+    if (beastImg || foeArt) return null;
+    if (enemy.human) { const f = figureParts(enemy.human.gender, enemy.human.accent); return [f.armBack, f.body, f.head, f.armFront].map((s) => toDataUri(s)); }
     const b = beastParts(enemy.art.kind, enemy.art.tone, enemy.color);
     return [b.tail, b.legsBack, b.body, b.legsFront, b.head].map((s) => toDataUri(s));
-  }, [beastImg, enemy]);
+  }, [beastImg, foeArt, enemy]);
 
   // kết thúc: chỉ diễn khi hàng chờ đã hết
   const end = !pending && !busy && outcome ? outcome : "";
@@ -116,9 +119,10 @@ export default function BattleStage({ c, enemy, events, outcome }: {
       <div key={`p${act.id}`} className={`bfig bfig-p a-${act.p} ${pEnd ? `end-${pEnd}` : ""}`} style={{ ["--frame" as string]: String(FIGHT_FRAME) }}>
         <img className={`bfig-pose pose-${pose}`} src={FIGHT_ART[pose]} alt="" draggable={false} />
       </div>
-      <div key={`e${act.id}`} className={`bfig bfig-e a-${act.e} ${eEnd ? `end-${eEnd}` : ""} ${beastImg?.fly ? "fly" : ""}`}
+      <div key={`e${act.id}`} className={`bfig bfig-e a-${act.e} ${eEnd ? `end-${eEnd}` : ""} ${beastImg?.fly ? "fly" : ""} ${enemy.human ? "human" : ""}`}
         style={{ ["--bw" as string]: String((beastImg?.w ?? BEAST_W_DEFAULT) / HERO_REF_H) }}>
-        {beastImg ? <img src={beastImg.src} alt="" draggable={false} />
+        {foeArt ? <img src={foeArt[eEnd === "down" || act.e === "hit" || act.e === "stumble" ? "hurt" : "fight"].src} alt="" draggable={false} style={{ height: `calc(${foeArt.fight.h} * 100%)` }} />
+          : beastImg ? <img src={beastImg.src} alt="" draggable={false} />
           : <span className="bfig-layers">{beast!.map((s, i) => <img key={i} src={s} alt="" />)}</span>}
       </div>
       {floats.map((f) => (

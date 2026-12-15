@@ -3,20 +3,19 @@ import type { Character, Progress } from "../../game/types";
 import { GU_GAME, ITEMS, VITAL_START_FOOD, academyChoices, isFactionSpecial } from "../../data/guGame";
 import { ESSENCE_COLORS } from "../../data/realms";
 import { RANK_NAMES } from "../../data/gu";
-import { R2_PER_WEEK, TOKEN_PER_CONTRIB, WEEK_MS } from "../../data/clanVault";
+import { R2_PER_WEEK, TOKEN_PER_CONTRIB } from "../../data/clanVault";
 import { claimVital } from "../../game/guSystem";
-import { caveGu, cheapestCost, exchangeGood, goodLeft, goodName, takeFromCave, vaultAccess, vaultGoods, weekKey } from "../../game/clanVault";
+import { cheapestCost, exchangeGood, goodLeft, goodName, vaultAccess, vaultGoods, weekKey } from "../../game/clanVault";
 import { goTo, updateProgress } from "../../game/gameStore";
 import CodexArt from "./CodexArt";
 import GoodThumb from "./GoodThumb";
 import { guArtSrcs } from "../../data/art";
-import { Countdown, HelpTip, Stat } from "./Help";
+import { HelpTip, Stat } from "./Help";
 import { UiIcon } from "../../art/uiIcons";
 
 /**
  * Kho gia tộc (trang trong Gia tộc), luôn khoá, chỉ vào khi:
  *  - chưa có bản mệnh: chọn một Cổ chiến đấu thưởng (mỗi con một sở trường), nhận kèm thức ăn;
- *  - có lệnh bài đặc cách: xuống hầm Cổ chọn một Cổ tam chuyển;
  *  - đủ cống hiến đổi ít nhất một món ở quầy.
  * Game: người chơi chốt 2026-12-14 (nguyên tác và số liệu: data/clanVault.ts).
  */
@@ -80,7 +79,6 @@ function RewardPick({ c }: { c: Character }) {
 
 export default function ClanVault({ c, p }: { c: Character; p: Progress }) {
   const access = vaultAccess(c, p);
-  const [tab, setTab] = useState<"quay" | "ham">(p.clan.tokens > 0 ? "ham" : "quay");
   if (access === "thuong") return <RewardPick c={c} />;
   const chips = (
     <div className="chip-row">
@@ -114,13 +112,7 @@ export default function ClanVault({ c, p }: { c: Character; p: Progress }) {
         <h4>Kho gia tộc <HelpTip id="kho-gia-toc" /></h4>
         {chips}
       </div>
-      <div className="segmented span-all" role="group" aria-label="Kho gia tộc">
-        <button className={tab === "quay" ? "on" : ""} aria-pressed={tab === "quay"} onClick={() => setTab("quay")}>Quầy cống hiến</button>
-        <button className={tab === "ham" ? "on" : ""} aria-pressed={tab === "ham"} onClick={() => setTab("ham")}>
-          Hầm Cổ{p.clan.tokens > 0 && <><i className="seg-dot" /><span className="sr-only"> — có lệnh bài</span></>}
-        </button>
-      </div>
-      {tab === "quay" ? <Counter c={c} p={p} /> : <Cave p={p} />}
+      <Counter c={c} p={p} />
     </div>
   );
 }
@@ -151,35 +143,6 @@ function Counter({ c, p }: { c: Character; p: Progress }) {
           </div>
         );
       })}
-    </div>
-  );
-}
-
-/** Hầm Cổ: mỗi lệnh bài chọn một Cổ tam chuyển trong số Cổ bày tuần này */
-function Cave({ p }: { p: Progress }) {
-  const now = Date.now();
-  const list = caveGu(now);
-  return (
-    <div className="card span-all">
-      <div className="chip-row">
-        <Stat icon="flag" label="Lệnh bài đặc cách">{p.clan.tokens} lệnh bài</Stat>
-        <Countdown to={(weekKey(now) + 1) * WEEK_MS} label="Hầm đổi Cổ sau" prefix="đổi Cổ sau" />
-      </div>
-      {p.clan.tokens < 1 && <p className="small muted">Cần lệnh bài đặc cách mới xuống hầm được.</p>}
-      <div className="academy-list">
-        {list.map((id) => {
-          const d = GU_GAME[id];
-          return (
-            <div key={id} className="faction-card academy-card">
-              <div className="academy-top">
-                <div className="gu-mini-art"><CodexArt src={guArtSrcs(id)} alt={d.name} glyph={d.name.split(" ")[0]} color={ESSENCE_COLORS[d.rank - 1]} /></div>
-                <div><b>{d.name}</b> <small className="muted">{RANK_NAMES[d.rank]}</small><p className="small academy-trait">{d.desc}</p></div>
-              </div>
-              <button className="btn btn-sm btn-primary" disabled={p.clan.tokens < 1} onClick={() => updateProgress((_c, pp) => takeFromCave(pp, id))}>Chọn · dùng 1 lệnh bài</button>
-            </div>
-          );
-        })}
-      </div>
     </div>
   );
 }
