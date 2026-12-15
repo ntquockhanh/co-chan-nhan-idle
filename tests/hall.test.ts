@@ -1,6 +1,6 @@
 const LS: Record<string, string> = {}; (globalThis as any).localStorage = { getItem: (k: string) => LS[k] ?? null, setItem: (k: string, v: string) => { LS[k] = v; }, removeItem: (k: string) => { delete LS[k]; } };
 import { newProgress } from "../src/game/progression";
-import { becomeElder, canBecomeElder, claimSalary, incensedToday, lightIncense, loreOfDay, salaryReady } from "../src/game/greatHall";
+import { becomeElder, canBecomeElder, claimSalary, incenseMarks, incensedToday, lightIncense, loreOfDay, salaryReady } from "../src/game/greatHall";
 import { ELDER_GIFT_STONES, ELDER_GIFT_TOKENS, ELDER_SALARY, INCENSE_CONTRIB, INCENSE_STREAK, INCENSE_STREAK_CONTRIB } from "../src/data/greatHall";
 import { spotOf, subSpotOf } from "../src/data/navMap";
 import { loadSave } from "../src/game/save";
@@ -17,6 +17,10 @@ ok(s.hall.incenseStreak === INCENSE_STREAK && s.clan.contrib === INCENSE_CONTRIB
 const gap = lightIncense(p, now + 2 * D);
 ok(gap.hall.incenseStreak === 1, "bỏ một ngày: chuỗi lại từ đầu");
 ok(typeof loreOfDay(c, now) === "string" && loreOfDay(c, now) === loreOfDay(c, now + 1000), "dữ kiện theo ngày");
+ok(incenseMarks(base, now) === 0 && incenseMarks(p, now) === 1, "chấm chuỗi: chưa thắp 0, thắp hôm nay 1");
+ok(incenseMarks(p, now + D) === 1 && incenseMarks(p, now + 2 * D) === 0, "chấm chuỗi: hôm sau chưa thắp vẫn giữ, bỏ một ngày về 0");
+const last = now + (INCENSE_STREAK - 1) * D;
+ok(incenseMarks(s, last) === INCENSE_STREAK && incenseMarks(s, last + D) === 0, "chấm chuỗi: đủ vòng thì đầy, hôm sau bắt đầu vòng mới");
 // trưởng lão
 ok(!canBecomeElder(base) && becomeElder(base, now) === base, "chưa tam chuyển chưa phong");
 const r3: any = { ...base, rank: 3 };

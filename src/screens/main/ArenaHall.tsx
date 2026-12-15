@@ -9,6 +9,8 @@ import {
 import { updateProgress } from "../../game/gameStore";
 import ManualBattle from "./ManualBattle";
 import { HelpTip, Stat } from "./Help";
+import { CLAN_ART } from "../../data/clanArt";
+import ClanScene from "./ClanScene";
 
 const STANCES: Stance[] = ["danh", "do", "xo"];
 const STANCE_GLYPH: Record<Stance, string> = { danh: "拳", do: "擋", xo: "推" };
@@ -18,6 +20,7 @@ export default function ArenaHall({ c, p }: { c: Character; p: Progress }) {
   const [view, setView] = useState<"gio-vo" | "khao-hach">(sparOpen(p) ? "gio-vo" : "khao-hach");
   return (
     <div className="tab-content">
+      <div className="span-all"><ClanScene src={CLAN_ART.sanVo} /></div>
       <div className="segmented span-all" role="tablist">
         <button role="tab" aria-selected={view === "gio-vo"} className={view === "gio-vo" ? "on" : ""} onClick={() => setView("gio-vo")}>Giờ võ</button>
         <button role="tab" aria-selected={view === "khao-hach"} className={view === "khao-hach" ? "on" : ""} onClick={() => setView("khao-hach")}>Khảo hạch</button>

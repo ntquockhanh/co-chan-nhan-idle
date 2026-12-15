@@ -10,6 +10,8 @@ import { maxHpOf } from "../../game/vitality";
 import { updateProgress } from "../../game/gameStore";
 import GoodThumb from "./GoodThumb";
 import { HelpTip, Stat } from "./Help";
+import { CLAN_ART } from "../../data/clanArt";
+import ClanScene from "./ClanScene";
 
 /** Dược đường: trị thương có phí, trưng thu dược liệu lấy cống hiến (nguyên tác và số liệu: data/medicineHall.ts) */
 export default function MedicineHall({ c, p }: { c: Character; p: Progress }) {
@@ -29,6 +31,7 @@ export default function MedicineHall({ c, p }: { c: Character; p: Progress }) {
           <h4>Dược đường <HelpTip id="duoc-duong" /></h4>
           {tide && <span className="badge-injured">Lang triều · quá tải</span>}
         </div>
+        <ClanScene src={CLAN_ART.duocDuong} />
         <div className="chip-row">
           <Stat icon="hp" label="Khí huyết" tone={p.injured ? "warn" : undefined}>{Math.floor(Math.min(p.hp, max))}/{max}{p.injured ? " · trọng thương" : ""}</Stat>
           <Stat icon="reward" label="Cống hiến">{p.clan.contrib}</Stat>
@@ -41,7 +44,7 @@ export default function MedicineHall({ c, p }: { c: Character; p: Progress }) {
             <button className="btn" disabled={p.clan.contrib < cost} onClick={() => updateProgress((_c, pp) => heal(pp, "contrib", tide))}>{cost} cống hiến</button>
             {tide && <small className="muted">phí ×{HEAL_TIDE_MULT}</small>}
           </div>
-        ) : <p className="small muted">Khí huyết đầy, không cần trị thương.</p>}
+        ) : <p className="clan-cap">Khí huyết đầy</p>}
       </div>
 
       <div className="card span-all">
@@ -49,7 +52,7 @@ export default function MedicineHall({ c, p }: { c: Character; p: Progress }) {
           <h4>Trưng thu dược liệu</h4>
           {tide && <span className="small">cống hiến ×{HERB_TIDE_MULT}</span>}
         </div>
-        {!rows.length && <p className="small muted">Chưa có thảo dược, lá sinh cơ hay Cửu Diệp Sinh Cơ Thảo để nộp.</p>}
+        {!rows.length && <p className="clan-cap">Chưa có dược liệu để nộp</p>}
         {rows.map((r) => {
           const left = donateLeftToday(p, r.kind, r.id);
           const each = donateValue(r.kind, r.id, p, r.uid, mult);

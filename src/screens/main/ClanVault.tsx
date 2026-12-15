@@ -11,6 +11,8 @@ import CodexArt from "./CodexArt";
 import GoodThumb from "./GoodThumb";
 import { guArtSrcs } from "../../data/art";
 import { HelpTip, Stat } from "./Help";
+import { CLAN_ART } from "../../data/clanArt";
+import ClanScene from "./ClanScene";
 import { UiIcon } from "../../art/uiIcons";
 
 /**
@@ -92,8 +94,8 @@ export default function ClanVault({ c, p }: { c: Character; p: Progress }) {
     return (
       <div className="tab-content">
         <div className="card center vault-locked span-all">
-          <span className="vault-lock" aria-hidden="true"><UiIcon name="lock" /></span>
           <h4>Kho gia tộc đóng cửa <HelpTip id="kho-gia-toc" /></h4>
+          <ClanScene src={CLAN_ART.kho} locked caption={<><UiIcon name="lock" /> cần cống hiến</>} />
           {chips}
           {Number.isFinite(need) && (
             <div className="vault-need">
@@ -110,6 +112,7 @@ export default function ClanVault({ c, p }: { c: Character; p: Progress }) {
     <div className="tab-content">
       <div className="card span-all">
         <h4>Kho gia tộc <HelpTip id="kho-gia-toc" /></h4>
+        <ClanScene src={CLAN_ART.kho} />
         {chips}
       </div>
       <Counter c={c} p={p} />

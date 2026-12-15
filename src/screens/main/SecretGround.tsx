@@ -15,6 +15,7 @@ import CodexArt from "./CodexArt";
 import GoodThumb from "./GoodThumb";
 import { Countdown, HelpTip, Stat, fmtLeft } from "./Help";
 import { UiIcon } from "../../art/uiIcons";
+import { CLAN_ART } from "../../data/clanArt";
 
 /**
  * Bí địa gia tộc: Hầm Cổ (lệnh bài), Tàng phương thất (chép Cổ phương), Nguyên tuyền (trưởng lão tu luyện).
@@ -24,10 +25,10 @@ type Zone = "ham" | "phuong" | "tuyen";
 
 export default function SecretGround({ c, p }: { c: Character; p: Progress }) {
   const [zone, setZone] = useState<Zone>(p.clan.tokens > 0 ? "ham" : "phuong");
-  const zones: [Zone, string, boolean][] = [
-    ["ham", "Hầm Cổ", p.clan.tokens > 0],
-    ["phuong", "Tàng phương", libraryOpen(p)],
-    ["tuyen", "Nguyên tuyền", p.rank >= ELDER_RANK],
+  const zones: [Zone, string, boolean, string][] = [
+    ["ham", "Hầm Cổ", p.clan.tokens > 0, CLAN_ART.hamCo],
+    ["phuong", "Tàng phương", libraryOpen(p), CLAN_ART.tangPhuong],
+    ["tuyen", "Nguyên tuyền", p.rank >= ELDER_RANK, CLAN_ART.nguyenTuyen],
   ];
   return (
     <div className="tab-content">
@@ -39,10 +40,12 @@ export default function SecretGround({ c, p }: { c: Character; p: Progress }) {
           {p.rank >= ELDER_RANK && <Stat icon="peak" label="Trưởng lão (từ tam chuyển)" tone="ok">trưởng lão</Stat>}
         </div>
       </div>
-      <div className="segmented span-all" role="group" aria-label="Bí địa">
-        {zones.map(([id, label, open]) => (
-          <button key={id} className={zone === id ? "on" : ""} aria-pressed={zone === id} onClick={() => setZone(id)}>
-            {!open && <UiIcon name="lock" />}{label}
+      {/* ba gian của Bí địa là ba tranh, chạm để vào */}
+      <div className="bidia-zones span-all" role="group" aria-label="Bí địa">
+        {zones.map(([id, label, open, art]) => (
+          <button key={id} className={`bidia-zone${zone === id ? " on" : ""}${open ? "" : " is-locked"}`} aria-pressed={zone === id} onClick={() => setZone(id)}>
+            <img className="clan-scene" src={art} alt="" draggable={false} />
+            <span>{!open && <UiIcon name="lock" />}{label}</span>
           </button>
         ))}
       </div>
@@ -56,16 +59,14 @@ function Cave({ p }: { p: Progress }) {
   const now = Date.now();
   // chưa có lệnh bài thì không xuống được, cũng không biết trong hầm có Cổ gì
   if (p.clan.tokens < 1) return (
-    <div className="card center vault-locked span-all">
-      <span className="vault-lock" aria-hidden="true"><UiIcon name="lock" /></span>
-      <p className="small">Cửa hầm đóng. Có lệnh bài đặc cách mới được xuống chọn Cổ.</p>
+    <div className="card center span-all">
+      <p className="clan-cap"><UiIcon name="lock" /> Cần lệnh bài đặc cách</p>
     </div>
   );
   const list = caveGu(p, now);
   return (
     <div className="card span-all">
       <Countdown to={(weekKey(now) + 1) * WEEK_MS} label="Hầm đổi Cổ sau" prefix="đổi Cổ sau" />
-      {p.rank < ELDER_RANK && <p className="small muted">Từ tam chuyển hầm bày thêm Cổ tứ chuyển.</p>}
       <div className="academy-list">
         {list.map((id) => {
           const d = GU_GAME[id];
@@ -89,8 +90,6 @@ function Library({ c, p }: { c: Character; p: Progress }) {
   const open = libraryOpen(p);
   if (!open) return (
     <div className="card center vault-locked span-all">
-      <span className="vault-lock" aria-hidden="true"><UiIcon name="lock" /></span>
-      <p className="small">Cổ Sư nhất, nhị chuyển phải nộp cống hiến mới được vào xem Cổ phương.</p>
       <button className="btn btn-primary" disabled={p.clan.contrib < SECRET_PASS_COST} onClick={() => updateProgress((_c, pp) => buyPass(pp))}>
         Vào {SECRET_PASS_MS / 60_000} phút · {SECRET_PASS_COST} cống hiến
       </button>
@@ -126,9 +125,8 @@ function Library({ c, p }: { c: Character; p: Progress }) {
 function Spring({ p }: { p: Progress }) {
   const left = springLeft(p);
   if (p.rank < ELDER_RANK) return (
-    <div className="card center vault-locked span-all">
-      <span className="vault-lock" aria-hidden="true"><UiIcon name="lock" /></span>
-      <p className="small">Chỉ trưởng lão (từ tam chuyển) mới được ngồi tu luyện cạnh nguyên tuyền.</p>
+    <div className="card center span-all">
+      <p className="clan-cap"><UiIcon name="lock" /> Trưởng lão ({RANK_NAMES[ELDER_RANK]})</p>
     </div>
   );
   const on = springActive(p);

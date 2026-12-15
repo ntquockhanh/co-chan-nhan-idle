@@ -11,6 +11,8 @@ import { setActivity } from "../../game/progression";
 import { updateProgress } from "../../game/gameStore";
 import GoodThumb from "./GoodThumb";
 import { HelpTip, Stat, fmtLeft } from "./Help";
+import { CLAN_ART } from "../../data/clanArt";
+import ClanScene from "./ClanScene";
 
 /** Giảng đường (trong Học đường): nghe giảng, vấn đáp bằng hình, đọc Cổ kinh — tăng lĩnh ngộ lưu phái (số liệu: data/academyLecture.ts) */
 export default function LectureHall({ p }: { c: Character; p: Progress }) {
@@ -26,8 +28,8 @@ export default function LectureHall({ p }: { c: Character; p: Progress }) {
           <h4>Giảng đường <HelpTip id="giang-duong" /></h4>
           <span className="path-chip" style={{ borderColor: def.color, color: def.color }}>Hôm nay: {def.name}</span>
         </div>
+        <ClanScene src={CLAN_ART.giangDuong} caption={main && main !== path ? "Không phải lưu phái chính · ½ lĩnh ngộ" : undefined} />
         <PathXp p={p} path={path} />
-        {main && main !== path && <p className="small muted">Không phải lưu phái chính: lĩnh ngộ nhận một nửa.</p>}
         {!l.heard ? (
           listening ? (
             <div className="lecture-run">
@@ -39,7 +41,7 @@ export default function LectureHall({ p }: { c: Character; p: Progress }) {
               {l.left < LECTURE_S ? "Nghe tiếp" : "Nghe giảng"} · {Math.ceil(l.left / 60)} phút · +{LECTURE_XP}
             </button>
           )
-        ) : <p className="small">Đã nghe xong buổi giảng hôm nay.</p>}
+        ) : <p className="clan-cap">Hôm nay đã nghe xong</p>}
       </div>
 
       {l.heard && <Quiz p={p} />}

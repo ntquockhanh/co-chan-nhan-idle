@@ -21,6 +21,13 @@ export function lightIncense(p: Progress, now = Date.now()): Progress {
   log(next, `Thắp hương ở Từ đường: +${INCENSE_CONTRIB + bonus} cống hiến${bonus ? ` (${streak} ngày liền)` : ""}.`);
   return next;
 }
+/** Số chấm đã thắp trong vòng ${INCENSE_STREAK} ngày đang chạy (0 khi chuỗi đã đứt; đủ vòng hôm nay thì đầy) */
+export function incenseMarks(p: Progress, now = Date.now()) {
+  const lit = incensedToday(p, now);
+  const alive = lit || p.hall.incenseDay === dayKey(now - DAY_MS);
+  if (!alive || p.hall.incenseStreak < 1) return 0;
+  return lit ? ((p.hall.incenseStreak - 1) % INCENSE_STREAK) + 1 : p.hall.incenseStreak % INCENSE_STREAK;
+}
 /** Một dữ kiện nguyên tác theo ngày */
 export function loreOfDay(c: Pick<Character, "factionId">, now = Date.now()) {
   const list = c.factionId === "co-nguyet" ? LORE_CO_NGUYET : LORE_GENERIC;
