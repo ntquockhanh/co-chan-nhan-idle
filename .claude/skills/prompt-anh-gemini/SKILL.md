@@ -67,9 +67,15 @@ Gemini thường không xuất nền trong suốt → luôn xin **nền trắng 
 - Màu sắc theo lưu phái / chuyển số khi nguyên tác có nói (ví dụ chân nguyên mỗi chuyển một màu).
 - **Không** đưa vào prompt: tên manhua, tên hoạ sĩ, ảnh bìa, nhân vật cụ thể của bản chuyển thể. Không bảo AI "vẽ theo" tranh có bản quyền.
 
+**Gom ảnh để đỡ tốn lượt tạo (người chơi chốt 2026-12-15).** Ảnh nhỏ cùng kiểu và cùng tỉ lệ (huy hiệu, icon, ô cảnh, sprite nhỏ…) thì gom nhiều ảnh vào **một tờ lưới lớn** trong một lần tạo, rồi cắt ra. Không tạo từng ảnh một.
+- Viết prompt theo mẫu tờ lưới của DD-TO-5: "A sheet of N separate … arranged in a neat grid of C columns and R rows on one pure white page, all the same size, each centered in its own cell with wide white gaps so no two touch", liệt kê từng ô có đánh số, rồi tới khối phong cách. Trong file việc ghi thứ tự ô → tên file.
+- Thêm việc cho bộ ảnh đã có: cho vào tờ 1–2 ô "neo" chép nguyên văn mô tả ảnh cũ, để so nét và tỉ lệ với bộ cũ. Ô neo không dùng.
+- Lưới nên tối đa 5×4. Ô càng nhỏ thì Gemini càng vẽ cận cảnh và đơn giản, hợp với hình hiện nhỏ.
+- Chỉ tạo riêng từng ảnh khi ảnh lớn (bản đồ, nền, cảnh sự kiện) hoặc là sửa trên ảnh mẫu.
+
 ## Quy trình
 1. Lấy mã kế tiếp trong `docs/collab/ART-PROMPTS.md`, ghi dòng mới trạng thái `chờ`.
-2. Viết prompt: chủ thể + tư thế/cảnh + câu theo loại ảnh + khối phong cách đúng kiểu (thay `[ACCENT]`). Một prompt một ảnh.
+2. Viết prompt: chủ thể + tư thế/cảnh + câu theo loại ảnh + khối phong cách đúng kiểu (thay `[ACCENT]`). Một prompt một ảnh, trừ ảnh nhỏ thì gom thành tờ lưới (xem dưới).
    **Từ 2026-12-14 ảnh tạo bằng Antigravity** (người chơi chốt): ghi prompt thành file việc `art-jobs/<MÃ>.md` theo mẫu trong `art-jobs/README.md` (Trạng thái: chờ · Tỉ lệ · Ảnh mẫu nếu là sửa ảnh · Lưu ảnh: `art-inbox/<MÃ>.png` · Dùng cho · Nguồn nguyên tác / tự chế · khối `Prompt` viết đủ, không dùng chỗ trống kiểu "[khối phong cách]"). Giao việc bằng `tools/agy-chat.sh "Làm theo @art-jobs/README.md cho các file việc đang chờ (@art-jobs/<MÃ>.md)"` (Cmd+L mở ô agent của Antigravity IDE, dán câu lệnh, bấm Enter), rồi theo dõi `art-inbox/` + trạng thái file việc (vòng lặp chạy bằng bash, không phải zsh). Báo người chơi tên file việc; không cần dán prompt vào chat.
 3. Antigravity tạo ảnh vào `art-inbox/` (không lên git) và đổi trạng thái thành `đã tạo`. Xem ảnh: đúng nguyên tác? đúng kiểu vẽ của loại ảnh (đặt cạnh ảnh kiểu mới đã làm mà so; kiểu 1 thì có đúng một điểm màu không)? có chữ / watermark? Không đạt → sửa prompt, nói rõ sửa gì.
 4. Xử lý (Python + Pillow): tách nền, khử viền, cắt, đổi cỡ, lưu webp (`quality≈85`). Ghi lại công cụ và mức chỉnh tay vào `CREDITS.md` (mục Bổ sung: "Ảnh tạo bằng Gemini, đã tách nền / cắt / chỉnh màu").

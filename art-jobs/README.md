@@ -11,5 +11,8 @@ Thư mục này chứa các việc tạo ảnh cho game Cổ Chân Nhân Idle, m
 4. Sửa dòng trạng thái thành `Trạng thái: đã tạo` và thêm dòng `Tạo lúc: <ngày giờ>`.
 5. Không sửa file nào khác trong repo (code, dữ liệu, ảnh trong `src/`). Tách nền, cắt, đưa vào game là việc của Claude.
 
+## Gom ảnh nhỏ
+Ảnh nhỏ cùng kiểu (huy hiệu, icon, ô cảnh…) gom vào một tờ lưới trong một file việc, một lần tạo (xem DD-TO-5). File việc ghi thứ tự ô → tên file; Claude cắt ra sau. Chỉ tạo riêng ảnh lớn hoặc ảnh sửa trên ảnh mẫu.
+
 ## Trạng thái
 `chờ` → Antigravity tạo → `đã tạo` → Claude xử lý, đưa vào game → `xong` (hoặc `làm lại` kèm lý do, prompt mới ghi đè trong file).

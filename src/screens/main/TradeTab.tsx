@@ -16,6 +16,7 @@ import { lootName } from "../../data/exploreLoot";
 import GoodThumb from "./GoodThumb";
 import DoThachCard from "./DoThachCard";
 import { marketPenalty } from "../../game/tidePenalty";
+import { CARAVAN_SCENE } from "../../data/navMap";
 
 const secs = (ms: number) => formatDuration(Math.max(0, Math.round(ms / 1000)));
 
@@ -107,7 +108,7 @@ function Caravan({ c, p }: { c: Character; p: Progress }) {
   if (!st.here) {
     return (
       <div className="card center caravan-away">
-        <div className="caravan-glyph" aria-hidden="true">◈</div>
+        <img className="caravan-scene" src={CARAVAN_SCENE} alt="" draggable={false} />
         <h4>Thương đoàn chưa tới</h4>
         <p className="muted">Đoàn buôn sẽ ghé sau <b>{secs(st.nextAt - now)}</b> và ở lại {Math.round(CARAVAN_STAY_MS / 60000)} phút.</p>
         <p className="small muted">Mang hàng từ thông dụng tới hiếm: rượu quý, vật liệu thú, Cổ trùng ít gặp.</p>
@@ -117,6 +118,7 @@ function Caravan({ c, p }: { c: Character; p: Progress }) {
   return (
     <>
     <div className="card">
+      <img className="caravan-scene" src={CARAVAN_SCENE} alt="" draggable={false} />
       <div className="row-between"><h4>{name}</h4><span className="small muted">rời đi sau {secs(st.leavesAt - now)}</span></div>
       <p className="small muted">Hàng mỗi chuyến một khác, số lượng có hạn.</p>
       <div className="shop-list">{goods.map((g) => <GoodRow key={g.key} g={g} p={p} />)}</div>
