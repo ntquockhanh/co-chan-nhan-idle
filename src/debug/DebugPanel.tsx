@@ -15,7 +15,7 @@ import { MATERIALS } from "../data/materials";
 import { EXPLORE_EVENTS } from "../data/exploreEvents";
 import { exploreTurn, pickEnemy } from "../game/explore";
 import { loadSave } from "../game/save";
-import { CARAVAN_PREVIEW_MS, debugCaravan, debugNoFog, debugSpeed } from "./debugState";
+import { CARAVAN_PREVIEW_MS, debugCaravan, debugNoFog, debugSkipAwaken, debugSpeed } from "./debugState";
 import { ROUTE_AREAS, areaKeyOf, zonesOf } from "../data/exploreZones";
 import type { Progress } from "../game/types";
 import { GU_GAME, ITEMS } from "../data/guGame";
@@ -34,11 +34,20 @@ const clampStage = (p: Progress): Progress => {
   return { ...p, stage, tuVi: Math.min(p.tuVi, wallRequired(p.rank, stage)) };
 };
 
+type DbgTab = "nhanh" | "canh-gioi" | "co-do" | "ban-do";
+const DBG_TABS: { id: DbgTab; label: string }[] = [
+  { id: "nhanh", label: "Chỉ số & Thời gian" },
+  { id: "canh-gioi", label: "Cảnh giới & Tư chất" },
+  { id: "co-do", label: "Cổ & Tài nguyên" },
+  { id: "ban-do", label: "Bản đồ & Lưu" },
+];
+
 export default function DebugPanel() {
   const { character: c, progress: p } = useStore(game);
   const speed = useStore(debugSpeed);
   const noFog = useStore(debugNoFog);
   const [open, setOpen] = useState(false);
+  const [tab, setTab] = useState<DbgTab>("nhanh");
   const [stones, setStones] = useState("1000");
   const [saveText, setSaveText] = useState("");
   const [msg, setMsg] = useState("");
@@ -109,202 +118,245 @@ export default function DebugPanel() {
   }
 
   return (
-    <div className="dbg-sheet" role="dialog" aria-label="Công cụ test">
-      <div className="dbg-head">
-        <b>Công cụ test</b>
-        {msg && <span className="dbg-msg">{msg}</span>}
-        <button className="dbg-x" onClick={() => setOpen(false)} aria-label="Đóng">×</button>
+    <>
+      <div className="dbg-backdrop" aria-hidden="true" onClick={() => setOpen(false)} />
+      <div className="dbg-sheet" role="dialog" aria-label="Công cụ test">
+        <div className="dbg-head">
+          <b>Công cụ test</b>
+          {msg && <span className="dbg-msg">{msg}</span>}
+          <button className="dbg-x" onClick={() => setOpen(false)} aria-label="Đóng">×</button>
+        </div>
+
+        <nav className="dbg-tabs" role="tablist">
+          {DBG_TABS.map((t) => (
+            <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={tab === t.id ? "on" : ""} onClick={() => setTab(t.id)}>
+              {t.label}
+            </button>
+          ))}
+        </nav>
+
+        <div className="dbg-body dbg-grid">
+          {tab === "nhanh" && <>
+            <section>
+              <h5>Thời gian</h5>
+              <div className="dbg-row">
+                <span>Tốc độ</span>
+                {[1, 10, 100].map((v) => (
+                  <button key={v} className={speed === v ? "on" : ""} onClick={() => debugSpeed.set(v)}>×{v}</button>
+                ))}
+              </div>
+              <div className="dbg-row">
+                <span>Nhảy</span>
+                <button onClick={() => skip(60)}>1 phút</button>
+                <button onClick={() => skip(600)}>10 phút</button>
+                <button onClick={() => skip(3600)}>1 giờ</button>
+                <button onClick={() => skip(8 * 3600)}>8 giờ</button>
+              </div>
+            </section>
+
+            <section>
+              <h5>Nguyên thạch · {Math.floor(p.nguyenThach).toLocaleString("vi-VN")}</h5>
+              <div className="dbg-row">
+                <button onClick={() => up((pp) => ({ ...pp, nguyenThach: pp.nguyenThach + 100 }))}>+100</button>
+                <button onClick={() => up((pp) => ({ ...pp, nguyenThach: pp.nguyenThach + 1000 }))}>+1.000</button>
+                <button onClick={() => up((pp) => ({ ...pp, nguyenThach: 0 }))}>Về 0</button>
+              </div>
+              <div className="dbg-row">
+                <input type="number" inputMode="numeric" min={0} value={stones} onChange={(e) => setStones(e.target.value)} />
+                <button onClick={() => up((pp) => ({ ...pp, nguyenThach: Math.max(0, Number(stones) || 0) }))}>Đặt</button>
+              </div>
+            </section>
+
+            <section>
+              <h5>Chân nguyên · {Math.floor(p.chanNguyen)} / {cap} (không khiếu {apertureCapacity(p.rank)})</h5>
+              <div className="dbg-row">
+                <button onClick={() => up((pp) => ({ ...pp, chanNguyen: 0 }))}>Cạn</button>
+                <button onClick={() => up((pp) => ({ ...pp, chanNguyen: cap * 0.25 }))}>25%</button>
+                <button onClick={() => up((pp) => ({ ...pp, chanNguyen: cap * 0.5 }))}>50%</button>
+                <button onClick={() => up((pp) => ({ ...pp, chanNguyen: cap }))}>Đầy</button>
+              </div>
+            </section>
+
+            <section>
+              <h5>Khí huyết & Thể lực · {Math.floor(p.hp)}/{maxHpOf(p)}{p.injured ? " · thương" : ""} · tử {p.deathCount ?? 0}</h5>
+              <div className="dbg-row">
+                <button onClick={() => up((pp) => ({ ...pp, hp: maxHpOf(pp) * 0.1, injured: true }))}>10% + thương</button>
+                <button onClick={() => up((pp) => ({ ...pp, hp: maxHpOf(pp) * 0.5 }))}>50%</button>
+                <button onClick={() => up((pp) => ({ ...pp, hp: maxHpOf(pp), injured: false }))}>Đầy HP</button>
+                <button onClick={() => up((pp) => dieAndRevive(pp, "bị công cụ test giết"))}>Chết ngay</button>
+              </div>
+              <div className="dbg-row">
+                <span>Thể lực {Math.floor(p.stamina)}</span>
+                <button onClick={() => up((pp) => ({ ...pp, stamina: 0 }))}>Cạn</button>
+                <button onClick={() => up((pp) => ({ ...pp, stamina: maxStaminaOf(pp) }))}>Đầy</button>
+              </div>
+            </section>
+          </>}
+
+          {tab === "canh-gioi" && <>
+            <section>
+              <h5>Cảnh giới · Chuyển {p.rank} {STAGES[p.stage]}</h5>
+              <div className="dbg-row">
+                <span>Chuyển</span>
+                {Array.from({ length: MAX_MORTAL_RANK }, (_, i) => i + 1).map((r) => (
+                  <button key={r} className={p.rank === r ? "on" : ""}
+                    onClick={() => up((pp) => clampStage({ ...pp, rank: r, crack: 0, chanNguyen: Math.min(pp.chanNguyen, capacityOf(c, { ...pp, rank: r })) }))}>{r}</button>
+                ))}
+              </div>
+              <div className="dbg-row">
+                <span>Tiểu cảnh</span>
+                {STAGES.map((st, i) => (
+                  <button key={st} className={p.stage === i ? "on" : ""} onClick={() => up((pp) => clampStage({ ...pp, stage: i, crack: 0 }))}>{st.replace(" giai", "")}</button>
+                ))}
+              </div>
+              <label className="dbg-slider">
+                <span>Khiếu bích {Math.round((p.tuVi / wall) * 100)}%</span>
+                <input type="range" min={0} max={100} value={Math.round((p.tuVi / wall) * 100)}
+                  onChange={(e) => up((pp) => ({ ...pp, tuVi: (Number(e.target.value) / 100) * wallRequired(pp.rank, pp.stage) }))} />
+              </label>
+              <div className="dbg-row">
+                <button onClick={() => up((pp) => ({ ...pp, tuVi: wallRequired(pp.rank, pp.stage) - 1 }))}>Sắp vỡ vách</button>
+                <button onClick={() => up((pp) => ({ ...pp, stage: STAGES.length - 1, tuVi: wallRequired(pp.rank, STAGES.length - 1), crack: 0 }))}>Lên đỉnh phong</button>
+              </div>
+              {p.stage === STAGES.length - 1 && p.tuVi >= wall && (
+                <label className="dbg-slider">
+                  <span>Vết nứt xung kích {Math.round((p.crack / crackReq) * 100)}%</span>
+                  <input type="range" min={0} max={99} value={Math.round((p.crack / crackReq) * 100)}
+                    onChange={(e) => up((pp) => ({ ...pp, crack: (Number(e.target.value) / 100) * crackRequired(pp.rank) }))} />
+                </label>
+              )}
+            </section>
+
+            <section>
+              <h5>Tư chất · {GRADES.find((g) => g.id === c.aptitude.grade)?.name} {c.aptitude.percent}%</h5>
+              <div className="dbg-row">
+                {GRADES.map((g) => (
+                  <button key={g.id} className={c.aptitude.grade === g.id ? "on" : ""}
+                    onClick={() => setAptitude(g.id, Math.round((g.percentRange[0] + g.percentRange[1]) / 2))}>{g.name}</button>
+                ))}
+              </div>
+              <label className="dbg-slider">
+                <span>% không khiếu {c.aptitude.percent}</span>
+                <input type="range" min={20} max={99} value={c.aptitude.percent}
+                  onChange={(e) => {
+                    const v = Number(e.target.value);
+                    const g = GRADES.find((x) => v >= x.percentRange[0] && v <= x.percentRange[1]) ?? GRADES[GRADES.length - 1];
+                    setAptitude(g.id, v);
+                  }} />
+              </label>
+              <h5 style={{ marginTop: 10 }}>Phe phái</h5>
+              <select value={c.factionId} onChange={(e) => setFaction(e.target.value)}>
+                {REGION_IDS.map((r) => (
+                  <optgroup key={r} label={REGIONS[r].name}>
+                    {factionsInRegion(r).map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+                  </optgroup>
+                ))}
+              </select>
+            </section>
+          </>}
+
+          {tab === "co-do" && <>
+            <section>
+              <h5>Cổ trùng</h5>
+              <div className="dbg-row">
+                <button onClick={() => {
+                  const demoIds = ["moonlight-gu", "liquor-worm", "jade-skin-gu"];
+                  up((pp) => ({
+                    ...pp,
+                    chanNguyen: cap,
+                    gu: [...pp.gu, ...demoIds.map((id) => ({ ...newGu(id, "hoang", pp.rank), will: 60 }))],
+                  }));
+                  flash("Đã thêm 3 Cổ demo (ý chí 60) + đầy chân nguyên");
+                }}>+3 Cổ demo luyện hóa</button>
+                <button onClick={() => up((pp) => ({ ...pp, gu: pp.gu.map((g) => ({ ...g, satiety: 5 })) }))}>Độ no → 5</button>
+                <button onClick={() => up((pp) => ({ ...pp, gu: pp.gu.map((g) => ({ ...g, durability: 5 })) }))}>Độ bền → 5</button>
+                <button onClick={() => up((pp) => ({ ...pp, gu: pp.gu.map((g) => ({ ...g, will: Math.min(g.will, 50) })) }))}>Ý chí → 50</button>
+              </div>
+              <div className="dbg-row">
+                <select defaultValue="" onChange={(e) => { const id = e.target.value; if (id) { up((pp) => ({ ...pp, gu: [...pp.gu, newGu(id, "hoang", pp.rank)] })); flash(`Đã thêm ${GU_GAME[id].name} (chưa luyện hóa)`); } e.target.value = ""; }}>
+                  <option value="">+ Cổ chưa luyện hóa…</option>
+                  {Object.values(GU_GAME).map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+                </select>
+                <select defaultValue="" onChange={(e) => { const id = e.target.value; if (id) up((pp) => ({ ...pp, gu: [...pp.gu, { ...newGu(id, "hoc-duong", pp.rank), refined: true, will: 0 }] })); e.target.value = ""; }}>
+                  <option value="">+ Cổ đã luyện hóa…</option>
+                  {Object.values(GU_GAME).map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+                </select>
+              </div>
+            </section>
+
+            <section>
+              <h5>Vật liệu, vật phẩm & túi</h5>
+              <div className="dbg-row">
+                <button onClick={() => up((pp) => ({ ...pp, materials: { ...pp.materials, ...Object.fromEntries(GATHER_LOOT.map((l) => [l.id, (pp.materials[l.id] ?? 0) + 10])) } }))}>+10 vật liệu</button>
+                <button onClick={() => up((pp) => ({ ...pp, items: Object.fromEntries(Object.keys(ITEMS).map((id) => [id, (pp.items[id] ?? 0) + 20])) }))}>+20 vật phẩm</button>
+                <button onClick={() => up((pp) => ({ ...pp, materials: {} }))}>Xoá túi</button>
+                <button onClick={() => up((pp) => ({ ...pp, log: [] }))}>Xoá nhật ký</button>
+              </div>
+              <div className="dbg-row">
+                <button onClick={() => {
+                  debugSkipAwaken.once = true;
+                  up((pp) => {
+                    const have = new Set(pp.gu.map((g) => g.defId));
+                    return {
+                      ...pp,
+                      gu: [...pp.gu, ...Object.keys(GU_GAME).filter((id) => !have.has(id)).map((id) => ({ ...newGu(id, "hoc-duong", pp.rank), refined: true, will: 0 }))],
+                      materials: { ...pp.materials, ...Object.fromEntries(MAT_OPTIONS.map(([id]) => [id, (pp.materials[id] ?? 0) + 20])) },
+                      items: { ...pp.items, ...Object.fromEntries(Object.keys(ITEMS).map((id) => [id, (pp.items[id] ?? 0) + 20])) },
+                    };
+                  });
+                  flash("Đã có mọi Cổ (luyện hóa sẵn), +20 mỗi vật liệu và vật phẩm");
+                }}>Sở hữu tất cả</button>
+              </div>
+              <div className="dbg-row">
+                <input list="dbg-mats" placeholder="Thêm vật liệu (gõ tên)…" value={matId} onChange={(e) => setMatId(e.target.value)} aria-label="Vật liệu" style={{ flex: 1, minHeight: 32 }} />
+                <datalist id="dbg-mats">
+                  {MAT_OPTIONS.map(([id, name]) => <option key={id} value={id} label={name} />)}
+                </datalist>
+                <input type="number" inputMode="numeric" min={1} value={matQty} onChange={(e) => setMatQty(e.target.value)} aria-label="Số lượng" style={{ width: 62 }} />
+                <button disabled={!MAT_NAME.has(matId) || !(Number(matQty) > 0)} onClick={() => {
+                  const n = Math.floor(Number(matQty));
+                  up((pp) => ({ ...pp, materials: { ...pp.materials, [matId]: (pp.materials[matId] ?? 0) + n } }));
+                  flash(`+${n} ${MAT_NAME.get(matId)}`);
+                }}>Thêm</button>
+              </div>
+            </section>
+          </>}
+
+          {tab === "ban-do" && <>
+            <section>
+              <h5>Bản đồ & Sự kiện</h5>
+              <div className="dbg-row">
+                <button onClick={openAll}>Mở hết vùng</button>
+                <button className={noFog ? "on" : ""} onClick={() => debugNoFog.set(!noFog)}>{noFog ? "Bật lại sương" : "Tắt sương"}</button>
+                <button onClick={() => { debugCaravan.set(Date.now()); flash(`Đoàn ngựa chạy thử ${CARAVAN_PREVIEW_MS / 1000} giây — đóng bảng để xem bản đồ`); }}>Thương đoàn</button>
+                <button onClick={() => debugCaravan.set(null)}>Dừng đoàn</button>
+              </div>
+              <div className="dbg-row">
+                <select defaultValue="" onChange={(e) => { const id = e.target.value; if (id) up((pp) => ({ ...pp, activity: "tham-hiem", pendingEvent: { id, at: Date.now(), enemyId: id === "da-thu" ? pickEnemy(pp).id : undefined, offer: id === "thuong-nhan" ? { item: "sinh-co-diep", qty: 2, price: 6 } : undefined } })); e.target.value = ""; }}>
+                  <option value="">Gây sự kiện lựa chọn…</option>
+                  {EXPLORE_EVENTS.filter((x) => x.kind === "choice").map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                </select>
+                <select defaultValue="" onChange={(e) => { const id = e.target.value; if (id) updateProgress((cc, pp) => {
+                  const n = { ...pp, materials: { ...pp.materials }, items: { ...pp.items }, gu: [...pp.gu], log: [...pp.log], stamina: Math.max(pp.stamina, 30) };
+                  exploreTurn(cc, n, null, resourceWeights(cc), true, id); return n; }); e.target.value = ""; }}>
+                  <option value="">Gây sự kiện thường…</option>
+                  {EXPLORE_EVENTS.filter((x) => x.kind !== "choice").map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                </select>
+              </div>
+            </section>
+
+            <section>
+              <h5>Bản lưu</h5>
+              <div className="dbg-row">
+                <button onClick={copySave}>Sao chép</button>
+                <button onClick={importSave} disabled={!saveText.trim()}>Nạp từ ô dưới</button>
+                <button className="danger" onClick={() => { resetGame(); setOpen(false); }}>Xoá, chơi lại</button>
+              </div>
+              <textarea rows={3} placeholder="Dán bản lưu (JSON) vào đây để nạp" value={saveText} onChange={(e) => setSaveText(e.target.value)} />
+            </section>
+          </>}
+        </div>
       </div>
-
-      <div className="dbg-body">
-        <section>
-          <h5>Thời gian</h5>
-          <div className="dbg-row">
-            <span>Tốc độ</span>
-            {[1, 10, 100].map((v) => (
-              <button key={v} className={speed === v ? "on" : ""} onClick={() => debugSpeed.set(v)}>×{v}</button>
-            ))}
-          </div>
-          <div className="dbg-row">
-            <span>Nhảy</span>
-            <button onClick={() => skip(60)}>1 phút</button>
-            <button onClick={() => skip(600)}>10 phút</button>
-            <button onClick={() => skip(3600)}>1 giờ</button>
-            <button onClick={() => skip(8 * 3600)}>8 giờ</button>
-          </div>
-        </section>
-
-        <section>
-          <h5>Chân nguyên · {Math.floor(p.chanNguyen)} / {cap} (không khiếu {apertureCapacity(p.rank)})</h5>
-          <div className="dbg-row">
-            <button onClick={() => up((pp) => ({ ...pp, chanNguyen: 0 }))}>Cạn</button>
-            <button onClick={() => up((pp) => ({ ...pp, chanNguyen: cap * 0.25 }))}>25%</button>
-            <button onClick={() => up((pp) => ({ ...pp, chanNguyen: cap * 0.5 }))}>50%</button>
-            <button onClick={() => up((pp) => ({ ...pp, chanNguyen: cap }))}>Đầy</button>
-          </div>
-        </section>
-
-        <section>
-          <h5>Khí huyết / thể lực · {Math.floor(p.hp)} / {maxHpOf(p)}{p.injured ? " · trọng thương" : ""} · tử vong {p.deathCount ?? 0}</h5>
-          <div className="dbg-row">
-            <button onClick={() => up((pp) => ({ ...pp, hp: maxHpOf(pp) * 0.1, injured: true }))}>10% + thương</button>
-            <button onClick={() => up((pp) => ({ ...pp, hp: maxHpOf(pp) * 0.5 }))}>50%</button>
-            <button onClick={() => up((pp) => ({ ...pp, hp: maxHpOf(pp), injured: false }))}>Đầy</button>
-            <button onClick={() => up((pp) => dieAndRevive(pp, "bị công cụ test giết"))}>Chết ngay</button>
-          </div>
-          <div className="dbg-row">
-            <span>Thể lực {Math.floor(p.stamina)}</span>
-            <button onClick={() => up((pp) => ({ ...pp, stamina: 0 }))}>Cạn</button>
-            <button onClick={() => up((pp) => ({ ...pp, stamina: maxStaminaOf(pp) }))}>Đầy</button>
-            <select defaultValue="" onChange={(e) => { const id = e.target.value; if (id) up((pp) => ({ ...pp, activity: "tham-hiem", pendingEvent: { id, at: Date.now(), enemyId: id === "da-thu" ? pickEnemy(pp).id : undefined, offer: id === "thuong-nhan" ? { item: "sinh-co-diep", qty: 2, price: 6 } : undefined } })); e.target.value = ""; }}>
-              <option value="">Gây sự kiện lựa chọn…</option>
-              {EXPLORE_EVENTS.filter((x) => x.kind === "choice").map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-            </select>
-            <select defaultValue="" onChange={(e) => { const id = e.target.value; if (id) updateProgress((cc, pp) => {
-              const n = { ...pp, materials: { ...pp.materials }, items: { ...pp.items }, gu: [...pp.gu], log: [...pp.log], stamina: Math.max(pp.stamina, 30) };
-              exploreTurn(cc, n, null, resourceWeights(cc), true, id); return n; }); e.target.value = ""; }}>
-              <option value="">Gây sự kiện thường…</option>
-              {EXPLORE_EVENTS.filter((x) => x.kind !== "choice").map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-            </select>
-          </div>
-        </section>
-
-        <section>
-          <h5>Nguyên thạch · {Math.floor(p.nguyenThach).toLocaleString("vi-VN")}</h5>
-          <div className="dbg-row">
-            <button onClick={() => up((pp) => ({ ...pp, nguyenThach: pp.nguyenThach + 100 }))}>+100</button>
-            <button onClick={() => up((pp) => ({ ...pp, nguyenThach: pp.nguyenThach + 1000 }))}>+1.000</button>
-            <button onClick={() => up((pp) => ({ ...pp, nguyenThach: 0 }))}>Về 0</button>
-          </div>
-          <div className="dbg-row">
-            <input type="number" inputMode="numeric" min={0} value={stones} onChange={(e) => setStones(e.target.value)} />
-            <button onClick={() => up((pp) => ({ ...pp, nguyenThach: Math.max(0, Number(stones) || 0) }))}>Đặt</button>
-          </div>
-        </section>
-
-        <section>
-          <h5>Cảnh giới · Chuyển {p.rank} {STAGES[p.stage]}</h5>
-          <div className="dbg-row">
-            <span>Chuyển</span>
-            {Array.from({ length: MAX_MORTAL_RANK }, (_, i) => i + 1).map((r) => (
-              <button key={r} className={p.rank === r ? "on" : ""}
-                onClick={() => up((pp) => clampStage({ ...pp, rank: r, crack: 0, chanNguyen: Math.min(pp.chanNguyen, capacityOf(c, { ...pp, rank: r })) }))}>{r}</button>
-            ))}
-          </div>
-          <div className="dbg-row">
-            <span>Tiểu cảnh</span>
-            {STAGES.map((st, i) => (
-              <button key={st} className={p.stage === i ? "on" : ""} onClick={() => up((pp) => clampStage({ ...pp, stage: i, crack: 0 }))}>{st.replace(" giai", "")}</button>
-            ))}
-          </div>
-          <label className="dbg-slider">
-            <span>Khiếu bích {Math.round((p.tuVi / wall) * 100)}%</span>
-            <input type="range" min={0} max={100} value={Math.round((p.tuVi / wall) * 100)}
-              onChange={(e) => up((pp) => ({ ...pp, tuVi: (Number(e.target.value) / 100) * wallRequired(pp.rank, pp.stage) }))} />
-          </label>
-          <div className="dbg-row">
-            <button onClick={() => up((pp) => ({ ...pp, tuVi: wallRequired(pp.rank, pp.stage) - 1 }))}>Sắp vỡ vách</button>
-            <button onClick={() => up((pp) => ({ ...pp, stage: STAGES.length - 1, tuVi: wallRequired(pp.rank, STAGES.length - 1), crack: 0 }))}>Lên đỉnh phong</button>
-          </div>
-          {p.stage === STAGES.length - 1 && p.tuVi >= wall && (
-            <label className="dbg-slider">
-              <span>Vết nứt xung kích {Math.round((p.crack / crackReq) * 100)}%</span>
-              <input type="range" min={0} max={99} value={Math.round((p.crack / crackReq) * 100)}
-                onChange={(e) => up((pp) => ({ ...pp, crack: (Number(e.target.value) / 100) * crackRequired(pp.rank) }))} />
-            </label>
-          )}
-        </section>
-
-        <section>
-          <h5>Tư chất · {GRADES.find((g) => g.id === c.aptitude.grade)?.name} {c.aptitude.percent}%</h5>
-          <div className="dbg-row">
-            {GRADES.map((g) => (
-              <button key={g.id} className={c.aptitude.grade === g.id ? "on" : ""}
-                onClick={() => setAptitude(g.id, Math.round((g.percentRange[0] + g.percentRange[1]) / 2))}>{g.name}</button>
-            ))}
-          </div>
-          <label className="dbg-slider">
-            <span>% không khiếu {c.aptitude.percent}</span>
-            <input type="range" min={20} max={99} value={c.aptitude.percent}
-              onChange={(e) => {
-                const v = Number(e.target.value);
-                const g = GRADES.find((x) => v >= x.percentRange[0] && v <= x.percentRange[1]) ?? GRADES[GRADES.length - 1];
-                setAptitude(g.id, v);
-              }} />
-          </label>
-        </section>
-
-        <section>
-          <h5>Phe phái</h5>
-          <select value={c.factionId} onChange={(e) => setFaction(e.target.value)}>
-            {REGION_IDS.map((r) => (
-              <optgroup key={r} label={REGIONS[r].name}>
-                {factionsInRegion(r).map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
-              </optgroup>
-            ))}
-          </select>
-        </section>
-
-        <section>
-          <h5>Bản đồ lớn</h5>
-          <div className="dbg-row">
-            <button onClick={openAll}>Mở hết vùng</button>
-            <button className={noFog ? "on" : ""} onClick={() => debugNoFog.set(!noFog)}>{noFog ? "Bật lại sương" : "Tắt sương"}</button>
-          </div>
-        </section>
-
-        <section>
-          <h5>Thương đoàn trên bản đồ</h5>
-          <div className="dbg-row">
-            {/* chỉ chạy hình đoàn ngựa, không đổi hàng hoá hay lịch thương đoàn thật */}
-            <button onClick={() => { debugCaravan.set(Date.now()); flash(`Đoàn ngựa chạy thử ${CARAVAN_PREVIEW_MS / 1000} giây — đóng bảng để xem bản đồ`); }}>Chạy thử</button>
-            <button onClick={() => debugCaravan.set(null)}>Dừng</button>
-          </div>
-        </section>
-
-        <section>
-          <h5>Tài nguyên & nhật ký</h5>
-          <div className="dbg-row">
-            <button onClick={() => up((pp) => ({ ...pp, materials: { ...pp.materials, ...Object.fromEntries(GATHER_LOOT.map((l) => [l.id, (pp.materials[l.id] ?? 0) + 10])) } }))}>+10 vật liệu</button>
-            <button onClick={() => up((pp) => ({ ...pp, materials: {} }))}>Xoá túi</button>
-          </div>
-          <div className="dbg-row">
-            {/* gõ tên để lọc; giá trị là id vật liệu */}
-            <input list="dbg-mats" placeholder="Thêm vật liệu (gõ tên)…" value={matId} onChange={(e) => setMatId(e.target.value)} aria-label="Vật liệu" style={{ flex: 1, minHeight: 36 }} />
-            <datalist id="dbg-mats">
-              {MAT_OPTIONS.map(([id, name]) => <option key={id} value={id} label={name} />)}
-            </datalist>
-            <input type="number" inputMode="numeric" min={1} value={matQty} onChange={(e) => setMatQty(e.target.value)} aria-label="Số lượng" style={{ width: 70 }} />
-            <button disabled={!MAT_NAME.has(matId) || !(Number(matQty) > 0)} onClick={() => {
-              const n = Math.floor(Number(matQty));
-              up((pp) => ({ ...pp, materials: { ...pp.materials, [matId]: (pp.materials[matId] ?? 0) + n } }));
-              flash(`+${n} ${MAT_NAME.get(matId)}`);
-            }}>Thêm</button>
-          </div>
-          <div className="dbg-row">
-            <span>Cổ</span>
-            <button onClick={() => up((pp) => ({ ...pp, items: Object.fromEntries(Object.keys(ITEMS).map((id) => [id, (pp.items[id] ?? 0) + 20])) }))}>+20 mỗi vật phẩm</button>
-            <select defaultValue="" onChange={(e) => { const id = e.target.value; if (id) up((pp) => ({ ...pp, gu: [...pp.gu, { ...newGu(id, "hoc-duong", pp.rank), refined: true, will: 0 }] })); e.target.value = ""; }}>
-              <option value="">+ Cổ đã luyện hóa…</option>
-              {Object.values(GU_GAME).map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-            </select>
-            <button onClick={() => up((pp) => ({ ...pp, gu: pp.gu.map((g) => ({ ...g, satiety: 5 })) }))}>Độ no → 5</button>
-            <button onClick={() => up((pp) => ({ ...pp, gu: pp.gu.map((g) => ({ ...g, durability: 5 })) }))}>Độ bền → 5</button>
-            <button onClick={() => up((pp) => ({ ...pp, gu: pp.gu.map((g) => ({ ...g, will: Math.min(g.will, 50) })) }))}>Ý chí → 50</button>
-            <button onClick={() => up((pp) => ({ ...pp, log: [] }))}>Xoá nhật ký</button>
-          </div>
-        </section>
-
-        <section>
-          <h5>Bản lưu</h5>
-          <div className="dbg-row">
-            <button onClick={copySave}>Sao chép</button>
-            <button onClick={importSave} disabled={!saveText.trim()}>Nạp từ ô dưới</button>
-            <button className="danger" onClick={() => { resetGame(); setOpen(false); }}>Xoá, chơi lại</button>
-          </div>
-          <textarea rows={3} placeholder="Dán bản lưu (JSON) vào đây để nạp" value={saveText} onChange={(e) => setSaveText(e.target.value)} />
-        </section>
-      </div>
-    </div>
+    </>
   );
 }

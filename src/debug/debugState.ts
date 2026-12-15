@@ -28,3 +28,6 @@ export const CARAVAN_PREVIEW_MOVE_MS = 4_000;
 
 /** DEV: bỏ hết sương trên bản đồ lớn (chỉ trong phiên, không vào save) */
 export const debugNoFog = createStore<boolean>(false);
+
+/** DEV: lần đổi save kế tiếp không bật bảng "Luyện hóa thành công" (nút Sở hữu tất cả) */
+export const debugSkipAwaken = { once: false };

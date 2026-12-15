@@ -4,7 +4,10 @@
  */
 import { EXPLORE_EVENTS, EVENT_BY_ID, type ExploreEventDef } from "../data/exploreEvents";
 import { BEAST_LOOT, BEE_HIVE, LOOT_BY_ID, lootName, type LootDef } from "../data/exploreLoot";
-import { ROUTE_AREAS, TRAVEL_STAMINA, areaKeyOf, defaultZoneId, zoneOf, type ExploreZone } from "../data/exploreZones";
+import { EXPLORE_ZONES, ROUTE_AREAS, SITE_AREA, TRAVEL_STAMINA, areaKeyOf, defaultZoneId, zoneOf, type ExploreZone } from "../data/exploreZones";
+import { REGION_GATE_RANK, areaRegion } from "../data/worldMap";
+import { LOCAL_AREAS } from "../data/localAreas";
+import { REGIONS } from "../data/regions";
 import { GU_GAME, ITEMS } from "../data/guGame";
 import { ENEMIES, escapeChance, playerFighter, simulateBattle, type BattleResult, type EnemyDef } from "../combat/battle";
 import { resolveHit } from "../combat/formulas";
@@ -536,8 +539,13 @@ export const awayFromHome = (c: Character, p: Progress) => p.areaKey !== areaKey
 export function travelBlock(c: Character, p: Progress, dest: string): string | null {
   const home = areaKeyOf(c);
   if (dest === p.areaKey) return "Đang ở đây rồi.";
-  if (dest !== home && !ROUTE_AREAS[dest]) return "Không có đường tới nơi này.";
-  if (dest !== home && p.rank < ROUTE_AREAS[dest].minRank) return `Cần đạt ${ROUTE_AREAS[dest].minRank} chuyển.`;
+  const isKnown = dest === home || !!ROUTE_AREAS[dest] || (dest !== SITE_AREA && !!EXPLORE_ZONES[dest]);
+  if (!isKnown) return "Không có đường tới nơi này.";
+  const destRegion = areaRegion(dest, c.regionId);
+  if (dest !== home && destRegion !== c.regionId && p.rank < REGION_GATE_RANK) {
+    return `Vực bích ngăn đường sang ${REGIONS[destRegion].name}: cần đạt ${REGION_GATE_RANK} chuyển.`;
+  }
+  if (dest !== home && ROUTE_AREAS[dest] && p.rank < ROUTE_AREAS[dest].minRank) return `Cần đạt ${ROUTE_AREAS[dest].minRank} chuyển.`;
   if (p.activity === "tham-hiem" || p.pendingEvent) return "Đang thám hiểm — dừng lại trước đã.";
   if (p.injured) return "Đang trọng thương.";
   if (p.stamina < TRAVEL_STAMINA) return `Cần ${TRAVEL_STAMINA} thể lực.`;
@@ -547,7 +555,8 @@ export function travelBlock(c: Character, p: Progress, dest: string): string | n
 /** Theo thương đội đi xa / trở về vùng nhà */
 export function travelTo(c: Character, p: Progress, dest: string): Progress {
   if (travelBlock(c, p, dest)) return p;
+  const destName = ROUTE_AREAS[dest]?.name ?? LOCAL_AREAS.find((a) => a.id === dest)?.name ?? REGIONS[dest as keyof typeof REGIONS]?.name ?? dest;
   const next = { ...p, areaKey: dest, exploreZone: defaultZoneId(dest), exploreTimer: 0, stamina: p.stamina - TRAVEL_STAMINA, log: [...p.log] };
-  log(next, dest === areaKeyOf(c) ? "Theo thương đội trở về núi nhà." : `Theo thương đội lên đường: ${ROUTE_AREAS[dest].name}.`);
+  log(next, dest === areaKeyOf(c) ? "Theo thương đội trở về núi nhà." : `Theo thương đội lên đường: ${destName}.`);
   return next;
 }

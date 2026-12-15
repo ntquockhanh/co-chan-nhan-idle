@@ -150,62 +150,79 @@ export default function HomeCard({ c, p }: { c: Character; p: Progress }) {
   const bagItems = Object.entries(p.items).filter(([, n]) => n > 0);
   const bagMats = Object.entries(p.materials).filter(([, n]) => n > 0);
   return (
-    <div className="card">
-      <div className="row-between">
-        <h4>Nhà ở · {lodgingName(p)}</h4>
-        <span className="small muted">Cất ở nhà: ◆ {Math.floor(p.home.stones).toLocaleString("vi-VN")} · đồ {storedCount(p)}/{capacityOfHome(p)}</span>
+    <>
+      <div className="card span-all">
+        <div className="home-top-bar">
+          <div>
+            <h4 style={{ margin: 0 }}>Nhà ở · {lodgingName(p)}</h4>
+            <span className="small muted">Cất ở nhà: ◆ {Math.floor(p.home.stones).toLocaleString("vi-VN")} · đồ {storedCount(p)}/{capacityOfHome(p)}</span>
+          </div>
+          <div className="row-gap home-stones">
+            {restingAtHome(p)
+              ? <span className="stat-chip"><UiIcon name="stamina" /> Đang nghỉ ở nhà · ×{HOME_REST_MULT}</span>
+              : <button className="btn btn-sm" disabled={!ok} onClick={() => updateProgress((_c, pp) => restAtHome(setActivity(pp, "nghi")))}>
+                  <UiIcon name="stamina" /> Nghỉ · ×{HOME_REST_MULT}
+                </button>}
+            {nextHouse ? (
+              <button className="btn btn-sm btn-primary" disabled={!ok || funds < nextHouse.price} onClick={() => updateProgress((_c, pp) => buyHouse(pp))}>
+                {lv === 0 ? "Mua" : "Nâng"} {nextHouse.name} · ◆ {nextHouse.price.toLocaleString("vi-VN")} ({nextHouse.capacity} chỗ)
+              </button>
+            ) : <span className="small muted">Nhà đã bậc cao nhất.</span>}
+          </div>
+        </div>
+        {!ok && <p className="small error" style={{ margin: "6px 0 0" }}>Đang ở ngoài làng — về làng (dừng thám hiểm) mới cất / lấy được.</p>}
+        <Features p={p} ok={ok} />
+        {leafGrass(p) > 0 && (() => {
+          const cost = capacityOf(c, p) * LEAF_COST_RATIO * essenceCostMult(p, 2);
+          const left = leafLimit(p) - leavesToday(p);
+          return (
+            <div className="row-between" style={{ marginTop: 8, gap: 8, flexWrap: "wrap" }}>
+              <span className="small muted"><b>Thúc lá sinh cơ</b> · hôm nay còn {left}/{leafLimit(p)} lá</span>
+              <button className="btn btn-sm" disabled={!ok || left <= 0 || p.chanNguyen < cost} onClick={() => updateProgress((cc, pp) => nurtureLeaf(pp, capacityOf(cc, pp) * LEAF_COST_RATIO * essenceCostMult(pp, 2)))}>
+                Thúc 1 lá · {Math.round(cost)} chân nguyên{cost > capacityOf(c, p) ? " (vượt sức)" : ""}
+              </button>
+            </div>
+          );
+        })()}
+        <div className="row-gap home-stones" style={{ marginTop: 8, paddingTop: 8, borderTop: "1px dashed var(--line)" }}>
+          <input type="number" min={1} value={amt} onChange={(e) => setAmt(Math.max(1, Number(e.target.value) || 1))} aria-label="Số nguyên thạch" />
+          <button className="btn btn-sm" disabled={!ok} onClick={() => updateProgress((_c, pp) => moveStones(pp, amt, true))}>Cất ◆</button>
+          <button className="btn btn-sm" disabled={!ok} onClick={() => updateProgress((_c, pp) => moveStones(pp, amt, false))}>Lấy ◆</button>
+          <button className="btn btn-sm btn-primary" disabled={!ok} onClick={() => updateProgress((_c, pp) => stashMatsAndStones(pp))}>Cất hết nguyên thạch + vật liệu</button>
+          <span className="small muted">Đồ cất ở nhà an toàn khi tử vong; đồ trong túi mất sạch.</span>
+        </div>
       </div>
-      {lv === 0 && <p className="small muted">Nhà nhỏ cấp sẵn, chỉ để chứa đồ. Mua trúc lâu để rộng hơn và có thêm chức năng.</p>}
-      <div className="row-gap home-stones">
-        {nextHouse ? (
-          <button className="btn btn-sm btn-primary" disabled={!ok || funds < nextHouse.price} onClick={() => updateProgress((_c, pp) => buyHouse(pp))}>
-            {lv === 0 ? "Mua" : "Nâng thành"} {nextHouse.name} · ◆ {nextHouse.price.toLocaleString("vi-VN")} (chứa {nextHouse.capacity})
-          </button>
-        ) : <span className="small muted">Nhà đã ở bậc cao nhất.</span>}
+
+      <div className="hall-split is-even span-all">
+        <div className="card">
+          <div className="home-inv-head">
+            <h4>Trong nhà</h4>
+            <span className="small muted">{storedCount(p)}/{capacityOfHome(p)}</span>
+          </div>
+          {homeItems.length + homeMats.length === 0 ? (
+            <p className="small muted">Chưa cất gì.</p>
+          ) : (
+            <ul className="home-list scroll-pane">
+              {homeItems.map(([id, n]) => <Row key={"i" + id} kind="item" id={id} n={n} toHome={false} disabled={!ok} />)}
+              {homeMats.map(([id, n]) => <Row key={"m" + id} kind="mat" id={id} n={n} toHome={false} disabled={!ok} />)}
+            </ul>
+          )}
+        </div>
+        <div className="card">
+          <div className="home-inv-head">
+            <h4>Mang theo (túi)</h4>
+            <span className="small muted">{bagItems.length + bagMats.length} loại</span>
+          </div>
+          {bagItems.length + bagMats.length === 0 ? (
+            <p className="small muted">Túi trống.</p>
+          ) : (
+            <ul className="home-list scroll-pane">
+              {bagItems.map(([id, n]) => <Row key={"i" + id} kind="item" id={id} n={n} toHome disabled={!ok} />)}
+              {bagMats.map(([id, n]) => <Row key={"m" + id} kind="mat" id={id} n={n} toHome disabled={!ok} />)}
+            </ul>
+          )}
+        </div>
       </div>
-      <div className="row-gap home-stones">
-        {restingAtHome(p)
-          ? <span className="stat-chip"><UiIcon name="stamina" /> Đang nghỉ ở nhà · ×{HOME_REST_MULT}</span>
-          : <button className="btn btn-sm" disabled={!ok} onClick={() => updateProgress((_c, pp) => restAtHome(setActivity(pp, "nghi")))}>
-              <UiIcon name="stamina" /> Nghỉ ngơi · thể lực ×{HOME_REST_MULT}
-            </button>}
-      </div>
-      <Features p={p} ok={ok} />
-      {leafGrass(p) > 0 && (() => {
-        const cost = capacityOf(c, p) * LEAF_COST_RATIO * essenceCostMult(p, 2);
-        const left = leafLimit(p) - leavesToday(p);
-        return <>
-          <h4 className="help-sub">Thúc lá sinh cơ</h4>
-          <p className="small muted">Dồn chân nguyên vào Cửu Diệp Sinh Cơ Thảo để thúc ra lá sinh cơ (nguyên tác: một lá tốn 20% chân nguyên nhị chuyển). Hôm nay còn {left}/{leafLimit(p)} lá.</p>
-          <button className="btn btn-sm" disabled={!ok || left <= 0 || p.chanNguyen < cost} onClick={() => updateProgress((cc, pp) => nurtureLeaf(pp, capacityOf(cc, pp) * LEAF_COST_RATIO * essenceCostMult(pp, 2)))}>
-            Thúc 1 lá · {Math.round(cost)} chân nguyên{cost > capacityOf(c, p) ? " (vượt sức — cần tu vi cao hơn)" : ""}
-          </button>
-        </>;
-      })()}
-      <h4 className="help-sub">Cất đồ</h4>
-      <p className="small muted">
-        Đồ trong túi là đồ mang theo người: <b>tử vong khi thám hiểm thì mất sạch</b> nguyên thạch, vật phẩm, vật liệu mang theo. Đồ cất ở nhà thì an toàn.
-        Chỉ cất / lấy được khi đang ở trong làng (không thám hiểm). Mua bán, cho Cổ ăn đều dùng đồ trong túi.
-      </p>
-      {!ok && <p className="small error">Đang ở ngoài làng — về làng (dừng thám hiểm) mới cất / lấy được.</p>}
-      <div className="row-gap home-stones">
-        <input type="number" min={1} value={amt} onChange={(e) => setAmt(Math.max(1, Number(e.target.value) || 1))} aria-label="Số nguyên thạch" />
-        <button className="btn btn-sm" disabled={!ok} onClick={() => updateProgress((_c, pp) => moveStones(pp, amt, true))}>Cất ◆</button>
-        <button className="btn btn-sm" disabled={!ok} onClick={() => updateProgress((_c, pp) => moveStones(pp, amt, false))}>Lấy ◆</button>
-        <button className="btn btn-sm btn-primary" disabled={!ok} onClick={() => updateProgress((_c, pp) => stashMatsAndStones(pp))}>Cất hết nguyên thạch + vật liệu</button>
-      </div>
-      <h4 className="help-sub">Trong nhà</h4>
-      {homeItems.length + homeMats.length === 0 && <p className="small muted">Chưa cất gì.</p>}
-      <ul className="home-list">
-        {homeItems.map(([id, n]) => <Row key={"i" + id} kind="item" id={id} n={n} toHome={false} disabled={!ok} />)}
-        {homeMats.map(([id, n]) => <Row key={"m" + id} kind="mat" id={id} n={n} toHome={false} disabled={!ok} />)}
-      </ul>
-      <h4 className="help-sub">Mang theo (túi)</h4>
-      {bagItems.length + bagMats.length === 0 && <p className="small muted">Túi trống.</p>}
-      <ul className="home-list">
-        {bagItems.map(([id, n]) => <Row key={"i" + id} kind="item" id={id} n={n} toHome disabled={!ok} />)}
-        {bagMats.map(([id, n]) => <Row key={"m" + id} kind="mat" id={id} n={n} toHome disabled={!ok} />)}
-      </ul>
-    </div>
+    </>
   );
 }

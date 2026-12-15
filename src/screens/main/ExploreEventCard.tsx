@@ -33,22 +33,35 @@ export default function ExploreEventCard({ p, onChoose }: { p: Progress; onChoos
 
   return (
     <div className={`card event-card xev ${ev.obstacle ? "is-obstacle" : ""} ${enemy ? "has-beast" : ""}`}>
-      {/* chướng ngại đã vẽ trên đường (màn lên đường dọc): thẻ chỉ cần tên + lựa chọn */}
-      {ev.obstacle ? <h4 className="xev-title-plain">{ev.name}</h4> : <div className="xev-hero">
-        {art ? <img src={art} alt="" draggable={false} /> : <span className="xev-glyph" aria-hidden="true">?</span>}
-        {enemy && BEAST_ART[enemy.id] && <img className="event-hero-beast" src={BEAST_ART[enemy.id].src} alt="" draggable={false} />}
-        <h4 className="xev-title" title={ev.text}>{enemy ? enemy.name : ev.name}</h4>
-      </div>}
-      {enemy && (
-        <div className="xev-chips small">
-          <span className="chip">{enemy.rank} chuyển</span>
-          <span className="chip" title="Sinh lực">♥ {enemy.hp}</span>
-          <span className="chip" title="Công">⚔ {enemy.atk}</span>
-          {trait?.path && <span className="chip" style={{ color: PATHS[trait.path].color }}>{PATHS[trait.path].name}</span>}
-          {enemy.king && <span className="chip danger">Thú vương</span>}
-          {enemy.rank > p.rank && !enemy.king && <span className="chip danger">Mạnh hơn ta</span>}
-          {trait?.path && counterMult(myPath, trait.path) > 1 && <span className="chip good">Ta khắc nó</span>}
-          {trait?.path && counterMult(trait.path, myPath) > 1 && <span className="chip danger">Nó khắc ta</span>}
+      {/* gặp thú: bố cục 2 cột gọn (hình thú bên trái + tên, chỉ số, mô tả bên phải), không thừa khoảng trống */}
+      {enemy ? (
+        <div className="xev-beast-header">
+          <div className="xev-beast-pic">
+            {BEAST_ART[enemy.id] ? (
+              <img className="xev-beast-img" src={BEAST_ART[enemy.id].src} alt="" draggable={false} />
+            ) : (
+              <span className="xev-glyph" aria-hidden="true">?</span>
+            )}
+          </div>
+          <div className="xev-beast-meta">
+            <h4 className="xev-beast-name">{enemy.king ? "♛ " : ""}{enemy.name}</h4>
+            <div className="xev-chips small">
+              <span className="chip">{enemy.rank} chuyển</span>
+              <span className="chip" title="Sinh lực">♥ {enemy.hp}</span>
+              <span className="chip" title="Công">⚔ {enemy.atk}</span>
+              {trait?.path && <span className="chip" style={{ color: PATHS[trait.path].color }}>{PATHS[trait.path].name}</span>}
+              {enemy.king && <span className="chip danger">Thú vương</span>}
+              {enemy.rank > p.rank && !enemy.king && <span className="chip danger">Mạnh hơn ta</span>}
+              {trait?.path && counterMult(myPath, trait.path) > 1 && <span className="chip good">Ta khắc nó</span>}
+              {trait?.path && counterMult(trait.path, myPath) > 1 && <span className="chip danger">Nó khắc ta</span>}
+            </div>
+            {ev.text && <p className="xev-beast-desc">{ev.text}</p>}
+          </div>
+        </div>
+      ) : ev.obstacle ? <h4 className="xev-title-plain">{ev.name}</h4> : (
+        <div className="xev-hero">
+          {art ? <img src={art} alt="" draggable={false} /> : <span className="xev-glyph" aria-hidden="true">?</span>}
+          <h4 className="xev-title" title={ev.text}>{ev.name}</h4>
         </div>
       )}
       {ev.obstacle && <p className="xev-text small">{ev.text}</p>}
@@ -62,8 +75,10 @@ export default function ExploreEventCard({ p, onChoose }: { p: Progress; onChoos
             ? (tame.gu ? "Hồn lực không đủ." : `Thiếu Nô đạo Cổ cho ${SPECIES_LABEL[trait!.species]}.`) : ch.outcome;
           return (
             <button key={ch.id} type="button" className={`xev-choice ${i === 0 ? "primary" : ""}`} disabled={disabled} title={note} onClick={() => onChoose(ch.id)}>
-              <span className="xev-seal"><UiIcon name={CHOICE_ICON[ch.id] ?? "hint"} /></span>
-              <b>{ch.label}</b>
+              <div className="xev-choice-head">
+                <span className="xev-seal"><UiIcon name={CHOICE_ICON[ch.id] ?? "hint"} /></span>
+                <b>{ch.label}</b>
+              </div>
               {note && <small>{note}</small>}
             </button>
           );

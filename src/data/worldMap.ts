@@ -12,6 +12,8 @@ import type { RegionId } from "./regions";
 export const WORLD_ART = worldArt;
 export const WORLD_W = 1536;
 export const WORLD_H = 1024;
+/** Chuyển tối thiểu để băng qua vực bích sang vực khác (nguyên tác: Cổ sư ngũ chuyển trở lên mới vượt được vực bích) */
+export const REGION_GATE_RANK = 5;
 
 export interface Rect { x: number; y: number; w: number; h: number }
 

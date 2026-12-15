@@ -32,6 +32,22 @@ export const goTo = (tab: string) => nav.set({ tab, at: Date.now() });
 /** Trận đấu đang diễn hoạt ảnh — hoãn thông báo tử vong tới khi xem xong */
 export const combatAnimating = createStore(false);
 
+/** Thông báo nhanh (toast) xác nhận giao dịch mua / bán / đổi / đặt giá */
+export interface ToastItem {
+  id: number;
+  text: string;
+  tone?: "buy" | "sell" | "info" | "warn";
+}
+export const toasts = createStore<ToastItem[]>([]);
+let nextToastId = 1;
+export function pushToast(text: string, tone: ToastItem["tone"] = "info") {
+  const id = nextToastId++;
+  toasts.set((list) => [...list.slice(-2), { id, text, tone }]);
+  setTimeout(() => {
+    toasts.set((list) => list.filter((t) => t.id !== id));
+  }, 2600);
+}
+
 export function persist() {
   const s = game.get();
   if (s.character && s.progress) {

@@ -26,7 +26,7 @@ export const CARAVAN_ART = thuongDoan;
 /** Tranh thương đoàn vào sơn trại, đầu trang Thương đoàn (Gemini EV-TD, ch. 39) */
 export const CARAVAN_SCENE = evThuongDoan;
 
-export type NavTab = "tu-luyen" | "tham-hiem" | "nhiem-vu" | "co-trung" | "giao-dich" | "thuong-doan" | "dau-gia" | "co-pho" | "nhan-vat" | "khach-diem" | "nha-nom" | "nha-vuon" | "nha-rao" | "kho-gia-toc" | "duoc-duong" | "bi-dia" | "giang-duong" | "san-dau" | "dai-dien";
+export type NavTab = "tu-luyen" | "tham-hiem" | "nhiem-vu" | "co-trung" | "giao-dich" | "thuong-doan" | "dau-gia" | "co-pho" | "nhan-vat" | "nha-o" | "khach-diem" | "nha-nom" | "nha-vuon" | "nha-rao" | "kho-gia-toc" | "duoc-duong" | "bi-dia" | "giang-duong" | "san-dau" | "dai-dien";
 export type NavPlace = "tham-hiem" | "gia-toc" | "nha" | "giao-dich" | "thuong-doan" | "dau-gia" | "khach-diem";
 
 export interface NavPlaceInfo {
@@ -57,7 +57,7 @@ export const NAV_SPOTS: NavSpot[] = [
   { id: "gia-toc", label: "Gia tộc", icon: "clan", x: 26, y: 34, wx: 41.7, wy: 32,
     tabs: [{ tab: "nhiem-vu", label: "Nhiệm vụ" }, { tab: "co-pho", label: "Cẩm nang" }, { tab: "giang-duong", label: "Giảng đường" }, { tab: "san-dau", label: "Sân đấu võ" }, { tab: "dai-dien", label: "Đại điện" }, { tab: "kho-gia-toc", label: "Kho gia tộc" }, { tab: "duoc-duong", label: "Dược đường" }, { tab: "bi-dia", label: "Bí địa" }] },
   { id: "nha", label: "Nhà", icon: "home", x: 86, y: 60, wx: 70, wy: 61,
-    tabs: [{ tab: "nhan-vat", label: "Nhân vật" }, { tab: "tu-luyen", label: "Tu luyện" }, { tab: "co-trung", label: "Cổ trùng" },
+    tabs: [{ tab: "tu-luyen", label: "Tu luyện" }, { tab: "co-trung", label: "Cổ trùng" }, { tab: "nha-o", label: "Nhà ở" },
       { tab: "nha-nom", label: "Hình nộm" }, { tab: "nha-vuon", label: "Vườn" }, { tab: "nha-rao", label: "Hàng rào" }] },
   // Nguyên tác: sơn trại có khách điếm cho Cổ Sư không nhà thuê ở. Game: vị trí trên ảnh tự chọn (một gian nhà trống giữa trại)
   { id: "khach-diem", label: "Khách điếm", icon: "inn", x: 37, y: 51, wx: 22, wy: 51,
@@ -154,7 +154,7 @@ export const GARDEN_BEDS: [number, number][] = [[24, 61], [45, 69], [68, 77], [4
 export const homeMap = (house: number, garden: boolean): SubMap => ({
   art: HOME_ART[Math.min(house, HOME_ART.length - 1)], ratio: 4 / 3, fit: "contain",
   spots: [
-    { id: "nha", label: "Nhà", icon: "home", x: 60, y: 42, tabs: [{ tab: "nhan-vat", label: "Nhân vật" }, { tab: "tu-luyen", label: "Tu luyện" }, { tab: "co-trung", label: "Cổ trùng" }] },
+    { id: "nha", label: "Nhà", icon: "home", x: 60, y: 42, tabs: [{ tab: "tu-luyen", label: "Tu luyện" }, { tab: "co-trung", label: "Cổ trùng" }, { tab: "nha-o", label: "Nhà ở" }] },
     { id: "hinh-nom", label: "Hình nộm", icon: "fight", x: 25, y: 70, tabs: [{ tab: "nha-nom", label: "Hình nộm" }] },
     ...(garden ? [{ id: "vuon", label: "Vườn", icon: "reward" as const, x: 80, y: 70, tabs: [{ tab: "nha-vuon" as const, label: "Vườn" }] }] : []),
     { id: "hang-rao", label: "Hàng rào", icon: "shield", x: 78, y: 87, tabs: [{ tab: "nha-rao", label: "Hàng rào" }] },

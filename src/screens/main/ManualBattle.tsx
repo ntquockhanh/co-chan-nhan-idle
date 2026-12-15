@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { Character, Progress } from "../../game/types";
 import { createBattle, type BattleEvent, type BattleResult, type BattleSession, type EnemyDef, type PlayerAction } from "../../combat/battle";
 import { PATHS } from "../../data/paths";
+import { RANK_NAMES } from "../../data/gu";
 import { STATUS_LABEL, type StatusId } from "../../data/pathTraits";
 import { TAM_TAM_COST, TAM_TAM_LEAVE_TURNS } from "../../data/killerMoves";
+import { UiIcon } from "../../art/uiIcons";
 import BattleStage from "./BattleStage";
 
 export const describe = (ev: BattleEvent, me: string, enemy: string): string | null => {
@@ -22,7 +25,7 @@ export const describe = (ev: BattleEvent, me: string, enemy: string): string | n
 export function HpBar({ hp, max, shield, color }: { hp: number; max: number; shield?: number; color: string }) {
   return (
     <div className="mb-hp">
-      <div className="bar"><div className="bar-fill" style={{ width: `${Math.max(0, (hp / max) * 100)}%`, background: color }} /></div>
+      <div className="bar"><div className="bar-fill" style={{ width: `${Math.max(0, Math.min(100, (hp / Math.max(max, 1)) * 100))}%`, background: color }} /></div>
       <small>{Math.max(0, Math.round(hp))}/{max}{shield ? ` · hộ thể ${Math.round(shield)}` : ""}</small>
     </div>
   );
@@ -31,77 +34,158 @@ export const statusText = (st: Partial<Record<StatusId, { turns: number }>>) =>
   Object.entries(st).map(([k, v]) => `${STATUS_LABEL[k as StatusId]} ${v!.turns}`).join(" · ");
 
 export type BattleView = ReturnType<BattleSession["view"]>;
-/** Các nút hành động trong lượt của mình (dùng chung cho trận một mình và trận tổ đội) */
+
+/** Các thẻ chiêu thức thôi động Cổ trùng (dùng chung cho trận một mình và trận tổ đội) */
+const SKILL_PAGE = 5;
+const ITEM_PAGE = 4;
+
 export function ActionPanel({ v, disabled, onAct, onEnd }: { v: Omit<BattleView, "events">; disabled?: boolean; onAct: (a: PlayerAction) => void; onEnd: () => void }) {
+  const [skillPage, setSkillPage] = useState(0);
+  const [itemPage, setItemPage] = useState(0);
+
+  // Ưu tiên chiêu dùng được lên đầu: sát chiêu dùng được → Cổ dùng được → Quyền cước → chiêu chưa đủ điều kiện
+  const skillCards = [
+    ...v.moves.filter((m) => m.ok).map((m) => ({ kind: "move" as const, m })),
+    ...v.gus.filter((g) => g.ok).map((g) => ({ kind: "gu" as const, g })),
+    { kind: "fist" as const },
+    ...v.moves.filter((m) => !m.ok).map((m) => ({ kind: "move" as const, m })),
+    ...v.gus.filter((g) => !g.ok).map((g) => ({ kind: "gu" as const, g })),
+  ];
+  const skillPages = Math.max(1, Math.ceil(skillCards.length / SKILL_PAGE));
+  const curSkillPage = Math.min(skillPage, skillPages - 1);
+  const shownSkills = skillCards.slice(curSkillPage * SKILL_PAGE, (curSkillPage + 1) * SKILL_PAGE);
+
+  // Vật phẩm dùng được (hoặc ném được) xếp trước
+  const sortedItems = [...v.items].sort((a, b) => {
+    const aOk = !a.heal || v.player.hp < v.player.maxHp ? 0 : 1;
+    const bOk = !b.heal || v.player.hp < v.player.maxHp ? 0 : 1;
+    return aOk - bOk;
+  });
+  const itemPages = Math.max(1, Math.ceil(sortedItems.length / ITEM_PAGE));
+  const curItemPage = Math.min(itemPage, itemPages - 1);
+  const shownItems = sortedItems.slice(curItemPage * ITEM_PAGE, (curItemPage + 1) * ITEM_PAGE);
+
   return (
-    <>
-    {v.fuse && <>
-      <h5>Hợp kích</h5>
-      <div className="mb-grid">
-        {v.fuse.on
-          ? <button className="btn btn-sm" disabled={disabled || v.fuse.leaving > 0} onClick={() => onAct({ type: "unfuse" })}>Tách hồn<small>{v.fuse.leaving > 0 ? `đang tách, còn ${v.fuse.leaving} lượt` : `mất ${TAM_TAM_LEAVE_TURNS} lượt`}</small></button>
-          : <button className={`btn btn-sm guard ${v.fuse.waiting.length && !v.fuse.mine ? "btn-primary" : ""}`} disabled={disabled || !!v.fuse.why} onClick={() => onAct({ type: "fuse" })}>
-              Tam Tâm Hợp Hồn
-              <small>{v.fuse.mine ? "đã ra chiêu — chờ đồng đội cùng ra trong lượt này"
-                : v.fuse.waiting.length ? `${v.fuse.waiting.join(", ")} đã ra chiêu — cùng ra ngay lượt này!`
-                : v.fuse.why ?? `cả ba phải cùng ra chiêu trong một lượt, mỗi người dùng Cổ của mình · −${Math.round(TAM_TAM_COST * 100)}% chân nguyên (thất bại mất một nửa)`}</small>
-            </button>}
-      </div>
-    </>}
-    {v.canExtra && (
-      <div className="notice-inline">
-        <span>Tâm lực còn đủ: làm thêm việc thứ {v.actions + 1}/{v.maxActions} trong lượt này (−{v.extraCost} tâm lực), hoặc kết thúc lượt.</span>
-        <button className="btn btn-sm btn-primary" onClick={onEnd}>Kết thúc lượt</button>
-      </div>
-    )}
-    {v.moves.length > 0 && <>
-      <h5>Sát chiêu</h5>
-      <div className="mb-grid">
-        {v.moves.map((m) => (
-          <button key={m.id} className={`btn btn-sm ${m.guard ? "guard" : ""}`} disabled={!m.ok || disabled} onClick={() => onAct({ type: "move", id: m.id })}>
-            {m.name}<small>{m.cd > 0 ? `hồi ${m.cd} lượt` : `${m.cost} chân nguyên${m.fail ? ` · ${m.fail}% hỏng` : ""}`}{m.guard ? " · thủ" : ""}</small>
+    <div className="bskill-deck">
+      <div className="bdark-panel-head-row">
+        <div className="bskill-head-left">
+          <span className="bdark-panel-head" style={{ margin: 0 }}>THÔI ĐỘNG CỔ TRÙNG</span>
+          {skillPages > 1 && (
+            <div className="bskill-pager" aria-label="Chuyển trang chiêu thức">
+              <button type="button" disabled={curSkillPage <= 0} onClick={() => setSkillPage(curSkillPage - 1)} aria-label="Trang trước">‹</button>
+              <span>{curSkillPage + 1}/{skillPages}</span>
+              <button type="button" disabled={curSkillPage >= skillPages - 1} onClick={() => setSkillPage(curSkillPage + 1)} aria-label="Trang sau">›</button>
+            </div>
+          )}
+        </div>
+        <div className="bskill-util-row">
+          <button type="button" className="bskill-mini-btn" disabled={disabled} onClick={() => onAct({ type: "auto" })}>
+            Tự đánh 1 lượt
           </button>
-        ))}
-      </div>
-    </>}
-    <h5>Đơn chiêu</h5>
-    <div className="mb-grid">
-      {v.gus.map((g) => (
-        <button key={g.uid} className="btn btn-sm" disabled={!g.ok || disabled} onClick={() => onAct({ type: "gu", uid: g.uid })}>
-          {g.skill}<small>{g.name} · {g.cost} chân nguyên · bền {Math.round(g.wearLeft)}</small>
-        </button>
-      ))}
-      <button className="btn btn-sm" disabled={disabled} onClick={() => onAct({ type: "fist" })}>Quyền cước<small>không tốn chân nguyên</small></button>
-    </div>
-    {v.items.length > 0 && <>
-      <h5>Hồi khí huyết</h5>
-      <div className="mb-grid">
-        {v.items.map((it) => (
-          <button key={it.id} className="btn btn-sm" disabled={disabled || v.player.hp >= v.player.maxHp} onClick={() => onAct({ type: "item", id: it.id })}>
-            {it.name}<small>{it.heal ? `+${it.heal}` : "ném"} · còn {it.left}</small>
+          <button type="button" className="bskill-mini-btn" disabled={disabled} onClick={() => onAct({ type: "escape" })}>
+            Bỏ chạy ({v.escape}%)
           </button>
-        ))}
+        </div>
       </div>
-    </>}
-    <div className="mb-grid">
-      <button className="btn btn-sm" disabled={disabled} onClick={() => onAct({ type: "escape" })}>Bỏ chạy<small>{v.escape}% thoát</small></button>
-      <button className="btn btn-sm" disabled={disabled} onClick={() => onAct({ type: "auto" })}>Tự đánh 1 lượt<small>theo chiến thuật</small></button>
+
+      {v.fuse && (
+        <div className="bskill-extra">
+          <span>
+            <b>Tam Tâm Hợp Hồn</b>:{" "}
+            {v.fuse.on
+              ? (v.fuse.leaving > 0 ? `đang tách, còn ${v.fuse.leaving} lượt` : `mất ${TAM_TAM_LEAVE_TURNS} lượt`)
+              : v.fuse.mine ? "đã ra chiêu — chờ đồng đội"
+              : v.fuse.waiting.length ? `${v.fuse.waiting.join(", ")} đã ra chiêu!`
+              : v.fuse.why ?? `cả ba cùng ra chiêu · −${Math.round(TAM_TAM_COST * 100)}% CN`}
+          </span>
+          {v.fuse.on ? (
+            <button type="button" className="bskill-mini-btn" disabled={disabled || v.fuse.leaving > 0} onClick={() => onAct({ type: "unfuse" })}>Tách hồn</button>
+          ) : (
+            <button type="button" className="bskill-mini-btn is-primary" disabled={disabled || !!v.fuse.why} onClick={() => onAct({ type: "fuse" })}>Hợp hồn</button>
+          )}
+        </div>
+      )}
+
+      {v.canExtra && (
+        <div className="bskill-extra">
+          <span>Tâm lực đủ: làm thêm việc {v.actions + 1}/{v.maxActions} (−{v.extraCost} tâm lực)</span>
+          <button type="button" className="bskill-mini-btn is-primary" onClick={onEnd}>Kết thúc lượt</button>
+        </div>
+      )}
+
+      <div className="bskill-grid">
+        {shownSkills.map((item) => {
+          if (item.kind === "move") {
+            const { m } = item;
+            return (
+              <button key={`m-${m.id}`} type="button" className={`bskill-btn ${m.guard ? "is-jade" : "is-gold"}`} disabled={!m.ok || disabled} onClick={() => onAct({ type: "move", id: m.id })}>
+                <div className="bskill-top">
+                  <span className="bskill-ico">{m.guard ? "🛡" : "✧"}</span>
+                  <span className="bskill-cost">{m.cd > 0 ? `Hồi ${m.cd}` : `${m.cost} CN`}</span>
+                </div>
+                <div className="bskill-name">{m.name}</div>
+                <div className="bskill-desc">Sát chiêu{m.guard ? " thủ" : ""}{m.fail ? ` · ${m.fail}% hỏng` : ""}</div>
+              </button>
+            );
+          }
+          if (item.kind === "gu") {
+            const { g } = item;
+            return (
+              <button key={`g-${g.uid}`} type="button" className="bskill-btn is-sky" disabled={!g.ok || disabled} onClick={() => onAct({ type: "gu", uid: g.uid })}>
+                <div className="bskill-top">
+                  <span className="bskill-ico">☾</span>
+                  <span className="bskill-cost">{g.cost} CN</span>
+                </div>
+                <div className="bskill-name">{g.skill}</div>
+                <div className="bskill-desc">{g.name} · bền {Math.round(g.wearLeft)}</div>
+                {g.mods.length > 0 && (
+                  <div className="bskill-mods">
+                    {g.mods.map((m, i) => <span key={i} className={`bmod ${m.tone}`}>{m.text}</span>)}
+                  </div>
+                )}
+              </button>
+            );
+          }
+          return (
+            <button key="fist" type="button" className="bskill-btn is-ink" disabled={disabled} onClick={() => onAct({ type: "fist" })}>
+              <div className="bskill-top">
+                <span className="bskill-ico">⚔</span>
+                <span className="bskill-cost free">0 CN</span>
+              </div>
+              <div className="bskill-name">Quyền cước</div>
+              <div className="bskill-desc">Không tốn chân nguyên</div>
+            </button>
+          );
+        })}
+      </div>
+
+      {sortedItems.length > 0 && (
+        <div className="bskill-items-row">
+          <span className="bskill-items-lbl">Vật phẩm:</span>
+          <div className="bskill-items-list">
+            {shownItems.map((it) => (
+              <button key={it.id} type="button" className="bskill-item-pill" disabled={disabled || (!!it.heal && v.player.hp >= v.player.maxHp)} onClick={() => onAct({ type: "item", id: it.id })}>
+                <span className="bskill-item-ico">{it.heal ? "✚" : "✸"}</span>
+                <b>{it.name}</b>
+                <small>{it.heal ? `+${it.heal}` : "ném"} · ×{it.left}</small>
+              </button>
+            ))}
+          </div>
+          {itemPages > 1 && (
+            <div className="bskill-pager is-sm" aria-label="Chuyển trang vật phẩm">
+              <button type="button" disabled={curItemPage <= 0} onClick={() => setItemPage(curItemPage - 1)} aria-label="Trang trước">‹</button>
+              <span>{curItemPage + 1}/{itemPages}</span>
+              <button type="button" disabled={curItemPage >= itemPages - 1} onClick={() => setItemPage(curItemPage + 1)} aria-label="Trang sau">›</button>
+            </div>
+          )}
+        </div>
+      )}
     </div>
-    </>
   );
 }
 
-/**
- * Trận tự thao tác: mỗi lượt của mình chọn đơn chiêu, sát chiêu (công / thủ / hồi phục), quyền cước, ăn đồ hồi khí huyết hoặc bỏ chạy.
- * Kết thúc thì trả BattleResult cho nơi gọi áp vào save (như trận tự động).
- */
-/** Nhịp diễn mỗi lượt khi xem trận tự đánh (chậm hơn "tự đánh đến hết" để kịp đọc) */
-const AUTO_VIEW_MS = 600;
+const AUTO_VIEW_MS = 620;
 
-/**
- * `auto`: lựa chọn tự đánh — trận y như mô phỏng tự động (kể cả tự bỏ chạy khi nguy), nhưng diễn từng lượt cho người chơi xem
- * thay vì tổng kết ngay; có nút xem kết quả ngay.
- */
 export default function ManualBattle({ c, p, enemy, onFinish, onCancel, auto = false }: {
   c: Character; p: Progress; enemy: EnemyDef; onFinish: (r: BattleResult) => void; onCancel?: () => void; auto?: boolean;
 }) {
@@ -110,6 +194,8 @@ export default function ManualBattle({ c, p, enemy, onFinish, onCancel, auto = f
   const s = ref.current;
   const [, setTick] = useState(0);
   const [autoAll, setAutoAll] = useState(auto);
+  const [passivesOpen, setPassivesOpen] = useState(false);
+  const [logOpen, setLogOpen] = useState(false);
   const logRef = useRef<HTMLDivElement>(null);
   const v = s.view();
   const act = (a: PlayerAction) => { s.act(a); setTick((n) => n + 1); };
@@ -117,61 +203,181 @@ export default function ManualBattle({ c, p, enemy, onFinish, onCancel, auto = f
   useEffect(() => { logRef.current?.scrollTo({ top: logRef.current.scrollHeight }); });
   useEffect(() => {
     if (!autoAll || s.done()) return;
-    const t = setTimeout(() => act({ type: "auto" }), auto ? AUTO_VIEW_MS : 350);
+    const t = setTimeout(() => act({ type: "auto" }), auto ? AUTO_VIEW_MS : 400);
     return () => clearTimeout(t);
   });
 
   const done = s.done();
   const r = done ? s.result() : null;
   const lines = v.events.map((ev) => describe(ev, c.name, v.enemy.name)).filter(Boolean) as string[];
+  const turnNum = Math.max(1, v.events.filter((e) => e.type === "attack" && e.actor === "enemy").length + 1);
 
-  return (
-    <div className="modal-backdrop">
-      <div className="modal manual-battle" role="dialog" aria-label={`Chiến đấu với ${v.enemy.name}`}>
-        <div className="mb-sides">
-          <div className="mb-side">
-            <b>{c.name}</b>
-            <HpBar hp={v.player.hp} max={v.player.maxHp} shield={v.player.shield} color="#4d6a5c" />
-            <small className="muted">Chân nguyên {Math.round(v.essence)}/{Math.round(v.cap)}</small>
-            {statusText(v.player.st) && <small className="mb-status">{statusText(v.player.st)}</small>}
-            <small className="muted">Tâm lực {Math.round(v.tam)}/{v.tamMax}{v.maxActions > 1 ? ` · ${v.maxActions} việc / lượt` : ""}</small>
-            {v.allies.length > 0 && <small className="muted">Che chắn {v.screen} con · địch lách được {v.bypass}{v.screen > v.bypass ? " (chủ an toàn)" : " (bị chém đầu)"}</small>}
-            {v.allies.map((a, i) => <small key={i} className="muted">{a.name}: {Math.max(0, Math.round(a.hp))}/{a.maxHp}{a.hp > 0 && !a.controlled ? " · mất kiểm soát" : ""}</small>)}
+  return createPortal(
+    <div className="modal-backdrop bdark-backdrop">
+      <div className="modal bdark-modal" role="dialog" aria-label={`Chiến đấu với ${v.enemy.name}`}>
+        {/* Thanh đầu: tên trận, hiệp, âm thanh, tự đánh */}
+        <header className="bdark-head">
+          <div className="bdark-title">
+            <span className="bdark-emblem" aria-hidden="true">⚔</span>
+            <div>
+              <div className="bdark-name">
+                <b>CHIẾN ĐẤU</b>
+                <span>— {v.enemy.king ? "♛ " : ""}{v.enemy.name}</span>
+              </div>
+              <div className="bdark-sub">
+                Hiệp <b>{turnNum}</b> · {done ? "Trận chiến kết thúc" : autoAll ? "Đang tự động giao chiến…" : `Lượt của ${c.name}`}
+              </div>
+            </div>
           </div>
-          <div className="mb-side right">
-            <b>{v.enemy.king ? "♛ " : ""}{v.enemy.name}</b>
-            <HpBar hp={v.enemy.hp} max={v.enemy.maxHp} shield={v.enemy.shield} color="#ad4336" />
-            <small className="muted">Chuyển {v.enemy.rank}{v.enemy.path ? ` · ${PATHS[v.enemy.path].name}` : ""} · {v.enemy.skill}</small>
-            {statusText(v.enemy.st) && <small className="mb-status">{statusText(v.enemy.st)}</small>}
+          <div className="bdark-head-btns">
+            {!done && !auto && (
+              <button type="button" className={`bskill-mini-btn${autoAll ? " is-primary" : ""}`} onClick={() => setAutoAll(!autoAll)}>
+                {autoAll ? "Dừng tự đánh" : "Tự đánh"}
+              </button>
+            )}
+            <button type="button" className={`bskill-mini-btn bdark-log-btn${logOpen ? " is-primary" : ""}`} title="Nhật ký chiến đấu" aria-label="Nhật ký chiến đấu" aria-expanded={logOpen} onClick={() => setLogOpen((o) => !o)}>
+              <UiIcon name="scroll" />
+            </button>
+            {!done && onCancel && v.events.length === 0 && (
+              <button type="button" className="bskill-mini-btn" onClick={onCancel}>Quay lại</button>
+            )}
           </div>
+          {logOpen && (
+            <div className="bdark-log-pop" role="region" aria-label="Nhật ký chiến đấu">
+              <div className="bdark-panel-head">NHẬT KÝ CHIẾN ĐẤU</div>
+              <div className="bdark-log" ref={logRef}>
+                {lines.length === 0 && <div className="bdark-log-line muted">Sương mù phủ kín. {v.enemy.name} lao ra chặn đường!</div>}
+                {lines.map((l, i) => <div key={i} className="bdark-log-line">{l}</div>)}
+              </div>
+            </div>
+          )}
+        </header>
+
+        {/* Sân đấu chính: 2 bảng chỉ số trên + sân diễn canvas ở giữa */}
+        <div className="bdark-arena">
+          <div className="bdark-hud">
+            {/* Bảng người chơi */}
+            <div className="bdark-hud-card is-player">
+              <div className="bdark-hud-top">
+                <div>
+                  <b>{c.name}</b>
+                  <span className="bdark-rank">{RANK_NAMES[p.rank]}</span>
+                </div>
+                <div className="bdark-chips">
+                  {v.player.shield > 0 && <span className="bdark-chip is-jade">🛡 {Math.round(v.player.shield)}</span>}
+                  {statusText(v.player.st) && <span className="bdark-chip is-warn">{statusText(v.player.st)}</span>}
+                </div>
+              </div>
+              <div className="bdark-bar-row">
+                <div className="bdark-bar-label"><span className="c-hp">Khí Huyết</span><b>{Math.max(0, Math.round(v.player.hp))} / {v.player.maxHp}</b></div>
+                <div className="bdark-bar"><i className="fill-hp" style={{ width: `${Math.max(0, Math.min(100, (v.player.hp / Math.max(v.player.maxHp, 1)) * 100))}%` }} /></div>
+              </div>
+              <div className="bdark-bar-row">
+                <div className="bdark-bar-label"><span className="c-mp">Chân Nguyên</span><b>{Math.round(v.essence)} / {Math.round(v.cap)}</b></div>
+                <div className="bdark-bar"><i className="fill-mp" style={{ width: `${Math.max(0, Math.min(100, (v.essence / Math.max(v.cap, 1)) * 100))}%` }} /></div>
+              </div>
+              <div className="bdark-meta">
+                <span>Tâm lực {Math.round(v.tam)}/{v.tamMax}{v.maxActions > 1 ? ` · ${v.maxActions} việc/lượt` : ""}</span>
+                {v.allies.length > 0 && <span> · Thú hộ vệ {v.screen}</span>}
+              </div>
+              {v.passives.length > 0 && (
+                <div className="bdark-passives">
+                  {v.passives.slice(0, 2).map((pg) => (
+                    <span key={pg.uid} className="bdark-pas">
+                      <b>{pg.name}:</b>{" "}
+                      {pg.tags.map((t, i) => <i key={i} className={`bmod ${t.tone}`}>{t.text}</i>)}
+                    </span>
+                  ))}
+                  {v.passives.length > 2 && (
+                    <button type="button" className={`bdark-pas-more${passivesOpen ? " on" : ""}`} onClick={() => setPassivesOpen((o) => !o)}>
+                      +{v.passives.length - 2} Cổ {passivesOpen ? "▴" : "▾"}
+                    </button>
+                  )}
+                  {passivesOpen && v.passives.length > 2 && (
+                    <div className="bdark-passives-pop">
+                      {v.passives.map((pg) => (
+                        <span key={pg.uid} className="bdark-pas">
+                          <b>{pg.name}:</b>{" "}
+                          {pg.tags.map((t, i) => <i key={i} className={`bmod ${t.tone}`}>{t.text}</i>)}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Bảng địch */}
+            <div className="bdark-hud-card is-enemy">
+              <div className="bdark-hud-top">
+                <div>
+                  <b>{v.enemy.king ? "♛ " : ""}{v.enemy.name}</b>
+                  <span className="bdark-rank is-enemy">Chuyển {v.enemy.rank}{v.enemy.path ? ` · ${PATHS[v.enemy.path].name}` : ""}</span>
+                </div>
+                <div className="bdark-chips">
+                  {v.enemy.shield > 0 && <span className="bdark-chip is-armor">🛡 {Math.round(v.enemy.shield)}</span>}
+                  {statusText(v.enemy.st) && <span className="bdark-chip is-warn">{statusText(v.enemy.st)}</span>}
+                </div>
+              </div>
+              <div className="bdark-bar-row">
+                <div className="bdark-bar-label"><span className="c-hp">Khí Huyết</span><b>{Math.max(0, Math.round(v.enemy.hp))} / {v.enemy.maxHp}</b></div>
+                <div className="bdark-bar"><i className="fill-enemy" style={{ width: `${Math.max(0, Math.min(100, (v.enemy.hp / Math.max(v.enemy.maxHp, 1)) * 100))}%` }} /></div>
+              </div>
+              <div className="bdark-intent">
+                <span>Chiêu thức:</span>
+                <b>⚔ {v.enemy.skill}</b>
+              </div>
+            </div>
+          </div>
+
+          <BattleStage
+            c={c}
+            enemy={enemy}
+            events={v.events}
+            outcome={r?.outcome}
+            playerShield={v.player.shield}
+            enemyShield={v.enemy.shield}
+          />
         </div>
 
-        <BattleStage c={c} enemy={enemy} events={v.events} outcome={r?.outcome} />
-
-        <div className="mb-log" ref={logRef}>
-          {lines.length === 0 && <p className="muted small">{auto ? "Trận đấu bắt đầu." : "Trận đấu bắt đầu. Chọn hành động."}</p>}
-          {lines.map((l, i) => <p key={i} className="small">{l}</p>)}
+        {/* Khối dưới toàn chiều rộng: Thôi động Cổ trùng / Kết quả */}
+        <div className="bdark-bottom is-single">
+          <div className="bdark-panel bdark-skills">
+            {done && r ? (
+              <div className="bdark-end">
+                <div className={`bdark-end-title o-${r.outcome}`}>
+                  {{
+                    win: `Trảm sát ${v.enemy.name}!`,
+                    retreat: "Đã thoát thân an toàn",
+                    draw: "Bất phân thắng bại",
+                    death: "Thân tử đạo tiêu…",
+                  }[r.outcome]}
+                </div>
+                <p className="bdark-end-sub">
+                  {r.outcome === "win"
+                    ? "Trận chiến hạ màn. Thu lấy chiến lợi phẩm và tiếp tục hành trình."
+                    : r.outcome === "death"
+                      ? "Khí huyết cạn kiệt, hồn phách bị kéo về sơn trại…"
+                      : "Tạm rút lui bảo toàn thực lực."}
+                </p>
+                <button type="button" className="bskill-mini-btn is-primary is-lg" onClick={() => onFinish(r)}>
+                  {r.outcome === "win" ? "Thu chiến lợi phẩm" : "Xong"}
+                </button>
+              </div>
+            ) : auto ? (
+              <div className="bdark-end">
+                <p className="bdark-end-sub">Đang tự động giao chiến theo chiến thuật…</p>
+                <button type="button" className="bskill-mini-btn is-primary" onClick={() => { while (!s.done()) s.act({ type: "auto" }); setTick((n) => n + 1); }}>
+                  Xem kết quả ngay
+                </button>
+              </div>
+            ) : (
+              <ActionPanel v={v} disabled={autoAll} onAct={act} onEnd={() => { s.endTurn(); setTick((n) => n + 1); }} />
+            )}
+          </div>
         </div>
-
-        {done && r ? (
-          <div className="mb-end">
-            <h4>{{ win: `Thắng ${v.enemy.name}!`, retreat: "Đã thoát thân", draw: "Bất phân thắng bại", death: "Tử vong" }[r.outcome]}</h4>
-            <button className="btn btn-primary btn-block" onClick={() => onFinish(r)}>Xong</button>
-          </div>
-        ) : (
-          auto ? (
-            <div className="mb-actions">
-              <button className="btn btn-sm btn-block" onClick={() => { while (!s.done()) s.act({ type: "auto" }); setTick((n) => n + 1); }}>Xem kết quả ngay</button>
-            </div>
-          ) : <div className="mb-actions">
-            <ActionPanel v={v} disabled={autoAll} onAct={act} onEnd={() => { s.endTurn(); setTick((n) => n + 1); }} />
-            <div className="mb-grid">
-              <button className={`btn btn-sm ${autoAll ? "btn-primary" : ""}`} onClick={() => setAutoAll(!autoAll)}>{autoAll ? "Dừng tự đánh" : "Tự đánh đến hết"}<small>có thể dừng giữa chừng</small></button>
-            </div>
-            {onCancel && v.events.length === 0 && <button className="btn btn-sm btn-block" onClick={onCancel}>Thôi, quay lại</button>}
-          </div>
-        )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

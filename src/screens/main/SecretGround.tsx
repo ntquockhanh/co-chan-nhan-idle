@@ -101,22 +101,24 @@ function Library({ c, p }: { c: Character; p: Progress }) {
         {p.rank < ELDER_RANK && <Countdown to={p.secret.passUntil} label="Lượt vào còn" prefix="còn" />}
         <Stat icon="hint" label="Chuyển cao nhất của Cổ phương được xem">tới {RANK_NAMES[viewRank(p)]}</Stat>
       </div>
-      {libraryRecipes(c, p).map((r) => {
-        const known = recipeKnown(p, r.id);
-        const cost = recipeCost(r);
-        return (
-          <div key={r.id} className={`shop-row ${known ? "sold" : ""}`}>
-            <GoodThumb kind="recipe" id={r.id} />
-            <span className="shop-name"><b>{r.name}</b><small className="muted"> {RANK_NAMES[r.minRank]}</small></span>
-            <span className="row-gap">
-              {known ? <span className="small muted">Đã có</span> : <>
-                <button className="btn btn-sm" disabled={p.nguyenThach < cost} onClick={() => updateProgress((cc, pp) => copyRecipe(cc, pp, r.id, "stones"))}>◆ {cost}</button>
-                <button className="btn btn-sm" disabled={p.clan.contrib < cost} onClick={() => updateProgress((cc, pp) => copyRecipe(cc, pp, r.id, "contrib"))}>{cost} cống hiến</button>
-              </>}
-            </span>
-          </div>
-        );
-      })}
+      <div className="compact-grid scroll-pane">
+        {libraryRecipes(c, p).map((r) => {
+          const known = recipeKnown(p, r.id);
+          const cost = recipeCost(r);
+          return (
+            <div key={r.id} className={`shop-row ${known ? "sold" : ""}`}>
+              <GoodThumb kind="recipe" id={r.id} />
+              <span className="shop-name"><b>{r.name}</b><small className="muted"> {RANK_NAMES[r.minRank]}</small></span>
+              <span className="row-gap">
+                {known ? <span className="small muted">Đã có</span> : <>
+                  <button className="btn btn-sm" disabled={p.nguyenThach < cost} onClick={() => updateProgress((cc, pp) => copyRecipe(cc, pp, r.id, "stones"))}>◆ {cost}</button>
+                  <button className="btn btn-sm" disabled={p.clan.contrib < cost} onClick={() => updateProgress((cc, pp) => copyRecipe(cc, pp, r.id, "contrib"))}>{cost} cống hiến</button>
+                </>}
+              </span>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }

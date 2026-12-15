@@ -405,3 +405,19 @@ Mẫu: `- 2026-12-08 [A] …`
 - `save.ts`: save cũ có chuyến bắt Cổ → bỏ chuyến; bẫy dã Cổ → bỏ.
 - UI: OutingPicker còn Gom / Săn / Đặt bẫy; bỏ nút "Thu bẫy"; dấu bẫy trên bản đồ chỉ mở thẻ đi. Thẻ bấm địa danh chỉ tên + nút đi (thông tin chỉ hiện khi máy không có hover).
 - Còn giữ (chờ người chơi): sự kiện ngẫu nhiên "Cổ hoang", tổ dã Cổ, phúc địa "Dã Cổ lộ diện".
+
+## 2026-12-16 · [Antigravity] Vẽ lại Từ đường (lư hương trên bàn) + nhang vẽ tay + bỏ nút giữ
+- Tạo 1 ảnh gộp 2 ô (`art-inbox/GT-TD-2.png`) để tiết kiệm quota: cắt ra `src/assets/art/clan/tu-duong.jpg` (lư hương đặt trên mặt bàn thờ, bỏ `tu-duong.webp` cũ) và `src/assets/art/clan/nhang.png` (3 nén nhang thủy mặc tách nền trong suốt).
+- `src/data/clanArt.ts`, `src/screens/main/GreatHall.tsx`, `src/styles.css`: ghép `nhang.png` trực tiếp vào miệng lư hương, nâng cấp đốm than / ngọn nến / khói mờ; bỏ nút `.hold-btn`, thay bằng vòng gợi ý nhịp thở + vòng tiến trình nhấn giữ quanh lư hương và dòng gợi ý "Nhấn giữ vào hình để thắp hương · +3".
+- `npx tsc --noEmit`, `npm test` (37/37), `npm run build` đều qua; đã dựng ảnh ghép preview kiểm tra khớp toạ độ. (Chưa mở được Chrome tự động do macOS chặn `DevToolsActivePort`).
+- Tiếp tục bỏ các nút bấm/nhấn giữ dư thừa sang tương tác trực tiếp trên hình kèm vòng gợi ý ấn son: `DoThachCard.tsx` (nhấn giữ viên đá tự mài), `FusionSim.tsx` (nhấn giữ hình vật liệu để nung), `RefineSim.tsx` (nhấn giữ hình Cổ để rót chân nguyên), `ClanScene.tsx` + `GreatHall.tsx` (chạm hình Trưởng lão nhận phong/bổng lộc) + `LectureHall.tsx` (chạm hình Giảng đường nghe giảng); dùng chung style vòng gợi ý/tiến trình trong `styles.css`. `tsc`, `npm test` (37/37), `npm run build` qua hết.
+
+## 2026-12-16 · [A] Vẽ lại ảnh thú, sự kiện dã thú, Tu luyện / Luyện hoá (Gemini web)
+- Người chơi thấy ảnh Antigravity tạo (31 thú kiểu truyện tranh nhiều màu; ev-da-thu không có thú, tô màu, đai xanh; tu-luyen / luyen-hoa áo trắng sạch, mặt anime) lệch nguyên tác và kiểu 1 → vẽ lại bằng Gemini web: 8 tờ thú 2×2 (TH-TO-1…8), SK-DA-THU, TL-LH-2, TL-LH-3 = 11 lượt tạo.
+- Nguyên tác dùng: Lôi Quan Lang vảy + lông đầu dựng thành vương miện (ch. 163), Dã Trư Vương to như voi lông đen bụng trắng nanh như dao (ch. 68–77), Ứng Minh cỡ chó thường da trắng hoa văn anh đào, mây dưới chân (ch. 394), Bá Hoàng to như đồi đầu như sư tử bờm như mặt trời (ch. 394), Thạch Hầu (ch. 114–116), áo quần nhân vật cũ lôi thôi. Màu nguyên tác ngoài đỏ (vảy lam / lông vàng Lôi Quan Lang, lông vàng Bá Hoàng) bỏ theo quyết định 2026-12-14; hoa văn anh đào Ứng Minh tô đỏ.
+- Ghi đè đúng tên file đang dùng (beasts/*.png, events/ev-da-thu.jpg, tu-luyen.jpg, luyen-hoa.jpg), không đổi beastArt/exploreArt. `MeditationView`: AX/AY/AR 407/506/47 → 405/534/34 cho khớp khoảng trống giữa hai tay trên tranh mới. Luyện hoá giữ GU_X/GU_Y 50/54 (khớp).
+- 2026-12-16 [A] Thẻ gặp dã thú: thú có tranh riêng thì khung chỉ vẽ con thú đó giữa nền giấy (bỏ tranh cảnh sói phía sau — lệch loài, bị cắt phóng to); bỏ hẳn tranh ev-da-thu (exploreArt); ô động tĩnh "Dã thú" khi soi được hiện biểu tượng giao đấu. Ô thú trong bảng Lên đường: ảnh cố định 56×56, hết đè tên.
+
+### 2026-12-16 · [A] Nút "Sở hữu tất cả" không bật bảng luyện hóa
+- `debugState.ts`: thêm cờ một lần `debugSkipAwaken`; `DebugPanel.tsx` bật cờ trước khi thêm Cổ; `MainScreen.tsx` gặp cờ thì bỏ qua cả bảng "Luyện hóa thành công" lẫn toast cho lần đổi đó.
+- Đã thử bằng playwright: bấm nút → save có 485 Cổ, không hiện bảng, không lỗi console.

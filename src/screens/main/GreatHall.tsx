@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import type { Character, Progress } from "../../game/types";
 import { ELDER_GIFT_STONES, ELDER_GIFT_TOKENS, ELDER_SALARY, INCENSE_CONTRIB, INCENSE_HOLD_MS, INCENSE_STREAK, INCENSE_STREAK_CONTRIB } from "../../data/greatHall";
 import { ELDER_RANK } from "../../data/secretGround";
@@ -10,49 +10,76 @@ import { UiIcon } from "../../art/uiIcons";
 import { HelpTip, Stat } from "./Help";
 import ClanScene from "./ClanScene";
 
-/** Đại điện: Từ đường (giữ để thắp hương), phong trưởng lão, bổng lộc (số liệu: data/greatHall.ts) */
+/** Đại điện: Từ đường (nhấn giữ vào hình để thắp hương), phong trưởng lão, bổng lộc (số liệu: data/greatHall.ts) */
 export default function GreatHall({ c, p }: { c: Character; p: Progress }) {
   const lit = incensedToday(p);
   const elder = !!p.hall.elderAt;
   const light = useCallback(() => updateProgress((_c, pp) => lightIncense(pp)), []);
   const hold = useHold(INCENSE_HOLD_MS, light);
+  const holding = !lit && hold.k > 0;
   // đang giữ: nhang cháy dần; thắp xong: cháy đủ cả ba nén
   const k = lit ? 1 : hold.k;
   return (
     <div className="tab-content">
-      <div className="card span-all">
-        <div className="row-between">
-          <h4>Từ đường <HelpTip id="dai-dien" /></h4>
-          <StreakMarks n={incenseMarks(p)} />
+      <div className="hall-split is-even span-all">
+        <div className="card">
+          <div className="row-between">
+            <h4>Từ đường <HelpTip id="dai-dien" /></h4>
+            <StreakMarks n={incenseMarks(p)} />
+          </div>
+          <figure
+            className={`shrine${lit ? " is-lit" : ""}${holding ? " is-holding" : ""}`}
+            role={lit ? undefined : "button"}
+            tabIndex={lit ? undefined : 0}
+            aria-label={lit ? undefined : `Nhấn giữ vào hình Từ đường để thắp hương, nhận ${INCENSE_CONTRIB} cống hiến`}
+            {...(lit ? {} : hold.bind)}
+          >
+            <img className="clan-scene" src={CLAN_ART.tuDuong} alt="" draggable={false} />
+            <Incense k={k} lit={lit} />
+            {lit ? (
+              <figcaption className="clan-cap">{loreOfDay(c)}</figcaption>
+            ) : (
+              <figcaption className="shrine-hint">
+                <span className="shrine-hint-dot" aria-hidden="true" />
+                <span>{holding ? "Đang thắp hương…" : `Nhấn giữ vào hình để thắp hương · +${INCENSE_CONTRIB}`}</span>
+              </figcaption>
+            )}
+          </figure>
         </div>
-        <figure className={`shrine${lit ? " is-lit" : ""}`} {...(lit ? {} : hold.bind)}>
-          <img className="clan-scene" src={CLAN_ART.tuDuong} alt="" draggable={false} />
-          <Incense k={k} />
-          <figcaption className="clan-cap">{lit ? loreOfDay(c) : "Giữ để thắp ba nén nhang"}</figcaption>
-        </figure>
-        {!lit && (
-          <button className="btn btn-primary btn-block hold-btn" style={{ "--k": String(hold.k) } as CSSProperties} {...hold.bind}>
-            Giữ để thắp hương · +{INCENSE_CONTRIB}
-          </button>
-        )}
-      </div>
 
-      <div className="card span-all">
-        <h4>Trưởng lão</h4>
-        <ClanScene src={CLAN_ART.truongLao} locked={!elder && !canBecomeElder(p)}
-          caption={!elder && !canBecomeElder(p) && <><UiIcon name="lock" /> {RANK_NAMES[ELDER_RANK]} · bổng lộc {ELDER_SALARY}◆ mỗi tuần</>} />
-        {canBecomeElder(p) ? (
-          <button className="btn btn-primary btn-block" onClick={() => updateProgress((_c, pp) => becomeElder(pp))}>
-            Nhận phong · {ELDER_GIFT_STONES}◆ · {ELDER_GIFT_TOKENS} lệnh bài
-          </button>
-        ) : elder ? (
-          <>
-            <div className="chip-row"><Stat icon="clan" label="Danh vị">Trưởng lão</Stat><Stat icon="reward" label="Bổng lộc mỗi tuần">{ELDER_SALARY}◆</Stat></div>
-            <button className="btn btn-primary btn-block" disabled={!salaryReady(p)} onClick={() => updateProgress((_c, pp) => claimSalary(pp))}>
-              {salaryReady(p) ? `Nhận bổng lộc ${ELDER_SALARY}◆` : "Tuần này đã nhận"}
-            </button>
-          </>
-        ) : null}
+        <div className="card">
+          <h4>Trưởng lão</h4>
+          <ClanScene
+            src={CLAN_ART.truongLao}
+            locked={!elder && !canBecomeElder(p)}
+            onClick={canBecomeElder(p)
+              ? () => updateProgress((_c, pp) => becomeElder(pp))
+              : elder && salaryReady(p)
+                ? () => updateProgress((_c, pp) => claimSalary(pp))
+                : undefined}
+            ariaLabel={canBecomeElder(p)
+              ? `Chạm vào hình để nhận phong trưởng lão, nhận ${ELDER_GIFT_STONES} nguyên thạch và ${ELDER_GIFT_TOKENS} lệnh bài`
+              : elder && salaryReady(p)
+                ? `Chạm vào hình để nhận bổng lộc ${ELDER_SALARY} nguyên thạch`
+                : undefined}
+            hint={canBecomeElder(p)
+              ? `Chạm vào hình để nhận phong · ${ELDER_GIFT_STONES}◆ · ${ELDER_GIFT_TOKENS} lệnh bài`
+              : elder && salaryReady(p)
+                ? `Chạm vào hình để nhận bổng lộc ${ELDER_SALARY}◆`
+                : undefined}
+            caption={!elder && !canBecomeElder(p)
+              ? <><UiIcon name="lock" /> {RANK_NAMES[ELDER_RANK]} · bổng lộc {ELDER_SALARY}◆ mỗi tuần</>
+              : elder && !salaryReady(p)
+                ? "Tuần này đã nhận bổng lộc"
+                : undefined}
+          />
+          {elder && (
+            <div className="chip-row">
+              <Stat icon="clan" label="Danh vị">Trưởng lão</Stat>
+              <Stat icon="reward" label="Bổng lộc mỗi tuần">{ELDER_SALARY}◆</Stat>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -70,36 +97,103 @@ function StreakMarks({ n }: { n: number }) {
   );
 }
 
-/** Ba nén nhang cắm vào lư hương trong tranh, hai ngọn nến; k = 0..1: nén thứ i bắt lửa trong khoảng [i/3, (i+1)/3] */
-function Incense({ k }: { k: number }) {
+/** Ba nén nhang vẽ tay cắm vào lư hương trên bàn thờ, hai ngọn nến, và vòng gợi ý / tiến trình nhấn giữ */
+function Incense({ k, lit }: { k: number; lit: boolean }) {
+  const { incenseBox: b, tips, burner: [cx, cy], candles } = SHRINE_SPOTS;
+  const ringR = 10.5;
+  const ringC = 2 * Math.PI * ringR;
   return (
     <svg className="incense-fx" viewBox="0 0 100 100" aria-hidden="true">
       <defs>
-        <radialGradient id="ember-glow"><stop offset="0" stopColor="#ffb060" stopOpacity=".9" /><stop offset="1" stopColor="#d9542a" stopOpacity="0" /></radialGradient>
+        <radialGradient id="ember-glow">
+          <stop offset="0" stopColor="#ffe4a0" stopOpacity=".95" />
+          <stop offset=".45" stopColor="#ef6c2f" stopOpacity=".55" />
+          <stop offset="1" stopColor="#b8321a" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id="candle-glow">
+          <stop offset="0" stopColor="#fff0b8" stopOpacity=".85" />
+          <stop offset=".5" stopColor="#f29b42" stopOpacity=".35" />
+          <stop offset="1" stopColor="#d9542a" stopOpacity="0" />
+        </radialGradient>
+        <filter id="smoke-blur" x="-40%" y="-40%" width="180%" height="180%">
+          <feGaussianBlur stdDeviation=".45" />
+        </filter>
+        <clipPath id="shrine-rim">
+          <rect x="0" y="0" width="100" height={b.rimY} />
+        </clipPath>
       </defs>
-      {SHRINE_SPOTS.candles.map(([x, y], i) => (
-        <g key={i} className="candle" style={{ opacity: k > 0 ? Math.min(1, k * 3) : 0 }}>
-          <circle cx={x} cy={y - 1.6} r="3.2" fill="url(#ember-glow)" opacity=".55" />
-          <path className="flame" d={`M${x} ${y - 3.6} C ${x + 1.1} ${y - 2} ${x + .9} ${y - .4} ${x} ${y} C ${x - .9} ${y - .4} ${x - 1.1} ${y - 2} ${x} ${y - 3.6} Z`} />
+
+      {/* Hai ngọn nến trên bàn thờ */}
+      {candles.map(([x, y], i) => (
+        <g key={i} className="candle" style={{ opacity: k > 0 ? Math.min(1, k * 2.5) : 0 }}>
+          <circle cx={x} cy={y - 1.8} r="4.2" fill="url(#candle-glow)" />
+          <path className="flame" d={`M${x} ${y - 4.1} C ${x + 1.15} ${y - 2.2} ${x + .95} ${y - .4} ${x} ${y} C ${x - .95} ${y - .4} ${x - 1.15} ${y - 2.2} ${x} ${y - 4.1} Z`} />
+          <path className="flame-core" d={`M${x} ${y - 2.4} C ${x + .45} ${y - 1.4} ${x + .4} ${y - .35} ${x} ${y - .15} C ${x - .4} ${y - .35} ${x - .45} ${y - 1.4} ${x} ${y - 2.4} Z`} />
         </g>
       ))}
-      {SHRINE_SPOTS.sticks.map(({ base: [bx, by], tip: [tx, ty] }, i) => {
+
+      {/* Ba nén nhang vẽ tay (cắt gọn phần chân ở miệng lư hương) */}
+      <image
+        href={CLAN_ART.nhang}
+        x={b.x}
+        y={b.y}
+        width={b.w}
+        height={b.h}
+        clipPath="url(#shrine-rim)"
+        preserveAspectRatio="none"
+      />
+
+      {/* Đốm than hồng và làn khói ở đầu từng nén nhang */}
+      {tips.map(([tx, ty], i) => {
         const e = Math.max(0, Math.min(1, k * 3 - i));
-        // thân nhang: gốc đỏ son (phần cắm), phần trên phủ bột hương nâu
-        const mx = bx + (tx - bx) * .28, my = by + (ty - by) * .28;
         return (
           <g key={i}>
-            <line x1={bx} y1={by} x2={mx} y2={my} className="stick-foot" />
-            <line x1={mx} y1={my} x2={tx} y2={ty} className="stick" />
-            <circle cx={tx} cy={ty} r={2.6} fill="url(#ember-glow)" opacity={e * .8} />
-            <circle cx={tx} cy={ty} r=".7" className="ember" style={{ opacity: .25 + e * .75 }} />
-            {e >= 1 && [0, 1].map((j) => (
-              <path key={j} className={`smoke s${j}`} pathLength={100} style={{ animationDelay: `${-(i * 1.3 + j * 2.1)}s` }}
-                d={`M${tx} ${ty - .6} c ${j ? -3 : 3} -6 ${j ? 4 : -4} -12 ${j ? -1 : 1} -18 s ${j ? -5 : 5} -12 ${j ? 1 : -1} -20`} />
+            {e > 0 && (
+              <>
+                <circle cx={tx} cy={ty} r={2.8} fill="url(#ember-glow)" opacity={e * .9} />
+                <circle cx={tx} cy={ty} r=".78" className="ember" style={{ opacity: e }} />
+                <circle cx={tx} cy={ty - .1} r=".34" className="ember-core" style={{ opacity: e }} />
+              </>
+            )}
+            {e >= 0.75 && [0, 1].map((j) => (
+              <path
+                key={j}
+                className={`smoke s${j}`}
+                filter="url(#smoke-blur)"
+                pathLength={100}
+                style={{ animationDelay: `${-(i * 1.4 + j * 2.3)}s` }}
+                d={`M${tx} ${ty - .7} c ${j ? -2.4 : 2.6} -5.5 ${j ? 3.4 : -3.4} -10.5 ${j ? -.8 : .9} -16.5 s ${j ? -4.2 : 4.2} -10.5 ${j ? .8 : -.9} -17.5`}
+              />
             ))}
           </g>
         );
       })}
+
+      {/* Vòng gợi ý nhấn giữ / tiến trình thắp hương quanh lư hương */}
+      {!lit && (
+        <g className="shrine-ring">
+          {k === 0 && (
+            <>
+              <circle cx={cx} cy={cy} r={ringR} className="shrine-pulse" />
+              <circle cx={cx} cy={cy} r={ringR} className="shrine-guide" />
+            </>
+          )}
+          {k > 0 && (
+            <>
+              <circle cx={cx} cy={cy} r={ringR} className="shrine-track" />
+              <circle
+                cx={cx}
+                cy={cy}
+                r={ringR}
+                className="shrine-prog"
+                strokeDasharray={ringC}
+                strokeDashoffset={ringC * (1 - k)}
+                transform={`rotate(-90 ${cx} ${cy})`}
+              />
+            </>
+          )}
+        </g>
+      )}
     </svg>
   );
 }
@@ -123,7 +217,7 @@ function useHold(ms: number, onDone: () => void) {
   const stop = () => { setT0(0); setK(0); };
   const bind = {
     onPointerDown: () => setT0(performance.now()), onPointerUp: stop, onPointerLeave: stop, onPointerCancel: stop,
-    onKeyDown: (e: KeyboardEvent) => { if ((e.key === "Enter" || e.key === " ") && !t0) setT0(performance.now()); },
+    onKeyDown: (e: KeyboardEvent) => { if ((e.key === "Enter" || e.key === " ") && !t0) { e.preventDefault(); setT0(performance.now()); } },
     onKeyUp: stop,
     onContextMenu: (e: MouseEvent) => e.preventDefault(),
   };

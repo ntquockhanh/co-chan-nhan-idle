@@ -6,7 +6,7 @@ import { RANK_NAMES } from "../../data/gu";
 import { R2_PER_WEEK, TOKEN_PER_CONTRIB } from "../../data/clanVault";
 import { claimVital } from "../../game/guSystem";
 import { cheapestCost, exchangeGood, goodLeft, goodName, vaultAccess, vaultGoods, weekKey } from "../../game/clanVault";
-import { goTo, updateProgress } from "../../game/gameStore";
+import { goTo, pushToast, updateProgress } from "../../game/gameStore";
 import CodexArt from "./CodexArt";
 import GoodThumb from "./GoodThumb";
 import { guArtSrcs } from "../../data/art";
@@ -110,12 +110,14 @@ export default function ClanVault({ c, p }: { c: Character; p: Progress }) {
   }
   return (
     <div className="tab-content">
-      <div className="card span-all">
-        <h4>Kho gia tộc <HelpTip id="kho-gia-toc" /></h4>
-        <ClanScene src={CLAN_ART.kho} />
-        {chips}
+      <div className="hall-split span-all">
+        <div className="card">
+          <h4>Kho gia tộc <HelpTip id="kho-gia-toc" /></h4>
+          <ClanScene src={CLAN_ART.kho} />
+          {chips}
+        </div>
+        <Counter c={c} p={p} />
       </div>
-      <Counter c={c} p={p} />
     </div>
   );
 }
@@ -125,27 +127,36 @@ function Counter({ c, p }: { c: Character; p: Progress }) {
   const now = Date.now();
   const r2Used = p.clan.bought[`r2:${weekKey(now)}`] ?? 0;
   return (
-    <div className="card span-all">
-      <p className="small muted">Cổ nhị chuyển: {Math.max(0, R2_PER_WEEK - r2Used)}/{R2_PER_WEEK} con tuần này.</p>
-      {vaultGoods(c).map((g) => {
-        const left = goodLeft(p, g, now);
-        const kind = g.kind === "recipe" ? "recipe" : g.kind;
-        return (
-          <div key={`${g.kind}:${g.id}`} className={`shop-row ${left < 1 ? "sold" : ""}`}>
-            <GoodThumb kind={kind} id={g.id} />
-            <span className="shop-name">
-              <b>{goodName(g)}</b>
-              {g.kind === "gu" && <small className="muted"> {RANK_NAMES[GU_GAME[g.id].rank]}</small>}
-            </span>
-            <span className="row-gap">
-              <span className="price">{g.cost} cống hiến</span>
-              {left < 1
-                ? <span className="small muted">{g.kind === "recipe" ? "Đã có" : "Hết lượt"}</span>
-                : <button className="btn btn-sm" disabled={p.clan.contrib < g.cost} onClick={() => updateProgress((cc, pp) => exchangeGood(cc, pp, g))}>Đổi</button>}
-            </span>
-          </div>
-        );
-      })}
+    <div className="card">
+      <div className="row-between" style={{ marginBottom: 6 }}>
+        <h4 style={{ margin: 0 }}>Quầy cống hiến</h4>
+        <span className="small muted">Cổ nhị chuyển: {Math.max(0, R2_PER_WEEK - r2Used)}/{R2_PER_WEEK} tuần này</span>
+      </div>
+      <div className="scroll-pane tall">
+        {vaultGoods(c).map((g) => {
+          const left = goodLeft(p, g, now);
+          const kind = g.kind === "recipe" ? "recipe" : g.kind;
+          return (
+            <div key={`${g.kind}:${g.id}`} className={`shop-row ${left < 1 ? "sold" : ""}`}>
+              <GoodThumb kind={kind} id={g.id} />
+              <span className="shop-name">
+                <b>{goodName(g)}</b>
+                {g.kind === "gu" && <small className="muted"> {RANK_NAMES[GU_GAME[g.id].rank]}</small>}
+              </span>
+              <span className="row-gap">
+                <span className="price">{g.cost} cống hiến</span>
+                {left < 1
+                  ? <span className="small muted">{g.kind === "recipe" ? "Đã có" : "Hết lượt"}</span>
+                  : <button className="btn btn-sm" disabled={p.clan.contrib < g.cost} onClick={() => {
+                      let ok = false;
+                      updateProgress((cc, pp) => { const next = exchangeGood(cc, pp, g); ok = next !== pp; return next; });
+                      if (ok) pushToast(`Đã đổi ${goodName(g)} (−${g.cost} cống hiến)`, "buy");
+                    }}>Đổi</button>}
+              </span>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }

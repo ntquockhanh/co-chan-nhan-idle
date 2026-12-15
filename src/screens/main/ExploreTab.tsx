@@ -1,10 +1,11 @@
 import { useEffect, useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
 import type { Character, Progress } from "../../game/types";
 import { EXPLORE_INTERVAL, resourceWeights, setActivity } from "../../game/progression";
 import { REGIONS } from "../../data/regions";
 import { factionById } from "../../data/factions";
 import { PATHS } from "../../data/paths";
-import { goTo, updateProgress } from "../../game/gameStore";
+import { updateProgress } from "../../game/gameStore";
 import { awayFromHome, currentZone, encounterEnemy, eventBattle, pendingDef, resolveEvent, travelBlock, travelTo, zoneEventWeight, zoneGatherWeights } from "../../game/explore";
 import { LOOT_BY_ID, lootName } from "../../data/exploreLoot";
 import { ROUTE_AREAS, TRAVEL_STAMINA, areaKeyOf } from "../../data/exploreZones";
@@ -17,6 +18,10 @@ import { EVENT_ART } from "../../data/exploreArt";
 import { OBSTACLE_ART } from "../../data/obstacleArt";
 import { OBSTACLE_BY_ID } from "../../data/obstacles";
 import { FOG_SCENE } from "../../data/forkArt";
+import { PLACE_ART } from "../../data/placeArt";
+import { CHAR_ART } from "../../data/charArt";
+import huyHieuNhiemVu from "../../assets/art/ui/huy-hieu-nhiem-vu.jpg";
+import huyHieuNhatKy from "../../assets/art/ui/huy-hieu-nhat-ky.jpg";
 import { endOuting, extendOuting, goalName, placeTrap, startOuting } from "../../game/outing";
 import OutingPicker from "./OutingPicker";
 import { OUTING_EXTRA, OUTING_STEPS, outingHere } from "../../game/outingRules";
@@ -27,7 +32,12 @@ import ManualBattle from "./ManualBattle";
 import KhuyenVuongCard from "./KhuyenVuongCard";
 import TinVuongCard from "./TinVuongCard";
 import BaoVuongCard from "./BaoVuongCard";
-import InfoPanel from "./InfoPanel";
+import QuestTracker from "./QuestTracker";
+import ExploreLog from "./ExploreLog";
+import BagDrawer from "./BagDrawer";
+import CharacterDrawer from "./CharacterDrawer";
+import { stepReady } from "../../game/mainQuest";
+import { questReady } from "../../game/questBoard";
 import { stashMatsAndStones } from "../../game/home";
 import { ENEMIES, type EnemyDef } from "../../combat/battle";
 import { BEAST_LOOT } from "../../data/exploreLoot";
@@ -36,6 +46,7 @@ import { EXPLORE_EVENTS } from "../../data/exploreEvents";
 import { maxStaminaOf } from "../../game/vitality";
 import { UiIcon } from "../../art/uiIcons";
 import { exploreHint } from "../../game/exploreHints";
+import { crossLeft } from "../../game/zoneWalk";
 
 /** Gợi ý dạng cảnh báo (vì sao chưa đi / chưa nên đi) vẫn hiện trên bản đồ; gợi ý hướng dẫn thì ẩn */
 /** Lý do chạm vùng không đi được hiện bao lâu (ms) */
@@ -54,6 +65,65 @@ export default function ExploreTab({ c, p, onVillage }: { c: Character; p: Progr
   useEffect(() => { if (!block) return; const t = setTimeout(() => setBlock(null), BLOCK_MS); return () => clearTimeout(t); }, [block]);
   const [more, setMore] = useState(false);
   const [goalOpen, setGoalOpen] = useState(false); // thẻ chọn mục tiêu chuyến đi / đặt bẫy
+  const [bagOpen, setBagOpen] = useState(false); // ngăn kéo túi trượt từ phải sang
+  const [charOpen, setCharOpen] = useState(false); // ngăn kéo thông tin nhân vật trượt từ phải sang
+  const [questOpen, setQuestOpen] = useState(false); // bảng nhiệm vụ mở từ huy hiệu
+  const [logOpen, setLogOpen] = useState(false); // nhật ký đường đi mở từ huy hiệu
+  const [newsOpen, setNewsOpen] = useState(false); // bảng tin (Tam Vương truyền thừa…) mở từ huy hiệu
+  const questAlert = stepReady(p) || p.quests.board.some((q) => q.accepted && questReady(p, q));
+  const hasNews = p.areaKey === "tam-xoa";
+  const toggleQuest = () => { setLogOpen(false); setNewsOpen(false); setQuestOpen((o) => !o); };
+  const toggleLog = () => { setQuestOpen(false); setNewsOpen(false); setLogOpen((o) => !o); };
+  const toggleNews = () => { setQuestOpen(false); setLogOpen(false); setNewsOpen((o) => !o); };
+  const questAndLogBadges = (
+    <>
+      <button type="button" className={`xact xact-quest${questOpen ? " on" : ""}`} aria-label="Bảng nhiệm vụ" aria-expanded={questOpen} onClick={toggleQuest}>
+        <span className="xact-seal has-art">
+          <img src={huyHieuNhiemVu} alt="" draggable={false} />
+          {questAlert && <i className="xact-dot" />}
+        </span>
+        <small aria-hidden="true">Nhiệm vụ</small>
+      </button>
+      <button type="button" className={`xact xact-log${logOpen ? " on" : ""}`} aria-label="Nhật ký đường đi" aria-expanded={logOpen} onClick={toggleLog}>
+        <span className="xact-seal has-art">
+          <img src={huyHieuNhatKy} alt="" draggable={false} />
+        </span>
+        <small aria-hidden="true">Nhật ký</small>
+      </button>
+      <button type="button" className={`xact xact-news${newsOpen ? " on" : ""}`} aria-label="Bảng tin" aria-expanded={newsOpen} onClick={toggleNews}>
+        <span className="xact-seal has-art">
+          <img src={PLACE_ART["gt-bang-nhiem-vu"]} alt="" draggable={false} />
+          {hasNews && <i className="xact-dot" />}
+        </span>
+        <small aria-hidden="true">Bảng tin</small>
+      </button>
+    </>
+  );
+  const badgePanel = (questOpen || logOpen || newsOpen) ? (
+    <>
+      <div className="zov-badge-backdrop" aria-hidden="true" onClick={() => { setQuestOpen(false); setLogOpen(false); setNewsOpen(false); }} />
+      <div className={`zov-badge-panel${newsOpen ? " is-wide" : ""}`}>
+        {questOpen && <QuestTracker c={c} p={p} onClose={() => setQuestOpen(false)} />}
+        {logOpen && <ExploreLog p={p} onClose={() => setLogOpen(false)} />}
+        {newsOpen && (
+          <section className="xinfo xnews-panel open" aria-label="Bảng tin">
+            <div className="xinfo-body xnews-body">
+              {hasNews ? (
+                <>
+                  <KhuyenVuongCard c={c} p={p} />
+                  <TinVuongCard c={c} p={p} />
+                  <BaoVuongCard c={c} p={p} />
+                </>
+              ) : (
+                <p className="xlog-empty">Hiện chưa có tin tức đặc biệt tại khu vực này.</p>
+              )}
+            </div>
+          </section>
+        )}
+      </div>
+    </>
+  ) : null;
+  const [nudge, setNudge] = useState(0); // rung thẻ lựa chọn khi bấm ra ngoài nền khoá
   const [toast, setToast] = useState<{ title: string; text: string; tone: string; n: number } | null>(null); // kết quả lối vừa chọn
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), TOAST_MS); return () => clearTimeout(t); }, [toast]);
   /** Chọn một lối động tĩnh, báo ngay đã gặp gì (gặp dã thú / sự kiện thì thẻ sự kiện tự hiện, không cần báo) */
@@ -108,12 +178,13 @@ export default function ExploreTab({ c, p, onVillage }: { c: Character; p: Progr
       onTrap={(target) => { updateProgress((_c, pp) => placeTrap(pp, target, Date.now())); setGoalOpen(false); }} />
   );
 
+  const bagDrawer = bagOpen && <BagDrawer p={p} onClose={() => setBagOpen(false)} />;
+
   const sight = scoutSight(p);
   // bản đồ lớn nằm dưới mọi thứ; nhân vật chỉ là dấu ấn, không còn cảnh đi bộ
-  const map = <WorldMap c={c} p={p} onVillage={onVillage} onMsg={(text) => setBlock((b) => ({ text, n: (b?.n ?? 0) + 1 }))} />;
+  const map = <WorldMap c={c} p={p} onMsg={(text) => setBlock((b) => ({ text, n: (b?.n ?? 0) + 1 }))} />;
   const warn = hint && WARN_HINTS.has(hint.id) ? hint : null;
   // lý do chặn trùng với cảnh báo đang hiện (trọng thương / thiếu thể lực) thì chỉ rung cảnh báo, không thêm dòng
-  const sameAsWarn = !!block && ((warn?.id === "injured" && block.text === "Đang trọng thương.") || (warn?.id === "stamina" && block.text.includes("thể lực")));
   const autoTip = "Tự đi: tự chọn lối ở ngã rẽ; hết thể lực thì nghỉ, hồi đầy đi tiếp";
   const staBar = (
     <div className={`xctl-sta ${p.stamina < zone.stamina * STA_LOW_TURNS ? "is-low" : ""}`} title={`Thể lực ${Math.floor(p.stamina)}/${maxSta} · −${zone.stamina} mỗi lượt`}>
@@ -131,10 +202,12 @@ export default function ExploreTab({ c, p, onVillage }: { c: Character; p: Progr
     </div>
   );
   const autoTog = (
-    <label className="xctl-tog" title={autoTip}>
+    <label className="xctl-tog xctl-auto" title={autoTip}>
       <input type="checkbox" checked={p.autoExplore} aria-label={autoTip}
         onChange={(e) => updateProgress((_c, pp) => ({ ...pp, autoExplore: e.target.checked }))} />
       <UiIcon name="auto" />
+      <span>Tự đi</span>
+      <i className="xctl-led" aria-hidden="true" />
     </label>
   );
 
@@ -153,20 +226,32 @@ export default function ExploreTab({ c, p, onVillage }: { c: Character; p: Progr
             {sight > 0 && <span className="xfield-sight small" title="Cổ điều tra: thấy trước các lối">Dò trước {sight} bước</span>}
           </div>
           <div className="xfield-mid">
-            {ev && !fight && <ExploreEventCard p={p} onChoose={choose} />}
-            {/* hết chuyến: về hay đi thêm */}
-            {outing?.done && !ev && !fight && (
-              <div className="card xgoal xgoal-end" role="dialog" aria-label="Hết chuyến">
-                <b>Hết chuyến · {goalName(outing.goal)}</b>
-                <p>{outing.got >= outing.goal.need ? "Đã xong mục tiêu, được thưởng thêm (xem nhật ký)." : `Chưa xong: ${outing.got}/${outing.goal.need}.`}</p>
-                <div className="xgoal-list">
-                  <button type="button" className="btn btn-sm btn-primary" onClick={() => updateProgress((_c, pp) => endOuting(pp))}>Về</button>
-                  {!outing.extra && <button type="button" className="btn btn-sm" disabled={p.stamina < zone.stamina}
-                    onClick={() => updateProgress((_c, pp) => setActivity(extendOuting(pp), "tham-hiem"))}>Đi thêm {OUTING_EXTRA} chặng (dễ gặp thú mạnh, của quý)</button>}
-                  <button type="button" className="btn btn-sm" disabled={p.stamina < zone.stamina}
-                    onClick={() => updateProgress((_c, pp) => setActivity(startOuting(pp, outing.goal), "tham-hiem"))}>Chuyến mới</button>
+            {ev && !fight && createPortal(
+              <div className="xchoice-lock" role="dialog" aria-modal="true" aria-label={ev.name} onClick={() => setNudge((n) => n + 1)}>
+                <div key={nudge} className={`xchoice-box${nudge ? " nudge" : ""}`} onClick={(e) => e.stopPropagation()}>
+                  <ExploreEventCard p={p} onChoose={choose} />
                 </div>
-              </div>
+              </div>,
+              document.body,
+            )}
+            {/* hết chuyến: khoá khung hình buộc chọn về / đi thêm / chuyến mới */}
+            {outing?.done && !ev && !fight && createPortal(
+              <div className="xchoice-lock" role="dialog" aria-modal="true" aria-label="Hết chuyến" onClick={() => setNudge((n) => n + 1)}>
+                <div key={nudge} className={`xchoice-box${nudge ? " nudge" : ""}`} onClick={(e) => e.stopPropagation()}>
+                  <div className="card xgoal xgoal-end">
+                    <b>Hết chuyến · {goalName(outing.goal)}</b>
+                    <p>{outing.got >= outing.goal.need ? "Đã xong mục tiêu, được thưởng thêm (xem nhật ký)." : `Chưa xong: ${outing.got}/${outing.goal.need}.`}</p>
+                    <div className="xgoal-list">
+                      <button type="button" className="btn btn-sm btn-primary" onClick={() => updateProgress((_c, pp) => endOuting(pp))}>Về</button>
+                      {!outing.extra && <button type="button" className="btn btn-sm" disabled={p.stamina < zone.stamina}
+                        onClick={() => updateProgress((_c, pp) => setActivity(extendOuting(pp), "tham-hiem"))}>Đi thêm {OUTING_EXTRA} chặng (dễ gặp thú mạnh, của quý)</button>}
+                      <button type="button" className="btn btn-sm" disabled={p.stamina < zone.stamina}
+                        onClick={() => updateProgress((_c, pp) => setActivity(startOuting(pp, outing.goal), "tham-hiem"))}>Chuyến mới</button>
+                    </div>
+                  </div>
+                </div>
+              </div>,
+              document.body,
             )}
             {toast && !ev && !fight && <p key={toast.n} className={`xtoast tone-${toast.tone}`} role="status"><b>{toast.title}</b> {toast.text}</p>}
             {/* động tĩnh phía trước: thẻ to giữa màn. Không có Cổ điều tra thì chỉ thấy động tĩnh mờ; dấu chân thú vương thì ai cũng thấy */}
@@ -182,7 +267,7 @@ export default function ExploreTab({ c, p, onVillage }: { c: Character; p: Progr
                       <button key={`${p.totalExplores}-${i}`} type="button" className={`xsign${seen ? " seen" : ""}${trail ? " trail" : ""}${id === "da-thu" && seen ? " beast" : ""}`}
                         style={{ animationDelay: `${i * 90}ms` }} disabled={!waiting} title={waiting ? `${name} — bấm để đi về phía này` : name}
                         onClick={() => pickSign(i)}>
-                        <i aria-hidden="true">{art ? <img src={art} alt="" draggable={false} /> : trail ? <UiIcon name="fight" /> : "?"}</i>
+                        <i aria-hidden="true">{art ? <img src={art} alt="" draggable={false} /> : trail || id === "da-thu" ? <UiIcon name="fight" /> : "?"}</i>
                         <b>{name}</b>
                       </button>
                     );
@@ -211,12 +296,15 @@ export default function ExploreTab({ c, p, onVillage }: { c: Character; p: Progr
                   <UiIcon name={p.exploreMode === "danh" ? "fight" : "shield"} />{p.exploreMode === "danh" ? "Tìm thú" : "Tránh chiến"}
                 </button>
               )}
-              <button type="button" className="xctl-tog" title="Mở túi" aria-label="Mở túi" onClick={() => goTo("nhan-vat")}><UiIcon name="bag" /></button>
+              <button type="button" className={`xctl-tog xctl-bag${bagOpen ? " on" : ""}`} title="Mở túi" aria-label="Mở túi" aria-expanded={bagOpen} onClick={() => setBagOpen(true)}><UiIcon name="bag" /><span>Túi</span></button>
             </div>
             {hint && hint.id !== "scene" && hint.id !== "fork" && <p className="xhint" role="status"><UiIcon name={hint.icon} />{hint.text}</p>}
           </div>
+          <div className="zov-acts xfield-acts">{questAndLogBadges}</div>
+          {badgePanel}
         </div>
       </div>
+      {bagDrawer}
     </div>
   );
 
@@ -277,20 +365,48 @@ export default function ExploreTab({ c, p, onVillage }: { c: Character; p: Progr
     </details>
   );
   const controls = <>
-    <div className="zov-acts"><ExploreActs c={c} p={p} /></div>
+    <div className="zov-acts">
+      <ExploreActs c={c} p={p} />
+      <button type="button" className="xact xact-village" aria-label={`Về ${faction?.name ?? "Sơn trại"}`} onClick={onVillage}>
+        <span className="xact-seal has-art">
+          {PLACE_ART["st-gia-toc"] ? <img src={PLACE_ART["st-gia-toc"]} alt="" draggable={false} /> : <UiIcon name="home" />}
+        </span>
+        <small aria-hidden="true">{faction?.name ?? "Sơn trại"}</small>
+      </button>
+      <button type="button" className={`xact xact-char${charOpen ? " on" : ""}`} aria-label="Thông tin nhân vật" aria-expanded={charOpen} onClick={() => setCharOpen(true)}>
+        <span className="xact-seal has-art is-char">
+          <span className="xact-char-crop">
+            {CHAR_ART[c.gender]?.stand.src ? <img src={CHAR_ART[c.gender]!.stand.src} alt="" draggable={false} /> : <UiIcon name="clan" />}
+          </span>
+          {p.injured && <i className="xact-dot" />}
+        </span>
+        <small aria-hidden="true">Nhân vật</small>
+      </button>
+      {questAndLogBadges}
+    </div>
     <div className="zov-bar">
       {goalCard}
       <div className="xctl">
-        <span className="zov-here"><b>{zone.name}</b><small className={`zone-danger d${zone.danger}`}>{Array.from({ length: zone.danger }, (_, k) => <UiIcon key={k} name="shield" />)}</small><small><UiIcon name="stamina" />−{zone.stamina}</small></span>
+        <span className="zov-here">
+          <b>{zone.name}</b>
+          <span className="zov-here-meta">
+            <small className={`zone-danger d${zone.danger}`}>{Array.from({ length: zone.danger }, (_, k) => <UiIcon key={k} name="shield" />)}</small>
+            <small><UiIcon name="stamina" />−{zone.stamina}</small>
+            {crossLeft(p) > 0 && <small className="zone-turns-left" title={`Phải đi đủ ${zone.cross} lượt ở đây mới đi tiếp sang đầu bên kia`}>còn {crossLeft(p)} lượt</small>}
+          </span>
+        </span>
+        <span className="zov-sep" aria-hidden="true" />
         <button type="button" className="btn btn-primary xctl-go" disabled={p.injured || p.stamina < zone.stamina}
           onClick={() => (outing && !outing.done ? updateProgress((_c, pp) => setActivity(pp, "tham-hiem")) : setGoalOpen(!goalOpen))}>
           {outing && !outing.done && startLabel === "Lên đường" ? `Đi tiếp · chặng ${outing.step}/${OUTING_STEPS + outing.extra}` : startLabel}
         </button>
         {staBar}
-        {autoTog}
-        <button type="button" className="xctl-tog" title="Mở túi" aria-label="Mở túi" onClick={() => goTo("nhan-vat")}><UiIcon name="bag" /></button>
-        <button type="button" className="btn btn-sm" onClick={onVillage}><UiIcon name="home" />Sơn trại</button>
-        <button type="button" className={`btn btn-sm zov-more-btn${more ? " on" : ""}`} aria-expanded={more} onClick={() => setMore(!more)}>Khu khác ▴</button>
+        <span className="zov-sep" aria-hidden="true" />
+        <div className="zov-utils">
+          {autoTog}
+          <button type="button" className={`xctl-tog xctl-bag${bagOpen ? " on" : ""}`} title="Mở túi" aria-label="Mở túi" aria-expanded={bagOpen} onClick={() => setBagOpen(true)}><UiIcon name="bag" /><span>Túi</span></button>
+          <button type="button" className={`btn btn-sm zov-nav-btn zov-more-btn${more ? " on" : ""}`} aria-expanded={more} onClick={() => setMore(!more)}><span>Khu khác</span> ▴</button>
+        </div>
       </div>
       {more && <div className="travel-bar zov-more">
         {stash}
@@ -321,16 +437,12 @@ export default function ExploreTab({ c, p, onVillage }: { c: Character; p: Progr
           <div className="zov-cards">
             {/* chỉ giữ cảnh báo vì sao chưa đi được (trọng thương, bận, hết thể lực, khí huyết / chân nguyên thấp) */}
             {warn && <p key={`w${block?.n ?? 0}`} className={`xhint zov-warn${block ? " bump" : ""}`} role="status"><UiIcon name={warn.icon} />{warn.text}</p>}
-            {block && !sameAsWarn && <p key={`b${block.n}`} className="xhint zov-warn bump" role="status"><UiIcon name="lock" />{block.text}</p>}
-            {/* thẻ thông tin của nơi đang đứng: gom vào bảng tin gập được */}
-            <InfoPanel title="Bảng tin">
-              <KhuyenVuongCard c={c} p={p} />
-              <TinVuongCard c={c} p={p} />
-              <BaoVuongCard c={c} p={p} />
-            </InfoPanel>
           </div>
+          {badgePanel}
         </div>
       </div>
+      {bagDrawer}
+      {charOpen && <CharacterDrawer c={c} p={p} onClose={() => setCharOpen(false)} />}
     </div>
   );
 }

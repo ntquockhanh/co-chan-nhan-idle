@@ -22,11 +22,13 @@ interface Props {
   limit?: number;       // 0..1 mức tối đa theo tư chất (vạch đứt)
   cultivating: boolean;
   crack: number;        // 0..1 tiến độ xung kích (0 nếu chưa ở đỉnh phong)
+  onToggle?: () => void;
+  canStart?: boolean;
 }
 
-// kích thước tranh (px) và vị trí không khiếu = quả cầu trong tranh
+// kích thước tranh (px) và vị trí không khiếu = khoảng trắng giữa hai lòng bàn tay trên tu-luyen.jpg (TL-LH-2)
 const ART = 810;
-const AX = 405, AY = 578, AR = 58;
+const AX = 405, AY = 534, AR = 34;
 const K = AR / 46; // hệ số so với thiết kế gốc (bán kính 46)
 
 /**
@@ -63,7 +65,7 @@ const CRACKS = [
   "M0 0 l-4 -18 l6 -14",
 ];
 
-export default function MeditationView({ rank, stage, fill, limit = 1, cultivating, crack }: Props) {
+export default function MeditationView({ rank, stage, fill, limit = 1, cultivating, crack, onToggle, canStart = true }: Props) {
   const color = essenceShade(rank, stage);
   const luster = ESSENCE_LUSTER[rank - 1] ?? "#ffffff";
   const level = AY + AR - 2 * AR * heightForArea(fill);
@@ -72,10 +74,19 @@ export default function MeditationView({ rank, stage, fill, limit = 1, cultivati
   const id = "med";
   const speed = cultivating ? 1 : 2.2;
   const waveLen = 52 * K;
+  const interactive = !!onToggle && (cultivating || canStart);
 
   return (
-    <div className={`meditation ${cultivating ? "is-cultivating" : ""}`}
-      role="img" aria-label={`Cổ Sư ngồi thiền, không khiếu chứa ${Math.round(fill * 100)}% chân nguyên`}>
+    <div
+      className={`meditation${cultivating ? " is-cultivating" : ""}${interactive ? " is-action" : ""}`}
+      role={interactive ? "button" : "img"}
+      tabIndex={interactive ? 0 : undefined}
+      aria-label={interactive
+        ? (cultivating ? "Đang bế quan tu luyện — chạm để xuất quan nghỉ ngơi" : "Chạm vào hình để bế quan tu luyện")
+        : `Cổ Sư ngồi thiền, không khiếu chứa ${Math.round(fill * 100)}% chân nguyên`}
+      onClick={interactive ? onToggle : undefined}
+      onKeyDown={interactive ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onToggle(); } } : undefined}
+    >
       <img className="meditation-art" src={artUrl} alt="" draggable={false} />
       <svg className="meditation-overlay" viewBox={`0 0 ${ART} ${ART}`} aria-hidden="true">
         <defs>
@@ -97,6 +108,14 @@ export default function MeditationView({ rank, stage, fill, limit = 1, cultivati
 
         {/* quầng chân nguyên toả ra lòng bàn tay */}
         <circle cx={AX} cy={AY} r={AR + 16} fill={color} opacity={cultivating ? 0.55 : 0.28} filter={`url(#${id}-glow)`} />
+
+        {/* vòng gợi ý chạm để bế quan khi đang chưa tu luyện */}
+        {!cultivating && interactive && (
+          <g className="med-guide-ring">
+            <circle cx={AX} cy={AY} r={AR + 24} className="shrine-pulse" />
+            <circle cx={AX} cy={AY} r={AR + 24} className="shrine-guide" />
+          </g>
+        )}
 
         {/* làn chân nguyên xoay quanh khi bế quan */}
         {cultivating && (

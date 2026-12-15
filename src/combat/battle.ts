@@ -743,7 +743,42 @@ export function createBattle(c: Character, p: Progress, enemyDef: EnemyDef, rand
         allies: allies.map((a) => ({ name: a.name, hp: a.hp, maxHp: a.maxHp, controlled: controlled(a) })),
         tam, tamMax: maxTamLuc(p), bypass: bypassNow(), screen: allies.filter(controlled).length, actions: actionsThisTurn, maxActions, extraCost: TAM_LUC_EXTRA_COST, canExtra: awaiting && actionsThisTurn > 0 && canExtra(),
         essence, cap, events,
-        gus: gus.map((g) => ({ uid: g.uid, name: defOf(g).name, skill: defOf(g).combat!.skill, cost: Math.round(guCost(g)), ok: guUsable(g), wearLeft: Math.max(0, g.durability - (guWear[g.uid] ?? 0)) })),
+        gus: gus.map((g) => {
+          const def = defOf(g);
+          const cb = def.combat!;
+          const eff = effectiveness(g);
+          const rm = realmMult(p, def.path);
+          const cm = counterMult(def.path, E.path);
+          const estDmg = cb.ctrl ? 0 : Math.max(1, Math.round(guBase(g) * cb.power * eff * boostOf(g) * rm * cm));
+          const mods: { text: string; tone: "plus" | "minus" }[] = [];
+          if (estDmg > 0) mods.push({ text: `~${estDmg} ST`, tone: "plus" });
+          if (def.path === "nguyet" && moonBoost > 0) mods.push({ text: `+${Math.round(moonBoost * 100)}% Nguyệt`, tone: "plus" });
+          if (def.path === "luc" && P.atk > 0) mods.push({ text: `+${Math.round(P.atk)} Lực`, tone: "plus" });
+          if (cm > 1.005) mods.push({ text: `+${Math.round((cm - 1) * 100)}% Khắc`, tone: "plus" });
+          else if (cm < 0.995) mods.push({ text: `−${Math.round((1 - cm) * 100)}% Khắc`, tone: "minus" });
+          if (rm > 1.005) mods.push({ text: `+${Math.round((rm - 1) * 100)}% Cảnh giới`, tone: "plus" });
+          if (cb.crit) mods.push({ text: `+${Math.round(cb.crit * 100)}% Bạo`, tone: "plus" });
+          if (cb.ctrl?.slow) mods.push({ text: `−${Math.round(cb.ctrl.slow * 100)}% Công địch`, tone: "plus" });
+          if (cb.ctrl?.dodge) mods.push({ text: `+${Math.round(cb.ctrl.dodge * 100)}% Né`, tone: "plus" });
+          if (eff < 0.99) mods.push({ text: `−${Math.round((1 - eff) * 100)}% Hiệu quả`, tone: "minus" });
+          return { uid: g.uid, name: def.name, skill: cb.skill, cost: Math.round(guCost(g)), ok: guUsable(g), wearLeft: Math.max(0, g.durability - (guWear[g.uid] ?? 0)), mods };
+        }),
+        passives: (p.gu ?? []).filter((g) => g.refined && (defOf(g).passive || defOf(g).guard)).map((g) => {
+          const def = defOf(g);
+          const eff = effectiveness(g);
+          const tags: { text: string; tone: "plus" | "minus" }[] = [];
+          if (def.passive?.hp) tags.push({ text: `+${Math.round(def.passive.hp * eff * 100)}% HP`, tone: "plus" });
+          if (def.passive?.atk) tags.push({ text: `+${Math.round(def.passive.atk * eff * 100)}% Công`, tone: "plus" });
+          if (def.passive?.def) tags.push({ text: `+${Math.round(def.passive.def * eff * 100)}% Thủ`, tone: "plus" });
+          if (def.passive?.speed) tags.push({ text: `+${Math.round(def.passive.speed * eff * 100)}% Tốc`, tone: "plus" });
+          if (def.passive?.moonBoost) tags.push({ text: `+${Math.round(def.passive.moonBoost * eff * 100)}% Nguyệt`, tone: "plus" });
+          if (def.guard) {
+            if (E.rank > def.rank) tags.push({ text: "−Bị xuyên thủng", tone: "minus" });
+            else tags.push({ text: `+${Math.round(def.guard.block * (1 + GUARD_STAGE_BONUS * p.stage) * eff)} Đỡ đòn`, tone: "plus" });
+          }
+          if (eff < 0.99) tags.push({ text: `−${Math.round((1 - eff) * 100)}% Đói/Mòn`, tone: "minus" });
+          return { uid: g.uid, name: def.name, tags };
+        }).filter((x) => x.tags.length > 0),
         moves: armed.map((m) => ({ id: m.def.id, name: m.def.name, cd: Math.max(0, m.cd), cost: Math.round(cap * m.ratio * (cutLeft > 0 ? 1 - cutRatio : 1)), ok: moveReadyNow(m), guard: isGuard(m.def), fail: Math.round((failChance(m.prof) + m.failAdd) * 100) })),
         items: BATTLE_HEAL_ITEMS().filter((i) => itemLeft(i.id) > 0).map((i) => ({ id: i.id, name: i.name, left: itemLeft(i.id), heal: Math.round(P.maxHp * (i.heal ?? 0)) })),
         escape: Math.round(escapeChance(P.speed, E.speed) * 100),

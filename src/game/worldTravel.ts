@@ -2,9 +2,10 @@
 // hoặc bay bằng Cổ cánh (chân nguyên). Tới nơi ngay sau hoạt cảnh, không chờ thời gian thật. Khoá theo chuyển và vực bích.
 // Người chơi chốt hướng 2026-12-15 (đường mòn + xem trước tuyến; Cổ di chuyển thay "cước lực"; bỏ kiểu bấm đâu đi đó).
 import { EXPLORE_EVENTS } from "../data/exploreEvents";
-import { SITE_AREA, SITE_AT, SITE_REGION, ZONE_BY_ID, areaKeyOf, zonesOf } from "../data/exploreZones";
+import { EXPLORE_ZONES, SITE_AREA, SITE_AT, SITE_REGION, ZONE_BY_ID, areaKeyOf, zonesOf } from "../data/exploreZones";
 import { REGIONS, type RegionId } from "../data/regions";
-import { areaRegion, inRect } from "../data/worldMap";
+import { REGION_GATE_RANK, areaRegion, inRect } from "../data/worldMap";
+export { REGION_GATE_RANK };
 import { ROAD_EVENT_CHANCE, zoneLinks } from "../data/zoneLinks";
 import { GU_GAME } from "../data/guGame";
 import { currentZone, exploreTurn, log, zoneEventWeight } from "./explore";
@@ -14,11 +15,7 @@ import { areaBox } from "./worldFog";
 import { exitBlock } from "./zoneWalk";
 import type { Character, Progress } from "./types";
 
-/**
- * Nguyên tác: vực bích ngăn năm vực, phàm nhân hầu như không vượt được.
- * Game (tự đặt): sang địa danh ở vực khác vực nhà cần đạt chuyển này (chuyển cao nhất của phàm nhân).
- */
-export const REGION_GATE_RANK = 5;
+/** Số chuyển tối thiểu để qua vực bích (xem data/worldMap.ts) */
 
 /** Game (tự đặt): mỗi địa danh nối với ROAD_K địa danh gần nhất cùng vực (thêm cây khung để vực nào cũng đi khắp được) */
 export const ROAD_K = 3;
@@ -52,10 +49,14 @@ export function roadGraph(c: Who): Graph {
   const key = `${c.regionId}/${c.factionId}`;
   const hit = graphCache.get(key);
   if (hit) return hit;
-  const home = areaKeyOf(c), box = areaBox(c, home), homeRegion = areaRegion(home, c.regionId) as RegionId;
+  const home = areaKeyOf(c);
+  const allAreas = [...new Set([home, ...Object.keys(EXPLORE_ZONES)])].filter((k) => k !== SITE_AREA);
   const nodes = new Map<string, Node>();
   for (const [id, at] of Object.entries(SITE_AT)) nodes.set(id, { id, area: SITE_AREA, at, region: SITE_REGION[id] });
-  for (const z of zonesOf(home)) nodes.set(z.id, { id: z.id, area: home, at: inRect(box, z.pos), region: homeRegion });
+  for (const area of allAreas) {
+    const box = areaBox(c, area), reg = areaRegion(area, c.regionId) as RegionId;
+    for (const z of zonesOf(area)) nodes.set(z.id, { id: z.id, area, at: inRect(box, z.pos), region: reg });
+  }
   const set = new Set<string>();
   const add = (a: string, b: string) => { if (a !== b) set.add(a < b ? `${a}|${b}` : `${b}|${a}`); };
   const sites = [...nodes.values()].filter((n) => n.area === SITE_AREA);
@@ -77,10 +78,15 @@ export function roadGraph(c: Who): Graph {
     for (const a of sites) if (a.region === regions[i]) for (const b of sites) if (b.region === regions[j] && dist(a, b) < best[0]) best = [dist(a, b), a.id, b.id];
     if (best[0] <= GATE_MAX_PX) add(best[1], best[2]);
   }
-  // khu nhà: đường trong khu giữ nguyên; vùng đầu (cổng) nối ra các địa danh gần nhất cùng vực
-  for (const [a, b] of zoneLinks(home)) add(a, b);
-  const gate = nodes.get(zonesOf(home)[0].id)!;
-  sites.filter((n) => n.region === homeRegion).sort((a, b) => dist(gate, a) - dist(gate, b)).slice(0, ROAD_K).forEach((m) => add(gate.id, m.id));
+  // mọi khu vực (khu nhà lẫn khu thương đội / vực khác): giữ đường nội khu và nối cổng khu ra địa danh gần nhất cùng vực
+  for (const area of allAreas) {
+    const zs = zonesOf(area);
+    if (!zs.length) continue;
+    for (const [a, b] of zoneLinks(area)) add(a, b);
+    const gate = nodes.get(zs[0].id);
+    if (!gate) continue;
+    sites.filter((n) => n.region === gate.region).sort((a, b) => dist(gate, a) - dist(gate, b)).slice(0, ROAD_K).forEach((m) => add(gate.id, m.id));
+  }
   const edges = [...set].map((s) => s.split("|") as [string, string]);
   const adj = new Map<string, string[]>();
   for (const [a, b] of edges) { adj.set(a, [...(adj.get(a) ?? []), b]); adj.set(b, [...(adj.get(b) ?? []), a]); }
@@ -168,9 +174,9 @@ export function travelBlock(c: Character, p: Progress, to: string): string | nul
 
 /** Chân nguyên bay thẳng tới chặng (null = không có Cổ cánh) */
 export function flyCost(c: Character, p: Progress, to: string): number | null {
-  const r = flyRank(p), { nodes } = roadGraph(c);
-  if (!r || !nodes.has(to)) return null;
-  return Math.ceil((dist(nodes.get(hereId(p))!, nodes.get(to)!) / FLY_RANGE_PX[Math.min(5, r)]) * capacityOf(c as Character, p));
+  const r = flyRank(p), { nodes } = roadGraph(c), from = hereId(p);
+  if (!r || !nodes.has(to) || !nodes.has(from)) return null;
+  return Math.ceil((dist(nodes.get(from)!, nodes.get(to)!) / FLY_RANGE_PX[Math.min(5, r)]) * capacityOf(c as Character, p));
 }
 
 /** Lên kế hoạch (thuần). Đi bộ: tung biến cố từng đoạn theo độ hiểm chặng đến; thiếu thể lực thì dừng ở chặng xa nhất còn tới được */

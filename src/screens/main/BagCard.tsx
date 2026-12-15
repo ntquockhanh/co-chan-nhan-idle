@@ -31,6 +31,7 @@ export default function BagCard({ p }: { p: Progress }) {
           <button key={id} className={seg === id ? "on" : ""} onClick={() => setSeg(id)}>{label}</button>
         ))}
       </div>
+      <p className="muted small bag-note">Bấm vào một món để xem mô tả và cách tìm thêm.</p>
 
       {show("item") && items.length > 0 && <>
         {seg === "all" && <h5>Vật phẩm</h5>}
@@ -75,7 +76,6 @@ export default function BagCard({ p }: { p: Progress }) {
       {((seg === "all" && count === 0) || (seg === "item" && !items.length) || (seg === "mat" && !mats.length) || (seg === "recipe" && !recipes.length)) && (
         <p className="muted small">Trống — thám hiểm, làm nhiệm vụ hoặc mua ở tab Giao dịch.</p>
       )}
-      <p className="muted small">Bấm vào một món để xem mô tả và cách tìm thêm.</p>
     </div>
   );
 }

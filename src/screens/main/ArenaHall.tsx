@@ -20,12 +20,16 @@ export default function ArenaHall({ c, p }: { c: Character; p: Progress }) {
   const [view, setView] = useState<"gio-vo" | "khao-hach">(sparOpen(p) ? "gio-vo" : "khao-hach");
   return (
     <div className="tab-content">
-      <div className="span-all"><ClanScene src={CLAN_ART.sanVo} /></div>
-      <div className="segmented span-all" role="tablist">
-        <button role="tab" aria-selected={view === "gio-vo"} className={view === "gio-vo" ? "on" : ""} onClick={() => setView("gio-vo")}>Giờ võ</button>
-        <button role="tab" aria-selected={view === "khao-hach"} className={view === "khao-hach" ? "on" : ""} onClick={() => setView("khao-hach")}>Khảo hạch</button>
+      <div className="hall-split span-all">
+        <div className="card">
+          <ClanScene src={CLAN_ART.sanVo} />
+          <div className="segmented" role="tablist" style={{ marginTop: 8 }}>
+            <button role="tab" aria-selected={view === "gio-vo"} className={view === "gio-vo" ? "on" : ""} onClick={() => setView("gio-vo")}>Giờ võ</button>
+            <button role="tab" aria-selected={view === "khao-hach"} className={view === "khao-hach" ? "on" : ""} onClick={() => setView("khao-hach")}>Khảo hạch</button>
+          </div>
+        </div>
+        {view === "gio-vo" ? <Spar c={c} p={p} /> : <Exam c={c} p={p} />}
       </div>
-      {view === "gio-vo" ? <Spar c={c} p={p} /> : <Exam c={c} p={p} />}
     </div>
   );
 }
@@ -46,10 +50,10 @@ function Spar({ c, p }: { c: Character; p: Progress }) {
   const a = p.arena;
   const foes = sparFoes(c);
   const m = a.match;
-  if (!sparOpen(p)) return <div className="card span-all"><p className="small">Giờ võ dành cho học viên {RANK_NAMES[1]}, {RANK_NAMES[SPAR_MAX_RANK]}.</p></div>;
+  if (!sparOpen(p)) return <div className="card"><p className="small">Giờ võ dành cho học viên {RANK_NAMES[1]}, {RANK_NAMES[SPAR_MAX_RANK]}.</p></div>;
   const left = sparLeft(p);
   return (
-    <div className="card span-all">
+    <div className="card">
       <div className="row-between">
         <h4>Giờ võ <HelpTip id="gio-vo" /></h4>
         <span className="small muted">còn {left}/{SPAR_PER_DAY} trận hôm nay</span>
@@ -94,28 +98,34 @@ function Spar({ c, p }: { c: Character; p: Progress }) {
 function Exam({ c, p }: { c: Character; p: Progress }) {
   const e = examOf(p);
   const [fight, setFight] = useState<null | "auto" | "manual">(null);
-  if (!examOpen(p)) return <div className="card span-all"><p className="small">Khảo hạch chỉ dành cho Cổ sư tới {RANK_NAMES[4]}.</p></div>;
+  if (!examOpen(p)) return <div className="card"><p className="small">Khảo hạch chỉ dành cho Cổ sư tới {RANK_NAMES[4]}.</p></div>;
   const prize = examPrize(e?.place ?? null);
   const foe = e && e.place == null ? examFoe(c, e.week, e.rank, e.round) : null;
   return (
-    <div className="card span-all">
+    <div className="card">
       <div className="row-between">
         <h4>Khảo hạch tuần <HelpTip id="khao-hach" /></h4>
         <span className="small muted">8 người · {EXAM_ROUNDS} vòng</span>
       </div>
-      <div className="chip-row">
-        <Stat icon="reward" label="Giải nhất">{EXAM_PRIZE[1][0]}◆ +{EXAM_PRIZE[1][1]}</Stat>
-        <Stat icon="reward" label="Giải nhì">{EXAM_PRIZE[2][0]}◆ +{EXAM_PRIZE[2][1]}</Stat>
-        <Stat icon="reward" label="Hạng ba–tư">{EXAM_PRIZE[3][0]}◆ +{EXAM_PRIZE[3][1]}</Stat>
+      <div className="home-top-bar" style={{ marginTop: 8 }}>
+        <div className="chip-row" style={{ margin: 0 }}>
+          <Stat icon="reward" label="Giải nhất">{EXAM_PRIZE[1][0]}◆ +{EXAM_PRIZE[1][1]}</Stat>
+          <Stat icon="reward" label="Giải nhì">{EXAM_PRIZE[2][0]}◆ +{EXAM_PRIZE[2][1]}</Stat>
+          <Stat icon="reward" label="Hạng ba–tư">{EXAM_PRIZE[3][0]}◆ +{EXAM_PRIZE[3][1]}</Stat>
+        </div>
+        {!e && (
+          <button className="btn btn-primary btn-sm" onClick={() => updateProgress((_c, pp) => joinExam(pp))}>Ghi danh ({RANK_NAMES[p.rank]})</button>
+        )}
       </div>
-      {!e ? (
-        <button className="btn btn-primary btn-block" onClick={() => updateProgress((_c, pp) => joinExam(pp))}>Ghi danh ({RANK_NAMES[p.rank]})</button>
-      ) : e.place != null ? (
-        <>
-          <p className="spar-result">Tuần này: <b>{placeName(e.place)}</b></p>
-          {prize && !e.claimed && <button className="btn btn-primary btn-block" onClick={() => updateProgress((_c, pp) => claimExam(pp))}>Nhận {prize[0]}◆ · {prize[1]} cống hiến</button>}
-          {(e.claimed || !prize) && <p className="small muted">Tuần sau ghi danh lại.</p>}
-        </>
+      {e && (e.place != null ? (
+        <div className="home-top-bar" style={{ marginTop: 10 }}>
+          <p className="spar-result" style={{ margin: 0 }}>Tuần này: <b>{placeName(e.place)}</b></p>
+          {prize && !e.claimed ? (
+            <button className="btn btn-primary btn-sm" onClick={() => updateProgress((_c, pp) => claimExam(pp))}>Nhận {prize[0]}◆ · {prize[1]} cống hiến</button>
+          ) : (
+            <span className="small muted">Tuần sau ghi danh lại.</span>
+          )}
+        </div>
       ) : foe && (
         <>
           <div className="bracket">{Array.from({ length: EXAM_ROUNDS }, (_, i) => <span key={i} className={i < e.round ? "done" : i === e.round ? "now" : ""}>{["Tứ kết", "Bán kết", "Chung kết"][i]}</span>)}</div>
@@ -130,7 +140,7 @@ function Exam({ c, p }: { c: Character; p: Progress }) {
               onFinish={(r) => { setFight(null); updateProgress((_cc, pp) => applyExamFight(pp, r)); }} />
           )}
         </>
-      )}
+      ))}
     </div>
   );
 }

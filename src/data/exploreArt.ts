@@ -9,7 +9,6 @@ import ev_nhat_vat_lieu from "../assets/art/events/ev-nhat-vat-lieu.webp";
 import ev_hai_luom from "../assets/art/events/ev-hai-luom.webp";
 import ev_truot_doc from "../assets/art/events/ev-truot-doc.webp";
 import ev_mua_rung from "../assets/art/events/ev-mua-rung.webp";
-import ev_da_thu from "../assets/art/events/ev-da-thu.webp";
 import ev_bui_sinh_co from "../assets/art/events/ev-bui-sinh-co.webp";
 import ev_tui_nguyen_thach from "../assets/art/events/ev-tui-nguyen-thach.webp";
 import ev_thi_the_co_su from "../assets/art/events/ev-thi-the-co-su.webp";
@@ -42,7 +41,6 @@ export const EVENT_ART: Record<string, string> = {
   "hai-luom": ev_hai_luom,
   "truot-doc": ev_truot_doc,
   "mua-rung": ev_mua_rung,
-  "da-thu": ev_da_thu,
   "bui-sinh-co": ev_bui_sinh_co,
   "tui-nguyen-thach": ev_tui_nguyen_thach,
   "thi-the-co-su": ev_thi_the_co_su,

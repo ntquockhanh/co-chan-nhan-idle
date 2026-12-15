@@ -19,14 +19,16 @@ export default function InnCard({ p }: { p: Progress }) {
         <h4>Khách điếm <HelpTip id="khach-diem" /></h4>
         <span className="stat-chip"><UiIcon name="stamina" /> {Math.floor(p.stamina)}/{max} · +{(staminaRegenOf(p) * 60).toFixed(0)}/phút</span>
       </div>
-      <div className="chip-row">
-        <span className="stat-chip"><UiIcon name="stamina" /> ×{r.staminaMult}</span>
-        <span className="stat-chip"><UiIcon name="clock" /> {r.hours} giờ</span>
-        {rent && <span className="stat-chip"><UiIcon name="clock" /> còn {left} phút</span>}
+      <div className="home-top-bar" style={{ marginTop: 8 }}>
+        <div className="chip-row" style={{ margin: 0 }}>
+          <span className="stat-chip"><UiIcon name="stamina" /> ×{r.staminaMult}</span>
+          <span className="stat-chip"><UiIcon name="clock" /> {r.hours} giờ</span>
+          {rent && <span className="stat-chip"><UiIcon name="clock" /> còn {left} phút</span>}
+        </div>
+        <button className="btn btn-primary btn-sm" disabled={p.nguyenThach < r.price} onClick={() => updateProgress((_c, pp) => rentRoom(pp, INN))}>
+          {rent ? "Thuê thêm" : "Thuê phòng"} · ◆ {r.price}
+        </button>
       </div>
-      <button className="btn btn-primary btn-block" disabled={p.nguyenThach < r.price} onClick={() => updateProgress((_c, pp) => rentRoom(pp, INN))}>
-        {rent ? "Thuê thêm" : "Thuê phòng"} · ◆ {r.price}
-      </button>
     </div>
   );
 }

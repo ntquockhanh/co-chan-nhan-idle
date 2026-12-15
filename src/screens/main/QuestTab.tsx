@@ -40,23 +40,23 @@ export default function QuestTab({ c, p }: { c: Character; p: Progress }) {
         </button>
         <button className={seg === "nop" ? "on" : ""} onClick={() => setSeg("nop")}>Nộp cho tộc</button>
       </div>
-      {seg === "chinh" ? <MainQuestCard c={c} p={p} onFamily={() => setSeg("gia-toc")} /> : seg === "nop" ? <DonateCard p={p} /> : <>
-      <div className="card">
-        <div className="row-between">
-          <h4>Bảng nhiệm vụ {faction?.name}</h4>
-          <span className="small muted">Đã xong {p.quests.done}</span>
+      {seg === "chinh" ? <div className="span-all"><MainQuestCard c={c} p={p} onFamily={() => setSeg("gia-toc")} /></div> : seg === "nop" ? <DonateCard p={p} /> : <>
+      <div className="card span-all">
+        <div className="home-top-bar">
+          <div>
+            <h4 style={{ margin: 0 }}>Bảng nhiệm vụ {faction?.name}</h4>
+            <span className="small muted">Đã xong {p.quests.done} · tối đa {MAX_ACCEPTED} nhiệm vụ · tự đổi sau {formatDuration(left)}</span>
+          </div>
+          <button className="btn btn-sm" disabled={p.nguyenThach < REROLL_COST || accepted === p.quests.board.length}
+            onClick={() => updateProgress((_c, pp) => rerollBoard(pp))}>
+            Đổi nhiệm vụ mới ({REROLL_COST} ◆)
+          </button>
         </div>
-        <p className="muted small">
-          Làm việc cho {faction?.name ?? "phe"} để nhận nguyên thạch và cống hiến. Nhận tối đa {MAX_ACCEPTED} nhiệm vụ cùng lúc.
-          Nhiệm vụ chưa nhận tự đổi sau {formatDuration(left)}.
-        </p>
-        <button className="btn" disabled={p.nguyenThach < REROLL_COST || accepted === p.quests.board.length}
-          onClick={() => updateProgress((_c, pp) => rerollBoard(pp))}>
-          Đổi nhiệm vụ mới ({REROLL_COST} ◆)
-        </button>
       </div>
 
-      {sorted.map((q) => <QuestCard key={q.uid} q={q} p={p} full={accepted >= MAX_ACCEPTED} />)}
+      <div className="compact-grid span-all">
+        {sorted.map((q) => <QuestCard key={q.uid} q={q} p={p} full={accepted >= MAX_ACCEPTED} />)}
+      </div>
       </>}
     </div>
   );
@@ -77,21 +77,23 @@ function QuestCard({ q, p, full }: { q: Quest; p: Progress; full: boolean }) {
         </div>
         <span className="quest-reward">+{q.reward} ◆<small> · +{questContrib(q)} cống hiến</small></span>
       </div>
-      <p className="small muted" style={{ margin: "4px 0 0" }}>
-        {KIND_HINT[q.kind]} {q.accepted || q.kind === "giao" ? <>Tiến độ <b>{Math.min(have, q.n)}/{q.n}</b>.</> : null}
-      </p>
       {q.accepted && <div className="bar thin" style={{ marginTop: 6 }}><div className="bar-fill" style={{ width: `${Math.min(1, have / q.n) * 100}%`, background: ready ? "#ad4336" : "#4d6a5c" }} /></div>}
-      <div className="row-gap">
-        {!q.accepted ? (
-          <button className="btn btn-primary" disabled={full} onClick={() => updateProgress((_c, pp) => acceptQuest(pp, q.uid))}>
-            {full ? "Đã nhận đủ" : "Nhận"}
-          </button>
-        ) : (
-          <>
-            <button className="btn btn-primary" disabled={!ready} onClick={() => updateProgress((_c, pp) => turnInQuest(pp, q.uid))}>Trả nhiệm vụ</button>
-            <button className="btn" onClick={() => updateProgress((_c, pp) => abandonQuest(pp, q.uid))}>Bỏ</button>
-          </>
-        )}
+      <div className="home-top-bar" style={{ marginTop: 8 }}>
+        <span className="small muted">
+          {KIND_HINT[q.kind]} {q.accepted || q.kind === "giao" ? <>Tiến độ <b>{Math.min(have, q.n)}/{q.n}</b>.</> : null}
+        </span>
+        <div className="row-gap" style={{ margin: 0 }}>
+          {!q.accepted ? (
+            <button className="btn btn-primary btn-sm" disabled={full} onClick={() => updateProgress((_c, pp) => acceptQuest(pp, q.uid))}>
+              {full ? "Đã nhận đủ" : "Nhận"}
+            </button>
+          ) : (
+            <>
+              <button className="btn btn-primary btn-sm" disabled={!ready} onClick={() => updateProgress((_c, pp) => turnInQuest(pp, q.uid))}>Trả nhiệm vụ</button>
+              <button className="btn btn-sm" onClick={() => updateProgress((_c, pp) => abandonQuest(pp, q.uid))}>Bỏ</button>
+            </>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -102,42 +104,44 @@ function DonateCard({ p }: { p: Progress }) {
   const mats = Object.entries(p.materials).filter(([id, n]) => n > 0 && donateValue("mat", id) > 0);
   const gus = p.gu.filter((g) => guDonatable(p, g.uid));
   return (
-    <div className="card">
+    <div className="card span-all">
       <div className="row-between">
         <h4>Nộp cho tộc <HelpTip id="kho-gia-toc" /></h4>
         <Stat icon="reward" label="Cống hiến">{p.clan.contrib}</Stat>
       </div>
       {!mats.length && !gus.length && <p className="small muted">Chưa có Cổ hay vật liệu để nộp.</p>}
-      {gus.map((g) => {
-        const left = donateLeftToday(p, "gu", g.defId);
-        return (
-          <div key={g.uid} className={`shop-row ${left < 1 ? "sold" : ""}`}>
-            <GoodThumb kind="gu" id={g.defId} />
-            <span className="shop-name"><b>{GU_GAME[g.defId].name}</b><small className="muted"> {g.refined ? `bền ${Math.round(g.durability)}%` : "chưa luyện hóa"}</small></span>
-            <span className="row-gap">
-              <span className="price">+{donateValue("gu", g.defId, p, g.uid)}</span>
-              {left < 1 ? <span className="small muted">Hôm nay đủ</span>
-                : <button className="btn btn-sm" onClick={() => updateProgress((_c, pp) => donate(pp, "gu", g.defId, 1, g.uid))}>Nộp</button>}
-            </span>
-          </div>
-        );
-      })}
-      {mats.map(([id, n]) => {
-        const left = donateLeftToday(p, "mat", id);
-        return (
-          <div key={id} className={`shop-row ${left < 1 ? "sold" : ""}`}>
-            <GoodThumb kind="mat" id={id} />
-            <span className="shop-name"><b>{LOOT_BY_ID[id]?.name ?? id}</b><small className="muted"> ×{n}</small></span>
-            <span className="row-gap">
-              <span className="price">+{donateValue("mat", id)}/cái</span>
-              {left < 1 ? <span className="small muted">Hôm nay đủ</span> : <>
-                <button className="btn btn-sm" onClick={() => updateProgress((_c, pp) => donate(pp, "mat", id, 1))}>Nộp</button>
-                {Math.min(n, left) > 1 && <button className="btn btn-sm" onClick={() => updateProgress((_c, pp) => donate(pp, "mat", id, n))}>×{Math.min(n, left)}</button>}
-              </>}
-            </span>
-          </div>
-        );
-      })}
+      <div className="compact-grid scroll-pane tall">
+        {gus.map((g) => {
+          const left = donateLeftToday(p, "gu", g.defId);
+          return (
+            <div key={g.uid} className={`shop-row ${left < 1 ? "sold" : ""}`}>
+              <GoodThumb kind="gu" id={g.defId} />
+              <span className="shop-name"><b>{GU_GAME[g.defId].name}</b><small className="muted"> {g.refined ? `bền ${Math.round(g.durability)}%` : "chưa luyện hóa"}</small></span>
+              <span className="row-gap">
+                <span className="price">+{donateValue("gu", g.defId, p, g.uid)}</span>
+                {left < 1 ? <span className="small muted">Hôm nay đủ</span>
+                  : <button className="btn btn-sm" onClick={() => updateProgress((_c, pp) => donate(pp, "gu", g.defId, 1, g.uid))}>Nộp</button>}
+              </span>
+            </div>
+          );
+        })}
+        {mats.map(([id, n]) => {
+          const left = donateLeftToday(p, "mat", id);
+          return (
+            <div key={id} className={`shop-row ${left < 1 ? "sold" : ""}`}>
+              <GoodThumb kind="mat" id={id} />
+              <span className="shop-name"><b>{LOOT_BY_ID[id]?.name ?? id}</b><small className="muted"> ×{n}</small></span>
+              <span className="row-gap">
+                <span className="price">+{donateValue("mat", id)}/cái</span>
+                {left < 1 ? <span className="small muted">Hôm nay đủ</span> : <>
+                  <button className="btn btn-sm" onClick={() => updateProgress((_c, pp) => donate(pp, "mat", id, 1))}>Nộp</button>
+                  {Math.min(n, left) > 1 && <button className="btn btn-sm" onClick={() => updateProgress((_c, pp) => donate(pp, "mat", id, n))}>×{Math.min(n, left)}</button>}
+                </>}
+              </span>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }

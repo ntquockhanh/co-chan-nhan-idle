@@ -44,8 +44,8 @@ export default function CultivationTab({ c, p }: { c: Character; p: Progress }) 
   const canStart = p.chanNguyen >= 1 || (p.useStones && p.nguyenThach >= 1);
 
   return (
-    <div className="tab-content">
-      <div className="meditation-wrap">
+    <div className="tab-content cult-layout">
+      <div className="meditation-wrap cult-hero">
         <MeditationView
           gender={c.gender}
           accent={accent}
@@ -55,70 +55,64 @@ export default function CultivationTab({ c, p }: { c: Character; p: Progress }) 
           limit={c.aptitude.percent / 100}
           cultivating={cultivating}
           crack={peak && !maxed ? p.crack / crackRequired(p.rank) : 0}
+          canStart={canStart}
+          onToggle={() => updateProgress((_c, pp) => setActivity(pp, cultivating ? "nghi" : "tu-luyen"))}
         />
         <div className="meditation-caption">
           <b style={{ color: essenceInk(p.rank) }}>{ESSENCE_NAMES[p.rank - 1]} chân nguyên</b>
-          <span>{WALLS[p.stage]} · chân nguyên ngập {Math.round((p.chanNguyen / aperture) * 100)}% / tối đa {c.aptitude.percent}% không khiếu</span>
+          <span>{WALLS[p.stage]} · ngập {Math.round((p.chanNguyen / aperture) * 100)}% / tối đa {c.aptitude.percent}%</span>
         </div>
-      </div>
-
-      <div className={`card ${cultivating ? "" : "notice"}`}>
-        {cultivating ? (
-          <>
-            <p>Đang <b>bế quan tu luyện</b>. Cạn chân nguyên{p.useStones ? " và hết nguyên thạch" : ""} sẽ tự xuất quan nghỉ ngơi.</p>
-            <button className="btn btn-block" onClick={() => updateProgress((_c, pp) => setActivity(pp, "nghi"))}>Xuất quan nghỉ ngơi</button>
-          </>
-        ) : (
-          <>
-            <p>
-              Đang <b>{p.activity === "tham-hiem" ? "thám hiểm" : p.activity === "luyen-hoa" ? "luyện hóa Cổ" : p.activity === "suy-dien" ? "suy diễn sát chiêu" : "nghỉ ngơi"}</b> — khiếu bích không được ôn dưỡng
-              {p.crack > 0 ? ", vết nứt đang tự lành" : ""}.{p.activity !== "nghi" && " Bế quan sẽ dừng việc đang làm."}
-            </p>
-            <button className="btn btn-primary btn-block" disabled={!canStart}
-              onClick={() => updateProgress((_c, pp) => setActivity(pp, "tu-luyen"))}>
-              {canStart ? "Bế quan tu luyện" : "Chờ hồi chân nguyên…"}
-            </button>
-          </>
+        <div className={cultivating ? "clan-cap med-status" : "shrine-hint"} onClick={cultivating || canStart ? () => updateProgress((_c, pp) => setActivity(pp, cultivating ? "nghi" : "tu-luyen")) : undefined}>
+          {!cultivating && canStart && <span className="shrine-hint-dot" aria-hidden="true" />}
+          <span>
+            {cultivating
+              ? "Đang bế quan · chạm hình để xuất quan"
+              : canStart
+                ? "Chạm vào hình để bế quan tu luyện"
+                : "Chờ hồi chân nguyên…"}
+          </span>
+        </div>
+        {!cultivating && p.activity !== "nghi" && (
+          <p className="clan-cap">
+            Đang {p.activity === "tham-hiem" ? "thám hiểm" : p.activity === "luyen-hoa" ? "luyện hóa Cổ" : "suy diễn sát chiêu"} — bế quan sẽ dừng việc này.
+          </p>
         )}
       </div>
 
-      <div className="card">
-        <Bar label="Chân nguyên" value={p.chanNguyen} max={cap} color={color}
-          note={`Tối đa = không khiếu chuyển ${p.rank} (${aperture.toLocaleString("vi-VN")}) × tư chất ${c.aptitude.percent}% · tự hồi ${regen.toFixed(1)}/giây`} />
-        {!peak ? (
-          <Bar label={`Ôn dưỡng ${WALLS[p.stage].toLowerCase()} · ${STAGES[p.stage]}`} value={p.tuVi} max={wallRequired(p.rank, p.stage)} color="#8c7236"
-            note={cultivating ? `Đang tiêu ${effective.toFixed(1)} chân nguyên/giây vào khiếu bích${starving ? " (cạn chân nguyên — chỉ bằng tốc độ hồi)" : ""}` : "Chỉ tiến triển khi bế quan tu luyện"} />
-        ) : maxed ? (
-          <p className="muted">Đã tới cực hạn Cổ Sư phàm nhân. Con đường thăng tiên sẽ mở ở bản sau.</p>
-        ) : (
-          <Bar label={`Xung kích tinh bích → Chuyển ${p.rank + 1}`} value={p.crack} max={crackRequired(p.rank)} color="#ad4336"
-            note={`Vết nứt tự lành ${heal.toFixed(1)}/giây. ${cultivating
-              ? effective > heal ? `Đang nứt thêm ${(effective - heal).toFixed(1)}/giây.` : "Chân nguyên nạp vào không thắng nổi tốc độ lành — cần nguyên thạch."
-              : "Không bế quan, vết nứt đang lành lại."}`} />
-        )}
-      </div>
-
-      <div className="card">
-        <div className="row-between">
-          <h4>Nguyên thạch</h4>
-          <span className="muted small">1 viên = {STONE_ESSENCE} chân nguyên</span>
+      {/* 1 thanh tiến trình ngang gọn dưới tranh ngồi thiền */}
+      <div className="cult-dock">
+        <div className="cult-dock-bars">
+          <Bar label="Chân nguyên" value={p.chanNguyen} max={cap} color={color}
+            note={`hồi ${regen.toFixed(1)}/s`} />
+          {!peak ? (
+            <Bar label={`Ôn dưỡng · ${STAGES[p.stage]}`} value={p.tuVi} max={wallRequired(p.rank, p.stage)} color="#8c7236"
+              note={cultivating ? `tiêu ${effective.toFixed(1)}/s${starving ? " (cạn)" : ""}` : "chờ bế quan"} />
+          ) : maxed ? (
+            <p className="muted small" style={{ margin: 0 }}>Đã tới cực hạn Cổ Sư phàm nhân.</p>
+          ) : (
+            <Bar label={`Xung kích → C${p.rank + 1}`} value={p.crack} max={crackRequired(p.rank)} color="#ad4336"
+              note={`lành ${heal.toFixed(1)}/s · ${cultivating ? (effective > heal ? `+${(effective - heal).toFixed(1)}/s` : "cần ◆") : "đang lành"}`} />
+          )}
         </div>
-        <label className="switch-row">
-          <input
-            type="checkbox"
-            checked={p.useStones}
-            onChange={(e) => updateProgress((_c, pp) => ({ ...pp, useStones: e.target.checked }))}
-          />
-          <span>Khi bế quan, tự hấp thu nguyên thạch lúc chân nguyên dưới {Math.round(AUTO_STONE_BELOW * 100)}%</span>
-          <HelpTip id="tu-hap-thu" vars={{ below: Math.round(AUTO_STONE_BELOW * 100), per: STONE_ESSENCE }} />
-        </label>
-        <button
-          className="btn btn-block"
-          disabled={p.nguyenThach < 1 || p.chanNguyen >= cap}
-          onClick={() => updateProgress(absorbStone)}
-        >
-          Hấp thu 1 nguyên thạch ({Math.floor(p.nguyenThach)} ◆)
-        </button>
+        <span className="cult-dock-sep" aria-hidden="true" />
+        <div className="cult-dock-stones">
+          <label className="switch-row cult-auto">
+            <input
+              type="checkbox"
+              checked={p.useStones}
+              onChange={(e) => updateProgress((_c, pp) => ({ ...pp, useStones: e.target.checked }))}
+            />
+            <span>Tự hấp thu &lt;{Math.round(AUTO_STONE_BELOW * 100)}%</span>
+            <HelpTip id="tu-hap-thu" vars={{ below: Math.round(AUTO_STONE_BELOW * 100), per: STONE_ESSENCE }} />
+          </label>
+          <button
+            className="btn btn-sm"
+            disabled={p.nguyenThach < 1 || p.chanNguyen >= cap}
+            onClick={() => updateProgress(absorbStone)}
+          >
+            Hấp thu 1◆ (+{STONE_ESSENCE}) · {Math.floor(p.nguyenThach)}
+          </button>
+        </div>
       </div>
     </div>
   );

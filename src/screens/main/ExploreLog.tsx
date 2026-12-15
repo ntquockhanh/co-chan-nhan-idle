@@ -12,9 +12,33 @@ function stamp(at: number, now = Date.now()) {
   return d.toDateString() === new Date(now).toDateString() ? hm : `${pad(d.getDate())}/${pad(d.getMonth() + 1)} ${hm}`;
 }
 
-export default function ExploreLog({ p }: { p: Progress }) {
+export default function ExploreLog({ p, onClose }: { p: Progress; onClose?: () => void }) {
   const [open, setOpen] = useState(false);
   const list = p.exploreLog ?? [];
+  if (onClose) {
+    return (
+      <section className="xinfo xlog-panel open" aria-label="Nhật ký đường đi">
+        <div className="xinfo-body xlog-panel-body">
+          {list.length === 0 ? (
+            <p className="xlog-empty">Chưa có ghi chép đường đi nào.</p>
+          ) : (
+            <ol className="xlog-list">
+              {list.map((e, i) => (
+                <li key={`${e.at}-${i}`} className={`tone-${e.tone}`}>
+                  <time>{stamp(e.at)}</time>
+                  <i className="xlog-dot" aria-hidden="true" />
+                  <div className="xlog-entry">
+                    <b>{e.title}</b>
+                    {e.text && <span>{e.text}</span>}
+                  </div>
+                </li>
+              ))}
+            </ol>
+          )}
+        </div>
+      </section>
+    );
+  }
   if (!list.length) return null;
   const [top] = list;
   return (

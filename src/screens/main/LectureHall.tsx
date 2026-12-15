@@ -23,30 +23,34 @@ export default function LectureHall({ p }: { c: Character; p: Progress }) {
   const listening = p.activity === "nghe-giang";
   return (
     <div className="tab-content">
-      <div className="card span-all">
-        <div className="row-between">
-          <h4>Giảng đường <HelpTip id="giang-duong" /></h4>
-          <span className="path-chip" style={{ borderColor: def.color, color: def.color }}>Hôm nay: {def.name}</span>
-        </div>
-        <ClanScene src={CLAN_ART.giangDuong} caption={main && main !== path ? "Không phải lưu phái chính · ½ lĩnh ngộ" : undefined} />
-        <PathXp p={p} path={path} />
-        {!l.heard ? (
-          listening ? (
+      <div className="hall-split span-all">
+        <div className="card">
+          <div className="row-between">
+            <h4>Giảng đường <HelpTip id="giang-duong" /></h4>
+            <span className="path-chip" style={{ borderColor: def.color, color: def.color }}>Hôm nay: {def.name}</span>
+          </div>
+          <ClanScene
+            src={CLAN_ART.giangDuong}
+            onClick={!l.heard && !listening ? () => updateProgress((_c, pp) => startLecture(setActivity(pp, "nghe-giang"))) : undefined}
+            ariaLabel={!l.heard && !listening ? `Chạm vào hình Giảng đường để ${l.left < LECTURE_S ? "nghe tiếp" : "nghe giảng"}` : undefined}
+            hint={!l.heard && !listening ? `Chạm vào hình để ${l.left < LECTURE_S ? "nghe tiếp" : "nghe giảng"} · ${Math.ceil(l.left / 60)} phút · +${LECTURE_XP}` : undefined}
+            caption={l.heard ? "Hôm nay đã nghe xong" : main && main !== path ? "Không phải lưu phái chính · ½ lĩnh ngộ" : undefined}
+          />
+          {!l.heard && !listening && main && main !== path && <p className="clan-cap">Không phải lưu phái chính · ½ lĩnh ngộ</p>}
+          <PathXp p={p} path={path} />
+          {!l.heard && listening && (
             <div className="lecture-run">
               <div className="bar thin"><div className="bar-fill" style={{ width: `${(1 - l.left / LECTURE_S) * 100}%`, background: def.color }} /></div>
               <small className="muted">Đang nghe giảng · còn {fmtLeft(l.left * 1000)}</small>
             </div>
-          ) : (
-            <button className="btn btn-primary btn-block" onClick={() => updateProgress((_c, pp) => startLecture(setActivity(pp, "nghe-giang")))}>
-              {l.left < LECTURE_S ? "Nghe tiếp" : "Nghe giảng"} · {Math.ceil(l.left / 60)} phút · +{LECTURE_XP}
-            </button>
-          )
-        ) : <p className="clan-cap">Hôm nay đã nghe xong</p>}
+          )}
+        </div>
+
+        <div className="hall-col">
+          {l.heard && <Quiz p={p} />}
+          <Book p={p} />
+        </div>
       </div>
-
-      {l.heard && <Quiz p={p} />}
-
-      <Book p={p} />
     </div>
   );
 }
@@ -68,7 +72,7 @@ function Quiz({ p }: { p: Progress }) {
   const qs = quizFor(p);
   const def = PATHS[l.path as PathId];
   return (
-    <div className="card span-all">
+    <div className="card">
       <div className="row-between">
         <h4>Vấn đáp</h4>
         <span className="small muted">{l.answers.filter((a, i) => a === qs[i].answer).length}/{qs.length} đúng · +{QUIZ_XP} mỗi câu</span>
@@ -110,7 +114,7 @@ function Book({ p }: { p: Progress }) {
   const [path, setPath] = useState<PathId>(mainPath(p) ?? known[0]);
   const left = booksLeft(p);
   return (
-    <div className="card span-all">
+    <div className="card">
       <div className="row-between">
         <h4>Cổ kinh</h4>
         <span className="small muted">còn {left}/{BOOK_PER_WEEK} lần tuần này</span>

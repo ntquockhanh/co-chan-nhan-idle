@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Character, Progress } from "../../game/types";
-import { updateProgress } from "../../game/gameStore";
+import { itemHelp, pushToast, updateProgress } from "../../game/gameStore";
 import {
   AUCTION_SESSION_MS, CARAVAN_STAY_MS, MARKET_ROTATE_MS, RARITY_LABEL, auctionLots, auctionSession, buyGood, caravanGoods,
   caravanState, dailyFactor, goodName, leftOf, marketFixed, marketRotating, minBid, npcBid, placeBid, type Good, type Lot,
@@ -9,7 +9,6 @@ import { areaOfFaction } from "../../data/localAreas";
 import { GU_GAME } from "../../data/guGame";
 import { RANK_NAMES } from "../../data/gu";
 import { formatDuration } from "../../game/progression";
-import { itemHelp } from "../../game/gameStore";
 import { CONSIGN_MAX, cancelListing, sellGood, sellLeftToday, sellPrice } from "../../game/trade";
 import { ITEMS } from "../../data/guGame";
 import { lootName } from "../../data/exploreLoot";
@@ -45,59 +44,143 @@ function GoodRow({ g: g0, p, multi = false, trend = false }: { g: Good; p: Progr
   const left = leftOf(p, g);
   const sold = left <= 0;
   const owned = g.kind === "recipe" && p.knownRecipes.includes(g.id) && !p.recipeGaps?.[g.id]?.length;
+  const bagCount = g.kind === "item" ? (p.items[g.id] ?? 0) : g.kind === "mat" ? (p.materials[g.id] ?? 0) : g.kind === "gu" ? p.gu.filter((x) => x.defId === g.id).length : 0;
+  const doBuy = (times: number) => {
+    let ok = false;
+    updateProgress((_c, pp) => {
+      const next = buyGood(pp, g, times);
+      ok = next !== pp;
+      return next;
+    });
+    if (ok) {
+      const totalQty = times * g.qty;
+      pushToast(`Đã mua ${goodName(g.kind, g.id)}${totalQty > 1 ? ` ×${totalQty}` : ""} (−◆${(g.price * times).toLocaleString("vi-VN")})`, "buy");
+    }
+  };
   return (
     <div className={`shop-row ${sold ? "sold" : ""}`}>
-      <GoodThumb kind={g.kind} id={g.id} />
-      <span className="shop-name">
-        <b>{goodName(g.kind, g.id)}</b>{g.qty > 1 && ` ×${g.qty}`}
-        <small className="muted">
-          {" "}{g.kind === "gu" ? `${RANK_NAMES[GU_GAME[g.id].rank]} · ` : ""}{RARITY_LABEL[g.rarity]}
-          {g.stock != null && ` · còn ${Math.max(0, left)}`}
-        </small>
-      </span>
-      <span className="row-gap">
+      <div className="shop-head">
+        <GoodThumb kind={g.kind} id={g.id} />
+        <span className="shop-name">
+          <b>{goodName(g.kind, g.id)}{g.qty > 1 && ` ×${g.qty}`}</b>
+          <small className="muted">
+            {g.kind === "gu" ? `${RANK_NAMES[GU_GAME[g.id].rank]} · ` : ""}{RARITY_LABEL[g.rarity]}
+            {g.stock != null && ` · còn ${Math.max(0, left)}`}
+            {bagCount > 0 && ` · có ${bagCount}`}
+          </small>
+        </span>
+      </div>
+      <div className="shop-foot">
         <span className="price">◆{g.price}{trend && priceTrend(g.id)}</span>
-        {sold ? <span className="small muted">Hết hàng</span> : owned ? <span className="small muted">Đã biết</span> : (
-          <>
-            <button className="btn btn-sm" disabled={p.nguyenThach < g.price} onClick={() => updateProgress((_c, pp) => buyGood(pp, g, 1))}>Mua</button>
-            {multi && left >= 10 && <button className="btn btn-sm" disabled={p.nguyenThach < g.price * 10} onClick={() => updateProgress((_c, pp) => buyGood(pp, g, 10))}>×10</button>}
-          </>
-        )}
-      </span>
+        <span className="row-gap">
+          {sold ? <span className="small muted">Hết hàng</span> : owned ? <span className="small muted">Đã biết</span> : (
+            <>
+              <button className="btn btn-sm" disabled={p.nguyenThach < g.price} onClick={() => doBuy(1)}>Mua</button>
+              {multi && left >= 10 && <button className="btn btn-sm" disabled={p.nguyenThach < g.price * 10} onClick={() => doBuy(10)}>×10</button>}
+            </>
+          )}
+        </span>
+      </div>
     </div>
   );
 }
 
 function Market({ c, p }: { c: Character; p: Progress }) {
+  const [cat, setCat] = useState<"all" | "item" | "mat" | "gu" | "sell">("all");
   const city = p.areaKey === "thuong-doi";
   const area = city ? { ...areaOfFaction(c.factionId), name: "thành Thương gia" } : areaOfFaction(c.factionId);
   const fixed = marketFixed(c, Date.now(), p.areaKey);
   const rot = marketRotating();
   const nextRot = MARKET_ROTATE_MS - (Date.now() % MARKET_ROTATE_MS);
-  const groups: [string, Good[]][] = [
-    ["Thức ăn & rượu", fixed.filter((g) => g.kind === "item")],
-    ["Vật liệu thông dụng", fixed.filter((g) => g.kind === "mat")],
-    ["Cổ trùng", fixed.filter((g) => g.kind === "gu")],
+  const groups: ["item" | "mat" | "gu", string, Good[]][] = [
+    ["item", "Thức ăn & rượu", fixed.filter((g) => g.kind === "item")],
+    ["mat", "Vật liệu", fixed.filter((g) => g.kind === "mat")],
+    ["gu", "Cổ trùng", fixed.filter((g) => g.kind === "gu")],
   ];
+  const sellRows: ["item" | "mat", string, number][] = [
+    ...Object.entries(p.items).filter(([, n]) => n > 0).map(([id, n]) => ["item", id, n] as ["item", string, number]),
+    ...Object.entries(p.materials).filter(([, n]) => n > 0).map(([id, n]) => ["mat", id, n] as ["mat", string, number]),
+  ];
+  const visible = cat === "all" ? groups : groups.filter(([k]) => k === cat);
   return (
-    <>
+    <div className="hall-col span-all">
       <div className="card">
-        <div className="row-between"><h4>Quầy luân phiên</h4><span className="small muted">đổi sau {secs(nextRot)}</span></div>
-        <p className="small muted">Vài món khó tìm, số lượng có hạn, đổi mỗi 5 phút.</p>
-        <div className="shop-list">{rot.map((g) => <GoodRow key={g.key} g={g} p={p} />)}</div>
+        <div className="row-between" style={{ marginBottom: 6 }}>
+          <h4 style={{ margin: 0 }}>Quầy luân phiên</h4>
+          <span className="small muted">Vài món khó tìm · đổi sau {secs(nextRot)}</span>
+        </div>
+        <div className="shop-grid">{rot.map((g) => <GoodRow key={g.key} g={g} p={p} />)}</div>
       </div>
-      <SellToMarket p={p} />
+
       <div className="card">
-        <h4>Chợ {area.name}</h4>
-        <p className="small muted">Hàng dễ tìm, bán không giới hạn. Giá dao động theo ngày (▲ đắt hơn · ▼ rẻ hơn thường).</p>
-        {groups.map(([title, list]) => list.length > 0 && (
-          <div key={title}>
-            <div className="shop-group">{title}</div>
-            <div className="shop-list">{list.map((g) => <GoodRow key={g.key} g={g} p={p} multi={g.kind !== "gu"} trend />)}</div>
+        <div className="home-top-bar" style={{ marginBottom: 8 }}>
+          <div className="sub-pills">
+            <h4 style={{ margin: "0 6px 0 0" }}>Chợ {area.name}</h4>
+            <button type="button" className={`sub-pill${cat === "all" ? " on" : ""}`} onClick={() => setCat("all")}>Tất cả</button>
+            {groups.map(([k, title, list]) => list.length > 0 && (
+              <button key={k} type="button" className={`sub-pill${cat === k ? " on" : ""}`} onClick={() => setCat(k)}>
+                {title} <span className="pill-n">{list.length}</span>
+              </button>
+            ))}
+            <button type="button" className={`sub-pill${cat === "sell" ? " on" : ""}`} onClick={() => setCat("sell")}>
+              Bán cho chợ <span className="pill-n">{sellRows.length}</span>
+            </button>
           </div>
-        ))}
+          <span className="small muted">{cat === "sell" ? "Thu mua ~40% giá gốc · đồ quý nên ký gửi đấu giá" : "Giá theo ngày: ▲ đắt · ▼ rẻ"}</span>
+        </div>
+        {cat === "sell" ? (
+          sellRows.length === 0 ? <p className="small muted">Túi trống.</p> : (
+            <div className="shop-grid scroll-pane tall">
+              {sellRows.map(([kind, id, n]) => {
+                const price = sellPrice(kind, id);
+                const left = sellLeftToday(p, kind, id);
+                const label = kind === "item" ? ITEMS[id]?.name ?? id : lootName(id);
+                const doSell = (qty: number) => {
+                  const actual = Math.min(qty, n, left);
+                  if (actual <= 0 || price <= 0) return;
+                  let ok = false;
+                  updateProgress((_c, pp) => {
+                    const next = sellGood(pp, kind, id, qty);
+                    ok = next !== pp;
+                    return next;
+                  });
+                  if (ok) pushToast(`Đã bán ${label} ×${actual} (+◆${(price * actual).toLocaleString("vi-VN")})`, "sell");
+                };
+                return (
+                  <div key={kind + id} className="shop-row">
+                    <div className="shop-head">
+                      <GoodThumb kind={kind} id={id} />
+                      <span className="shop-name">
+                        <button type="button" className="item-link shop-title-btn" onClick={() => itemHelp.set({ kind, id })}>
+                          {label}
+                        </button>
+                        <small className="muted">Có ×{n}{left > 0 ? ` · còn bán ${left}` : " · hết lượt"}</small>
+                      </span>
+                    </div>
+                    <div className="shop-foot">
+                      <span className="price">{price > 0 ? `◆${price}` : <span className="muted">Không thu</span>}</span>
+                      <span className="row-gap">
+                        <button className="btn btn-sm" disabled={!left || price <= 0} onClick={() => doSell(1)}>Bán 1</button>
+                        <button className="btn btn-sm" disabled={!left || n < 2 || price <= 0} onClick={() => doSell(n)}>Hết</button>
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )
+        ) : (
+          <div className="scroll-pane tall">
+            {visible.map(([k, title, list]) => list.length > 0 && (
+              <div key={k} style={{ marginBottom: cat === "all" ? 10 : 0 }}>
+                {cat === "all" && <div className="shop-group">{title}</div>}
+                <div className="shop-grid">{list.map((g) => <GoodRow key={g.key} g={g} p={p} multi={g.kind !== "gu"} trend />)}</div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
-    </>
+    </div>
   );
 }
 
@@ -107,7 +190,7 @@ function Caravan({ c, p }: { c: Character; p: Progress }) {
   const now = Date.now();
   if (!st.here) {
     return (
-      <div className="card center caravan-away">
+      <div className="card center caravan-away span-all">
         <img className="caravan-scene" src={CARAVAN_SCENE} alt="" draggable={false} />
         <h4>Thương đoàn chưa tới</h4>
         <p className="muted">Đoàn buôn sẽ ghé sau <b>{secs(st.nextAt - now)}</b> và ở lại {Math.round(CARAVAN_STAY_MS / 60000)} phút.</p>
@@ -116,15 +199,22 @@ function Caravan({ c, p }: { c: Character; p: Progress }) {
     );
   }
   return (
-    <>
-    <div className="card">
-      <img className="caravan-scene" src={CARAVAN_SCENE} alt="" draggable={false} />
-      <div className="row-between"><h4>{name}</h4><span className="small muted">rời đi sau {secs(st.leavesAt - now)}</span></div>
-      <p className="small muted">Hàng mỗi chuyến một khác, số lượng có hạn.</p>
-      <div className="shop-list">{goods.map((g) => <GoodRow key={g.key} g={g} p={p} />)}</div>
+    <div className="caravan-split span-all">
+      <div className="card">
+        <div className="caravan-head">
+          <img className="caravan-thumb" src={CARAVAN_SCENE} alt="" draggable={false} />
+          <div className="caravan-meta">
+            <div className="row-between" style={{ gap: 8, flexWrap: "wrap" }}>
+              <h4 style={{ margin: 0 }}>{name}</h4>
+              <span className="small muted">rời đi sau {secs(st.leavesAt - now)}</span>
+            </div>
+            <p className="small muted" style={{ margin: "2px 0 0" }}>Hàng mỗi chuyến một khác, số lượng có hạn.</p>
+          </div>
+        </div>
+        <div className="shop-grid scroll-pane tall">{goods.map((g) => <GoodRow key={g.key} g={g} p={p} />)}</div>
+      </div>
+      <DoThachCard c={c} p={p} />
     </div>
-    <DoThachCard c={c} p={p} />
-    </>
   );
 }
 
@@ -135,14 +225,15 @@ function Auction({ p }: { p: Progress }) {
   const endsIn = lots[0].endsAt - now;
   return (
     <>
-      <div className="card">
-        <div className="row-between"><h4>Phiên đấu giá</h4><span className="small muted">kết thúc sau {secs(endsIn)}</span></div>
-        <p className="small muted">
-          Vật phẩm hiếm tới cực hiếm: vật liệu quý, Cổ trùng, Cổ phương. Đặt giá sẽ giữ cọc nguyên thạch; thua thì hoàn lại khi phiên kết thúc.
-          Mỗi phiên {Math.round(AUCTION_SESSION_MS / 60000)} phút.
+      <div className="card span-all">
+        <div className="row-between"><h4>Phiên đấu giá</h4><span className="small muted">kết thúc sau {secs(endsIn)} · mỗi phiên {Math.round(AUCTION_SESSION_MS / 60000)} phút</span></div>
+        <p className="small muted" style={{ margin: "4px 0 0" }}>
+          Đặt giá sẽ giữ cọc nguyên thạch; thua thì hoàn lại khi phiên kết thúc.
         </p>
       </div>
-      {lots.map((l) => <LotCard key={l.key} lot={l} p={p} now={now} />)}
+      <div className="compact-grid span-all">
+        {lots.map((l) => <LotCard key={l.key} lot={l} p={p} now={now} />)}
+      </div>
       <MyListings p={p} now={now} />
     </>
   );
@@ -180,7 +271,11 @@ function LotCard({ lot, p, now }: { lot: Lot; p: Progress; now: number }) {
         <input type="number" inputMode="numeric" min={min} value={amount} onChange={(e) => setAmount(Math.max(0, Math.floor(Number(e.target.value) || 0)))} aria-label="Giá đặt" />
         <button className="btn btn-sm" onClick={() => setAmount((a) => a + Math.ceil(min * 0.1))} aria-label="Tăng giá đặt">+</button>
         <button className="btn btn-primary btn-sm" disabled={amount < min || p.nguyenThach < need || known}
-          onClick={() => updateProgress((_c, pp) => placeBid(pp, lot, amount))}>
+          onClick={() => {
+            let ok = false;
+            updateProgress((_c, pp) => { const next = placeBid(pp, lot, amount); ok = next !== pp; return next; });
+            if (ok) pushToast(`Đã đặt giá ◆${amount.toLocaleString("vi-VN")} cho ${goodName(lot.kind, lot.id)}`, "buy");
+          }}>
           Đặt giá
         </button>
       </div>
@@ -189,59 +284,24 @@ function LotCard({ lot, p, now }: { lot: Lot; p: Progress; now: number }) {
   );
 }
 
-/** Bán nhanh đồ trong túi cho chợ (Cổ trùng bán qua popup Cổ để chọn đúng con) */
-function SellToMarket({ p }: { p: Progress }) {
-  const [open, setOpen] = useState(false);
-  const rows: ["item" | "mat", string, number][] = [
-    ...Object.entries(p.items).filter(([, n]) => n > 0).map(([id, n]) => ["item", id, n] as ["item", string, number]),
-    ...Object.entries(p.materials).filter(([, n]) => n > 0).map(([id, n]) => ["mat", id, n] as ["mat", string, number]),
-  ];
-  return (
-    <div className="card">
-      <div className="row-between">
-        <h4>Bán cho chợ</h4>
-        <button className="btn btn-sm" onClick={() => setOpen(!open)}>{open ? "Thu gọn" : `Xem túi (${rows.length})`}</button>
-      </div>
-      <p className="small muted">Chợ thu mua khoảng 40% giá gốc theo giá hôm nay, mỗi loại có hạn mức mỗi ngày. Đồ quý nên ký gửi đấu giá (bấm vào món đồ). Cổ trùng bán trong popup Cổ.</p>
-      {open && (rows.length === 0 ? <p className="small muted">Túi trống.</p> : (
-        <div className="shop-list">
-          {rows.map(([kind, id, n]) => {
-            const price = sellPrice(kind, id);
-            const left = sellLeftToday(p, kind, id);
-            return (
-              <div key={kind + id} className="shop-row">
-                <GoodThumb kind={kind} id={id} />
-                <button type="button" className="item-link shop-name" onClick={() => itemHelp.set({ kind, id })}>
-                  {kind === "item" ? ITEMS[id]?.name ?? id : lootName(id)} <small className="muted">×{n}</small>
-                </button>
-                <span className="small muted">{price > 0 ? `◆${price}` : "không thu"}</span>
-                <span className="row-gap">
-                  <button className="btn btn-sm" disabled={!left || price <= 0} onClick={() => updateProgress((_c, pp) => sellGood(pp, kind, id, 1))}>Bán 1</button>
-                  <button className="btn btn-sm" disabled={!left || n < 2 || price <= 0} onClick={() => updateProgress((_c, pp) => sellGood(pp, kind, id, n))}>Hết</button>
-                </span>
-              </div>
-            );
-          })}
-        </div>
-      ))}
-    </div>
-  );
-}
 
 /** Món đang ký gửi của ta */
 function MyListings({ p, now }: { p: Progress; now: number }) {
   const ls = p.trade.listings ?? [];
   return (
-    <div className="card">
+    <div className="card span-all">
       <div className="row-between"><h4>Hàng ký gửi của ta</h4><span className="small muted">{ls.length}/{CONSIGN_MAX}</span></div>
       {ls.length === 0 ? (
-        <p className="small muted">Chưa ký gửi gì. Bấm vào một món quý trong Túi (tab Nhân vật) hoặc một con Cổ để ký gửi lên sàn.</p>
+        <p className="small muted">Chưa ký gửi gì. Bấm vào một món quý trong Túi hoặc một con Cổ để ký gửi lên sàn.</p>
       ) : ls.map((l) => (
         <div key={l.uid} className="shop-row">
           <GoodThumb kind={l.kind} id={l.id} />
           <span className="shop-name">{goodName(l.kind, l.id)}{l.qty > 1 ? ` ×${l.qty}` : ""}</span>
           <span className="small muted">sàn ◆{l.reserve} · chốt sau {secs(l.endsAt - now)}</span>
-          <button className="btn btn-sm" onClick={() => updateProgress((_c, pp) => cancelListing(pp, l.uid))}>Rút</button>
+          <button className="btn btn-sm" onClick={() => {
+            updateProgress((_c, pp) => cancelListing(pp, l.uid));
+            pushToast(`Đã rút ký gửi ${goodName(l.kind, l.id)}`, "info");
+          }}>Rút</button>
         </div>
       ))}
     </div>

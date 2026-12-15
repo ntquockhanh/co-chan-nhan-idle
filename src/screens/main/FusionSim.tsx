@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Character, Progress } from "../../game/types";
 import { GU_GAME, ITEMS, type RecipeDef } from "../../data/guGame";
 import { lootName } from "../../data/exploreLoot";
@@ -11,11 +11,12 @@ import { capacityOf } from "../../game/progression";
 import { persist, updateProgress } from "../../game/gameStore";
 import { hasSeenHelp, markHelpSeen } from "../../game/help";
 import { Coach, HelpTip, type CoachStep } from "./Help";
+import GoodThumb from "./GoodThumb";
 
 /** Hướng dẫn tương tác lần đầu (trò chơi tạm dừng tới khi xong / bỏ qua) */
 const COACH_PREP: CoachStep[] = [
   { sel: ".fsim-bar.proc", text: "Vùng sáng là nhiệt vừa độ. Phẩm vật liệu nhân thẳng vào tỉ lệ thành công." },
-  { sel: ".rsim-pour", text: "Giữ nút để nung, thả tay khi nhiệt vào giữa vùng. Quá lửa làm vật liệu tổn hại." },
+  { sel: ".rsim-pour", text: "Nhấn giữ vào hình vật liệu để nung, thả tay khi nhiệt vào giữa vùng. Quá lửa làm vật liệu tổn hại." },
 ];
 const COACH_PLAY: CoachStep[] = [
   { sel: ".fsim-thread", text: "Mỗi sợi là ý niệm giữ một Cổ. Chạm vào sợi để củng cố.", tap: true },
@@ -134,14 +135,47 @@ export default function FusionSim({ c, p, recipe, onClose }: { c: Character; p: 
                   <span className="fsim-band" style={{ left: pct(procMat.center - procMat.half), width: pct(procMat.half * 1.5) }} />
                   <span className="fsim-fill" style={{ width: pct(pr.heat) }} />
                 </div>
-                <div className="small center">{pr.holding ? `Nhiệt ${Math.round(pr.heat)} → phẩm ${Math.round(purityAt(pr.heat, procMat) * 100)}%` : "Chưa nung"}</div>
-                <button className={`btn btn-primary rsim-pour ${pr.holding ? "active" : ""}`}
-                  onPointerDown={(e) => { setPr((x) => (x ? procAct(x, { k: "nung", on: true }) : x)); try { (e.target as HTMLElement).setPointerCapture(e.pointerId); } catch { /* giả lập */ } }}
+                <div
+                  className={`hold-visual rsim-pour${pr.holding ? " active" : ""}`}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Nhấn giữ vào hình ${matName(procMat.id)} để nung`}
+                  onPointerDown={(e) => { setPr((x) => (x ? procAct(x, { k: "nung", on: true }) : x)); try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* giả lập */ } }}
                   onPointerUp={() => setPr((x) => (x ? procAct(x, { k: "nung", on: false }) : x))}
                   onPointerCancel={() => setPr((x) => (x ? procAct(x, { k: "nung", on: false }) : x))}
-                  onContextMenu={(e) => e.preventDefault()}>
-                  {pr.holding ? "Đang nung…" : "Giữ để nung"}
-                </button>
+                  onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && !pr.holding) { e.preventDefault(); setPr((x) => (x ? procAct(x, { k: "nung", on: true }) : x)); } }}
+                  onKeyUp={() => setPr((x) => (x ? procAct(x, { k: "nung", on: false }) : x))}
+                  onContextMenu={(e) => e.preventDefault()}
+                >
+                  <div className="hold-visual-orb" style={{ "--glow": String(Math.min(1, pr.heat / 100)) } as CSSProperties}>
+                    <svg className="hold-ring-svg" viewBox="0 0 100 100" aria-hidden="true">
+                      {!pr.holding ? (
+                        <>
+                          <circle cx="50" cy="50" r="44" className="shrine-pulse" />
+                          <circle cx="50" cy="50" r="44" className="shrine-guide" />
+                        </>
+                      ) : (
+                        <>
+                          <circle cx="50" cy="50" r="44" className="shrine-track" />
+                          <circle
+                            cx="50"
+                            cy="50"
+                            r="44"
+                            className="shrine-prog"
+                            strokeDasharray={2 * Math.PI * 44}
+                            strokeDashoffset={2 * Math.PI * 44 * (1 - Math.min(1, pr.heat / 100))}
+                            transform="rotate(-90 50 50)"
+                          />
+                        </>
+                      )}
+                    </svg>
+                    <GoodThumb kind={ITEMS[procMat.id] ? "item" : "mat"} id={procMat.id} still />
+                  </div>
+                  <div className="shrine-hint">
+                    <span className="shrine-hint-dot" aria-hidden="true" />
+                    <span>{pr.holding ? `Đang nung · Nhiệt ${Math.round(pr.heat)} → phẩm ${Math.round(purityAt(pr.heat, procMat) * 100)}%` : "Nhấn giữ vào vật liệu để nung"}</span>
+                  </div>
+                </div>
                 <button className="btn btn-sm btn-block" onClick={() => setPr((x) => (x ? procAct(x, { k: "bo" }) : x))}>Bỏ qua (vật liệu thô {Math.round(FS_PURITY_RAW * 100)}%)</button>
               </>
             )}

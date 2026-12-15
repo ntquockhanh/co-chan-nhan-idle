@@ -3,9 +3,9 @@
  * Sương phủ nơi chưa tới (game/worldFog.ts). Địa danh nối nhau bằng đường mòn: chạm một nơi → thẻ xem trước tuyến
  * (thể lực / chân nguyên) → bấm Đi bộ hoặc Bay, dấu nhân vật chạy theo đường vài giây là tới (game/worldTravel.ts).
  */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { Character, Progress } from "../../game/types";
-import { AREA_FADE, MAX_AREA_ZOOM, REGION_FADE, REGION_RECT, WORLD_ART, WORLD_H, WORLD_W, areaRegion, inRect } from "../../data/worldMap";
+import { AREA_FADE, MAX_AREA_ZOOM, REGION_FADE, REGION_GATE_RANK, REGION_RECT, WORLD_ART, WORLD_H, WORLD_W, areaRegion, inRect } from "../../data/worldMap";
 import { REGIONS, REGION_IDS, type RegionId } from "../../data/regions";
 import { DANGER_LABEL, ROUTE_AREAS, SITE_AREA, SITE_AT, SITE_REGION, TRAVEL_STAMINA, ZONE_BY_ID, areaKeyOf, zonesOf } from "../../data/exploreZones";
 import { WORLD_SITES } from "../../data/worldSites";
@@ -22,9 +22,8 @@ import { ZONE_ICON } from "../../data/zoneLinks";
 import { ZONE_ICON_ART } from "../../art/zoneIcons";
 import { PLACE_ART } from "../../data/placeArt";
 import { CHAR_ART } from "../../data/charArt";
-import { factionById } from "../../data/factions";
 import { currentZone, travelBlock, travelTo } from "../../game/explore";
-import { commitWalk, planWalk, walkBlock } from "../../game/zoneWalk";
+import { commitWalk, crossLeft, pathStamina, planWalk, walkBlock, walkPath } from "../../game/zoneWalk";
 import { areaBox, fogPoints, knownZones, villagePos } from "../../game/worldFog";
 import { updateProgress } from "../../game/gameStore";
 import { UiIcon } from "../../art/uiIcons";
@@ -39,6 +38,17 @@ import { debugNoFog } from "../../debug/debugState";
 const smooth = ([a, b]: readonly [number, number], v: number) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 /** Tên ngắn của khu trên bản đồ (tên đầy đủ ở thẻ hỏi đường) */
 const AREA_SHORT: Record<string, string> = { "thuong-doi": "Đường thương đội", "tam-xoa": "Tam Xoa sơn" };
+/** Huy hiệu tranh thủy mặc tròn đại diện cho từng khu vực lớn (dùng ảnh có sẵn trong PLACE_ART) */
+const AREA_BADGE: Record<string, string> = {
+  "thanh-mao-son": "tms-dinh-nui",
+  "thuong-doi": "st-thuong-doan",
+  "tam-xoa": "tx-phuc-dia",
+  "nam-cuong": "nc-van-thu",
+  "trung-chau": "tc-thien-the-son",
+  "bac-nguyen": "bn-thao-nguyen",
+  "tay-mac": "tm-oc-dao",
+  "dong-hai": "dh-ran-san-ho",
+};
 /** Màn dọc: khi đứng ở vùng, tranh khu phóng tới phần này của mức phủ kín khung */
 const AREA_COVER = 0.6;
 /** Tranh khu đang đứng hiện dần trong khoảng này (bội số của mức tranh khu vừa khung) */
@@ -51,16 +61,16 @@ const SITE_ZOOM = 2.5;
 const LEG_MS = 350;
 const TRAVEL_MAX_MS = 2500;
 /** Sơn trại cách dấu vùng gần nhất ít nhất bấy nhiêu pixel màn */
-const VILLAGE_GAP = 90;
+const VILLAGE_GAP = 104;
 /** Từ mức phóng này mới hiện tên địa danh (dưới mức này chỉ hiện dấu cho đỡ chen chữ) */
 const SITE_LABEL_Z = 1.5;
 /** Hoạt động có dấu trên bản đồ (biểu tượng trùng id) */
 type ActKey = "tide" | "lair" | "inherit";
 const ACT_MARKS: { id: ActKey; name: string }[] = [{ id: "tide", name: "Thú triều" }, { id: "lair", name: "Sào huyệt" }, { id: "inherit", name: "Truyền thừa" }];
 
-interface Props { c: Character; p: Progress; onVillage: () => void; onMsg: (m: string) => void }
+interface Props { c: Character; p: Progress; onMsg: (m: string) => void }
 
-export default function WorldMap({ c, p, onVillage, onMsg }: Props) {
+export default function WorldMap({ c, p, onMsg }: Props) {
   const home = areaKeyOf(c);
   const here = currentZone(p);
   const atSite = p.areaKey === SITE_AREA;
@@ -101,7 +111,7 @@ export default function WorldMap({ c, p, onVillage, onMsg }: Props) {
 
   const points = useMemo(() => fogPoints(c, p), [c, p.visitedZones, p.exploreZone, p.rank]); // eslint-disable-line react-hooks/exhaustive-deps
   const known = useMemo(() => knownZones(p), [p.visitedZones, p.exploreZone, p.rank]); // eslint-disable-line react-hooks/exhaustive-deps
-  const areas = [...new Set([home, p.areaKey, ...Object.keys(ROUTE_AREAS)])].filter((k) => k !== SITE_AREA);
+  const areas = [...new Set([home, p.areaKey, ...Object.keys(ZONE_MAPS), ...Object.keys(ROUTE_AREAS)])].filter((k) => k !== SITE_AREA);
 
   const { w, h } = size;
   const S = (x: number, y: number): [number, number] => [w / 2 + (x - cam.x) * cam.z, h / 2 + (y - cam.y) * cam.z];
@@ -143,39 +153,69 @@ export default function WorldMap({ c, p, onVillage, onMsg }: Props) {
     };
     requestAnimationFrame(step);
   }
-  /** Xem trước tuyến (không tung biến cố) */
-  const preview = (to: string) => { const pl = planTravel(c, p, to, "bo", () => 1); return "why" in pl ? null : pl; };
-  /** Chạm một khu: khu đang ở thì phóng vào; khu khác thì bay tới và hỏi có theo thương đội không */
+  /** Xem trước tuyến (không tung biến cố), giữ nguyên lý do chặn nếu không đi bộ được */
+  const previewRes = (to: string) => planTravel(c, p, to, "bo", () => 1);
+  const preview = (to: string) => { const pl = previewRes(to); return "why" in pl ? null : pl; };
+  /** Chạm một khu: khu đang ở thì phóng vào; khu khác thì đưa vào giữa khung và mở thẻ hỏi đường (không ẩn huy hiệu) */
   function pickArea(k: string) {
     const b = areaBox(c, k);
-    flyTo({ x: b.x + b.w / 2, y: b.y + b.h / 2, z: zArea * 0.9 });
+    flyTo({ x: b.x + b.w / 2, y: b.y + b.h / 2, z: k === p.areaKey ? zArea * 0.9 : Math.min(Math.max(cam.z, zArea * 0.42), zArea * 0.65) });
     setPick(k === p.areaKey ? null : k);
     setSite(null);
   }
   /** Thông tin một địa danh: tên, vực, độ hiểm, dấu biến cố, dã thú, dã Cổ, sản vật, lời tả (thẻ chạm và bảng rê chuột dùng chung) */
   function siteInfo(id: string) {
     const z = ZONE_BY_ID[id], boon = boons.get(id), on = atSite && id === here.id;
-    const beasts = Object.entries(z.beasts).sort((a, b) => b[1] - a[1]).map(([e]) => ENEMIES.find((x) => x.id === e)?.name).filter(Boolean).slice(0, 4).join(", ");
-    const mats = Object.entries(z.gather).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([m]) => lootName(m)).join(", ");
+    const beasts = Object.entries(z.beasts).sort((a, b) => b[1] - a[1]).map(([e]) => ENEMIES.find((x) => x.id === e)?.name).filter(Boolean).slice(0, 4) as string[];
+    const guNames = z.wildGu.map((g) => GU_GAME[g]?.name ?? g);
+    const mats = Object.entries(z.gather).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([m]) => lootName(m));
+    const rankLow = p.rank < z.minRank;
     return <>
-      <b>{z.name}</b>
-      <small>{REGIONS[SITE_REGION[id] ?? homeRegion].name} · {DANGER_LABEL[z.danger]} · từ {z.minRank} chuyển</small>
-      {boon && <p className="wmap-card-boon"><UiIcon name={boon.kind === "da-co" ? "herb" : "fight"} /> <b>{BOON_NAME[boon.kind]}</b>: {boon.kind === "da-co" ? `dễ gặp dã Cổ gấp ${BOON_WILD_MULT}` : `vật liệu ×${String(BOON_LOOT_MULT).replace(".", ",")} trong ${BOON_LOOT_TURNS} lượt săn${on ? ` (còn ${lootBoonLeft(p, now)})` : ""}`} · còn {formatDuration((boon.endsAt - now) / 1000)}</p>}
-      {nests.get(id) && <p className="wmap-card-boon"><UiIcon name="herb" /> <b>Tổ {GU_GAME[nests.get(id)!.gu]?.name ?? "dã Cổ"}</b>: gặp dã Cổ gấp {NEST_WILD_MULT}, đúng loài này · dời chỗ sau {formatDuration((nests.get(id)!.endsAt - now) / 1000)}</p>}
+      <div className="wmap-info-head">
+        <b>{z.name}</b>
+        <div className="wmap-info-tags">
+          <span className="wmap-tag">{REGIONS[SITE_REGION[id] ?? (areaRegion(p.areaKey, c.regionId) as RegionId)].name}</span>
+          <span className={`wmap-tag d${z.danger}`}>{DANGER_LABEL[z.danger]}</span>
+          <span className={`wmap-tag${rankLow ? " low" : ""}`}>từ {z.minRank} chuyển</span>
+        </div>
+      </div>
+      {(boon || nests.get(id)) && (
+        <div className="wmap-info-boons">
+          {boon && <p className="wmap-card-boon"><UiIcon name={boon.kind === "da-co" ? "herb" : "fight"} /><span><b>{BOON_NAME[boon.kind]}</b>: {boon.kind === "da-co" ? `dễ gặp dã Cổ gấp ${BOON_WILD_MULT}` : `vật liệu ×${String(BOON_LOOT_MULT).replace(".", ",")} trong ${BOON_LOOT_TURNS} lượt săn${on ? ` (còn ${lootBoonLeft(p, now)})` : ""}`} · còn {formatDuration((boon.endsAt - now) / 1000)}</span></p>}
+          {nests.get(id) && <p className="wmap-card-boon nest"><UiIcon name="herb" /><span><b>Tổ {GU_GAME[nests.get(id)!.gu]?.name ?? "dã Cổ"}</b>: gặp dã Cổ gấp {NEST_WILD_MULT}, đúng loài này · dời chỗ sau {formatDuration((nests.get(id)!.endsAt - now) / 1000)}</span></p>}
+        </div>
+      )}
       <dl className="wmap-hunt">
-        <dt>Dã thú</dt><dd>{beasts || "—"}</dd>
-        {z.wildGu.length > 0 && <><dt>Dã Cổ</dt><dd>{z.wildGu.map((g) => GU_GAME[g]?.name ?? g).join(", ")}</dd></>}
-        <dt>Sản vật</dt><dd>{mats || "—"}</dd>
+        <dt>Dã thú</dt>
+        <dd>{beasts.length ? beasts.map((n) => <span key={n} className="wmap-pill">{n}</span>) : <span className="muted">—</span>}</dd>
+        {guNames.length > 0 && <>
+          <dt>Dã Cổ</dt>
+          <dd>{guNames.map((n) => <span key={n} className="wmap-pill gu">{n}</span>)}</dd>
+        </>}
+        <dt>Sản vật</dt>
+        <dd>{mats.length ? mats.map((n) => <span key={n} className="wmap-pill mat">{n}</span>) : <span className="muted">—</span>}</dd>
       </dl>
-      <p>{z.desc}</p>
+      <p className="wmap-info-desc">{z.desc}</p>
     </>;
   }
-  /** Chạm vùng trong khu: có trên mạng đường thì mở thẻ xem trước; khu thương đội thì nhảy như cũ */
-  function pickPlace(id: string) { if (graph.nodes.has(id)) pickSite(id); else go(id); }
-  /** Chạm một địa danh: mở thẻ (tên, lời tả, tuyến xem trước, nút đi) */
-  function pickSite(id: string) {
-    setSite(id === site ? null : id);
+  /** Chạm vùng trong khu: luôn mở thẻ xem trước & nút đi (cả khu nhà lẫn khu thương đội / vực khác) */
+  function pickPlace(id: string) {
+    if (graph.nodes.has(id)) { pickSite(id); return; }
+    const opening = id !== site;
+    setSite(opening ? id : null);
     setPick(null);
+  }
+  /** Chạm một địa danh: mở thẻ (tên, lời tả, tuyến xem trước, nút đi); bị chặn (nhất là chưa đủ lượt) thì báo nổi bật ngay */
+  function pickSite(id: string) {
+    const opening = id !== site;
+    setSite(opening ? id : null);
+    setPick(null);
+    if (opening && id !== here.id) {
+      const why = roadBlock(c, p, id);
+      if (why) { onMsg(why); return; }
+      const pl = previewRes(id);
+      if ("why" in pl && (crossLeft(p) > 0 || flyCost(c, p, id) === null)) onMsg(pl.why);
+    }
   }
 
   const [bx, by] = S(box0.x, box0.y);
@@ -210,14 +250,19 @@ export default function WorldMap({ c, p, onVillage, onMsg }: Props) {
             const [x, y] = S(b.x + b.w / 2, b.y + b.h / 2);
             return <span key={r} className={`wmap-region${r === homeRegion ? " is-home" : ""}`} style={{ left: x, top: y, opacity: a }}>{REGIONS[r].name}</span>;
           })}
-          {/* khu: một dấu mỗi khu khi chưa phóng tới tầng khu */}
-          {aArea < 0.6 && areas.filter((k) => aRegion(homeRegion) > 0.3 || k === p.areaKey).map((k) => {
+          {/* khu lớn: khu đang đứng mờ dần khi phóng sát (nhường chỗ cho vùng con); các khu khác luôn giữ huy hiệu */}
+          {areas.filter((k) => (k !== p.areaKey || aArea < 0.6) && (aRegion(areaRegion(k, c.regionId)) > 0.2 || k === p.areaKey || k === pick)).map((k) => {
             const b = areaBox(c, k), [x, y] = S(b.x + b.w / 2, b.y + b.h / 2);
-            const route = ROUTE_AREAS[k], locked = !!route && p.rank < route.minRank;
+            const route = ROUTE_AREAS[k], reg = areaRegion(k, c.regionId);
+            const locked = k !== home && k !== p.areaKey && ((reg !== c.regionId && p.rank < REGION_GATE_RANK) || (!!route && p.rank < route.minRank));
+            const art = PLACE_ART[AREA_BADGE[k]];
             return (
-              <button key={k} type="button" className={`wmap-area-node${k === p.areaKey ? " on" : ""}${locked ? " locked" : ""}`}
-                style={{ left: x, top: y, opacity: 1 - aArea, zIndex: k === p.areaKey ? 3 : undefined }} onClick={() => pickArea(k)}>
-                <span className="wmap-seal" aria-hidden="true"><UiIcon name={locked ? "lock" : k === home ? "clan" : "mountain"} /></span>
+              <button key={k} type="button" className={`wmap-area-node${k === p.areaKey ? " on" : ""}${locked ? " locked" : ""}${art ? " has-art" : ""}`}
+                style={{ left: x, top: y, opacity: k === p.areaKey ? 1 - aArea : 1, pointerEvents: k === p.areaKey && aArea > 0.35 ? "none" : undefined, zIndex: k === p.areaKey || k === pick ? 3 : undefined }} onClick={() => pickArea(k)}>
+                <span className="wmap-seal" aria-hidden="true">
+                  {art ? <img src={art} alt="" draggable={false} /> : <UiIcon name={locked ? "lock" : k === home ? "clan" : "mountain"} />}
+                  {art && locked && <i className="wmap-lock-badge"><UiIcon name="lock" /></i>}
+                </span>
                 <b>{areaName(k)}</b>
               </button>
             );
@@ -229,10 +274,19 @@ export default function WorldMap({ c, p, onVillage, onMsg }: Props) {
                 const on = z.id === here.id, seen = known.visited.has(z.id), near = known.near.has(z.id);
                 if (!on && !seen && !near) return null;
                 const road = z.kind === "duong";
-                const label = on ? `${z.name}: đang ở đây` : seen ? z.name : "Vùng chưa tới";
+                const crossN = road && z.cross ? z.cross : 0;
+                const crossDone = on && crossN > 0 ? Math.min(crossN, p.zoneTurns ?? 0) : 0;
+                const label = on
+                  ? (crossN > 0 ? `${z.name}: đang ở đây (${crossDone}/${crossN} lượt)` : `${z.name}: đang ở đây`)
+                  : seen ? z.name : "Vùng chưa tới";
+                const nodeStyle = {
+                  left: `${z.pos[0] * 100}%`,
+                  top: `${z.pos[1] * 100}%`,
+                  ...(on && crossN > 0 ? { "--n": crossN, "--done": crossDone / crossN } : {}),
+                } as CSSProperties;
                 return (
                   <button key={z.id} type="button" className={`zmap-node d${z.danger}${road ? " is-road" : ""}${on ? " on" : ""}${seen ? " seen" : " fog"}`}
-                    style={{ left: `${z.pos[0] * 100}%`, top: `${z.pos[1] * 100}%` }} aria-label={label} title={label} onClick={() => pickPlace(z.id)}>
+                    style={nodeStyle} aria-label={label} title={label} onClick={() => pickPlace(z.id)}>
                     {PLACE_ART[z.id] ? <img className="zmap-place" src={PLACE_ART[z.id]} alt="" draggable={false} /> : (
                       <svg viewBox="0 0 32 32" aria-hidden="true">
                         {ZONE_ICON_ART[ZONE_ICON[z.id] ?? "nui"].map((s, i) => <path key={i} d={s.d} className={s.fill ? "f" : ""} />)}
@@ -276,8 +330,15 @@ export default function WorldMap({ c, p, onVillage, onMsg }: Props) {
               </svg>
             );
           })()}
-          {/* dấu nhân vật: đúng chỗ đang đứng / đang chạy trên đường */}
-          {meSrc && (() => { const [x, y] = S(...hereAt()); return <span className="wmap-me wmap-trip-me" style={{ left: x, top: y }} aria-hidden="true"><img src={meSrc} alt="" draggable={false} /></span>; })()}
+          {/* dấu nhân vật: ghim phía trên huy hiệu nơi đang đứng (khỏi đè tranh); lúc đang chạy thì đi đúng tâm đường */}
+          {meSrc && (() => {
+            const [x, y] = S(...hereAt());
+            return (
+              <span className={`wmap-me${runAt ? " is-moving" : atSite ? " is-at-site" : ""}`} style={{ left: x, top: y }} aria-hidden="true">
+                <span className="wmap-me-frame"><img src={meSrc} alt="" draggable={false} /></span>
+              </span>
+            );
+          })()}
           {/* bẫy đã đặt: chín thì viền son; thú tới đó gặp sẽ sa bẫy mất máu */}
           {p.traps.map((t, i) => {
             const z = ZONE_BY_ID[t.zone];
@@ -292,31 +353,48 @@ export default function WorldMap({ c, p, onVillage, onMsg }: Props) {
               </button>
             );
           })}
-          {/* hoạt động đang mở (thú triều, sào huyệt, truyền thừa): dấu cạnh sơn trại */}
-          {ACT_MARKS.filter((m) => acts[m.id].live).map((m, i, all) => (
-            <button key={m.id} type="button" className={`wmap-act${act === m.id ? " picked" : ""}`} style={{ left: vx + (i - (all.length - 1) / 2) * 40, top: vy - 52 }}
-              aria-label={`${m.name}: ${acts[m.id].text}`} title={acts[m.id].text} onClick={() => setAct(act === m.id ? null : m.id)}>
-              <UiIcon name={m.id} />
-            </button>
-          ))}
+          {/* hoạt động đang mở (thú triều, sào huyệt, truyền thừa): dải huy hiệu gọn có tên phía trên sơn trại */}
+          {(() => {
+            const liveActs = ACT_MARKS.filter((m) => acts[m.id].live);
+            if (!liveActs.length) return null;
+            return (
+              <div className="wmap-act-row" style={{ left: vx, top: vy - 46 }}>
+                {liveActs.map((m) => {
+                  const art = PLACE_ART[`act-${m.id}`];
+                  return (
+                    <button key={m.id} type="button" className={`wmap-act${act === m.id ? " picked" : ""}${art ? " has-art" : ""}`}
+                      aria-label={`${m.name}: ${acts[m.id].text}`} title={acts[m.id].text} onClick={() => setAct(act === m.id ? null : m.id)}>
+                      <span className="wmap-act-ico" aria-hidden="true">{art ? <img src={art} alt="" draggable={false} /> : <UiIcon name={m.id} />}</span>
+                      <span className="wmap-act-name">{m.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            );
+          })()}
           {act && acts[act].live && (
-            <div className="wmap-pick" style={{ left: vx, top: vy - 52 }} role="dialog" aria-label={ACT_MARKS.find((m) => m.id === act)!.name}>
+            <div className="wmap-pick" style={{ left: vx, top: vy - 56 }} role="dialog" aria-label={ACT_MARKS.find((m) => m.id === act)!.name}>
               <b>{ACT_MARKS.find((m) => m.id === act)!.name}</b>
               <small>{acts[act].text}</small>
               <small>Vào ở nút Hoạt động.</small>
-              <button type="button" className="btn btn-sm" onClick={() => setAct(null)}>Thôi</button>
             </div>
           )}
-          {/* sơn trại nhà mình */}
-          {aArea > 0.3 && (
-            <button type="button" className="wmap-village" style={{ left: vx, top: vy }} onClick={onVillage}>
-              <span className="wmap-seal" aria-hidden="true"><UiIcon name="home" /></span>
-              <b>{factionById(c.factionId)?.name ?? "Sơn trại"}</b>
-            </button>
-          )}
-          {site && graph.nodes.has(site) && (() => {
-            const z = ZONE_BY_ID[site], [x, y] = S(...graph.nodes.get(site)!.at), on = site === here.id, why = !on && roadBlock(c, p, site);
-            const pl = !on && !why ? preview(site) : null, fly = !on && !why ? flyCost(c, p, site) : null;
+          {site && ZONE_BY_ID[site] && (graph.nodes.has(site) || zonesOf(p.areaKey).some((z) => z.id === site)) && (() => {
+            const z = ZONE_BY_ID[site];
+            const inGraph = graph.nodes.has(site);
+            const [x, y] = inGraph
+              ? S(...graph.nodes.get(site)!.at)
+              : S(box0.x + z.pos[0] * box0.w, box0.y + z.pos[1] * box0.h);
+            const on = site === here.id;
+            const why = !on && (inGraph ? roadBlock(c, p, site) : walkBlock(p, site));
+            const plRes = inGraph && !on && !why ? previewRes(site) : null;
+            const pl = plRes && !("why" in plRes) ? plRes : null;
+            const walkWhy = inGraph ? (plRes && "why" in plRes ? plRes.why : null) : null;
+            const localPath = !inGraph && !on && !why ? walkPath(p, site) : null;
+            const localCost = localPath ? pathStamina(localPath) : 0;
+            const fly = inGraph && !on && !why ? flyCost(c, p, site) : null;
+            const left = crossLeft(p), need = here.cross ?? 0, done = Math.max(0, need - left);
+            const stuckTurns = left > 0 && ((!!walkWhy && walkWhy.includes("lượt")) || (typeof why === "string" && why.includes("lượt")));
             // thẻ rộng tối đa 270px / 86% màn: giữ trọn trong khung; địa danh ở nửa trên thì thẻ lật xuống dưới
             const cardHalf = Math.min(270, w * 0.86) / 2 + 8;
             return (
@@ -325,20 +403,49 @@ export default function WorldMap({ c, p, onVillage, onMsg }: Props) {
                 <b>{z.name}</b>
                 {/* chuột đã có bảng hover; máy cảm ứng không hover nên vẫn hiện thông tin trong thẻ */}
                 <div className="wmap-site-more">{siteInfo(site)}</div>
-                {on ? <small>Đang ở đây.</small> : why ? <small><UiIcon name="lock" /> {why}</small> : <>
+                {on ? <small>Đang ở đây.</small> : why ? (
+                  <div className="wmap-block-warn" role="alert">
+                    <UiIcon name="lock" />
+                    <div>
+                      <b>{why}</b>
+                      {stuckTurns && need > 0 && (
+                        <div className="wmap-turn-prog">
+                          <span>Đã đi {done}/{need} lượt ở {here.name}</span>
+                          <div className="bar thin"><div className="bar-fill" style={{ width: `${Math.min(100, (done / need) * 100)}%` }} /></div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ) : !inGraph ? (
+                  <button type="button" className="btn btn-sm btn-primary" disabled={!!runAt || !localPath} onClick={() => { go(site); setSite(null); }}>
+                    Đi bộ · <UiIcon name="stamina" />−{localCost}
+                  </button>
+                ) : <>
                   {pl ? <>
                     {pl.stop < pl.path.length - 1 && <small>Thể lực chỉ đủ tới {ZONE_BY_ID[pl.path[pl.stop]].name}</small>}
                     <button type="button" className="btn btn-sm btn-primary" disabled={!!runAt} onClick={() => travel(site, "bo")}>
                       Đi bộ · <UiIcon name="stamina" />−{pl.cost}
                     </button>
-                  </> : <small>Không đủ thể lực, hoặc không có đường bộ tới đây.</small>}
+                  </> : (
+                    <div className="wmap-block-warn" role="alert">
+                      <UiIcon name="lock" />
+                      <div>
+                        <b>{walkWhy ?? "Không đủ thể lực, hoặc không có đường bộ tới đây."}</b>
+                        {stuckTurns && need > 0 && (
+                          <div className="wmap-turn-prog">
+                            <span>Đã đi {done}/{need} lượt ở {here.name}</span>
+                            <div className="bar thin"><div className="bar-fill" style={{ width: `${Math.min(100, (done / need) * 100)}%` }} /></div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
                   {fly !== null && (
                     <button type="button" className="btn btn-sm" disabled={!!runAt || p.chanNguyen < fly} onClick={() => travel(site, "bay")}>
                       Bay · −{fly} chân nguyên
                     </button>
                   )}
                 </>}
-                <button type="button" className="btn btn-sm" onClick={() => setSite(null)}>Thôi</button>
               </div>
             );
           })()}
@@ -348,12 +455,11 @@ export default function WorldMap({ c, p, onVillage, onMsg }: Props) {
             return (
               <div className="wmap-pick" style={{ left: x, top: y }} role="dialog" aria-label={areaName(pick)}>
                 <b>{areaName(pick)}</b>
-                {why ? <small><UiIcon name="lock" /> {why}</small> : (
+                {why ? <div className="wmap-block-warn" role="alert"><UiIcon name="lock" /><span>{why}</span></div> : (
                   <button type="button" className="btn btn-sm btn-primary" onClick={() => { updateProgress((cc, pp) => travelTo(cc, pp, pick)); setPick(null); }}>
                     {pick === home ? "Về núi nhà" : "Theo thương đội"} · <UiIcon name="stamina" />−{TRAVEL_STAMINA}
                   </button>
                 )}
-                <button type="button" className="btn btn-sm" onClick={() => setPick(null)}>Thôi</button>
               </div>
             );
           })()}
@@ -361,11 +467,17 @@ export default function WorldMap({ c, p, onVillage, onMsg }: Props) {
 
         {/* rê chuột vào địa danh: thông tin hiện ở góc trái (thẻ đang mở của chính nơi đó thì thôi) */}
         {hover && hover !== site && ZONE_BY_ID[hover] && (() => {
-          const on = hover === here.id, why = !on && roadBlock(c, p, hover), pl = !on && !why ? preview(hover) : null;
+          const on = hover === here.id, why = !on && roadBlock(c, p, hover), plRes = !on && !why ? previewRes(hover) : null;
+          const pl = plRes && !("why" in plRes) ? plRes : null, walkWhy = plRes && "why" in plRes ? plRes.why : null;
           return (
             <aside className="wmap-hover" aria-live="polite">
               {siteInfo(hover)}
-              <small className="wmap-hover-go">{on ? "Đang ở đây." : why ? <><UiIcon name="lock" /> {why}</> : <>{pl ? `Đi bộ ${pl.stop} chặng · −${pl.cost} thể lực` : "Chưa đủ thể lực đi bộ"} · bấm để xem đường</>}</small>
+              <div className={`wmap-hover-go${why || walkWhy ? " is-blocked" : on ? " is-here" : ""}`}>
+                {on ? <><UiIcon name="flag" /><span>Đang ở đây</span></>
+                  : why ? <><UiIcon name="lock" /><span>{why}</span></>
+                  : pl ? <><UiIcon name="stamina" /><span>Đi bộ {pl.stop} chặng · −{pl.cost} thể lực · bấm để xem đường</span></>
+                  : <><UiIcon name="lock" /><span>{walkWhy ?? "Chưa đủ thể lực đi bộ"}</span></>}
+              </div>
             </aside>
           );
         })()}

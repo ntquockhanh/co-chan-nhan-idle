@@ -42,10 +42,12 @@ export default function PathsCard({ p }: { p: Progress }) {
         const lv = realmOf(p, x);
         const capped = lv >= NORMAL_REALM_CAP;
         return (
-          <div key={x} className="gu-stat">
-            <span style={{ color: PATHS[x].color }}>{PATHS[x].name}</span>
+          <div key={x} className="path-stat">
+            <div className="row-between">
+              <span style={{ color: PATHS[x].color }}>{PATHS[x].name}</span>
+              <b>{realmName(lv)}{!capped ? ` · ${Math.floor(xpOf(p, x))}/${XP_TO_QUASI_MASTER}` : ""}{linkMult(p, x) > 1 ? ` ×${linkMult(p, x).toFixed(1)}` : ""}</b>
+            </div>
             <div className="bar thin"><div className="bar-fill" style={{ width: `${capped ? 100 : (xpOf(p, x) / XP_TO_QUASI_MASTER) * 100}%`, background: PATHS[x].color }} /></div>
-            <b>{realmName(lv)}{!capped ? ` ${Math.floor(xpOf(p, x))}/${XP_TO_QUASI_MASTER}` : ""}{linkMult(p, x) > 1 ? ` ×${linkMult(p, x).toFixed(1)}` : ""}</b>
           </div>
         );
       })}

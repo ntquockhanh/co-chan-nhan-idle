@@ -26,51 +26,55 @@ export default function MedicineHall({ c, p }: { c: Character; p: Progress }) {
   ];
   return (
     <div className="tab-content">
-      <div className="card span-all">
-        <div className="row-between">
-          <h4>Dược đường <HelpTip id="duoc-duong" /></h4>
-          {tide && <span className="badge-injured">Lang triều · quá tải</span>}
-        </div>
-        <ClanScene src={CLAN_ART.duocDuong} />
-        <div className="chip-row">
-          <Stat icon="hp" label="Khí huyết" tone={p.injured ? "warn" : undefined}>{Math.floor(Math.min(p.hp, max))}/{max}{p.injured ? " · trọng thương" : ""}</Stat>
-          <Stat icon="reward" label="Cống hiến">{p.clan.contrib}</Stat>
-          <Stat icon="flag" label="Số lần tử vong">tử vong {p.deathCount}</Stat>
-        </div>
-        <div className="bar thin"><div className="bar-fill" style={{ width: `${Math.min(100, (p.hp / max) * 100)}%`, background: p.injured ? "#ad4336" : undefined }} /></div>
-        {cost > 0 ? (
-          <div className="row-gap" style={{ marginTop: 8 }}>
-            <button className="btn btn-primary" disabled={p.nguyenThach < cost} onClick={() => updateProgress((_c, pp) => heal(pp, "stones", tide))}>Trị thương · ◆ {cost}</button>
-            <button className="btn" disabled={p.clan.contrib < cost} onClick={() => updateProgress((_c, pp) => heal(pp, "contrib", tide))}>{cost} cống hiến</button>
-            {tide && <small className="muted">phí ×{HEAL_TIDE_MULT}</small>}
+      <div className="hall-split span-all">
+        <div className="card">
+          <div className="row-between">
+            <h4>Dược đường <HelpTip id="duoc-duong" /></h4>
+            {tide && <span className="badge-injured">Lang triều · quá tải</span>}
           </div>
-        ) : <p className="clan-cap">Khí huyết đầy</p>}
-      </div>
-
-      <div className="card span-all">
-        <div className="row-between">
-          <h4>Trưng thu dược liệu</h4>
-          {tide && <span className="small">cống hiến ×{HERB_TIDE_MULT}</span>}
-        </div>
-        {!rows.length && <p className="clan-cap">Chưa có dược liệu để nộp</p>}
-        {rows.map((r) => {
-          const left = donateLeftToday(p, r.kind, r.id);
-          const each = donateValue(r.kind, r.id, p, r.uid, mult);
-          const many = Math.min(r.n, left);
-          return (
-            <div key={r.uid ?? `${r.kind}:${r.id}`} className={`shop-row ${left < 1 ? "sold" : ""}`}>
-              <GoodThumb kind={r.kind} id={r.id} />
-              <span className="shop-name"><b>{r.name}</b>{r.kind !== "gu" && <small className="muted"> ×{r.n}</small>}</span>
-              <span className="row-gap">
-                <span className="price">+{each}{r.kind !== "gu" ? "/cái" : ""}</span>
-                {left < 1 || each < 1 ? <span className="small muted">{each < 1 ? "Không nhận" : "Hôm nay đủ"}</span> : <>
-                  <button className="btn btn-sm" onClick={() => updateProgress((_c, pp) => donate(pp, r.kind, r.id, 1, r.uid, Date.now(), mult))}>Nộp</button>
-                  {r.kind !== "gu" && many > 1 && <button className="btn btn-sm" onClick={() => updateProgress((_c, pp) => donate(pp, r.kind, r.id, r.n, undefined, Date.now(), mult))}>×{many}</button>}
-                </>}
-              </span>
+          <ClanScene src={CLAN_ART.duocDuong} />
+          <div className="chip-row">
+            <Stat icon="hp" label="Khí huyết" tone={p.injured ? "warn" : undefined}>{Math.floor(Math.min(p.hp, max))}/{max}{p.injured ? " · trọng thương" : ""}</Stat>
+            <Stat icon="reward" label="Cống hiến">{p.clan.contrib}</Stat>
+            <Stat icon="flag" label="Số lần tử vong">tử vong {p.deathCount}</Stat>
+          </div>
+          <div className="bar thin"><div className="bar-fill" style={{ width: `${Math.min(100, (p.hp / max) * 100)}%`, background: p.injured ? "#ad4336" : undefined }} /></div>
+          {cost > 0 ? (
+            <div className="row-gap" style={{ marginTop: 8 }}>
+              <button className="btn btn-primary" disabled={p.nguyenThach < cost} onClick={() => updateProgress((_c, pp) => heal(pp, "stones", tide))}>Trị thương · ◆ {cost}</button>
+              <button className="btn" disabled={p.clan.contrib < cost} onClick={() => updateProgress((_c, pp) => heal(pp, "contrib", tide))}>{cost} cống hiến</button>
+              {tide && <small className="muted">phí ×{HEAL_TIDE_MULT}</small>}
             </div>
-          );
-        })}
+          ) : <p className="clan-cap">Khí huyết đầy</p>}
+        </div>
+
+        <div className="card">
+          <div className="row-between">
+            <h4>Trưng thu dược liệu</h4>
+            {tide && <span className="small">cống hiến ×{HERB_TIDE_MULT}</span>}
+          </div>
+          {!rows.length && <p className="clan-cap">Chưa có dược liệu để nộp</p>}
+          <div className="scroll-pane">
+            {rows.map((r) => {
+              const left = donateLeftToday(p, r.kind, r.id);
+              const each = donateValue(r.kind, r.id, p, r.uid, mult);
+              const many = Math.min(r.n, left);
+              return (
+                <div key={r.uid ?? `${r.kind}:${r.id}`} className={`shop-row ${left < 1 ? "sold" : ""}`}>
+                  <GoodThumb kind={r.kind} id={r.id} />
+                  <span className="shop-name"><b>{r.name}</b>{r.kind !== "gu" && <small className="muted"> ×{r.n}</small>}</span>
+                  <span className="row-gap">
+                    <span className="price">+{each}{r.kind !== "gu" ? "/cái" : ""}</span>
+                    {left < 1 || each < 1 ? <span className="small muted">{each < 1 ? "Không nhận" : "Hôm nay đủ"}</span> : <>
+                      <button className="btn btn-sm" onClick={() => updateProgress((_c, pp) => donate(pp, r.kind, r.id, 1, r.uid, Date.now(), mult))}>Nộp</button>
+                      {r.kind !== "gu" && many > 1 && <button className="btn btn-sm" onClick={() => updateProgress((_c, pp) => donate(pp, r.kind, r.id, r.n, undefined, Date.now(), mult))}>×{many}</button>}
+                    </>}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
       </div>
     </div>
   );

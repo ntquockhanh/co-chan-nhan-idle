@@ -1,17 +1,21 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Character, GuInstance, Progress } from "../../game/types";
+import refineArtUrl from "../../assets/art/luyen-hoa.jpg";
 import { RF_CONSOLIDATE_T, RF_TICK } from "../../data/refineSim";
+import { ESSENCE_COLORS } from "../../data/realms";
+import { guArtSrcs } from "../../data/art";
 import { rfAct, rfBegin, rfStart, rfTick, rfWarning, rfWill, settleRefine, type RfState } from "../../game/refineSim";
 import { defOf } from "../../game/guSystem";
 import { capacityOf, nurtureMaxOf } from "../../game/progression";
 import { persist, updateProgress } from "../../game/gameStore";
 import { hasSeenHelp, markHelpSeen } from "../../game/help";
+import CodexArt from "./CodexArt";
 import { Coach, HelpTip, type CoachStep } from "./Help";
 
 /** Hướng dẫn tương tác lần đầu (trò chơi tạm dừng tới khi xong / bỏ qua) */
 const COACH: CoachStep[] = [
   { sel: ".fsim-bar.will", text: "Ý chí Cổ. Phần nhạt là phần vừa chiếm được, còn tạm thời." },
-  { sel: ".rsim-pour", text: "Giữ nút này để rót chân nguyên vào Cổ.", tap: true },
+  { sel: ".rsim-pour", text: "Nhấn giữ vào hình Cổ để rót chân nguyên.", tap: true },
   { sel: ".rsim-cung", text: `Thả tay rồi Củng cố (${RF_CONSOLIDATE_T} giây) để chốt phần đã chiếm.` },
   { sel: ".rsim-warn", text: "Báo phản kích thì thả tay, củng cố ngay — phần chưa củng cố sẽ tan mất." },
   { sel: ".fsim-bar.essence", text: "Chân nguyên cạn thì hút nguyên thạch." },
@@ -72,35 +76,80 @@ export default function RefineSim({ c, p, g, onClose }: { c: Character; p: Progr
         )}
 
         {phase !== "ready" && (
-          <>
-            <div className="fsim-gauge">
-              <small>Ý chí Cổ</small>
-              <div className="fsim-bar will">
-                <span className="fsim-fill locked" style={{ width: pct((s.locked / s.willMax) * 100) }} />
-                <span className="fsim-fill now" style={{ width: pct((rfWill(s) / s.willMax) * 100) }} />
-              </div>
-            </div>
-            <div className="row-between small">
-              <span>Còn {fmt(rfWill(s))} ({fmt(s.tentative)} chưa củng cố)</span>
-              <span>Đã chốt −{fmt(startWill - s.locked)}</span>
-            </div>
-            <div className="fsim-gauge">
-              <small>Chân nguyên</small>
-              <div className="fsim-bar essence"><span className="fsim-fill" style={{ width: pct((s.essence / Math.max(1, cap)) * 100) }} /></div>
-            </div>
-            <div className={`rsim-warn ${warn ? "on" : ""}`}>{warn ? "⚠ Cổ sắp phản kích!" : "Cổ đang kháng cự…"}</div>
-
-            {phase === "play" && (
-              <>
-                <button
-                  className={`btn btn-primary rsim-pour ${s.pouring && s.consolidUntil == null ? "active" : ""}`}
-                  onPointerDown={(e) => { act({ k: "rot", on: true }); try { (e.target as HTMLElement).setPointerCapture(e.pointerId); } catch { /* sự kiện giả lập không có con trỏ */ } }}
+          <div className={phase === "play" ? "rsim-grid" : "rsim-side"}>
+            {phase === "play" && (() => {
+              const pouring = s.pouring && s.consolidUntil == null;
+              const essColor = ESSENCE_COLORS[def.rank - 1] ?? "#3f8f6a";
+              const resist = s.willMax > 0 ? rfWill(s) / s.willMax : 0;
+              return (
+                <div
+                  className={`rsim-stage rsim-pour${pouring ? " active" : ""}${warn ? " is-warn" : ""}`}
+                  style={{ "--ring-c": essColor, "--shake": `${(resist * 3.2).toFixed(1)}px` } as CSSProperties}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Nhấn giữ vào hình để rót chân nguyên vào ${def.name}`}
+                  onPointerDown={(e) => { act({ k: "rot", on: true }); try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* sự kiện giả lập không có con trỏ */ } }}
                   onPointerUp={() => act({ k: "rot", on: false })}
                   onPointerCancel={() => act({ k: "rot", on: false })}
+                  onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && !s.pouring) { e.preventDefault(); act({ k: "rot", on: true }); } }}
+                  onKeyUp={() => act({ k: "rot", on: false })}
                   onContextMenu={(e) => e.preventDefault()}
                 >
-                  {s.pouring && s.consolidUntil == null ? "Đang rót chân nguyên…" : "Giữ để rót chân nguyên"}
-                </button>
+                  <div className="rsim-canvas">
+                    <img className="rsim-art" src={refineArtUrl} alt="" draggable={false} />
+                    {/* luồng chân nguyên chảy từ hai lòng bàn tay (37%, 54%) & (63%, 54%) vào con Cổ giữa (50%, 54%) */}
+                    <svg className="rsim-fx" viewBox="0 0 100 100" aria-hidden="true">
+                      <defs>
+                        <radialGradient id="rsim-aura">
+                          <stop offset="0" stopColor={warn ? "#d9432a" : essColor} stopOpacity=".55" />
+                          <stop offset="1" stopColor={warn ? "#d9432a" : essColor} stopOpacity="0" />
+                        </radialGradient>
+                      </defs>
+                      <circle cx="50" cy="54" r={pouring ? 18 : 13} fill="url(#rsim-aura)" />
+                      {pouring && (
+                        <>
+                          <path className="rsim-stream" d="M36 54 Q43 49 50 54" />
+                          <path className="rsim-stream d2" d="M36 56 Q43 60 50 54" />
+                          <path className="rsim-stream" d="M64 54 Q57 49 50 54" />
+                          <path className="rsim-stream d2" d="M64 56 Q57 60 50 54" />
+                        </>
+                      )}
+                      <circle cx="50" cy="54" r="13.5" className={pouring ? "shrine-pulse fast" : "shrine-pulse"} />
+                      <circle cx="50" cy="54" r="13.5" className={pouring ? "shrine-prog" : "shrine-guide"} />
+                    </svg>
+                    <div className="rsim-gu-center">
+                      <CodexArt src={guArtSrcs(g.defId)} alt={def.name} glyph={def.name.split(" ")[0]} color={essColor} />
+                    </div>
+                  </div>
+                  <div className="shrine-hint">
+                    <span className="shrine-hint-dot" aria-hidden="true" />
+                    <span>{warn ? "Thả tay và Củng cố ngay!" : pouring ? "Đang rót chân nguyên…" : "Nhấn giữ vào hình để rót chân nguyên"}</span>
+                  </div>
+                </div>
+              );
+            })()}
+
+            <div className="rsim-side">
+              <div className="fsim-gauge">
+                <small>Ý chí Cổ</small>
+                <div className="fsim-bar will">
+                  <span className="fsim-fill locked" style={{ width: pct((s.locked / s.willMax) * 100) }} />
+                  <span className="fsim-fill now" style={{ width: pct((rfWill(s) / s.willMax) * 100) }} />
+                </div>
+              </div>
+              <div className="row-between small">
+                <span>Còn {fmt(rfWill(s))} ({fmt(s.tentative)} chưa củng cố)</span>
+                <span>Đã chốt −{fmt(startWill - s.locked)}</span>
+              </div>
+              <div className="fsim-gauge">
+                <small>Chân nguyên</small>
+                <div className="fsim-bar essence"><span className="fsim-fill" style={{ width: pct((s.essence / Math.max(1, cap)) * 100) }} /></div>
+              </div>
+              {phase === "play" && (
+                <div className={`rsim-warn ${warn ? "on" : ""}`}>{warn ? "⚠ Cổ sắp phản kích!" : "Cổ đang kháng cự…"}</div>
+              )}
+
+              {phase === "play" && (
                 <div className="fsim-actions">
                   <button className="btn rsim-cung" onPointerDown={() => act({ k: "cung" })} disabled={s.tentative <= 0 && s.consolidUntil == null}>
                     <span className="rsim-cung-fill" style={{ width: pct(consolid * 100) }} />
@@ -111,10 +160,10 @@ export default function RefineSim({ c, p, g, onClose }: { c: Character; p: Progr
                   </button>
                   <button className="btn btn-sm" onClick={() => act({ k: "dung" })}>Dừng</button>
                 </div>
-              </>
-            )}
-            <div className="fsim-events small">{s.events.slice(0, 2).map((e, i) => <div key={i} className={i ? "muted" : ""}>{e}</div>)}</div>
-          </>
+              )}
+              <div className="fsim-events small">{s.events.slice(0, 2).map((e, i) => <div key={i} className={i ? "muted" : ""}>{e}</div>)}</div>
+            </div>
+          </div>
         )}
 
         {coaching && <Coach root={box} steps={COACH} onDone={coachDone} />}

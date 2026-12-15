@@ -101,14 +101,60 @@ export default function DoThachCard({ c, p }: { c: Character; p: Progress }) {
           ))}
         </div>
         {rock && (
-          <div className="den-actions">
-            <button className="btn btn-sm" disabled={!open || holding} onClick={() => finish("song")}>Nhờ sòng mở<small>miễn phí</small></button>
-            <button className={`btn btn-sm den-grind ${holding ? "btn-primary" : ""}`} disabled={!!why} title={why ?? undefined}
-              onPointerDown={(e) => { try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* sự kiện giả */ } if (!why) setHolding(true); }}
-              onPointerUp={() => setHolding(false)} onPointerCancel={() => setHolding(false)}>
-              {why ? "Tự mài" : grind > 0 ? `Mài… ${Math.round(grind * 100)}%` : "Giữ để tự mài"}
-              <small>{why ?? `−${grindCost(c, p)} chân nguyên`}</small>
-            </button>
+          <div className="den-work">
+            <div
+              className={`den-stage${holding ? " is-holding" : ""}${why ? " is-disabled" : ""}`}
+              role={why ? undefined : "button"}
+              tabIndex={why ? undefined : 0}
+              aria-label={why ?? `Nhấn giữ vào viên đá để tự mài, tốn ${grindCost(c, p)} chân nguyên`}
+              onPointerDown={(e) => {
+                if (why) return;
+                try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* sự kiện giả */ }
+                setHolding(true);
+              }}
+              onPointerUp={() => setHolding(false)}
+              onPointerCancel={() => setHolding(false)}
+              onKeyDown={(e) => { if (!why && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); setHolding(true); } }}
+              onKeyUp={() => setHolding(false)}
+              onContextMenu={(e) => e.preventDefault()}
+            >
+              <div className="den-orb">
+                <svg className="hold-ring-svg" viewBox="0 0 100 100" aria-hidden="true">
+                  {!why && grind === 0 && !holding && (
+                    <>
+                      <circle cx="50" cy="50" r="42" className="shrine-pulse" />
+                      <circle cx="50" cy="50" r="42" className="shrine-guide" />
+                    </>
+                  )}
+                  {(holding || grind > 0) && (
+                    <>
+                      <circle cx="50" cy="50" r="42" className="shrine-track" />
+                      <circle
+                        cx="50"
+                        cy="50"
+                        r="42"
+                        className="shrine-prog"
+                        strokeDasharray={2 * Math.PI * 42}
+                        strokeDashoffset={2 * Math.PI * 42 * (1 - grind)}
+                        transform="rotate(-90 50 50)"
+                      />
+                    </>
+                  )}
+                </svg>
+                <Rock kind={rock.counter} scale={1.45 * (1 - grind * 0.65)} />
+              </div>
+              <div className={why ? "clan-cap" : "shrine-hint"}>
+                {!why && <span className="shrine-hint-dot" aria-hidden="true" />}
+                <span>
+                  {why ? why : holding || grind > 0 ? `Đang mài… ${Math.round(grind * 100)}%` : `Nhấn giữ vào viên đá để tự mài · −${grindCost(c, p)} chân nguyên`}
+                </span>
+              </div>
+            </div>
+            {open && (
+              <button className="btn btn-sm btn-block" disabled={holding} onClick={() => finish("song")}>
+                Nhờ sòng mở (miễn phí)
+              </button>
+            )}
           </div>
         )}
       </>}

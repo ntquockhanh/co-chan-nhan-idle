@@ -1,11 +1,10 @@
-import ExploreLog from "./main/ExploreLog";
 import { maxTamLuc } from "../game/noDao";
 import { useEffect, useState, useRef } from "react";
 import { stepReady } from "../game/mainQuest";
-import { combatAnimating, dismissOffline, game, nav, persist, updateProgress } from "../game/gameStore";
+import { combatAnimating, dismissOffline, game, nav, persist, pushToast, toasts, updateProgress } from "../game/gameStore";
 import { useStore } from "../game/store";
 import { ACTIVITY_LABEL, capacityOf, formatDuration, tick } from "../game/progression";
-import { DEBUG_ENABLED, debugSpeed } from "../debug/debugState";
+import { DEBUG_ENABLED, debugSkipAwaken, debugSpeed } from "../debug/debugState";
 import DebugPanel from "../debug/DebugPanel";
 import { lootName } from "../data/exploreLoot";
 import { EVENT_BY_ID } from "../data/exploreEvents";
@@ -33,14 +32,18 @@ import TradeTab from "./main/TradeTab";
 import ItemHelpModal from "./main/ItemHelpModal";
 import PartyRoomDock from "./main/PartyRoomDock";
 import { caravanState } from "../game/trade";
-import { ITEMS } from "../data/guGame";
-import { hasVital } from "../game/guSystem";
+import { ITEMS, type GuGameDef } from "../data/guGame";
+import { defOf, hasVital } from "../game/guSystem";
+import GuRefinedModal from "./main/GuRefinedModal";
 import { DEATH_GU_LOSS, DEATH_STONE_LOSS, markDeathSeen, maxHpOf, maxStaminaOf } from "../game/vitality";
 import { UiIcon } from "../art/uiIcons";
 import { NAV_PLACES, spotOf, subSpotOf, type NavPlace, type NavTab, type SubSpot } from "../data/navMap";
 import NavMap from "./main/NavMap";
 import PlaceMap from "./main/PlaceMap";
-import { HomePart } from "./main/HomeCard";
+import HomeCard, { HomePart } from "./main/HomeCard";
+import BagDrawer from "./main/BagDrawer";
+import CharacterDrawer from "./main/CharacterDrawer";
+import { CHAR_ART } from "../data/charArt";
 
 // Chiến đấu tạm ẩn (CombatTab.tsx vẫn giữ); dã thú gặp khi thám hiểm được đánh tự động
 type Tab = NavTab;
@@ -80,6 +83,7 @@ export default function MainScreen() {
   useGameLoop();
   const { character: c, progress: p, offline } = useStore(game);
   const animating = useStore(combatAnimating);
+  const toastList = useStore(toasts);
   const [tab, setTab] = useState<Tab>("tu-luyen");
   const go = useStore(nav);
   // bản đồ sơn trại là màn chính; chọn một nơi thì chuyển cảnh vào nơi đó
@@ -89,6 +93,26 @@ export default function MainScreen() {
   const [sub, setSub] = useState<"gia-toc" | "nha" | null>(null);
   // trang con mở gần nhất của mỗi nơi (Nhà, Gia tộc), để quay lại đúng chỗ
   const [lastTab, setLastTab] = useState<Partial<Record<NavPlace, Tab>>>({});
+  const [bagOpen, setBagOpen] = useState(false);
+  const [charOpen, setCharOpen] = useState(false);
+  const [awakened, setAwakened] = useState<GuGameDef[]>([]);
+  const prevRefined = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    if (!p) { prevRefined.current = null; return; }
+    const nowRefined = p.gu.filter((g) => g.refined);
+    if (prevRefined.current === null) {
+      prevRefined.current = new Set(nowRefined.map((g) => g.uid));
+      return;
+    }
+    const newly = nowRefined.filter((g) => !prevRefined.current!.has(g.uid));
+    prevRefined.current = new Set(nowRefined.map((g) => g.uid));
+    if (debugSkipAwaken.once) { debugSkipAwaken.once = false; return; }
+    if (newly.length > 0) {
+      const defs = newly.map((g) => defOf(g));
+      defs.forEach((d) => pushToast(`Luyện hóa thành công ${d.name}!`, "buy"));
+      setAwakened((q) => [...q, ...defs]);
+    }
+  }, [p]);
   useEffect(() => { setLastTab((m) => ({ ...m, [spotOf(tab).id]: tab })); }, [tab]);
   useEffect(() => { if (go) { setTab(go.tab as Tab); setOnMap(false); setSub(null); window.scrollTo({ top: 0 }); } }, [go]);
   // Thám hiểm: bản đồ / cảnh phủ cả màn, thanh trên nằm đè; đo chiều cao thanh để nút trong bản đồ lùi xuống
@@ -151,16 +175,40 @@ export default function MainScreen() {
       {/* thanh trên: bình thường xếp như cũ (display: contents); ở Thám hiểm thì nằm đè trong suốt lên bản đồ */}
       <div ref={chrome} className="chrome">
       <header className="top-bar">
-        <div>
-          <div className="char-name">{c.name}</div>
-          <div className="char-sub">
-            <span style={{ color: essenceInk(p.rank) }}>{rankLabel(p.rank, p.stage)}</span>
-            {" · "}{faction?.name}
+        {!immersive ? (
+          <button type="button" className={`top-char-btn${charOpen ? " on" : ""}`} aria-label="Thông tin nhân vật" aria-expanded={charOpen} onClick={() => setCharOpen(true)}>
+            <span className="top-char-seal">
+              <span className="xact-char-crop">
+                {CHAR_ART[c.gender]?.stand.src ? <img src={CHAR_ART[c.gender]!.stand.src} alt="" draggable={false} /> : <UiIcon name="clan" />}
+              </span>
+              {p.injured && <i className="xact-dot" />}
+            </span>
+            <span className="top-char-info">
+              <span className="char-name">{c.name}</span>
+              <span className="char-sub">
+                <span style={{ color: essenceInk(p.rank) }}>{rankLabel(p.rank, p.stage)}</span>
+                {" · "}{faction?.name}
+              </span>
+            </span>
+          </button>
+        ) : (
+          <div>
+            <div className="char-name">{c.name}</div>
+            <div className="char-sub">
+              <span style={{ color: essenceInk(p.rank) }}>{rankLabel(p.rank, p.stage)}</span>
+              {" · "}{faction?.name}
+            </div>
           </div>
+        )}
+        <div className="top-bar-right">
+          {!immersive && (
+            <button type="button" className={`top-bag-btn${bagOpen ? " on" : ""}`} aria-label="Mở túi đồ" aria-expanded={bagOpen} onClick={() => setBagOpen(true)}>
+              <UiIcon name="bag" />
+              <span>Túi</span>
+            </button>
+          )}
+          <div className="stone-count" title="Nguyên thạch">◆ {Math.floor(p.nguyenThach).toLocaleString("vi-VN")}</div>
         </div>
-        {/* Thám hiểm: nhật ký đường đi nằm giữa thanh trên */}
-        {immersive && <div className="top-log"><ExploreLog p={p} /></div>}
-        <div className="stone-count" title="Nguyên thạch">◆ {Math.floor(p.nguyenThach).toLocaleString("vi-VN")}</div>
       </header>
 
       <div className="activity-bar" aria-live="polite">
@@ -225,6 +273,7 @@ export default function MainScreen() {
             {tab === "san-dau" && <ArenaHall c={c} p={p} />}
             {tab === "dai-dien" && <GreatHall c={c} p={p} />}
             {tab === "nhan-vat" && <CharacterTab c={c} p={p} />}
+            {tab === "nha-o" && <div className="tab-content"><HomeCard c={c} p={p} /></div>}
             {tab === "khach-diem" && <InnCard p={p} />}
             {tab === "nha-nom" && <HomePart c={c} p={p} part="nom" />}
             {tab === "nha-vuon" && <HomePart c={c} p={p} part="vuon" />}
@@ -232,6 +281,9 @@ export default function MainScreen() {
           </main>
         </>
       )}
+
+      {bagOpen && <BagDrawer p={p} onClose={() => setBagOpen(false)} />}
+      {charOpen && <CharacterDrawer c={c} p={p} onClose={() => setCharOpen(false)} />}
 
       {/* đường dẫn ở đáy màn: Bản đồ › nơi › công trình; bấm một chặng để lùi về chặng đó */}
       {!atWorld && (
@@ -266,6 +318,22 @@ export default function MainScreen() {
       {DEBUG_ENABLED && <DebugPanel />}
 
       <ItemHelpModal />
+
+      {awakened.length > 0 && !animating && (
+        <GuRefinedModal
+          def={awakened[0]}
+          left={awakened.length - 1}
+          onClose={() => setAwakened((q) => q.slice(1))}
+        />
+      )}
+
+      {toastList.length > 0 && (
+        <div className="toast-stack" role="status" aria-live="polite">
+          {toastList.map((t) => (
+            <div key={t.id} className={`toast-item t-${t.tone ?? "info"}`}>{t.text}</div>
+          ))}
+        </div>
+      )}
 
       {p.lastDeath && !p.lastDeath.seen && !animating && (
         <div className="modal-backdrop">

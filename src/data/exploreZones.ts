@@ -563,7 +563,7 @@ export const SITE_AT: Record<string, [number, number]> = Object.fromEntries(WORL
     const t = tpl(SITE_TEMPLATE[region][terrain] ?? Object.values(SITE_TEMPLATE[region])[0]!);
     return Z({
       id, name, src: "nguyen-tac", minRank: chapterRank(ch), danger: TERRAIN_DANGER[terrain],
-      desc: `${note ? note + " " : ""}${TERRAIN_NAME[terrain]} ở ${REGION_NAME[region]} (nguyên tác, chương ${ch}). Game: sản vật, dã thú như ${t.name}.`,
+      desc: `${note ? note + " " : ""}${TERRAIN_NAME[terrain]} ở ${REGION_NAME[region]} (nguyên tác, chương ${ch}). Sản vật, dã thú như ${t.name}.`,
       gather: t.gather, forage: t.forage, beasts: t.beasts, wildGu: t.wildGu, events: t.events,
       // toạ độ theo cả tranh Ngũ Vực (khung khu = cả tranh, xem areaRect)
       pos: [at[0] / 1536, at[1] / 1024],

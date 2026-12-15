@@ -40,10 +40,15 @@ export default function MainQuestCard({ c, p, onFamily }: { c: Character; p: Pro
         <small className="muted">Bước {idx + 1}/{MAIN_STEPS.length}</small>
       </div>
       <div className="bar thin mq-progress"><div className="bar-fill" style={{ width: `${pct}%` }} /></div>
-      <h4 className="mq-title">{s.title}</h4>
-      {scene ? (
-        <button type="button" className="btn btn-sm mq-scene" onClick={() => setWatch(true)}>{p.mainQuest.seen ? "Xem lại cảnh" : "Xem cảnh"}</button>
-      ) : <p className="mq-story">{s.story}</p>}
+      <div className="row-between" style={{ gap: 10, marginTop: 4 }}>
+        <h4 className="mq-title" style={{ margin: 0 }}>{s.title}</h4>
+        {scene && (
+          <button type="button" className="btn btn-sm mq-scene" style={{ margin: 0 }} onClick={() => setWatch(true)}>
+            {p.mainQuest.seen ? "Xem lại cảnh" : "Xem cảnh"}
+          </button>
+        )}
+      </div>
+      {!scene && <p className="mq-story">{s.story}</p>}
       {watch && scene && <SceneDialog c={c} p={p} scene={scene} onClose={() => { setWatch(false); updateProgress((_c, pp) => markSceneSeen(pp)); }} />}
       <ul className="mq-objectives">
         {s.objectives.map((o, i) => {
@@ -58,12 +63,12 @@ export default function MainQuestCard({ c, p, onFamily }: { c: Character; p: Pro
           );
         })}
       </ul>
-      <p className="small"><span className="muted">Thưởng:</span> <b className="mq-reward">{rewardText(p, s).join(" · ")}</b></p>
-      <div className="row-gap">
+      <div className="home-top-bar" style={{ marginTop: 10, paddingTop: 10, borderTop: "1px dashed var(--line)" }}>
+        <span className="small"><span className="muted">Thưởng:</span> <b className="mq-reward">{rewardText(p, s).join(" · ")}</b></span>
         {ready ? (
-          <button className="btn btn-primary btn-block" onClick={() => updateProgress((_c, pp) => claimMainStep(pp))}>Nhận thưởng</button>
+          <button className="btn btn-primary btn-sm" onClick={() => updateProgress((_c, pp) => claimMainStep(pp))}>Nhận thưởng</button>
         ) : go && (
-          <button className="btn btn-block" onClick={() => (go[0] === "nhiem-vu" ? onFamily() : goTo(go[0]))}>{go[1]}</button>
+          <button className="btn btn-sm" onClick={() => (go[0] === "nhiem-vu" ? onFamily() : goTo(go[0]))}>{go[1]}</button>
         )}
       </div>
     </div>
