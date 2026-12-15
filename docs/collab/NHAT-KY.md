@@ -304,3 +304,15 @@ Mẫu: `- 2026-12-08 [A] …`
 - `game/worldTravel.ts` (hàm thuần): `siteCost` (`SITE_STAMINA` 10 + 1 mỗi 40 px, trần 40), `siteLock` (chuyển; vực khác cần `REGION_GATE_RANK` = 5), `siteBlock`, `travelToSite`.
 - `WorldMap.tsx`: dấu địa danh hiện khi phóng vào vực (tên hiện từ mức phóng 1.5), khoá thì mờ có ổ khoá; chạm mở thẻ (vực, độ hiểm, chuyển, lời tả, "Đi tới · −thể lực"). Đứng ở địa danh: dấu chân dung ở đó, "Lên đường" thám hiểm như vùng thường; về núi nhà qua "Khu khác".
 - Không thêm trường save (areaKey = "vien-dia", exploreZone = id địa danh). Test `tests/worldmap.test.ts` (thêm 17 ca), `tests/walk.test.ts` bỏ khu `vien-dia` khỏi ca "tới được mọi vùng".
+
+## 2026-12-15 — [A] Dọn cảnh đi bộ cũ (người chơi yêu cầu)
+- Xoá `ExploreStage.tsx`, `ZoneWalkMap.tsx` và phần chỉ chúng dùng: `data/pathArt.ts`, `data/walkArt.ts`, `art/pathTile.ts`, `DARK_ZONES` (exploreArt), `FORK_SCENE` / `sceneLane` / `FOG_BADGE` (forkArt, giữ `FOG_SCENE`), `ROAD_VIA` + `roadPts`, `legSeconds`, `WALK_SEC_PER` / `WALK_MIN_SEC`.
+- `styles.css`: bỏ 224 quy tắc và 24 `@keyframes` của `xv-*`, `xstage*`, `xbubble*`, `xseal*`, `xfloat*`, `xsplash`, `xmap-pan`, phần vẽ đường của `zmap-*` (giữ `.zmap-node`, `.zmap-place` bản đồ lớn còn dùng).
+- Chưa xoá ảnh không còn dùng: `assets/art/paths/`, ảnh dáng đi (walkArt), các cảnh ngã rẽ `assets/art/fork/*` trừ `suong-loi.webp`. Có từ trước, không đụng: `ZONE_STRIP`, `STRIP_RATIO` trong `exploreArt.ts` không ai dùng.
+- tsc sạch, 34 file test qua, soát lại 390×844.
+
+## 2026-12-15 — [A] Tranh khu khắp Ngũ Vực
+- Cách 1 (người chơi chọn): `WorldMap.tsx` vẽ tranh khu của cả năm vực (`zones/<vực>.jpg`) cho mọi người chơi (`paintAreas`), đặt giữa tranh vực (người vực đó thấy ở cờ thế lực như cũ). Chỉ là tranh, không thêm dấu khu / vùng.
+- Cách 2: viết 16 file việc `art-jobs/BD-VD-*.md` (kiểu 2) — tranh cho từng ô lưới địa danh, vị trí % khớp `worldSites.ts`. Ghi ở `ART-PROMPTS.md`, `BANG-VIEC.md`.
+
+- Đã tạo đủ 16 tranh BD-VD bằng Gemini (ảnh 4:3, 2336×1752, lưu `art-inbox/BD-VD-*.png`, không vào git). Gemini không có 3:2 nên vị trí dọc trong prompt quy sang 4:3 (`v' ≈ 5.6 + 0.889·v`) và thêm dải sương mép trên / dưới để cắt giữa về 3:2. Mọi ảnh có dấu sao Gemini nhỏ ở góc phải dưới, cần cắt khi ghép. Chưa ghép vào game.

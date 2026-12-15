@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { Character, Progress } from "../../game/types";
 import { AREA_FADE, MAX_AREA_ZOOM, REGION_FADE, REGION_RECT, WORLD_ART, WORLD_H, WORLD_W, areaRegion } from "../../data/worldMap";
 import { REGION_MAPS } from "../../data/regionMaps";
-import { REGIONS, type RegionId } from "../../data/regions";
+import { REGIONS, REGION_IDS, type RegionId } from "../../data/regions";
 import { DANGER_LABEL, ROUTE_AREAS, SITE_AREA, SITE_AT, SITE_REGION, TRAVEL_STAMINA, ZONE_BY_ID, areaKeyOf, zonesOf } from "../../data/exploreZones";
 import { WORLD_SITES } from "../../data/worldSites";
 import { siteBlock, siteCost, siteLock, travelToSite } from "../../game/worldTravel";
@@ -71,6 +71,8 @@ export default function WorldMap({ c, p, onVillage, onMsg }: Props) {
   const points = useMemo(() => fogPoints(c, p), [c, p.visitedZones, p.exploreZone, p.rank]); // eslint-disable-line react-hooks/exhaustive-deps
   const known = useMemo(() => knownZones(p), [p.visitedZones, p.exploreZone, p.rank]); // eslint-disable-line react-hooks/exhaustive-deps
   const areas = [...new Set([home, p.areaKey, ...Object.keys(ROUTE_AREAS)])].filter((k) => k !== SITE_AREA);
+  /** tranh khu được vẽ: khu đi được + tranh khu của cả năm vực (người vực khác cũng thấy, đặt giữa tranh vực) để phóng đâu cũng có lớp chi tiết */
+  const paintAreas = [...new Set([...areas, ...REGION_IDS.filter((r) => ZONE_MAPS[r])])];
 
   const { w, h } = size;
   const S = (x: number, y: number): [number, number] => [w / 2 + (x - cam.x) * cam.z, h / 2 + (y - cam.y) * cam.z];
@@ -114,7 +116,7 @@ export default function WorldMap({ c, p, onVillage, onMsg }: Props) {
             return a > 0.01 && <img key={r} className="wmap-img wmap-soft" src={REGION_MAPS[r].img} alt="" draggable={false}
               style={{ left: b.x, top: b.y, width: b.w, height: b.h, opacity: a }} />;
           })}
-          {aArea > 0.01 && areas.map((k) => {
+          {aArea > 0.01 && paintAreas.map((k) => {
             const b = areaBox(c, k);
             return ZONE_MAPS[k] && <img key={k} className="wmap-img wmap-soft" src={ZONE_MAPS[k]} alt="" draggable={false}
               style={{ left: b.x, top: b.y, width: b.w, height: b.h, opacity: aArea }} />;
