@@ -1,6 +1,7 @@
 # BD-THUONG-DOI — Bản đồ khu vực Đường thương đội Thương gia
 
-- Trạng thái: chờ
+- Trạng thái: xong
+- Tạo lúc: 2026-12-14 23:58:12 +0700
 - Tỉ lệ: 3:2
 - Lưu ảnh: art-inbox/BD-THUONG-DOI.png
 - Dùng cho: bản đồ khu vực thám hiểm `src/assets/art/zones/thuong-doi.jpg` (1536×1024); vị trí vùng đo lại trên ảnh rồi sửa `pos` trong `exploreZones.ts`.

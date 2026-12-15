@@ -55,9 +55,9 @@ export default function KhuyenVuongCard({ c, p }: { c: Character; p: Progress })
       <p className="small">Bầy chó {total}/{dogCap(p, s)}: {Object.entries(s.dogs).filter(([, n]) => n).map(([b, n]) => `${DOG_BREEDS[b as keyof typeof DOG_BREEDS].name} ${n}`).join(", ") || "chưa có"}
         {s.kings.length > 0 && <> · thú vương: {s.kings.map((k) => `${DOG_BREEDS[k.breed].name} ${KING_NAME[k.tier]}`).join(", ")} ({s.kings.length}/{kingSlots(p, s).length} ô)</>}</p>
       <div className="chip-row">
-        <Stat glyph="氣" label="Sĩ khí">{Math.round(kvMorale(p, s) * 100)}%</Stat>
-        <Stat glyph="令" label="Chỉ huy (theo cảnh giới Nô đạo)">×{kvCommand(p).toFixed(1)}</Stat>
-        {s.cauDam ? <Stat glyph="膽" label={`Cẩu Đảm Cổ ${s.cauDam} chuyển — xóa sợ cho ${CAU_DAM_RANGE[s.cauDam]} con`}>{CAU_DAM_RANGE[s.cauDam]} con</Stat> : null}
+        <Stat icon="mind" label="Sĩ khí">{Math.round(kvMorale(p, s) * 100)}%</Stat>
+        <Stat icon="flag" label="Chỉ huy (theo cảnh giới Nô đạo)">×{kvCommand(p).toFixed(1)}</Stat>
+        {s.cauDam ? <Stat icon="shield" label={`Cẩu Đảm Cổ ${s.cauDam} chuyển — xóa sợ cho ${CAU_DAM_RANGE[s.cauDam]} con`}>{CAU_DAM_RANGE[s.cauDam]} con</Stat> : null}
       </div>
       {nk && <p className="small muted">Nô Khuyển Cổ: {nk}</p>}
       {msg && <p className="small">{msg}</p>}

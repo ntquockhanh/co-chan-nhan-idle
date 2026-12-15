@@ -1,6 +1,7 @@
 # TT-VUONG — Thú triều · Lôi Quan Lang
 
-- Trạng thái: chờ
+- Trạng thái: xong
+- Tạo lúc: 2026-12-14 23:56:05 +0700
 - Tỉ lệ: 2:1
 - Lưu ảnh: art-inbox/TT-VUONG.png
 - Dùng cho: Băng ảnh đầu thẻ Thú triều khi Lôi Quan Lang xuất hiện.

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import type { Character, Progress } from "../../game/types";
 import { EXPLORE_INTERVAL, resourceWeights, setActivity } from "../../game/progression";
 import { REGIONS } from "../../data/regions";
@@ -16,6 +16,7 @@ import { scoutSight } from "../../game/exploreForks";
 import ZoneWalkMap from "./ZoneWalkMap";
 import ExploreEventCard from "./ExploreEventCard";
 import ExploreActs from "./ExploreActs";
+import ExploreLog from "./ExploreLog";
 import ManualBattle from "./ManualBattle";
 import KhuyenVuongCard from "./KhuyenVuongCard";
 import TinVuongCard from "./TinVuongCard";
@@ -32,12 +33,13 @@ import { exploreHint } from "../../game/exploreHints";
 /** Gợi ý dạng cảnh báo (vì sao chưa đi / chưa nên đi) vẫn hiện trên bản đồ; gợi ý hướng dẫn thì ẩn */
 /** Lý do chạm vùng không đi được hiện bao lâu (ms) */
 const BLOCK_MS = 3500;
+/** Thể lực còn dưới số lượt này thì thanh chuyển son, nhấp nháy báo sắp cạn */
+const STA_LOW_TURNS = 2;
 const WARN_HINTS = new Set(["injured", "busy", "stamina", "low-hp", "low-essence"]);
 
 export default function ExploreTab({ c, p }: { c: Character; p: Progress }) {
   const region = REGIONS[c.regionId];
   const faction = factionById(c.factionId);
-  const [lastMsg, setLastMsg] = useState("");
   const [block, setBlock] = useState<{ text: string; n: number } | null>(null); // lý do vừa chạm vùng không đi được
   useEffect(() => { if (!block) return; const t = setTimeout(() => setBlock(null), BLOCK_MS); return () => clearTimeout(t); }, [block]);
   const [more, setMore] = useState(false); // ngăn "đi khu khác / cất đồ / tỉ lệ rơi" ở thanh dưới
@@ -65,10 +67,32 @@ export default function ExploreTab({ c, p }: { c: Character; p: Progress }) {
     if (choiceId === "danh-tay" && enemy) { setFight({ choice: choiceId, enemy }); return; }
     const auto = eventBattle(p, choiceId);
     if (auto) { setFight({ choice: choiceId, enemy: auto }); return; }
-    let message = "";
-    updateProgress((cc, pp) => { const r = resolveEvent(cc, pp, choiceId); message = r.message; return r.progress; });
-    setLastMsg(message);
+    updateProgress((cc, pp) => resolveEvent(cc, pp, choiceId).progress);
   };
+
+  // đo phần cảnh còn trống giữa thanh trên và thẻ sự kiện / thanh dưới → cảnh xếp nhân vật, chướng ngại vào đúng khoảng đó
+  const fieldRef = useRef<HTMLDivElement>(null);
+  const evId = ev?.id ?? "";
+  useLayoutEffect(() => {
+    const f = fieldRef.current;
+    if (!f) return;
+    const top = f.querySelector(".xfield-top"), mid = f.querySelector(".xfield-mid"), bot = f.querySelector(".xfield-bottom");
+    const measure = () => {
+      const r = f.getBoundingClientRect();
+      // thẻ sự kiện nằm lệch sang bên (màn rộng) thì không chiếm chỗ của cảnh giữa
+      const card = mid?.firstElementChild?.getBoundingClientRect();
+      const low = card && card.left < r.left + r.width * 0.55 && mid!.firstElementChild!.classList.contains("xev") ? mid!.firstElementChild : bot;
+      f.style.setProperty("--scene-top", `${Math.round((top?.getBoundingClientRect().bottom ?? r.top) - r.top)}px`);
+      f.style.setProperty("--scene-low", `${Math.round(r.bottom - (low?.getBoundingClientRect().top ?? r.bottom))}px`);
+    };
+    const ro = new ResizeObserver(measure);
+    [f, top, bot, mid?.firstElementChild].forEach((e) => e && ro.observe(e));
+    // thẻ / trận / ngã rẽ hiện-ẩn không đổi cỡ khung → theo dõi thêm thay đổi con để đo lại (tránh giữ số đo cũ sau trận)
+    const mo = new MutationObserver(measure);
+    [mid, bot].forEach((e) => e && mo.observe(e, { childList: true }));
+    measure();
+    return () => { ro.disconnect(); mo.disconnect(); };
+  }, [evId, fight]);
 
   const startLabel = p.injured ? "Đang trọng thương" : p.stamina < zone.stamina ? "Thiếu thể lực"
     : p.activity === "tu-luyen" ? "Xuất quan để đi" : p.activity === "luyen-hoa" ? "Dừng luyện hóa để đi" : p.activity === "suy-dien" ? "Dừng suy diễn để đi" : "Lên đường";
@@ -101,10 +125,18 @@ export default function ExploreTab({ c, p }: { c: Character; p: Progress }) {
   const sameAsWarn = !!block && ((warn?.id === "injured" && block.text === "Đang trọng thương.") || (warn?.id === "stamina" && block.text.includes("thể lực")));
   const autoTip = "Tự đi: tự chọn lối ở ngã rẽ; hết thể lực thì nghỉ, hồi đầy đi tiếp";
   const staBar = (
-    <div className="xctl-sta" title={`Thể lực ${Math.floor(p.stamina)}/${maxSta} · −${zone.stamina} mỗi lượt`}>
-      <div className="bar"><div className="bar-fill" style={{ width: `${(p.stamina / maxSta) * 100}%`, background: "var(--gold)" }} /></div>
-      {exploring && !ev && <div className="bar thin"><div className="bar-fill" style={{ width: `${(p.exploreTimer / EXPLORE_INTERVAL) * 100}%`, background: region.color }} /></div>}
-      <small>{Math.floor(p.stamina)}/{maxSta}</small>
+    <div className={`xctl-sta ${p.stamina < zone.stamina * STA_LOW_TURNS ? "is-low" : ""}`} title={`Thể lực ${Math.floor(p.stamina)}/${maxSta} · −${zone.stamina} mỗi lượt`}>
+      <div className="xsta-head">
+        <span className="xsta-seal" aria-hidden="true"><UiIcon name="stamina" /></span>
+        <b className="xsta-name">Thể lực</b>
+        <span className="xsta-num"><b>{Math.floor(p.stamina)}</b>/{maxSta}</span>
+        <small className="xsta-turns"><span className="xsta-con">còn </span>{Math.floor(p.stamina / zone.stamina)} lượt</small>
+      </div>
+      {/* vạch chia: mỗi ô = thể lực một lượt đi ở vùng này */}
+      <div className="xsta-track" style={{ "--seg": `${(zone.stamina / maxSta) * 100}%` } as CSSProperties}>
+        <div className="xsta-fill" style={{ width: `${(p.stamina / maxSta) * 100}%` }} />
+      </div>
+      {exploring && !ev && <div className="xsta-step" title="Nhịp tới bước kế"><i style={{ width: `${(p.exploreTimer / EXPLORE_INTERVAL) * 100}%`, background: region.color }} /></div>}
     </div>
   );
   const autoTog = (
@@ -118,7 +150,7 @@ export default function ExploreTab({ c, p }: { c: Character; p: Progress }) {
   // màn "đang thám hiểm": đang đi, đang gặp chuyện, đang đánh, hoặc nghỉ giữa đường chờ hồi thể lực
   if (exploring || ev || fight || (p.activity === "nghi" && p.resumeExplore)) return (
     <div className="tab-content">
-      <div className="xfield">
+      <div className="xfield" ref={fieldRef}>
         <ExploreStage c={c} p={p} />
         {/* mọi thứ đè lên cảnh: không cuộn, nhìn trọn diễn biến */}
         <div className="xfield-ov">
@@ -133,15 +165,17 @@ export default function ExploreTab({ c, p }: { c: Character; p: Progress }) {
             {fight && ev && (
               <ManualBattle key={fight.choice} c={c} p={p} enemy={fight.enemy} auto={fight.choice !== "danh-tay"} onCancel={() => setFight(null)}
                 onFinish={(r) => {
-                  let message = "";
-                  updateProgress((cc, pp) => { const x = resolveEvent(cc, pp, fight.choice, Math.random, r); message = x.message; return x.progress; });
-                  setLastMsg(message); setFight(null);
+                  updateProgress((cc, pp) => resolveEvent(cc, pp, fight.choice, Math.random, r).progress);
+                  setFight(null);
                 }} />
             )}
           </div>
           <div className="xfield-bottom">
-            {!ev && <ExploreForks p={p} />}
-            {!ev && lastMsg && <p className="xev-result small">{lastMsg}</p>}
+            {/* màn rộng: ngã rẽ + kết quả dạt sang phải đường mòn (không ép nhân vật); màn hẹp: nằm trên thanh dưới như cũ */}
+            <div className="xside">
+              {!ev && <ExploreForks p={p} />}
+              {!ev && <ExploreLog p={p} />}
+            </div>
             <div className="xctl">
               {staBar}
               {autoTog}
@@ -258,7 +292,7 @@ export default function ExploreTab({ c, p }: { c: Character; p: Progress }) {
             {/* chỉ giữ cảnh báo vì sao chưa đi được (trọng thương, bận, hết thể lực, khí huyết / chân nguyên thấp) */}
             {warn && <p key={`w${block?.n ?? 0}`} className={`xhint zov-warn${block ? " bump" : ""}`} role="status"><UiIcon name={warn.icon} />{warn.text}</p>}
             {block && !sameAsWarn && <p key={`b${block.n}`} className="xhint zov-warn bump" role="status"><UiIcon name="lock" />{block.text}</p>}
-            {lastMsg && <p className="xev-result small">{lastMsg}</p>}
+            <ExploreLog p={p} />
             <KhuyenVuongCard c={c} p={p} />
             <TinVuongCard c={c} p={p} />
             <BaoVuongCard c={c} p={p} />

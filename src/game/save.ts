@@ -82,6 +82,8 @@ export function loadSave(): SaveData | null {
     p.areaKey ??= areaKeyOf(ch);
     p.exploreZone ??= defaultZoneId(p.areaKey);
     p.visitedZones ??= [p.exploreZone];
+    p.zoneTurns ??= 0;      // thám hiểm theo tuyến (2026-12-15)
+    p.zoneFrom ??= null;
     p.seenHelp ??= [];
     p.rocks ??= [];
     p.denOffer ??= null;
@@ -108,6 +110,7 @@ export function loadSave(): SaveData | null {
     p.paths.xp ??= {};
     p.paths.mix ??= 1;
     p.pets ??= [];
+    p.exploreLog ??= [];
     p.tamLuc ??= maxTamLuc(p);
     p.moves.insight ??= {};
     p.moves.deduce ??= null;

@@ -1,6 +1,7 @@
 # BD-DONG-HAI — Bản đồ khu vực Đông Hải (vùng xuất phát)
 
-- Trạng thái: chờ
+- Trạng thái: xong
+- Tạo lúc: 2026-12-15 00:01:40 +0700
 - Tỉ lệ: 3:2
 - Lưu ảnh: art-inbox/BD-DONG-HAI.png
 - Dùng cho: bản đồ khu vực thám hiểm `src/assets/art/zones/dong-hai.jpg` (1536×1024); vị trí vùng đo lại trên ảnh rồi sửa `pos` trong `exploreZones.ts`.

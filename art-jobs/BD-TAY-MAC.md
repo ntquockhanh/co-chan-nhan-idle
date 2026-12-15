@@ -1,6 +1,7 @@
 # BD-TAY-MAC — Bản đồ khu vực Tây Mạc (vùng xuất phát)
 
-- Trạng thái: chờ
+- Trạng thái: xong
+- Tạo lúc: 2026-12-15 00:02:21 +0700
 - Tỉ lệ: 3:2
 - Lưu ảnh: art-inbox/BD-TAY-MAC.png
 - Dùng cho: bản đồ khu vực thám hiểm `src/assets/art/zones/tay-mac.jpg` (1536×1024); vị trí vùng đo lại trên ảnh rồi sửa `pos` trong `exploreZones.ts`.

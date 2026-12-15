@@ -1,6 +1,5 @@
 /**
  * Hình cho hoạt ảnh thám hiểm.
- *  - EVENT_GLYPH: chữ ấn tạm (vẽ bằng code) cho từng sự kiện.
  *  - EVENT_ART: tranh minh hoạ sự kiện (ev-*.jpg, 1024×1024) — khi có ảnh, thêm import vào đây,
  *    bong bóng sự kiện sẽ tự dùng tranh thay cho chữ ấn.
  *  - ZONE_STRIP: dải nền vùng (vung-*.jpg, 1536×512, lặp ngang) — khi có, cảnh dùng dải này thay cho ảnh bản đồ.
@@ -30,12 +29,6 @@ import st_khe_da from "../assets/art/strips/vung-khe-da.webp";
 import st_dinh_nui from "../assets/art/strips/vung-dinh-nui.webp";
 import st_lang_coc from "../assets/art/strips/vung-lang-coc.webp";
 import type { UiIconName } from "../art/uiIcons";
-
-export const EVENT_GLYPH: Record<string, string> = {
-  "yen-binh": "安", "nhat-vat-lieu": "拾", "hai-luom": "採", "bui-sinh-co": "生", "tui-nguyen-thach": "石",
-  "thi-the-co-su": "骨", "co-hoang": "蠱", "truot-doc": "滑", "mua-rung": "雨", "ran-doc": "蛇",
-  "da-thu": "獸", "to-ong": "蜂", "hang-toi": "洞", "thuong-nhan": "商", "dong-toc": "族", "ruou-khi": "酒", "tan-tu": "修",
-};
 
 /** Icon cho nút lựa chọn của sự kiện (thay cho chữ dài; tên icon trong art/uiIcons.tsx) */
 export const CHOICE_ICON: Record<string, UiIconName> = {

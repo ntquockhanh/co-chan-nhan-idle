@@ -5,6 +5,7 @@
  * Game: ngã rẽ, số lối, tầm nhìn theo chuyển và bảng điểm tự chọn là tự chế.
  */
 import { GU_GAME } from "../data/guGame";
+import { OBSTACLE_BY_ID, OBSTACLE_FORK_SCORE } from "../data/obstacles";
 import { EXPLORE_INTERVAL, currentZone, exploreTurn, rollEventId, type ExploreSummary } from "./explore";
 import { randInt } from "./rng";
 import type { PathId } from "../data/paths";
@@ -43,7 +44,7 @@ export function ensureForks(p: Progress, rand: () => number = Math.random) {
 /** Tự chọn lối: không thấy thì bừa, thấy thì lấy lối điểm cao nhất (hoà thì bừa) */
 export function autoForkIndex(step: string[], sight: number, mode: Progress["exploreMode"], rand: () => number = Math.random) {
   if (sight <= 0) return randInt(0, step.length - 1, rand);
-  const score = (id: string) => (id === "da-thu" ? FORK_BEAST_SCORE[mode] : FORK_SCORE[id] ?? 0);
+  const score = (id: string) => (id === "da-thu" ? FORK_BEAST_SCORE[mode] : FORK_SCORE[id] ?? (OBSTACLE_BY_ID[id] ? OBSTACLE_FORK_SCORE : 0));
   const top = Math.max(...step.map(score));
   const best = step.map((id, i) => [id, i] as const).filter(([id]) => score(id) === top);
   return best[randInt(0, best.length - 1, rand)][1];

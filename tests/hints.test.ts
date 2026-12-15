@@ -1,6 +1,9 @@
 const LS: Record<string, string> = {}; (globalThis as any).localStorage = { getItem: (k: string) => LS[k] ?? null, setItem: (k: string, v: string) => { LS[k] = v; }, removeItem: (k: string) => { delete LS[k]; } };
 import { newProgress, capacityOf } from "../src/game/progression";
-import { actAlerts, exploreHint } from "../src/game/exploreHints";
+import { actAlerts, actStatus, exploreHint } from "../src/game/exploreHints";
+import { tideClock } from "../src/game/tide";
+import { lairsHere } from "../src/game/lair";
+import { villageOf } from "../src/data/tide";
 import { maxHpOf, maxStaminaOf } from "../src/game/vitality";
 import { zonesOf } from "../src/data/exploreZones";
 let fail = 0; const ok = (cnd: unknown, m: string) => { if (!cnd) { fail++; console.log("FAIL", m); } else console.log("ok", m); };
@@ -40,6 +43,23 @@ ok(a0.lair, "Cổ Nguyệt ở nhà (Thanh Mao sơn) → có sào huyệt gần 
 ok(actAlerts(c, { ...mk(), inherit: { list: [{ id: "i", ownerRank: 2, path: "luc", demonic: false, stages: [{ kind: "suc" }], cleared: 0, nextAt: 0 }] } }, 1e13).inherit,
   "truyền thừa riêng chưa phá xong, tới giờ vào → chấm");
 ok(typeof a0.tide === "boolean", "thú triều trả về đúng / sai");
+
+// mốc thời gian bảng Hoạt động
+const cl = tideClock(villageOf(c.factionId), Date.now(), false);
+const st = (p: any, now: number) => actStatus(c, p, now);
+ok(/Báo động · triều tới sau/.test(st(mk(), cl.start + 1000).tide.text), "đầu chu kỳ: báo động, có giờ triều tới");
+ok(/còn/.test(st(mk(), cl.tideStart + 1000).tide.text) && st(mk(), cl.tideStart + 1000).tide.live, "đang triều: còn bao lâu, đánh dấu đang diễn ra");
+ok(/Yên ổn · báo động sau/.test(st(mk(), cl.tideEnd + 1000).tide.text), "hết triều: yên, có giờ báo động sau");
+const now = Date.now();
+ok(st(mk(), now).lair.live && /hôm nay/.test(st(mk(), now).lair.text), "có sào huyệt gần, chưa vào → vào được hôm nay");
+const doneAll: any = mk(); doneAll.lair = { done: {}, cleared: [], run: null };
+for (const l of lairsHere(c, doneAll)) doneAll.lair.done[l.id] = new Date(now).toDateString();
+ok(/mở lại sau/.test(st(doneAll, now).lair.text) && !st(doneAll, now).lair.live, "vào hết sào huyệt hôm nay → mở lại sau nửa đêm");
+ok(/tầng 2/.test(st({ ...mk(), lair: { done: {}, cleared: [], run: { id: "a", floor: 1, fight: 0, seed: 1 } } }, now).lair.text), "đang trong sào huyệt → ghi tầng");
+const wait: any = { ...mk(), inherit: { list: [{ id: "i", ownerRank: 2, path: "luc", demonic: false, stages: [{ kind: "suc" }], cleared: 0, nextAt: now + 3600_000 }] } };
+ok(/vào lại sau/.test(st(wait, now).inherit.text), "truyền thừa riêng chưa tới giờ → vào lại sau");
+const pt = st({ ...mk(), party: { id: "x", hires: [{ id: "h", name: "Ất", rank: 1, until: now + 60_000 }] } }, now).party.text;
+ok(/Đang trong tổ/.test(pt) && /thuê Ất còn/.test(pt), "tổ đội: đang trong tổ, ghi người thuê còn bao lâu");
 
 console.log(fail ? `${fail} lỗi` : "hints: qua hết");
 if (fail) process.exit(1);

@@ -5,7 +5,7 @@
 import { atFork, scoutSight } from "./exploreForks";
 import type { Character, Progress } from "./types";
 import type { UiIconName } from "../art/uiIcons";
-import { capacityOf } from "./progression";
+import { capacityOf, formatDuration } from "./progression";
 import { currentZone } from "./explore";
 import { hpRegenOf, maxHpOf, maxStaminaOf, staminaRegenOf, INJURED_CLEAR_AT } from "./vitality";
 import { currentScene, questZone, stepReady } from "./mainQuest";
@@ -79,4 +79,49 @@ export function actAlerts(c: Character, p: Progress, now = Date.now()): Record<A
     return now >= run.openAt && now < run.closeAt && sharedCleared(p, run) < run.inh.stages.length;
   });
   return { tide, party, lair, inherit: own || shared };
+}
+
+/** Dòng trạng thái kèm mốc thời gian của từng hoạt động (bảng Hoạt động). `live` = đang diễn ra / vào được ngay */
+export interface ActStatus { text: string; live: boolean }
+const left = (ms: number) => {
+  const s = Math.max(1, Math.ceil(ms / 1000));
+  return s >= 86400 ? `${Math.floor(s / 86400)} ngày ${Math.floor((s % 86400) / 3600)} giờ` : formatDuration(s);
+};
+
+export function actStatus(c: Character, p: Progress, now = Date.now()): Record<ActId, ActStatus> {
+  // thú triều: báo động → triều (cuối là thú vương) → yên, lặp theo chu kỳ
+  const cl = tideClock(villageOf(c.factionId), now);
+  const tide: ActStatus = cl.phase === "bao-dong" ? { text: `Báo động · triều tới sau ${left(cl.tideStart - now)}`, live: true }
+    : cl.phase === "trieu" ? { text: `${cl.boss ? "Thú vương đang công" : "Đang công"} · còn ${left(cl.tideEnd - now)}`, live: true }
+    : { text: `Yên ổn · báo động sau ${left((now < cl.start ? cl.start : cl.nextStart) - now)}`, live: false };
+
+  const hire = p.party.hires.filter((h) => h.until > now).sort((a, b) => a.until - b.until)[0];
+  const party: ActStatus = { text: `${p.party.id ? "Đang trong tổ" : "Chưa vào tổ"}${hire ? ` · thuê ${hire.name} còn ${left(hire.until - now)}` : ""}`, live: !!p.party.id };
+
+  // sào huyệt: mỗi hang vào một lần mỗi ngày (theo ngày máy), qua nửa đêm mở lại
+  let lair: ActStatus;
+  const here = lairsHere(c, p), today = new Date(now).toDateString();
+  if (p.lair?.run) lair = { text: `Đang trong sào huyệt · tầng ${p.lair.run.floor + 1}`, live: true };
+  else if (!here.length) lair = { text: "Khu này không có sào huyệt", live: false };
+  else {
+    const open = here.filter((l) => p.lair?.done[l.id] !== today).length;
+    const midnight = new Date(now); midnight.setHours(24, 0, 0, 0);
+    lair = open ? { text: `${open} sào huyệt vào được hôm nay`, live: true } : { text: `Đã vào hết · mở lại sau ${left(midnight.getTime() - now)}`, live: false };
+  }
+
+  // truyền thừa: riêng (mốc vào lại) và bí cảnh chung (mở theo khung giờ)
+  const parts: ActStatus[] = [];
+  // nhiều bậc bí cảnh cùng hợp cảnh giới → chỉ báo cái gần nhất (đang mở trước, rồi sắp mở sớm nhất)
+  const runs = sharedTiers().filter((t) => p.rank >= t.minRank && p.rank <= t.maxRank).map((t) => sharedRun(t, now))
+    .map((run) => ({ run, live: now >= run.openAt && now < run.closeAt && sharedCleared(p, run) < run.inh.stages.length }))
+    .filter((x) => x.live || x.run.openAt > now).sort((a, b) => Number(b.live) - Number(a.live) || a.run.openAt - b.run.openAt);
+  if (runs[0]) parts.push(runs[0].live ? { text: `Bí cảnh chung mở · còn ${left(runs[0].run.closeAt - now)}`, live: true }
+    : { text: `Bí cảnh chung mở sau ${left(runs[0].run.openAt - now)}`, live: false });
+  const own = p.inherit.list.filter((h) => h.cleared < h.stages.length);
+  if (own.some((h) => h.nextAt <= now)) parts.push({ text: "Truyền thừa riêng vào được", live: true });
+  else if (own.length) parts.push({ text: `Truyền thừa riêng vào lại sau ${left(Math.min(...own.map((h) => h.nextAt)) - now)}`, live: false });
+  parts.sort((a, b) => Number(b.live) - Number(a.live));
+  const inherit: ActStatus = parts.length ? { text: parts.slice(0, 2).map((x) => x.text).join(" · "), live: parts[0].live } : { text: "Chưa có truyền thừa nào", live: false };
+
+  return { tide, party, lair, inherit };
 }

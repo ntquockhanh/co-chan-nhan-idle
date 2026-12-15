@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { UiIcon } from "../../art/uiIcons";
+import { PLACE_ART } from "../../data/placeArt";
 import { CLAN_MAP, CLAN_MAP_TALL, DUMMY_ART, FENCE_ART, homeMap, type NavTab, type SubSpot } from "../../data/navMap";
 import { fenceLevel, hasFeature } from "../../game/home";
 import type { Progress } from "../../game/types";
@@ -35,11 +36,16 @@ export default function PlaceMap({ place, p, alerts, onPick, guide }: Props) {
             const open = s.tabs.length > 0;
             const alert = s.tabs.some((x) => alerts[x.tab]);
             const tip = open && guide?.id === s.id ? guide.text : null;
+            // huy hiệu tranh (DD-TO-5): công trình gia tộc gt-*, chỗ trong nhà nha-*; căn nhà dùng chung hình với sơn trại
+            const art = PLACE_ART[place === "gia-toc" ? `gt-${s.id}` : s.id === "nha" ? "st-nha" : `nha-${s.id}`];
             return (
               <li key={s.id} style={{ "--x": `${s.x}%`, "--y": `${s.y}%`, "--wx": `${s.x}%`, "--wy": `${s.y}%` } as CSSProperties}>
                 <button className={`nmap-spot${open ? "" : " is-locked"}${tip ? ` is-guide${s.x > GUIDE_EDGE ? " guide-r" : ""}` : ""}`} disabled={!open} onClick={() => onPick(s)}>
                   {tip && <span className="nmap-guide">{tip}</span>}
-                  <span className="nmap-seal" aria-hidden="true"><UiIcon name={open ? s.icon : "lock"} />{alert && <i className="nmap-dot" />}</span>
+                  <span className={`nmap-seal${art ? " has-art" : ""}`} aria-hidden="true">
+                    {art ? <><img src={art} alt="" draggable={false} />{!open && <i className="nmap-lock"><UiIcon name="lock" /></i>}</> : <UiIcon name={open ? s.icon : "lock"} />}
+                    {alert && <i className="nmap-dot" />}
+                  </span>
                   <span className="nmap-label"><b>{s.label}</b>{!open && <small>chưa mở</small>}</span>
                   {alert && !tip && <span className="sr-only"> — đang có việc</span>}
                 </button>

@@ -50,8 +50,8 @@ export default function TinVuongCard({ c, p }: { c: Character; p: Progress }) {
       <h4>Cột lam · Tín Vương <HelpTip id="tv" /></h4>
       {trueClaimText(p, "tin") && <p className="small">{trueClaimText(p, "tin")}</p>}
       <PillarStatus s={s} clock={clock} stamina={TV_STAMINA} perDay={TV_ENTRIES_PER_DAY} owner={board?.claimedBy?.name}>
-        <Stat glyph="材" label="Vật liệu đã tích">{s.mats}</Stat>
-        <Stat glyph="煉" label="Sức luyện gốc (theo chuyển và cảnh giới Luyện đạo)">{tvPower(p).toFixed(1)}</Stat>
+        <Stat icon="bag" label="Vật liệu đã tích">{s.mats}</Stat>
+        <Stat icon="essence" label="Sức luyện gốc (theo chuyển và cảnh giới Luyện đạo)">{tvPower(p).toFixed(1)}</Stat>
       </PillarStatus>
       {msg && <p className="small">{msg}</p>}
       {!s.inside ? (

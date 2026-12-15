@@ -1,5 +1,7 @@
 /**
- * Đi trên bản đồ khu vực: chạm vùng nào cũng được, nhân vật tự đi qua các vùng ở giữa theo đường ngắn nhất.
+ * Đi trên bản đồ khu vực: chạm vùng nào cũng được, nhân vật tự đi qua các điểm lớn ở giữa theo đường ngắn nhất.
+ * Tuyến (người chơi chốt 2026-12-15): gặp đường farm thì dừng lại trong đường đó; phải đi đủ `cross` lượt
+ * mới ra được đầu bên kia (lần nào cũng phải đi). Quay lại đầu vừa đi tới thì không cần.
  * Hai bước để giao diện chạy hoạt ảnh trước:
  *  - `planWalk` (thuần): chọn đường đi và đoạn gặp biến cố (nếu có, dừng ở vùng cuối đoạn đó);
  *  - `commitWalk` (bất biến): khi hoạt ảnh tới nơi thì trừ thể lực, đổi vùng, ghi vùng đã tới, chạy biến cố.
@@ -56,6 +58,31 @@ export function pathStamina(path: string[]) {
   return s;
 }
 
+/** Số lượt còn phải đi trong đường farm hiện tại mới ra đầu bên kia (0: đã vượt, hoặc đang ở điểm lớn) */
+export function crossLeft(p: Progress): number {
+  const z = currentZone(p);
+  return z.kind === "duong" ? Math.max(0, (z.cross ?? 0) - (p.zoneTurns ?? 0)) : 0;
+}
+
+/** Ra khỏi vùng hiện tại sang vùng kề `next` có bị chặn vì chưa vượt hết đường không (null = được) */
+export function exitBlock(p: Progress, next: string): string | null {
+  const left = crossLeft(p);
+  if (!left || p.zoneFrom == null || next === p.zoneFrom) return null; // save cũ không rõ đi từ đâu: cho qua
+  return `Còn ${left} lượt nữa mới ra khỏi ${currentZone(p).name}.`;
+}
+
+/** Cắt đường đi tại đường farm đầu tiên nằm giữa (không đi xuyên đường farm, phải dừng lại vượt) */
+export function cutAtRoute(path: string[]): string[] {
+  const i = path.findIndex((id, k) => k > 0 && k < path.length - 1 && ZONE_BY_ID[id]?.kind === "duong");
+  return i < 0 ? path : path.slice(0, i + 1);
+}
+
+/** Đường thực sự sẽ đi khi chạm `to` (đã cắt tại đường farm), null nếu không có đường */
+export function walkPath(p: Progress, to: string): string[] | null {
+  const path = zonePath(p.areaKey, currentZone(p).id, to, p.rank);
+  return path && cutAtRoute(path);
+}
+
 /** Lý do không đi được tới vùng `to` (null = đi được) */
 export function walkBlock(p: Progress, to: string): string | null {
   const from = currentZone(p).id;
@@ -65,8 +92,10 @@ export function walkBlock(p: Progress, to: string): string | null {
   const z = ZONE_BY_ID[to];
   if (!z || !zonesOf(p.areaKey).includes(z)) return "Không có đường tới nơi này.";
   if (z.minRank > p.rank) return `Cần đạt ${z.minRank} chuyển.`;
-  const path = zonePath(p.areaKey, from, to, p.rank);
+  const path = walkPath(p, to);
   if (!path) return "Không có đường tới nơi này.";
+  const stuck = exitBlock(p, path[1]);
+  if (stuck) return stuck;
   const cost = pathStamina(path);
   return p.stamina < cost ? `Cần ${cost} thể lực.` : null;
 }
@@ -80,7 +109,7 @@ export interface WalkPlan {
 /** Lên kế hoạch đi (thuần): mỗi đoạn tung xác suất gặp biến cố theo độ hiểm vùng đến */
 export function planWalk(p: Progress, to: string, rand: () => number = Math.random): WalkPlan | null {
   if (walkBlock(p, to)) return null;
-  const path = zonePath(p.areaKey, currentZone(p).id, to, p.rank)!;
+  const path = walkPath(p, to)!;
   for (let i = 1; i < path.length; i++) {
     if (rand() < ROAD_EVENT_CHANCE[ZONE_BY_ID[path[i]].danger - 1]) return { path, stop: i, event: true };
   }
@@ -89,15 +118,18 @@ export function planWalk(p: Progress, to: string, rand: () => number = Math.rand
 
 /** Tới nơi (bất biến): trạng thái đã đổi trong lúc đi (sự kiện mới, thiếu thể lực…) thì huỷ chuyến */
 export function commitWalk(c: Character, p: Progress, plan: WalkPlan, rand: () => number = Math.random): Progress {
-  if (currentZone(p).id !== plan.path[0] || walkBlock(p, plan.path[plan.path.length - 1])) return p;
+  if (currentZone(p).id !== plan.path[0] || walkBlock(p, plan.path[plan.stop])) return p;
   const walked = plan.path.slice(0, plan.stop + 1);
   const next = clone(p);
   next.exploreZone = walked[walked.length - 1];
   next.exploreTimer = 0;
   next.stamina -= pathStamina(walked);
   next.visitedZones = [...new Set([...p.visitedZones, ...walked])];
+  next.zoneTurns = 0;
+  next.zoneFrom = walked[walked.length - 2];
   const zone = currentZone(next);
-  if (!plan.event) { log(next, `Đi tới ${zone.name}.`); return next; }
+  const route = zone.kind === "duong" ? ` Phải đi ${zone.cross} lượt mới ra đầu bên kia.` : "";
+  if (!plan.event) { log(next, `Đi tới ${zone.name}.${route}`); return next; }
   // biến cố dọc đường: một lượt thám hiểm ở vùng vừa tới, không tính thêm thể lực của lượt (trả trước khi lượt trừ)
   const ev = weightedPick(EXPLORE_EVENTS.filter((e) => (e.minRank ?? 1) <= next.rank && e.id !== "yen-binh"), (e) => zoneEventWeight(zone, e), rand);
   next.stamina += zone.stamina;

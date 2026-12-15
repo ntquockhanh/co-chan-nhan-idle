@@ -3,7 +3,9 @@ import { atFork, scoutSight } from "../../game/exploreForks";
 import { chooseFork } from "../../game/progression";
 import { updateProgress } from "../../game/gameStore";
 import { EVENT_BY_ID } from "../../data/exploreEvents";
-import { EVENT_ART, EVENT_GLYPH } from "../../data/exploreArt";
+import { EVENT_ART } from "../../data/exploreArt";
+import { OBSTACLE_ART } from "../../data/obstacleArt";
+import { FOG_SCENE } from "../../data/forkArt";
 
 const SIDE: Record<number, string[]> = { 2: ["Lối trái", "Lối phải"], 3: ["Lối trái", "Lối giữa", "Lối phải"] };
 
@@ -20,7 +22,7 @@ export default function ExploreForks({ p }: { p: Progress }) {
   const [now, after] = steps;
   return (
     <div className={`xforks ${waiting ? "is-waiting" : ""}`}>
-      <div className="xforks-row" key={now.join() + p.totalExplores}>
+      {!waiting && <div className="xforks-row" key={now.join() + p.totalExplores}>
         {now.map((id, i) => {
           const ev = sight ? EVENT_BY_ID[id] : null;
           return (
@@ -28,16 +30,16 @@ export default function ExploreForks({ p }: { p: Progress }) {
               style={{ animationDelay: `${i * 90}ms` }} disabled={!waiting} aria-label={`${SIDE[now.length]?.[i] ?? `Lối ${i + 1}`}: ${ev ? ev.name : "chưa rõ"}`}
               onClick={() => updateProgress((cc, pp) => chooseFork(cc, pp, i))}>
               <span className="xfork-pic">
-                {ev ? (EVENT_ART[id] ? <img src={EVENT_ART[id]} alt="" draggable={false} /> : <i>{EVENT_GLYPH[id] ?? "?"}</i>) : <i>?</i>}
+                {ev ? (EVENT_ART[id] ?? OBSTACLE_ART[id] ? <img src={EVENT_ART[id] ?? OBSTACLE_ART[id]} alt="" draggable={false} /> : <i>?</i>) : <img src={FOG_SCENE} alt="" draggable={false} />}
               </span>
               <small>{SIDE[now.length]?.[i] ?? `Lối ${i + 1}`}</small>
               <b>{ev ? ev.name : "Sương mù"}</b>
             </button>
           );
         })}
-      </div>
+      </div>}
       {sight >= 2 && after && (
-        <p className="xforks-next small muted">Bước sau: {after.map((id, i) => <span key={i} title={EVENT_BY_ID[id]?.name}>{EVENT_GLYPH[id] ?? "?"}</span>)}</p>
+        <p className="xforks-next small muted">Bước sau: {after.map((id) => EVENT_BY_ID[id]?.name ?? "?").join(" · ")}</p>
       )}
     </div>
   );

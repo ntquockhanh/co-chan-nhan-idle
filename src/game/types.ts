@@ -70,10 +70,13 @@ export interface Progress {
   areaKey: string;                // khu vực thám hiểm (exploreZones: Thanh Mao Sơn hoặc vực xuất phát)
   exploreZone: string;            // vùng thám hiểm đang chọn
   visitedZones: string[];         // vùng đã đặt chân tới (bản đồ: chưa tới phủ sương, đã tới có ấn son)
+  zoneTurns: number;              // số lượt đã đi trong vùng hiện tại lần này (đường farm: đủ `cross` mới sang đầu bên kia)
+  zoneFrom: string | null;        // vùng vừa đi từ đó tới (quay lại đầu này không cần vượt); null = không rõ (save cũ)
   seenHelp: string[];             // hướng dẫn lần đầu đã xem (id trong data/helpTexts.ts) — đi theo tài khoản
   rocks: DenRock[];               // đá mua ở sòng đổ thạch, chưa mở (nội dung chốt lúc mua)
   denOffer: { gu: string; price: number } | null; // chủ quán đang trả giá mua lại Cổ vừa mở (nhờ sòng mở)
   lastExplore?: LastExplore | null;
+  exploreLog: ExploreLogEntry[];   // nhật ký đường đi có giờ (bảng Nhật ký ở màn lên đường), mới nhất trước
   mainQuest: MainQuestState;      // nhiệm vụ chính tuyến // sự kiện thám hiểm gần nhất (để vẽ hoạt ảnh; không cần lưu lâu)
   quests: QuestState;
   trade: TradeState;
@@ -289,6 +292,9 @@ export interface SaveData {
 }
 
 /** Sự kiện thám hiểm vừa xảy ra — UI dùng để chạy hoạt ảnh */
+/** Một dòng nhật ký đường đi: giờ, tên việc gặp, kết quả */
+export interface ExploreLogEntry { at: number; title: string; text: string; tone: LastExplore["tone"] }
+
 export interface LastExplore {
   id: string;            // id sự kiện (exploreEvents)
   at: number;            // thời điểm (ms) — khóa để phát hoạt ảnh một lần

@@ -5,6 +5,8 @@
  * Logic từng sự kiện ở src/game/explore.ts; số liệu ở đây là game tự đặt (trừ phần ghi nguyên tác).
  * Nguyên thạch KHÔNG rơi mỗi lượt — chỉ có ở vài sự kiện bất ngờ (đánh dấu ◆).
  */
+import { OBSTACLES, type ObstacleNeed } from "./obstacles";
+
 export type EventKind = "auto" | "choice";
 
 export interface ExploreEventDef {
@@ -14,10 +16,11 @@ export interface ExploreEventDef {
   weight: number;
   minRank?: number;
   text: string;                              // lời dẫn
-  choices?: { id: string; label: string; outcome: string }[];
+  choices?: { id: string; label: string; outcome: string; need?: ObstacleNeed }[];
   outcome?: string;                          // kết quả (sự kiện tự động)
   stones?: boolean;                          // có thể nhận nguyên thạch
   canon?: string;                            // liên hệ nguyên tác
+  obstacle?: boolean;                        // chướng ngại vật (data/obstacles.ts)
 }
 
 export const EXPLORE_EVENTS: ExploreEventDef[] = [
@@ -92,4 +95,10 @@ export const EXPLORE_EVENTS: ExploreEventDef[] = [
     ] },
 ];
 
-export const EVENT_BY_ID: Record<string, ExploreEventDef> = Object.fromEntries(EXPLORE_EVENTS.map((e) => [e.id, e]));
+/** Chướng ngại vật dưới dạng sự kiện lựa chọn (không nằm trong bảng rút thường; rút riêng theo vùng) */
+export const OBSTACLE_EVENTS: ExploreEventDef[] = OBSTACLES.map((o) => ({
+  id: o.id, name: o.name, kind: "choice", weight: 0, text: o.text, canon: o.canon, obstacle: true,
+  choices: o.choices.map((ch) => ({ id: ch.id, label: ch.label, outcome: ch.ok, need: ch.need })),
+}));
+
+export const EVENT_BY_ID: Record<string, ExploreEventDef> = Object.fromEntries([...EXPLORE_EVENTS, ...OBSTACLE_EVENTS].map((e) => [e.id, e]));

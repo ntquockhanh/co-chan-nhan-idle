@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { UiIcon } from "../../art/uiIcons";
+import { PLACE_ART } from "../../data/placeArt";
 import { CARAVAN_ART, CARAVAN_LEGS, NAV_MAP_ART, NAV_SPOTS, type NavPlace, type NavTab } from "../../data/navMap";
 import { alongPath, caravanTrip, legAt } from "../../game/caravanTrip";
 import { useStore } from "../../game/store";
@@ -63,7 +64,7 @@ export default function NavMap({ alerts, title, onPick, guide }: Props) {
             <li key={s.id} style={{ "--x": `${s.x}%`, "--y": `${s.y}%`, "--wx": `${s.wx}%`, "--wy": `${s.wy}%` } as CSSProperties}>
               <button className={`nmap-spot${tip ? " is-guide" : ""}`} onClick={(e) => { const id = s.id; go(e.currentTarget, () => onPick(id)); }}>
                 {tip && <span className="nmap-guide">{tip}</span>}
-                <span className="nmap-seal" aria-hidden="true"><UiIcon name={s.icon} />{alert && <i className="nmap-dot" />}</span>
+                <span className={`nmap-seal${PLACE_ART[`st-${s.id}`] ? " has-art" : ""}`} aria-hidden="true">{PLACE_ART[`st-${s.id}`] ? <img src={PLACE_ART[`st-${s.id}`]} alt="" draggable={false} /> : <UiIcon name={s.icon} />}{alert && <i className="nmap-dot" />}</span>
                 <span className="nmap-label"><b>{s.label}</b></span>
                 {alert && !tip && <span className="sr-only"> — đang có việc</span>}
               </button>

@@ -91,7 +91,7 @@ export default function DoThachCard({ c, p }: { c: Character; p: Progress }) {
       )}
 
       {p.rocks.length > 0 && <>
-        <div className="row-between"><span className="small">Đá của ta</span><Stat glyph="石" label="Số viên chưa mở">{p.rocks.length}/{DEN_MAX_ROCKS}</Stat></div>
+        <div className="row-between"><span className="small">Đá của ta</span><Stat icon="scale" label="Số viên chưa mở">{p.rocks.length}/{DEN_MAX_ROCKS}</Stat></div>
         <div className="den-mine">
           {p.rocks.map((r) => (
             <button key={r.uid} type="button" className={`den-pick ${sel === r.uid ? "on" : ""}`} aria-label={`${COUNTER_BY_ID[r.counter].name} chưa mở`}

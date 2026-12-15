@@ -199,6 +199,18 @@ Dải rào đặt đè, thêm cổng hai cánh mở hé ở giữa. Bỏ hướn
 ### Từ 2026-12-14: tạo ảnh bằng Antigravity
 Prompt mới nằm trong `art-jobs/<MÃ>.md` (xem `art-jobs/README.md`); ảnh gốc về `art-inbox/`. Đã xong: NH-VUON-CC (`nha/vuon.jpg`), GT-MAP-DOC (`maps/gia-toc-doc.jpg`).
 
-### TT-*, SH-*, BD-* (2026-12-14) — chờ Antigravity
-Thú triều (3), sào huyệt (5), bản đồ khu vực (7). Prompt trong `art-jobs/`. TT-VUONG, SH-LOI-QUAN đang giữ (câu hỏi màu Lôi Quan Lang).
+### TT-*, SH-*, BD-* (2026-12-14)
+Thú triều (3), sào huyệt (5), bản đồ khu vực (7). Prompt trong `art-jobs/`.
+- Xong: TT-TRIEU, TT-BAO-DONG, TT-VUONG; SH-THACH-HAU, SH-DA-TRU, SH-SOI-GIO, SH-ANH-BAO, SH-LOI-QUAN. Tất cả cắt 960×480 webp ở `scenes/`, khai báo trong `sceneArt.ts`.
+- Xong: BD-THUONG-DOI (`zones/thuong-doi.jpg`), `pos` 4 vùng Thương đội đo lại trên ảnh.
+- Xong: BD-BAC-NGUYEN, BD-DONG-HAI, BD-NAM-CUONG, BD-TAM-XOA, BD-TAY-MAC, BD-TRUNG-CHAU (`zones/<khu>.jpg`), `pos` đo lại trên ảnh. Hết việc chờ.
 
+
+### BD-*-2, DN-*, CN-*, NV-RIG-* (2026-12-15) — xong
+Thám hiểm theo tuyến. Prompt trong `art-jobs/`.
+- BD-THANH-MAO-2, BD-THUONG-DOI-2, BD-TAM-XOA-2, BD-NAM-CUONG-2, BD-TRUNG-CHAU-2, BD-BAC-NGUYEN-2, BD-DONG-HAI-2, BD-TAY-MAC-2: kiểu 2, 3:2, vẽ lại theo vị trí điểm–đường mới → `zones/<khu>.jpg`, đo lại `pos`.
+- DN-TO-1, DN-TO-2: kiểu 2, 4:3, mỗi tờ lưới 4×2 ô 2:3 gộp 8 + 6 nền đường dọc (tiết kiệm quota) → cắt 480×720, tự trộn mép trên–dưới cho liền, `paths/<kind>.webp`, `pathArt.ts`.
+- CN-TO-1, CN-TO-2: kiểu 1, 1:1, mỗi tờ lưới 3×3 gộp 9 + 8 chướng ngại (tiết kiệm quota), mỗi ô một điểm đỏ → cắt ra `obstacles/<id>.webp`, `obstacleArt.ts`.
+- NV-RIG-LUNG, NV-RIG-NGANG: kiểu 1, tờ mảnh rời nhân vật chính (đầu, thân, tay trên / dưới, đùi / cẳng) → tách mảnh ghép vào `inkRig.tsx`.
+- Xong 2026-12-15 (tạo trên Gemini web qua Chrome, lấy ảnh bằng nút Sao chép): 8 bản đồ (`zones/*.jpg`, cắt 4:3 → 3:2, che dấu ✦, đo lại `pos`), 17 chướng ngại (`obstacles/*.webp`, giấy trắng → trong suốt), 14 nền dọc (`paths/*.webp`, trộn mép trên–dưới; DN-TO-1 vẽ lại lần 2 vì lần đầu nhìn phối cảnh có trời), 20 mảnh nhân vật (`rig/back-*`, `rig/side-*`, khai báo `rigArt.ts`).
+- Xong 2026-12-15 (Gemini web qua Chrome, nút Sao chép): NV-DANH-TO (6 dáng chiến đấu nhìn nghiêng → `fight/*.webp`, `fightArt.ts`, thay `rig/side-*` trong sân đấu); NV-THAM-HIEM (12 dáng thám hiểm nhìn sau lưng → `walk/*.webp`, `walkArt.ts`, thay InkRig trong màn lên đường; căn khung theo dải buộc tóc đỏ); DD-TO-1…4 (huy hiệu tròn địa điểm → `places/<id>.webp`, `placeArt.ts`, 58/60 vùng; bỏ `dh-dao-hoang` và `tm-phe-tich` vì Gemini vẽ hải đăng kiểu Tây / tượng Ai Cập — cần vẽ lại nếu muốn); DD-TO-5 (huy hiệu cho các điểm bấm: bản đồ thị trấn `st-*`, gia tộc `gt-*`, nhà `nha-*`, cột Hoạt động `act-*`); DD-NGA-RE (sương mù → `fork/suong-*.webp`; ô ngã rẽ nhìn từ trên đã bỏ); DD-NGA-TRUC (cảnh ngã rẽ nhìn ngang tầm mắt, 14 địa hình → `fork/<loại nền>.webp`, `forkArt.ts`).

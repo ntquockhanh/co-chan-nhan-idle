@@ -162,7 +162,7 @@ export default function MainScreen() {
       {!onMap && (
         <nav className="nav-mini" aria-label="Điều hướng">
           <button className="btn nav-mini-open" onClick={() => setOnMap(true)}>
-            <span className="nav-mini-glyph" aria-hidden="true">圖</span>Bản đồ
+            <span className="nav-mini-glyph" aria-hidden="true"><UiIcon name="mountain" /></span>Bản đồ
             {Object.values(alerts).some(Boolean) && <><i className="nmap-dot" /><span className="sr-only"> — có nơi đang có việc</span></>}
           </button>
           {/* đang ở một trang của Gia tộc / Nhà: bấm tên nơi để về bản đồ con */}

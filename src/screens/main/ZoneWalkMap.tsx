@@ -1,21 +1,24 @@
 /**
  * Bản đồ khu vực dạng icon: mỗi vùng một icon mực; không vẽ đường mòn, trỏ / chọn vùng nào thì hiện đường son tới đó.
- *  - Chạm vùng nào cũng được: nhân vật tự đi qua các vùng giữa (đường ngắn nhất), tốn thể lực theo độ dài đường.
+ *  - Chạm vùng nào cũng được: nhân vật tự đi qua các điểm lớn ở giữa (đường ngắn nhất), tốn thể lực theo độ dài đường;
+ *    gặp đường farm thì dừng trong đó, phải đi đủ lượt mới sang đầu bên kia (nút đường farm có vòng tiến độ).
  *  - Vùng chưa tới phủ sương (không hiện tên), vùng đã tới có ấn son, vùng đang đứng có vòng son.
  *  - Gặp biến cố giữa đường thì dừng ở vùng đó (logic ở game/zoneWalk.ts).
  *  - Dấu chính tuyến (cảnh / nhận thưởng) ở QuestMarker.
  *  - `inset`: khung nhỏ ở góc bản đồ (cảnh thám hiểm), tự chọn góc ít vùng nhất; chạm để phóng to / thu nhỏ.
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import type React from "react";
 import type { Character, Progress } from "../../game/types";
 import { ZONE_BY_ID, zonesOf, DANGER_LABEL, type ExploreZone } from "../../data/exploreZones";
-import { ZONE_ICON } from "../../data/zoneLinks";
+import { MAP_ASPECT, ZONE_ICON, roadPts } from "../../data/zoneLinks";
 import { ZONE_MAPS } from "../../data/zoneMaps";
 import { ZONE_ICON_ART } from "../../art/zoneIcons";
+import { PLACE_ART } from "../../data/placeArt";
 import { landscapeUri } from "../../art/ui";
 import { CHAR_ART, WALK_IN_ART } from "../../data/charArt";
 import { currentZone } from "../../game/explore";
-import { commitWalk, legSeconds, pathStamina, planWalk, walkBlock, zonePath } from "../../game/zoneWalk";
+import { commitWalk, crossLeft, legSeconds, pathStamina, planWalk, walkBlock, walkPath } from "../../game/zoneWalk";
 import { updateProgress } from "../../game/gameStore";
 import QuestMarker from "./QuestMarker";
 import { UiIcon } from "../../art/uiIcons";
@@ -25,6 +28,32 @@ const WALK_FPS = 9;
 /** Chỗ đặt khung nhỏ (toạ độ 0–1 của tranh: trái, trên); kích thước theo INSET_SIZE */
 const INSET_SPOTS: [string, number, number][] = [["bc", 0.3, 0.6], ["bl", 0, 0.6], ["br", 0.6, 0.6], ["tl", 0, 0], ["tr", 0.6, 0]];
 const INSET_SIZE: [number, number] = [0.4, 0.4];
+
+/** Số điểm lấy mẫu cho mỗi khúc cong quanh một điểm uốn */
+const CURVE_STEPS = 10;
+type Pt = [number, number];
+const mid = (a: Pt, b: Pt): Pt => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+/** Đường mượt của đoạn a → b theo lối vẽ trong tranh: bo cung bậc hai quanh mỗi điểm uốn, đi qua đúng hai đầu */
+function legCurve(a: ExploreZone, b: ExploreZone): Pt[] {
+  const P = roadPts(a, b), n = P.length, out: Pt[] = [P[0]];
+  for (let i = 1; i < n - 1; i++) {
+    const s = i > 1 ? mid(P[i - 1], P[i]) : P[0], e = i < n - 2 ? mid(P[i], P[i + 1]) : P[n - 1];
+    for (let t = 1; t <= CURVE_STEPS; t++) {
+      const k = t / CURVE_STEPS, u = 1 - k;
+      out.push([u * u * s[0] + 2 * u * k * P[i][0] + k * k * e[0], u * u * s[1] + 2 * u * k * P[i][1] + k * k * e[1]]);
+    }
+  }
+  if (n === 2) out.push(P[1]);
+  return out;
+}
+/** Điểm ở tỉ lệ k (0–1) quãng đường dọc đường cong (đo theo tỉ lệ thật của tranh) */
+function along(c: Pt[], k: number): Pt {
+  const seg = c.slice(1).map((q, i) => Math.hypot((q[0] - c[i][0]) * MAP_ASPECT, q[1] - c[i][1]));
+  let d = k * seg.reduce((x, y) => x + y, 0), i = 0;
+  while (i < seg.length - 1 && d > seg[i]) d -= seg[i++];
+  const r = seg[i] ? d / seg[i] : 0;
+  return [c[i][0] + (c[i + 1][0] - c[i][0]) * r, c[i][1] + (c[i + 1][1] - c[i][1]) * r];
+}
 
 /** Góc có ít vùng (icon + tên) nằm trong khung nhỏ nhất */
 function insetSpot(zones: ExploreZone[]) {
@@ -70,6 +99,7 @@ export default function ZoneWalkMap({ c, p, inset, onMsg }: { c: Character; p: P
     if (!plan) return;
     const pts = plan.path.slice(0, plan.stop + 1).map((z) => ZONE_BY_ID[z]);
     const secs = pts.slice(1).map((z, i) => legSeconds(pts[i], z));
+    const curves = pts.slice(1).map((z, i) => legCurve(pts[i], z));
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const finish = () => {
       setRoute(null);
@@ -89,14 +119,15 @@ export default function ZoneWalkMap({ c, p, inset, onMsg }: { c: Character; p: P
       let i = 0;
       while (t > secs[i]) { t -= secs[i]; i++; }
       const k = t / secs[i];
-      place(pts[i].pos[0] + (pts[i + 1].pos[0] - pts[i].pos[0]) * k, pts[i].pos[1] + (pts[i + 1].pos[1] - pts[i].pos[1]) * k);
+      place(...along(curves[i], k));
       raf.current = requestAnimationFrame(step);
     };
     raf.current = requestAnimationFrame(step);
   }
 
-  const P = (id: string) => ZONE_BY_ID[id].pos;
-  const routeD = (route ?? aim)?.map((id, i) => `${i ? "L" : "M"}${P(id)[0] * 150} ${P(id)[1] * 100}`).join(" ");
+  // đường son bám lối trong tranh: nối các đoạn cong (khung svg 150 × 100)
+  const routeD = (route ?? aim)?.slice(1).flatMap((id, i, ids) => legCurve(ZONE_BY_ID[i ? ids[i - 1] : (route ?? aim)![0]], ZONE_BY_ID[id]).slice(i ? 1 : 0))
+    .map(([x, y], i) => `${i ? "L" : "M"}${(x * 150).toFixed(2)} ${(y * 100).toFixed(2)}`).join(" ");
 
   return (
     <div className="zmap-wrap">
@@ -107,21 +138,27 @@ export default function ZoneWalkMap({ c, p, inset, onMsg }: { c: Character; p: P
         </svg>
         {zones.map((z) => {
           const seen = visited.has(z.id), locked = z.minRank > p.rank, on = z.id === here.id;
-          const path = !on && !locked ? zonePath(p.areaKey, here.id, z.id, p.rank) : null;
+          const path = !on && !locked ? walkPath(p, z.id) : null;
+          const road = z.kind === "duong";
+          const done = on && road ? Math.min(z.cross!, p.zoneTurns ?? 0) : 0;
           const label = locked ? `${z.name}: cần ${z.minRank} chuyển`
-            : on ? `${z.name}: đang ở đây` : `${seen ? z.name : "Vùng chưa tới"}${path ? `, đi tốn ${pathStamina(path)} thể lực` : ""}`;
+            : on ? `${z.name}: đang ở đây${road ? `, đã đi ${done}/${z.cross} lượt` : ""}`
+            : `${seen ? z.name : "Vùng chưa tới"}${road ? ` (đường ${z.cross} lượt)` : ""}${path ? `, đi tốn ${pathStamina(path)} thể lực` : ""}`;
           return (
-            <button key={z.id} type="button" className={`zmap-node d${z.danger}${on ? " on" : ""}${seen ? " seen" : " fog"}${locked ? " locked" : ""}`}
-              style={{ left: `${z.pos[0] * 100}%`, top: `${z.pos[1] * 100}%` }}
+            <button key={z.id} type="button" className={`zmap-node d${z.danger}${road ? " is-road" : ""}${on ? " on" : ""}${seen ? " seen" : " fog"}${locked ? " locked" : ""}`}
+              style={{ left: `${z.pos[0] * 100}%`, top: `${z.pos[1] * 100}%`, ...(on && road ? { "--done": done / z.cross!, "--n": z.cross! } as React.CSSProperties : {}) }}
               aria-label={label} title={label} disabled={!!route} onClick={() => go(z.id)}
               onPointerEnter={() => setAim(path)} onPointerLeave={() => setAim(null)} onFocus={() => setAim(path)} onBlur={() => setAim(null)}>
-              <svg viewBox="0 0 32 32" aria-hidden="true">
-                {ZONE_ICON_ART[ZONE_ICON[z.id] ?? "nui"].map((s, i) => <path key={i} d={s.d} className={s.fill ? "f" : ""} />)}
-              </svg>
-              {seen && !on && <i className="zmap-seal" aria-hidden="true">印</i>}
+              {PLACE_ART[z.id] ? <img className="zmap-place" src={PLACE_ART[z.id]} alt="" draggable={false} /> : (
+                <svg viewBox="0 0 32 32" aria-hidden="true">
+                  {ZONE_ICON_ART[ZONE_ICON[z.id] ?? "nui"].map((s, i) => <path key={i} d={s.d} className={s.fill ? "f" : ""} />)}
+                </svg>
+              )}
+              {seen && !on && !road && <i className="zmap-seal" aria-hidden="true">✓</i>}
+              {on && road && <i className="zmap-cross" aria-hidden="true">{done}/{z.cross}</i>}
               {/* vùng chưa tới / chưa đủ chuyển: chú thích thay cho tên */}
               {locked ? <span className="zmap-note"><UiIcon name="lock" />Cần {z.minRank} chuyển</span>
-                : seen ? <span>{z.name}</span> : <span className="zmap-note">Chưa tới</span>}
+                : seen ? <span>{z.name}</span> : <span className="zmap-note">{road ? `Đường · ${z.cross} lượt` : "Chưa tới"}</span>}
             </button>
           );
         })}
@@ -141,6 +178,11 @@ export default function ZoneWalkMap({ c, p, inset, onMsg }: { c: Character; p: P
         <span className={`zone-danger d${here.danger}`} role="img" aria-label={DANGER_LABEL[here.danger]} title={DANGER_LABEL[here.danger]}>
           {Array.from({ length: here.danger }, (_, k) => <UiIcon key={k} name="shield" />)}
         </span>
+        {here.kind === "duong" && (
+          <span className="zmap-cross-line" title="Số lượt còn phải đi mới sang đầu bên kia">
+            {crossLeft(p) ? `Còn ${crossLeft(p)} lượt mới vượt qua` : "Đã vượt qua"}
+          </span>
+        )}
         <span className="zmap-cost" title="Thể lực mỗi lượt"><UiIcon name="stamina" className="c-stamina" /><span className="sr-only">Thể lực mỗi lượt </span>−{here.stamina}</span>
       </p>
     </div>

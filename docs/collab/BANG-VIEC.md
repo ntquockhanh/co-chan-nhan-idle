@@ -5,7 +5,6 @@ Nhận việc trước khi bắt đầu, ghi rõ file sẽ sửa. Một dòng m�
 Mẫu: `- [A] <việc> — file: src/game/x.ts, src/data/y.ts — từ 2026-12-08`
 
 ## Đang làm
-- (trống)
 
 ## Chờ (người chơi chốt / nhờ bên kia)
 - Để sau: đổ thạch giai đoạn 2 — sòng lớn ở Thương gia thành (quầy giá cao, Cổ tam chuyển, chuyên gia mổ đá).
@@ -17,6 +16,7 @@ Mẫu: `- [A] <việc> — file: src/game/x.ts, src/data/y.ts — từ 2026-12-0
 - Còn mở từ trước: Kim Hồng Nhất Kích dùng Cổ thật; sát chiêu tứ chuyển; đấu giá tỉ lệ cực thấp; nguồn Hợp Hồn Cổ.
 
 ## Đã xong
+- [A] Thám hiểm theo tuyến: điểm lớn nguyên tác + đường farm 10–15 lượt, chướng ngại có lựa chọn, màn lên đường dọc, nhân vật tách mảnh (`exploreZones.ts`, `zoneLinks.ts`, `obstacles.ts`, `obstacleArt.ts`, `pathArt.ts`, `explore.ts`, `exploreForks.ts`, `zoneWalk.ts`, save `zoneTurns` / `zoneFrom`, `pathTile.ts`, `inkRig.tsx`, `zoneIcons.ts`, `ExploreStage.tsx`, `ExploreEventCard.tsx`, `ExploreForks.tsx`, `ZoneWalkMap.tsx`, `BattleStage.tsx`, `styles.css`, `tests/walk.test.ts`, `tests/obstacles.test.ts`) — 2026-12-15
 - [A] Thám hiểm ngã rẽ + Cổ điều tra + tách màn chọn vùng / đang đi (`game/exploreForks.ts`, `explore.ts` rollEventId, `progression.ts` chooseFork, `exploreHints.ts`, save `exploreForks` / `exploreMode`, `ExploreTab.tsx`, `ExploreStage.tsx`, `ExploreForks.tsx`, `styles.css`, `tests/forks.test.ts`) — 2026-12-14
 - [A] Kho gia tộc khoá, cống hiến, lệnh bài đặc cách, hầm Cổ, nộp cho tộc — 2026-12-14
 - [A] Chọn bản mệnh Cổ ở Kho gia tộc thay cho màn học đường lúc tạo nhân vật — 2026-12-14

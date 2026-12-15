@@ -48,7 +48,7 @@ export default function BaoVuongCard({ c, p }: { c: Character; p: Progress }) {
       <h4>Cột đỏ · Bạo Vương <HelpTip id="bv" /></h4>
       {trueClaimText(p, "bao") && <p className="small">{trueClaimText(p, "bao")}</p>}
       <PillarStatus s={s} clock={clock} stamina={BV_STAMINA} perDay={BV_ENTRIES_PER_DAY} owner={board?.claimedBy?.name}>
-        <Stat glyph="爆" label="Sức phá gốc (theo chuyển và cảnh giới Viêm đạo)">{bvPower(p).toFixed(1)}</Stat>
+        <Stat icon="fight" label="Sức phá gốc (theo chuyển và cảnh giới Viêm đạo)">{bvPower(p).toFixed(1)}</Stat>
       </PillarStatus>
       {msg && <p className="small">{msg}</p>}
       {!s.inside ? (

@@ -132,7 +132,7 @@ export default function TideCard({ c, p }: { c: Character; p: Progress }) {
         <div className="inh-item">
           <b>Thủ làng</b>
           <div className="chip-row">
-            <Stat glyph="狼" label="Số sói phải diệt">cần {cur.need}</Stat>
+            <Stat icon="fight" label="Số sói phải diệt">cần {cur.need}</Stat>
             <Stat icon="party" label="Người chơi đã diệt">{cur.players}</Stat>
             <Stat icon="fight" label="Ta đã diệt">ta {cur.mine}</Stat>
           </div>
@@ -167,7 +167,7 @@ export default function TideCard({ c, p }: { c: Character; p: Progress }) {
           <div className="bar"><div className="bar-fill" style={{ width: `${Math.max(0, 100 - (bossDone / pool) * 100)}%`, background: "#3f4a8a" }} /></div>
           <div className="chip-row">
             <Stat icon="hp" label="Máu Lôi Quan Lang còn">{Math.max(0, pool - bossDone).toLocaleString("vi-VN")}/{pool.toLocaleString("vi-VN")}</Stat>
-            <Stat glyph="機" label="Tổ máy đã gây">{npcBossDmg(cl, npcTotal, now).toLocaleString("vi-VN")}</Stat>
+            <Stat icon="party" label="Tổ máy đã gây">{npcBossDmg(cl, npcTotal, now).toLocaleString("vi-VN")}</Stat>
             <Stat icon="party" label="Người chơi đã gây">{sh.bossPlayers.toLocaleString("vi-VN")}</Stat>
             <Stat icon="fight" label="Ta đã gây">ta {p.tide.bossDmg.toLocaleString("vi-VN")}</Stat>
           </div>

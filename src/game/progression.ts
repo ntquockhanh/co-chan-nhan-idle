@@ -73,12 +73,12 @@ export function newProgress(c: Character): Progress {
   const p: Progress = {
     rank: 1, stage: 0, tuVi: 0, crack: 0, chanNguyen: 0, nguyenThach: 0, materials: {},
     activity: "nghi", useStones: false, stoneTimer: 0, // tự hấp thu nguyên thạch: mặc định tắt (người chơi chốt 2026-12-14)
-    exploreTimer: 0, stipendTimer: 0, totalExplores: 0, log: [],
+    exploreTimer: 0, stipendTimer: 0, totalExplores: 0, log: [], exploreLog: [],
     gu: [], items: {}, refiningUid: null, autoFeed: true,
     hp: 0, injured: false, healTimer: 0, deathCount: 0, lastDeath: null,
     stamina: 0, autoExplore: true, resumeExplore: false, pendingEvent: null, exploreForks: null, exploreMode: "tranh", quests: newQuestState(1, areaKeyOf(c)),
     trade: { bought: {}, bids: {}, auctionSession: null, sold: {}, listings: [] }, knownRecipes: [...DEFAULT_RECIPES],
-    areaKey: areaKeyOf(c), exploreZone: defaultZoneId(areaKeyOf(c)), visitedZones: [defaultZoneId(areaKeyOf(c))],
+    areaKey: areaKeyOf(c), exploreZone: defaultZoneId(areaKeyOf(c)), visitedZones: [defaultZoneId(areaKeyOf(c))], zoneTurns: 0, zoneFrom: null,
     mainQuest: { step: 0, counts: [], seen: false }, seenHelp: [], rocks: [], denOffer: null,
     moves: newMoveState(),
     paths: newPathState(),

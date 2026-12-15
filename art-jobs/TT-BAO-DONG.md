@@ -1,6 +1,7 @@
 # TT-BAO-DONG — Thú triều · báo động
 
-- Trạng thái: chờ
+- Trạng thái: xong
+- Tạo lúc: 2026-12-14 23:55:31 +0700
 - Tỉ lệ: 2:1
 - Lưu ảnh: art-inbox/TT-BAO-DONG.png
 - Dùng cho: Băng ảnh đầu thẻ Thú triều khi đang báo động.

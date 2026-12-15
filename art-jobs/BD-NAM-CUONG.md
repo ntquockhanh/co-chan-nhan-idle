@@ -1,6 +1,7 @@
 # BD-NAM-CUONG — Bản đồ khu vực Nam Cương (vùng xuất phát)
 
-- Trạng thái: chờ
+- Trạng thái: xong
+- Tạo lúc: 2026-12-14 23:59:14 +0700
 - Tỉ lệ: 3:2
 - Lưu ảnh: art-inbox/BD-NAM-CUONG.png
 - Dùng cho: bản đồ khu vực thám hiểm `src/assets/art/zones/nam-cuong.jpg` (1536×1024); vị trí vùng đo lại trên ảnh rồi sửa `pos` trong `exploreZones.ts`.

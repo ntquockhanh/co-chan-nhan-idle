@@ -1,6 +1,7 @@
 # SH-LOI-QUAN — Sào huyệt · Hang Lôi Quan Lang
 
-- Trạng thái: chờ
+- Trạng thái: xong
+- Tạo lúc: 2026-12-14 23:57:23 +0700
 - Tỉ lệ: 2:1
 - Lưu ảnh: art-inbox/SH-LOI-QUAN.png
 - Dùng cho: Ảnh đầu thẻ sào huyệt Hang Lôi Quan Lang.

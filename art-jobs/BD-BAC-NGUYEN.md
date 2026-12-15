@@ -1,6 +1,7 @@
 # BD-BAC-NGUYEN — Bản đồ khu vực Bắc Nguyên (vùng xuất phát)
 
-- Trạng thái: chờ
+- Trạng thái: xong
+- Tạo lúc: 2026-12-15 00:00:56 +0700
 - Tỉ lệ: 3:2
 - Lưu ảnh: art-inbox/BD-BAC-NGUYEN.png
 - Dùng cho: bản đồ khu vực thám hiểm `src/assets/art/zones/bac-nguyen.jpg` (1536×1024); vị trí vùng đo lại trên ảnh rồi sửa `pos` trong `exploreZones.ts`.

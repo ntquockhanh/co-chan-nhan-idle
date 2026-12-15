@@ -1,6 +1,7 @@
 # SH-ANH-BAO — Sào huyệt · Động Ảnh Báo
 
-- Trạng thái: chờ
+- Trạng thái: xong
+- Tạo lúc: 2026-12-14 23:56:44 +0700
 - Tỉ lệ: 2:1
 - Lưu ảnh: art-inbox/SH-ANH-BAO.png
 - Dùng cho: Ảnh đầu thẻ sào huyệt Động Ảnh Báo.

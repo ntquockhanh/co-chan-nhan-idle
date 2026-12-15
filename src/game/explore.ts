@@ -29,6 +29,10 @@ import { packEnemy, packMember, rollPackSize, routeScale } from "./packs";
 import { rollWildGu } from "./wildGuHost";
 import { KING_WILD_GU, WILD_GU_CAPTURE } from "../data/wildGuHost";
 import { guUtil } from "./guUtil";
+import { OBSTACLE_BY_ID, OBSTACLE_CHANCE, OBSTACLE_STR, obstaclesOf, type ObstacleChoice, type ObstacleDef, type ObstacleEffect, type ObstacleNeed } from "../data/obstacles";
+import { ZONE_ICON } from "../data/zoneLinks";
+import { permaStrength } from "./strength";
+import { bodyOf } from "./vitality";
 
 /** Vùng hang động (Cổ chiếu sáng có tác dụng) */
 const CAVE_ZONE = /hang|khe-da|bach-cot/;
@@ -81,6 +85,13 @@ export interface ExploreSummary {
 }
 
 export const log = (p: Progress, msg: string) => { p.log.unshift(msg); if (p.log.length > LOG_MAX) p.log.length = LOG_MAX; };
+/** Số dòng nhật ký đường đi có giờ giữ lại (bảng Nhật ký ở màn lên đường) */
+export const EXPLORE_LOG_MAX = 30;
+/** Ghi kết quả vừa đặt vào `p.lastExplore` thành một dòng nhật ký có giờ (bỏ qua kết quả rỗng) */
+const keepLog = (p: Progress, title: string) => {
+  const l = p.lastExplore;
+  if (l?.text) p.exploreLog = [{ at: l.at, title, text: l.text, tone: l.tone }, ...(p.exploreLog ?? [])].slice(0, EXPLORE_LOG_MAX);
+};
 const addMat = (p: Progress, sum: ExploreSummary | null, id: string, n: number) => {
   p.materials[id] = (p.materials[id] ?? 0) + n;
   if (sum) sum.materials[id] = (sum.materials[id] ?? 0) + n;
@@ -126,6 +137,9 @@ function effectiveZone(p: Progress): ExploreZone {
 /** Rút một sự kiện theo vùng (dùng để rút trước các lối ở ngã rẽ) */
 export function rollEventId(p: Progress, rand: () => number = Math.random): string {
   const zone = effectiveZone(p);
+  // chướng ngại vật: đi tới đâu gặp tới đó (đường farm gặp nhiều hơn điểm lớn)
+  const obs = obstaclesOf(zone.id, ZONE_ICON[zone.id]);
+  if (obs.length && rand() < OBSTACLE_CHANCE[zone.kind]) return obs[Math.floor(rand() * obs.length)].id;
   const util = guUtil(p);
   // Cổ trinh sát: dễ gặp vật liệu, tránh tai nạn
   const scoutMult = (e: ExploreEventDef) => (e.id === "nhat-vat-lieu" || e.id === "hai-luom" ? 1 + util.scoutFind : BAD.has(e.id) ? 1 - util.scoutAvoid : 1);
@@ -138,6 +152,9 @@ export function exploreTurn(c: Character, p: Progress, sum: ExploreSummary | nul
   const util = guUtil(p);
   p.stamina -= zone.stamina;
   p.totalExplores += 1;
+  // đường farm: đếm lượt, đủ thì báo đã vượt (người chơi chốt 2026-12-15)
+  p.zoneTurns = (p.zoneTurns ?? 0) + 1;
+  if (zone.kind === "duong" && p.zoneTurns === zone.cross) log(p, `Đã vượt qua ${zone.name} — có thể sang đầu bên kia.`);
   if (sum) sum.explores += 1;
   questOnExplore(p);
   mainQuestEvent(p, { type: "explore", danger: zone.danger });
@@ -150,6 +167,7 @@ export function exploreTurn(c: Character, p: Progress, sum: ExploreSummary | nul
     if (!doLog) return;
     log(p, `${zone.name} · ${ev.name}: ${m}`);
     p.lastExplore = { id: ev.id, at: Date.now(), text: m, tone: BAD.has(ev.id) ? "bad" : "good" };
+    keepLog(p, ev.name);
   };
 
   switch (ev.id) {
@@ -193,6 +211,19 @@ export function exploreTurn(c: Character, p: Progress, sum: ExploreSummary | nul
     case "mua-rung": tire(p, 15); say("−15 thể lực"); return;
     case "ran-doc": hurt(p, 0.15); tire(p, 10); say("−15% khí huyết, −10 thể lực"); break;
     default: {
+      // chướng ngại khi đang tự đi: tự chọn cách vượt ít thiệt nhất, không dừng chờ
+      const obs = OBSTACLE_BY_ID[ev.id];
+      if (obs && p.autoExplore) {
+        const ch = autoObstacleChoice(p, obs);
+        const r = applyObstacle(p, obs, ch, Math.random, weights)!;
+        if (doLog) {
+          log(p, `${zone.name} · ${obs.name}: ${ch.label} — ${r.msg}`);
+          p.lastExplore = { id: ev.id, at: Date.now(), text: `${ch.label.replace(/ \(.*\)$/, "")} — ${r.msg}`, tone: r.bad ? "bad" : "neutral" };
+          keepLog(p, obs.name);
+        }
+        settleHp(p, `gặp nạn khi vượt ${obs.name.toLowerCase()}`);
+        return;
+      }
       // sự kiện lựa chọn
       const pending: Progress["pendingEvent"] = { id: ev.id, at: Date.now() };
       if (ev.id === "da-thu") {
@@ -264,7 +295,13 @@ export function resolveEvent(c: Character, p0: Progress, choiceId: string, rand:
   let msg = "Không có gì xảy ra.";
   let outcome: NonNullable<Progress["lastExplore"]>["outcome"];
 
-  switch (`${pe.id}:${choiceId}`) {
+  const obs = OBSTACLE_BY_ID[pe.id];
+  const och = obs?.choices.find((x) => x.id === choiceId);
+  if (obs && och) {
+    const r = applyObstacle(p, obs, och, rand, {} as Record<PathId, number>);
+    if (!r) { msg = canUseObstacle(p, och.need) ? "Không có đồ ăn để nộp." : "Không đủ điều kiện cho cách này."; p.pendingEvent = pe; }
+    else { msg = r.msg; settleHp(p, `gặp nạn khi vượt ${obs.name.toLowerCase()}`); }
+  } else switch (`${pe.id}:${choiceId}`) {
     case "da-thu:danh":
     case "da-thu:danh-tay":
     case "da-thu:thu-phuc": {
@@ -392,6 +429,7 @@ export function resolveEvent(c: Character, p0: Progress, choiceId: string, rand:
       || Object.keys(p.items).some((k) => (p.items[k] ?? 0) > (p0.items[k] ?? 0));
     const hurtNow = p.hp < p0.hp || p.deathCount > p0.deathCount || p.stamina < p0.stamina - 5;
     p.lastExplore = { id: pe.id, at: Date.now(), text: msg, tone: outcome === "win" || (gained && !hurtNow) ? "good" : hurtNow ? "bad" : "neutral", enemyId: pe.enemyId, outcome };
+    keepLog(p, ev.name);
   }
   return { progress: p, message: msg };
 }
@@ -400,6 +438,49 @@ export function resolveEvent(c: Character, p0: Progress, choiceId: string, rand:
 function movesText(r: { moveUses: Record<string, { ok: number; fail: number }> }) {
   const parts = Object.entries(r.moveUses).map(([id, u]) => `${MOVE_BY_ID[id]?.name ?? id} ×${u.ok + u.fail}${u.fail ? ` (${u.fail} thất bại)` : ""}`);
   return parts.length ? ` Sát chiêu: ${parts.join(", ")}.` : "";
+}
+
+/** Có dùng được lựa chọn cần Cổ / sức này không */
+export function canUseObstacle(p: Progress, need: ObstacleNeed | undefined): boolean {
+  if (!need) return true;
+  const u = guUtil(p);
+  if (need === "light") return u.light;
+  if (need === "scout") return u.scoutFind > 0;
+  return bodyOf(p).str + permaStrength(p) >= OBSTACLE_STR;
+}
+
+/** Thiệt hại kỳ vọng của một lựa chọn (để tự đi chọn): 1 điểm = 1 thể lực; 1% khí huyết = 1,5; 1 lượt = 6 (game đặt) */
+const effectCost = (e: ObstacleEffect | undefined) => !e ? 0 : (e.stamina ?? 0) + (e.hpPct ?? 0) * 150 - (e.turns ?? 0) * 6 + (e.food ?? 0) * 5;
+const choiceCost = (ch: ObstacleChoice) => effectCost(ch.cost) + (ch.risk ? ch.risk.chance * effectCost(ch.risk.hit) : 0);
+
+/** Tự đi: chọn cách vượt dùng được, ít thiệt nhất */
+export function autoObstacleChoice(p: Progress, o: ObstacleDef): ObstacleChoice {
+  const usable = o.choices.filter((ch) => canUseObstacle(p, ch.need) && !(ch.cost?.food && !cheapestFood(p)));
+  return usable.reduce((a, b) => (choiceCost(b) < choiceCost(a) ? b : a), usable[0] ?? o.choices[o.choices.length - 1]);
+}
+
+const cheapestFood = (p: Progress) => Object.values(ITEMS).filter((i) => i.heal && (p.items[i.id] ?? 0) > 0).sort((a, b) => a.price - b.price)[0];
+
+/** Áp một hiệu ứng chướng ngại (đột biến p), trả lời kể phần vật phẩm */
+function applyEffect(p: Progress, e: ObstacleEffect, rand: () => number, weights: Record<PathId, number>): string {
+  const bits: string[] = [];
+  if (e.stamina) tire(p, e.stamina);
+  if (e.hpPct) hurt(p, e.hpPct);
+  if (e.turns) p.zoneTurns = Math.max(0, (p.zoneTurns ?? 0) + e.turns);
+  if (e.food) { const f = cheapestFood(p)!; p.items[f.id] -= 1; bits.push(`mất ${f.name} ×1`); }
+  if (e.loot) bits.push(gather(p, null, weights, rand));
+  return bits.join(", ");
+}
+
+/** Vượt chướng ngại bằng lựa chọn `ch` (đột biến p). null: không đủ điều kiện (thiếu Cổ / sức / đồ ăn) */
+export function applyObstacle(p: Progress, o: ObstacleDef, ch: ObstacleChoice, rand: () => number = Math.random, weights: Record<PathId, number> = {} as Record<PathId, number>): { msg: string; bad: boolean } | null {
+  if (!canUseObstacle(p, ch.need) || (ch.cost?.food && !cheapestFood(p))) return null;
+  void o;
+  const extra = ch.cost ? applyEffect(p, ch.cost, rand, weights) : "";
+  const hit = !!ch.risk && rand() < ch.risk.chance;
+  const extra2 = hit ? applyEffect(p, ch.risk!.hit, rand, weights) : "";
+  const msg = (hit ? ch.bad ?? ch.ok : ch.ok) + [extra, extra2].filter(Boolean).map((x) => ` (${x})`).join("");
+  return { msg, bad: hit };
 }
 
 export const BOOK_CHANCE_CORPSE = 0.1; // thi thể Cổ Sư mang chiêu thư (game)

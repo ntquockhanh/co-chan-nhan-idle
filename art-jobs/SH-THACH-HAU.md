@@ -1,6 +1,6 @@
 # SH-THACH-HAU — Sào huyệt · Ổ Thạch Hầu Vương
 
-- Trạng thái: đã tạo
+- Trạng thái: xong
 - Tạo lúc: 2026-12-14 18:01:24 +0700
 - Tỉ lệ: 2:1
 - Lưu ảnh: art-inbox/SH-THACH-HAU.png
