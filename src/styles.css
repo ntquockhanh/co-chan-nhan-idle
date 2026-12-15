@@ -1934,6 +1934,9 @@ span.good-thumb { cursor: inherit; }
 .wmap-img { position: absolute; left: 0; top: 0; max-width: none; pointer-events: none; }
 /* tranh vực, tranh khu: mép tan vào tranh bên dưới */
 .wmap-soft { mask-image: radial-gradient(ellipse closest-side, #000 70%, transparent); }
+/* tranh ô địa danh: lớp mỗi vực có mặt nạ ranh giới (WorldMap.tsx), từng ô loang mép để ô kề nhau hoà vào nhau */
+.wmap-vd { position: absolute; left: 0; top: 0; pointer-events: none; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+.wmap-vd-tile { -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cfilter id='b' x='-.2' y='-.2' width='1.4' height='1.4'%3E%3CfeGaussianBlur stdDeviation='1.5'/%3E%3C/filter%3E%3Crect x='3' y='3' width='94' height='94' filter='url(%23b)'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cfilter id='b' x='-.2' y='-.2' width='1.4' height='1.4'%3E%3CfeGaussianBlur stdDeviation='1.5'/%3E%3C/filter%3E%3Crect x='3' y='3' width='94' height='94' filter='url(%23b)'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
 .wmap-fog { position: absolute; left: 0; top: 0; pointer-events: none; }
 .wmap-ov { position: absolute; inset: 0; pointer-events: none; }
 .wmap-ov > button, .wmap-ov > [role="dialog"] { pointer-events: auto; }

@@ -316,3 +316,8 @@ Mẫu: `- 2026-12-08 [A] …`
 - Cách 2: viết 16 file việc `art-jobs/BD-VD-*.md` (kiểu 2) — tranh cho từng ô lưới địa danh, vị trí % khớp `worldSites.ts`. Ghi ở `ART-PROMPTS.md`, `BANG-VIEC.md`.
 
 - Đã tạo đủ 16 tranh BD-VD bằng Gemini (ảnh 4:3, 2336×1752, lưu `art-inbox/BD-VD-*.png`, không vào git). Gemini không có 3:2 nên vị trí dọc trong prompt quy sang 4:3 (`v' ≈ 5.6 + 0.889·v`) và thêm dải sương mép trên / dưới để cắt giữa về 3:2. Mọi ảnh có dấu sao Gemini nhỏ ở góc phải dưới, cần cắt khi ghép. Chưa ghép vào game.
+
+## 2026-12-15 — [A] Ghép 16 tranh ô địa danh vào bản đồ lớn
+- Ảnh: `src/assets/art/vien-dia/bd-vd-*.jpg` (cắt giữa 4:3 → 3:2, 1536×1024, che dấu sao Gemini), khai báo ở `src/data/vienDiaArt.ts` (`SITE_TILES`: vực, ảnh, khung trên Ngũ Vực).
+- `WorldMap.tsx`: mỗi vực một lớp có mặt nạ theo ranh giới (`worldMapShapes.ts`, loang mép `REGION_EDGE_BLUR` = 6 px) chứa các ô của vực; ô hiện dần theo `AREA_FADE` tính trên cỡ ô, ngoài khung nhìn thì không vẽ; vẽ dưới tranh khu. Mỗi ô loang mép ~3–6% (CSS `.wmap-vd-tile`). Bỏ cách 1 (tranh khu vực đặt giữa vực cho mọi người chơi) vì ô đã phủ kín.
+- Soát 1440×900 và 390×844 năm vực, không lỗi console. Chỗ hai ô kề nhau hiện thành dải sương mỏng.

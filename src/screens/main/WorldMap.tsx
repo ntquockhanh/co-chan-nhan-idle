@@ -13,6 +13,8 @@ import { WORLD_SITES } from "../../data/worldSites";
 import { siteBlock, siteCost, siteLock, travelToSite } from "../../game/worldTravel";
 import { LOCAL_AREAS } from "../../data/localAreas";
 import { ZONE_MAPS } from "../../data/zoneMaps";
+import { SITE_TILES } from "../../data/vienDiaArt";
+import { WORLD_SHAPES } from "../worldMapShapes";
 import { ZONE_ICON } from "../../data/zoneLinks";
 import { ZONE_ICON_ART } from "../../art/zoneIcons";
 import { PLACE_ART } from "../../data/placeArt";
@@ -41,6 +43,12 @@ const ZOOM_STEP = 1.6;
 const SITE_ZOOM = 2.5;
 /** Từ mức phóng này mới hiện tên địa danh (dưới mức này chỉ hiện dấu cho đỡ chen chữ) */
 const SITE_LABEL_Z = 1.5;
+/** Độ loang mép tranh ô địa danh ở ranh giới vực (pixel tranh Ngũ Vực) */
+const REGION_EDGE_BLUR = 6;
+/** Mặt nạ theo ranh giới từng vực, mép loang: tranh ô địa danh không lấn sang vực bên cạnh */
+const REGION_MASK = Object.fromEntries(REGION_IDS.map((r) => [r, `url("data:image/svg+xml,${encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" width="${WORLD_W}" height="${WORLD_H}" viewBox="0 0 ${WORLD_W} ${WORLD_H}"><filter id="b"><feGaussianBlur stdDeviation="${REGION_EDGE_BLUR}"/></filter><path d="${WORLD_SHAPES[r].path}" filter="url(#b)"/></svg>`,
+)}")`])) as Record<RegionId, string>;
 
 interface Props { c: Character; p: Progress; onVillage: () => void; onMsg: (m: string) => void }
 
@@ -71,13 +79,16 @@ export default function WorldMap({ c, p, onVillage, onMsg }: Props) {
   const points = useMemo(() => fogPoints(c, p), [c, p.visitedZones, p.exploreZone, p.rank]); // eslint-disable-line react-hooks/exhaustive-deps
   const known = useMemo(() => knownZones(p), [p.visitedZones, p.exploreZone, p.rank]); // eslint-disable-line react-hooks/exhaustive-deps
   const areas = [...new Set([home, p.areaKey, ...Object.keys(ROUTE_AREAS)])].filter((k) => k !== SITE_AREA);
-  /** tranh khu được vẽ: khu đi được + tranh khu của cả năm vực (người vực khác cũng thấy, đặt giữa tranh vực) để phóng đâu cũng có lớp chi tiết */
-  const paintAreas = [...new Set([...areas, ...REGION_IDS.filter((r) => ZONE_MAPS[r])])];
 
   const { w, h } = size;
   const S = (x: number, y: number): [number, number] => [w / 2 + (x - cam.x) * cam.z, h / 2 + (y - cam.y) * cam.z];
   const aArea = smooth(AREA_FADE, cam.z / zArea);
   const aRegion = (r: RegionId) => { const b = REGION_RECT[r]; return smooth(REGION_FADE, cam.z / Math.min(w / b.w, h / b.h)); };
+  /** Độ rõ của tranh ô địa danh: hiện dần khi phóng tới gần mức ô vừa khung; ngoài khung nhìn thì không vẽ */
+  const tileAlpha = (t: { x: number; y: number; w: number; h: number }) => {
+    const [x0, y0] = S(t.x, t.y), [x1, y1] = S(t.x + t.w, t.y + t.h);
+    return x1 < 0 || y1 < 0 || x0 > w || y0 > h ? 0 : smooth(AREA_FADE, cam.z / Math.min(w / t.w, h / t.h));
+  };
   const areaName = (k: string) => AREA_SHORT[k] ?? ROUTE_AREAS[k]?.name ?? LOCAL_AREAS.find((a) => a.id === k)?.name ?? REGIONS[k as RegionId]?.name ?? k;
 
   /** Chạm một vùng trong khu đang ở: dấu nhân vật nhảy tới ngay (tốn thể lực, có thể gặp biến cố giữa đường) */
@@ -116,7 +127,17 @@ export default function WorldMap({ c, p, onVillage, onMsg }: Props) {
             return a > 0.01 && <img key={r} className="wmap-img wmap-soft" src={REGION_MAPS[r].img} alt="" draggable={false}
               style={{ left: b.x, top: b.y, width: b.w, height: b.h, opacity: a }} />;
           })}
-          {aArea > 0.01 && paintAreas.map((k) => {
+          {/* tranh ô địa danh, cắt theo ranh giới vực, dưới tranh khu */}
+          {REGION_IDS.map((r) => {
+            const tiles = SITE_TILES.filter((t) => t.region === r).map((t) => [t, tileAlpha(t)] as const).filter(([, a]) => a > 0.01);
+            return tiles.length > 0 && (
+              <div key={r} className="wmap-vd" style={{ width: WORLD_W, height: WORLD_H, maskImage: REGION_MASK[r], WebkitMaskImage: REGION_MASK[r] }}>
+                {tiles.map(([t, a]) => <img key={t.img} className="wmap-img wmap-vd-tile" src={t.img} alt="" draggable={false}
+                  style={{ left: t.x, top: t.y, width: t.w, height: t.h, opacity: a }} />)}
+              </div>
+            );
+          })}
+          {aArea > 0.01 && areas.map((k) => {
             const b = areaBox(c, k);
             return ZONE_MAPS[k] && <img key={k} className="wmap-img wmap-soft" src={ZONE_MAPS[k]} alt="" draggable={false}
               style={{ left: b.x, top: b.y, width: b.w, height: b.h, opacity: aArea }} />;

@@ -59,7 +59,7 @@ Hiện đá vẽ bằng CSS (`.den-rock` trong `styles.css`). Cần kiểu 3 (ic
 - **Cửa hầm Bí địa**: cửa đá thấp khoét vào thềm đá dưới sân Đại điện, hai Cổ Sư canh, đèn lồng (ngang khoảng 63%, 58%; dọc khoảng 57%, 53%).
 - (Tuỳ chọn) icon thay cho icon vẽ tay `herb` / `lair`.
 
-## Tranh khu cho địa danh bản đồ lớn (2026-12-15) — đã tạo, chờ ghép
+## Tranh khu cho địa danh bản đồ lớn (2026-12-15) — xong (đã ghép 2026-12-15)
 16 tranh kiểu 2, file việc `art-jobs/BD-VD-*.md`: Nam Cương 6 (NC-1…6), Bắc Nguyên 4, Trung Châu 2, Đông Hải 2, Tây Mạc 2. Mỗi vực chia lưới ô 3:2 không chồng nhau; mỗi tranh vẽ các địa danh nằm trong ô, vị trí % khớp `src/data/worldSites.ts`. Khung trên Ngũ Vực ghi trong từng file.
 - Sau khi có ảnh: lưu `src/assets/art/vien-dia/bd-vd-*.jpg` 1536×1024, khai báo một bảng ô (khung + ảnh), vẽ trong `WorldMap.tsx` như tranh khu nhưng **cắt theo ranh giới vực** (`worldMapShapes.ts`) vì ô lấn sang vực bên cạnh; vẽ dưới tranh khu Thanh Mao / thương đội / Tam Xoa. Khi đủ tranh thì bỏ tranh khu vực (`zones/<vực>.jpg` đặt giữa vực, cách 1).
 - Hình dáng từng nơi là tự chế theo tên / loại nơi (nguyên tác không tả); ghi chú nguyên tác có hình (thành đá đen Thiết gia, làng người trứng…) thì dùng.

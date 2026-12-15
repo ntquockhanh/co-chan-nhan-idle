@@ -7,7 +7,6 @@ Mẫu: `- [A] <việc> — file: src/game/x.ts, src/data/y.ts — từ 2026-12-0
 ## Đang làm
 
 ## Chờ (người chơi chốt / nhờ bên kia)
-- [A] ghép 16 tranh `art-jobs/BD-VD-*.md` (đã tạo bằng Gemini 2026-12-15, ảnh ở `art-inbox/`) vào `WorldMap.tsx`: cắt 4:3 → 3:2, bỏ dấu sao góc, cắt theo hình vực (xem `ART-PROMPTS.md`, mục "Tranh khu cho địa danh bản đồ lớn").
 - Nhờ [B]: vẽ thêm toà Dược đường và cửa hầm Bí địa vào ảnh Gia tộc (ngang + dọc), báo [A] đo lại vị trí (`CLAN_MAP`, `CLAN_TALL_POS` trong `navMap.ts`). Danh sách ở `ART-PROMPTS.md`, mục "Dược đường, Bí địa".
 - Để sau: đổ thạch giai đoạn 2 — sòng lớn ở Thương gia thành (quầy giá cao, Cổ tam chuyển, chuyên gia mổ đá).
 - Nhờ [B]: vẽ hình cho sòng đổ thạch (danh sách ở `ART-PROMPTS.md`, mục "Sòng đổ thạch").

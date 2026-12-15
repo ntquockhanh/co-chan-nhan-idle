@@ -1,6 +1,6 @@
 # BD-VD-BN-4 — Tranh khu cho cụm địa danh Bắc Nguyên 4/4 (bản đồ lớn, phóng vào)
 
-- Trạng thái: đã tạo (2026-12-15, Gemini, ảnh 4:3 2336×1752 ở art-inbox; Gemini không có 3:2 nên vị trí dọc trong prompt đã quy sang 4:3 và thêm một dải sương mép trên, mép dưới. Khi đưa vào game: cắt giữa về 3:2, bỏ dấu sao Gemini ở góc phải dưới)
+- Trạng thái: xong, đã ghép vào bản đồ (2026-12-15, Gemini, ảnh 4:3 2336×1752 ở art-inbox; Gemini không có 3:2 nên vị trí dọc trong prompt đã quy sang 4:3 và thêm một dải sương mép trên, mép dưới. Khi đưa vào game: cắt giữa về 3:2, bỏ dấu sao Gemini ở góc phải dưới)
 - Tỉ lệ: 3:2
 - Lưu ảnh: art-inbox/BD-VD-BN-4.png
 - Dùng cho: `src/assets/art/vien-dia/bd-vd-bn-4.jpg` (1536×1024), đặt trên tranh Ngũ Vực ở khung x 1017, y 119, rộng 252, cao 168 (pixel Ngũ Vực 1536×1024); hiện khi phóng vào, như tranh khu. Vị trí % trong prompt khớp toạ độ địa danh trong `src/data/worldSites.ts`.
