@@ -23,7 +23,7 @@ export const NAV_MAP_ART: { tall: string | null; wide: string | null } = { tall:
 /** Đoàn ngựa thương đoàn chạy trên bản đồ (Gemini TD-01, đã tách nền), quay mặt sang trái */
 export const CARAVAN_ART = thuongDoan;
 
-export type NavTab = "tu-luyen" | "tham-hiem" | "nhiem-vu" | "co-trung" | "giao-dich" | "thuong-doan" | "dau-gia" | "co-pho" | "nhan-vat" | "khach-diem" | "nha-nom" | "nha-vuon" | "nha-rao" | "kho-gia-toc";
+export type NavTab = "tu-luyen" | "tham-hiem" | "nhiem-vu" | "co-trung" | "giao-dich" | "thuong-doan" | "dau-gia" | "co-pho" | "nhan-vat" | "khach-diem" | "nha-nom" | "nha-vuon" | "nha-rao" | "kho-gia-toc" | "duoc-duong" | "bi-dia" | "giang-duong" | "san-dau" | "dai-dien";
 export type NavPlace = "tham-hiem" | "gia-toc" | "nha" | "giao-dich" | "thuong-doan" | "dau-gia" | "khach-diem";
 
 export interface NavPlaceInfo {
@@ -52,7 +52,7 @@ export const NAV_SPOTS: NavSpot[] = [
   { id: "tham-hiem", label: "Thám hiểm", icon: "mountain", x: 74, y: 17, wx: 74, wy: 14.5,
     tabs: [{ tab: "tham-hiem", label: "Thám hiểm" }] },
   { id: "gia-toc", label: "Gia tộc", icon: "clan", x: 26, y: 34, wx: 41.7, wy: 32,
-    tabs: [{ tab: "nhiem-vu", label: "Nhiệm vụ" }, { tab: "co-pho", label: "Cẩm nang" }, { tab: "kho-gia-toc", label: "Kho gia tộc" }] },
+    tabs: [{ tab: "nhiem-vu", label: "Nhiệm vụ" }, { tab: "co-pho", label: "Cẩm nang" }, { tab: "giang-duong", label: "Giảng đường" }, { tab: "san-dau", label: "Sân đấu võ" }, { tab: "dai-dien", label: "Đại điện" }, { tab: "kho-gia-toc", label: "Kho gia tộc" }, { tab: "duoc-duong", label: "Dược đường" }, { tab: "bi-dia", label: "Bí địa" }] },
   { id: "nha", label: "Nhà", icon: "home", x: 86, y: 60, wx: 70, wy: 61,
     tabs: [{ tab: "nhan-vat", label: "Nhân vật" }, { tab: "tu-luyen", label: "Tu luyện" }, { tab: "co-trung", label: "Cổ trùng" },
       { tab: "nha-nom", label: "Hình nộm" }, { tab: "nha-vuon", label: "Vườn" }, { tab: "nha-rao", label: "Hàng rào" }] },
@@ -117,17 +117,22 @@ export interface SubMap {
 export const CLAN_MAP: SubMap = {
   art: giaTocNgang, ratio: 1344 / 756, fit: "scroll",
   spots: [
-    { id: "dai-dien", label: "Đại điện", icon: "clan", x: 63, y: 21, tabs: [] },
-    { id: "hoc-duong", label: "Học đường", icon: "hint", x: 25, y: 41, tabs: [{ tab: "co-pho", label: "Cẩm nang" }] },
+    { id: "dai-dien", label: "Đại điện", icon: "clan", x: 63, y: 21, tabs: [{ tab: "dai-dien", label: "Đại điện" }] },
+    { id: "hoc-duong", label: "Học đường", icon: "hint", x: 25, y: 41, tabs: [{ tab: "giang-duong", label: "Giảng đường" }, { tab: "co-pho", label: "Cẩm nang" }] },
     // Game: mới vào game thì tới đây chọn bản mệnh Cổ (người chơi chốt 2026-12-14)
     { id: "kho", label: "Kho gia tộc", icon: "bag", x: 84, y: 50, tabs: [{ tab: "kho-gia-toc", label: "Kho gia tộc" }] },
-    { id: "san-dau", label: "Sân đấu võ", icon: "fight", x: 46, y: 72, tabs: [] },
+    { id: "san-dau", label: "Sân đấu võ", icon: "fight", x: 46, y: 72, tabs: [{ tab: "san-dau", label: "Sân đấu võ" }] },
     { id: "bang-nhiem-vu", label: "Bảng nhiệm vụ", icon: "flag", x: 71, y: 76, tabs: [{ tab: "nhiem-vu", label: "Nhiệm vụ" }] },
+    // Game (người chơi chốt 2026-12-15): Dược đường tạm đặt ở dãy nhà thấp dưới học đường; Bí địa là cửa hầm dưới thềm đá trước Đại điện.
+    // Chờ [B] vẽ lại ảnh có toà Dược đường và cửa hầm thì đo lại vị trí.
+    { id: "duoc-duong", label: "Dược đường", icon: "herb", x: 17, y: 57, tabs: [{ tab: "duoc-duong", label: "Dược đường" }] },
+    { id: "bi-dia", label: "Bí địa", icon: "lair", x: 63, y: 58, tabs: [{ tab: "bi-dia", label: "Bí địa" }] },
   ],
 };
 /** Gia tộc ảnh dọc 9:16 (GT-MAP-DOC) cho khung đứng: cùng công trình, vị trí đo lại */
 const CLAN_TALL_POS: Record<string, [number, number]> = {
   "dai-dien": [66, 26], "hoc-duong": [20, 46], kho: [85, 50], "san-dau": [46, 66], "bang-nhiem-vu": [79, 74],
+  "duoc-duong": [16, 56], "bi-dia": [57, 53],
 };
 export const CLAN_MAP_TALL: SubMap = {
   art: giaTocDoc, ratio: 756 / 1344, fit: "contain",

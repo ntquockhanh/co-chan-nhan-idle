@@ -1,11 +1,11 @@
 // Kho gia tộc: đổi cống hiến, hầm Cổ (lệnh bài đặc cách), nộp đồ lấy cống hiến. Hàm thuần: nhận Progress / now, trả bản mới.
-import { CAVE_PER_WEEK, CAVE_VALUE, DONATE_DAILY_CAP, DONATE_RATIO, R2_PER_WEEK, TIDE_TOKEN_TOP, VAULT_GOODS, WEEK_MS, type VaultGood } from "../data/clanVault";
+import { DONATE_DAILY_CAP, DONATE_RATIO, R2_PER_WEEK, TIDE_TOKEN_TOP, VAULT_GOODS, WEEK_MS, type VaultGood } from "../data/clanVault";
 import { GU_GAME, ITEMS, RECIPES } from "../data/guGame";
 import { LOOT_BY_ID } from "../data/exploreLoot";
 import { SIGNATURE_GU } from "../data/tide";
 import { addContrib } from "./contrib";
 import { hasVital, newGu } from "./guSystem";
-import { basePrice, guValue, seeded } from "./trade";
+import { basePrice, guValue } from "./trade";
 import type { Character, Progress } from "./types";
 
 const LOG_MAX = 40;
@@ -34,11 +34,10 @@ export function cheapestCost(c: Character, p: Progress, now = Date.now()) {
   return costs.length ? Math.min(...costs) : Infinity;
 }
 
-/** Lý do được vào kho: chọn Cổ thưởng (chưa có bản mệnh), có lệnh bài, đủ cống hiến đổi một món; null = kho khoá */
-export type VaultAccess = "thuong" | "lenh-bai" | "cong-hien" | null;
+/** Lý do được vào kho: chọn Cổ thưởng (chưa có bản mệnh), đủ cống hiến đổi một món; null = kho khoá */
+export type VaultAccess = "thuong" | "cong-hien" | null;
 export function vaultAccess(c: Character, p: Progress, now = Date.now()): VaultAccess {
   if (!hasVital(p)) return "thuong";
-  if (p.clan.tokens > 0) return "lenh-bai";
   if (p.clan.contrib >= cheapestCost(c, p, now)) return "cong-hien";
   return null;
 }
@@ -64,42 +63,17 @@ export function exchangeGood(c: Character, p: Progress, g: VaultGood, now = Date
   return next;
 }
 
-// ── Hầm Cổ (lệnh bài đặc cách) ──
-/** Cổ tam chuyển bày trong hầm tuần này (cùng tuần thì như nhau) */
-export function caveGu(now = Date.now()): string[] {
-  const pool = Object.keys(GU_GAME).filter((id) => {
-    const v = basePrice("gu", id);
-    // bỏ Cổ chỉ có ở wiki Cổ Tiên Lộ (chưa rõ trong nguyên tác)
-    return GU_GAME[id].rank === 3 && v >= CAVE_VALUE[0] && v <= CAVE_VALUE[1] && !SIGNATURE_GU.includes(id) && !GU_GAME[id].desc.includes("Cổ Tiên Lộ");
-  }).sort();
-  const r = seeded(`ham-co:${weekKey(now)}`);
-  const out: string[] = [];
-  while (out.length < Math.min(CAVE_PER_WEEK, pool.length)) {
-    const id = pool[Math.floor(r() * pool.length)];
-    if (!out.includes(id)) out.push(id);
-  }
-  return out;
-}
-
-/** Dùng một lệnh bài xuống hầm chọn một con Cổ */
-export function takeFromCave(p: Progress, id: string, now = Date.now()): Progress {
-  if (p.clan.tokens < 1 || !caveGu(now).includes(id)) return p;
-  const next = clone(p);
-  next.clan.tokens -= 1;
-  next.gu = [...next.gu, newGu(id, "mua", next.rank)];
-  log(next, `Dùng lệnh bài đặc cách xuống hầm Cổ, chọn ${GU_GAME[id].name}. Cần luyện hóa trước khi dùng.`);
-  return next;
-}
-
-// ── Nộp cho tộc lấy cống hiến ──
-const donatedKey = (kind: "gu" | "mat", id: string, now: number) => `${dayKey(now)}|${kind}|${id}`;
-export const donateLeftToday = (p: Progress, kind: "gu" | "mat", id: string, now = Date.now()) =>
+// ── Nộp cho tộc lấy cống hiến (Dược đường dùng chung, kèm hệ số trưng thu) ──
+export type DonateKind = "gu" | "mat" | "item";
+const donatedKey = (kind: DonateKind, id: string, now: number) => `${dayKey(now)}|${kind}|${id}`;
+export const donateLeftToday = (p: Progress, kind: DonateKind, id: string, now = Date.now()) =>
   Math.max(0, DONATE_DAILY_CAP[kind] - (p.clan.donated[donatedKey(kind, id, now)] ?? 0));
 
-/** Cống hiến nhận được khi nộp: một con Cổ cụ thể (theo độ bền) hoặc một đơn vị vật liệu */
-export function donateValue(kind: "gu" | "mat", id: string, p?: Progress, uid?: string) {
-  if (kind === "gu") { const g = p?.gu.find((x) => x.uid === uid); return g ? Math.floor(guValue(g) * DONATE_RATIO) : 0; }
-  return Math.floor(basePrice("mat", id) * DONATE_RATIO);
+/** Cống hiến nhận được khi nộp: một con Cổ cụ thể (theo độ bền), một đơn vị vật liệu / vật phẩm; `mult` = hệ số trưng thu */
+export function donateValue(kind: DonateKind, id: string, p?: Progress, uid?: string, mult = 1) {
+  if (kind === "gu") { const g = p?.gu.find((x) => x.uid === uid); return g ? Math.floor(guValue(g) * DONATE_RATIO * mult) : 0; }
+  const base = basePrice(kind, id);
+  return base > 0 ? Math.max(1, Math.floor(base * DONATE_RATIO * mult)) : 0; // món rẻ (1–2 ◆) vẫn được 1 cống hiến
 }
 
 /** Cổ nộp được: không phải bản mệnh, không đang luyện hóa */
@@ -108,21 +82,23 @@ export const guDonatable = (p: Progress, uid: string) => {
   return !!g && !g.vital && !(p.activity === "luyen-hoa" && p.refiningUid === uid);
 };
 
-/** Nộp vật liệu (qty) hoặc một con Cổ (uid) cho tộc */
-export function donate(p: Progress, kind: "gu" | "mat", id: string, qty = 1, uid?: string, now = Date.now()): Progress {
-  const n = kind === "gu" ? 1 : Math.min(qty, p.materials[id] ?? 0, donateLeftToday(p, kind, id, now));
+/** Nộp vật liệu / vật phẩm (qty) hoặc một con Cổ (uid) cho tộc; `mult` = hệ số trưng thu (Dược đường thời lang triều) */
+export function donate(p: Progress, kind: DonateKind, id: string, qty = 1, uid?: string, now = Date.now(), mult = 1): Progress {
+  const have = kind === "mat" ? p.materials[id] ?? 0 : kind === "item" ? p.items[id] ?? 0 : 1;
+  const n = kind === "gu" ? 1 : Math.min(qty, have, donateLeftToday(p, kind, id, now));
   if (n < 1 || donateLeftToday(p, kind, id, now) < 1) return p;
   if (kind === "gu" && (!uid || !guDonatable(p, uid) || p.gu.find((g) => g.uid === uid)!.defId !== id)) return p;
-  const each = donateValue(kind, id, p, uid);
+  const each = donateValue(kind, id, p, uid, mult);
   if (each <= 0) return p;
   const next = clone(p);
   const today = `${dayKey(now)}|`;
   for (const k of Object.keys(next.clan.donated)) if (!k.startsWith(today)) delete next.clan.donated[k];
   next.clan.donated[donatedKey(kind, id, now)] = (next.clan.donated[donatedKey(kind, id, now)] ?? 0) + n;
   if (kind === "gu") next.gu = next.gu.filter((g) => g.uid !== uid);
+  else if (kind === "item") next.items = { ...next.items, [id]: next.items[id] - n };
   else next.materials = { ...next.materials, [id]: next.materials[id] - n };
   const got = addContrib(next, each * n);
-  const name = kind === "gu" ? GU_GAME[id].name : LOOT_BY_ID[id]?.name ?? id;
+  const name = kind === "gu" ? GU_GAME[id].name : kind === "item" ? ITEMS[id].name : LOOT_BY_ID[id]?.name ?? id;
   log(next, `Nộp ${name}${n > 1 ? ` ×${n}` : ""} cho tộc: +${each * n} cống hiến.${got ? ` Gia tộc ban ${got} lệnh bài đặc cách.` : ""}`);
   return next;
 }

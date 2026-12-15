@@ -49,6 +49,8 @@ export interface EnemyDef extends Fighter {
   wildGu?: string[];
   /** Thú độc nhất (chân truyền, không gặp ngoài hoang dã / thủ vệ / nhiệm vụ) */
   unique?: boolean;
+  /** Đối thủ là người (khảo hạch sân đấu): vẽ hình người thay vì thú */
+  human?: { gender: "nam" | "nu"; accent: string };
 }
 
 export const ENEMIES: EnemyDef[] = [
@@ -194,7 +196,8 @@ const SELF_STATUS: StatusId[] = ["regen", "shield"];
 const DOT: StatusId[] = ["burn", "poison", "bleed"];
 
 function beastUnit(e: EnemyDef, side: Side, hp?: number, petUid?: string): Unit {
-  const t = beastTrait(e.id);
+  // đối thủ là người (khảo hạch): đánh bằng quyền cước, không mang lưu phái thú
+  const t = e.human ? { path: null, skill: "Quyền cước" } as ReturnType<typeof beastTrait> : beastTrait(e.id);
   return {
     side, name: e.name, rank: e.rank, king: e.king, hp: hp ?? e.hp, maxHp: e.hp, atk: e.atk, def: e.def, speed: e.speed,
     path: t.path, crit: CRIT_BASE + (t.crit ?? 0), dodgeAdd: pathTrait(t.path)?.dodge ?? 0,

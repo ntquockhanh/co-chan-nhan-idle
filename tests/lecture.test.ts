@@ -1,0 +1,57 @@
+const LS: Record<string, string> = {}; (globalThis as any).localStorage = { getItem: (k: string) => LS[k] ?? null, setItem: (k: string, v: string) => { LS[k] = v; }, removeItem: (k: string) => { delete LS[k]; } };
+import { newProgress, setActivity, tick } from "../src/game/progression";
+import { answerQuiz, booksLeft, lecturePath, lectureToday, quizFor, readBook, startLecture } from "../src/game/academyLecture";
+import { BOOK_COST, BOOK_PER_WEEK, BOOK_XP, LECTURE_S, LECTURE_XP, QUIZ_ALL_BONUS, QUIZ_XP } from "../src/data/academyLecture";
+import { xpOf } from "../src/game/paths";
+import { GU_GAME } from "../src/data/guGame";
+import { spotOf, subSpotOf } from "../src/data/navMap";
+import { loadSave } from "../src/game/save";
+let fail = 0; const ok = (cnd: unknown, m: string) => { if (!cnd) { fail++; console.log("FAIL", m); } else console.log("ok", m); };
+const c: any = { name: "Giáp", gender: "nam", regionId: "nam-cuong", factionId: "co-nguyet", aptitude: { percent: 50 }, createdAt: 0 };
+const now = Date.now();
+// người chơi có bản mệnh Nguyệt Quang → lưu phái chính Nguyệt đạo; đặt lĩnh ngộ để mainPath rõ ràng
+const base: any = { ...newProgress(c), clan: { contrib: 500, earned: 500, tokens: 0, bought: {}, donated: {} } };
+const path = lecturePath(base, now);
+ok(lecturePath(base, now) === path, "cùng ngày cùng lưu phái");
+let p: any = startLecture(setActivity(base, "nghe-giang"), now);
+ok(p.activity === "nghe-giang" && lectureToday(p, now).path === path, "bắt đầu nghe giảng");
+const x0 = xpOf(p, path as any);
+for (let i = 0; i < LECTURE_S / 60 - 1; i++) p = tick(c, p, 60);
+ok(!lectureToday(p).heard && p.activity === "nghe-giang", "chưa đủ giờ thì chưa xong");
+p = tick(c, p, 61);
+ok(lectureToday(p).heard && p.activity === "nghi", "nghe đủ giờ: tan buổi, về nghỉ");
+const gained = xpOf(p, path as any) - x0;
+ok(gained > 0 && gained <= LECTURE_XP, "nhận lĩnh ngộ nghe giảng (lưu phái phụ được một nửa)");
+ok(startLecture(setActivity(p, "nghe-giang")).lecture.heard, "mỗi ngày một buổi");
+// vấn đáp
+const qs = quizFor(p);
+ok(qs.length === 3 && qs.every((q) => q.answer >= 0 && q.answer < q.options.length), "3 câu, mỗi câu có đáp án đúng trong lựa chọn");
+ok(GU_GAME[qs[0].options[qs[0].answer] as string].path === path && qs[0].options.filter((o) => GU_GAME[o as string].path === path).length === 1, "câu 1: đúng một Cổ thuộc lưu phái");
+ok(GU_GAME[qs[1].gu!].food.item === qs[1].options[qs[1].answer], "câu 2: thức ăn đúng");
+ok(GU_GAME[qs[2].gu!].rank === qs[2].options[qs[2].answer], "câu 3: chuyển đúng");
+ok(JSON.stringify(quizFor(p)) === JSON.stringify(qs), "đề cố định trong ngày");
+ok(answerQuiz(base, 0, 0) === base, "chưa nghe giảng thì chưa vấn đáp");
+ok(answerQuiz(p, 1, 0) === p, "trả lời lần lượt");
+const x1 = xpOf(p, path as any);
+let q: any = p;
+for (let i = 0; i < 3; i++) q = answerQuiz(q, i, qs[i].answer);
+ok(xpOf(q, path as any) - x1 > 0 && xpOf(q, path as any) - x1 <= 3 * QUIZ_XP + QUIZ_ALL_BONUS, "đúng hết: cộng lĩnh ngộ + thưởng thêm");
+ok(answerQuiz(q, 0, 1) === q, "mỗi câu trả lời một lần");
+const wrong = answerQuiz(p, 0, (qs[0].answer + 1) % 4);
+ok(xpOf(wrong, path as any) === x1 && wrong.lecture.answers.length === 1, "sai: không cộng, vẫn tính đã trả lời");
+// Cổ kinh
+let b: any = base;
+for (let i = 0; i < BOOK_PER_WEEK; i++) b = readBook(b, "luc", now);
+ok(b.clan.contrib === 500 - BOOK_COST * BOOK_PER_WEEK && booksLeft(b, now) === 0, `Cổ kinh ${BOOK_PER_WEEK} lần/tuần, mỗi lần ${BOOK_COST} cống hiến`);
+ok(readBook(b, "luc", now) === b, "hết lượt tuần thì không đọc");
+ok(xpOf(b, "luc") > 0 && xpOf(b, "luc") <= BOOK_XP * BOOK_PER_WEEK, "đọc Cổ kinh cộng lĩnh ngộ");
+ok(readBook({ ...base, clan: { ...base.clan, contrib: 10 } }, "luc", now).clan.contrib === 10, "thiếu cống hiến thì không đọc");
+ok(booksLeft(b, now + 8 * 24 * 3600_000) === BOOK_PER_WEEK, "tuần sau đọc lại được");
+// điều hướng, save cũ
+ok(spotOf("giang-duong").id === "gia-toc" && subSpotOf("giang-duong")?.id === "hoc-duong", "Giảng đường trong Học đường");
+const old: any = { ...newProgress(c) }; delete old.lecture;
+LS["ccn-save-v1"] = JSON.stringify({ version: 1, character: c, progress: old, lastSaved: Date.now() });
+const ld: any = loadSave();
+ok(ld && ld.progress.lecture && ld.progress.lecture.heard === false, "save cũ: giảng đường mặc định");
+console.log(fail ? `${fail} LỖI` : "lecture: qua hết");
+if (fail) process.exit(1);

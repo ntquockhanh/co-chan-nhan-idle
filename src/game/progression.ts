@@ -16,6 +16,10 @@ import { newPathState } from "./paths";
 import { newHome } from "./home";
 import { newPartyLocal, newTideLocal } from "./tidePenalty";
 import { newClanState } from "./contrib";
+import { newSecretState, springMult, tickWellspring } from "./spring";
+import { newLectureState, tickLecture } from "./academyLecture";
+import { newArenaState } from "./arena";
+import { newHallState } from "./greatHall";
 import { maxTamLuc, tickPets } from "./noDao";
 import { ENEMIES } from "../combat/battle";
 import { cloneMoves, newMoveState, tickDeduce } from "./killerMoves";
@@ -53,6 +57,7 @@ export const ACTIVITY_LABEL: Record<Activity, string> = {
   "nghi": "Nghỉ ngơi",
   "luyen-hoa": "Luyện hóa Cổ",
   "suy-dien": "Suy diễn sát chiêu",
+  "nghe-giang": "Nghe giảng ở học đường",
 };
 
 export const capacityOf = (c: Character, p: Progress) => essenceCapacity(c.aptitude.percent, p.rank);
@@ -62,7 +67,7 @@ export const regenOf = (c: Character, p: Progress) =>
 export const nurtureMaxOf = (c: Character, p: Progress) => capacityOf(c, p) / NURTURE_FULL_SECONDS;
 /** Tốc độ ôn dưỡng khi tu luyện, có tính Cổ tu luyện (Tửu Trùng…) */
 export const cultivateRateOf = (c: Character, p: Progress) =>
-  nurtureMaxOf(c, p) * (1 + guBonus(p).nurture) * (p.injured ? INJURED_CULTIVATE_MULT : 1);
+  nurtureMaxOf(c, p) * (1 + guBonus(p).nurture) * (p.injured ? INJURED_CULTIVATE_MULT : 1) * springMult(p);
 export const crackHealOf = (c: Character, p: Progress) => regenOf(c, p) * CRACK_HEAL_RATIO;
 /** Đã ôn dưỡng xong tinh bích đỉnh phong → đang ở giai đoạn xung kích đại cảnh giới */
 export const isAtPeak = (p: Progress) =>
@@ -90,6 +95,10 @@ export function newProgress(c: Character): Progress {
     party: newPartyLocal(),
     tide: newTideLocal(),
     clan: newClanState(),
+    secret: newSecretState(),
+    lecture: newLectureState(),
+    arena: newArenaState(),
+    hall: newHallState(),
     strength: {},
     lair: newLairState(),
     khuyenVuong: newKvState(),
@@ -147,7 +156,9 @@ export function tickMut(c: Character, p: Progress, dt: number, sum: TickSummary,
   let cap = capacityOf(c, p);
 
   // 1. Chân nguyên tự hồi (mọi hoạt động)
-  p.chanNguyen = Math.min(cap, p.chanNguyen + regenOf(c, p) * regenPenalty(p) * dt);
+  p.chanNguyen = Math.min(cap, p.chanNguyen + regenOf(c, p) * regenPenalty(p) * springMult(p) * dt);
+  tickWellspring(p, dt);
+  tickLecture(p, dt);
 
   // Hấp thu nguyên thạch bổ sung chân nguyên (khi tu luyện hoặc luyện hóa Cổ — cần tập trung)
   const useStones = () => {

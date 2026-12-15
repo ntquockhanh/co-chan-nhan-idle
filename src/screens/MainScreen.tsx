@@ -18,6 +18,15 @@ import InnCard from "./main/InnCard";
 import QuestTab from "./main/QuestTab";
 import CodexTab from "./main/CodexTab";
 import ClanVault from "./main/ClanVault";
+import MedicineHall from "./main/MedicineHall";
+import SecretGround from "./main/SecretGround";
+import LectureHall from "./main/LectureHall";
+import ArenaHall from "./main/ArenaHall";
+import GreatHall from "./main/GreatHall";
+import { canBecomeElder, incensedToday, salaryReady } from "../game/greatHall";
+import { lectureToday } from "../game/academyLecture";
+import { examOf, examOpen, examPrize, sparLeft, sparOpen } from "../game/arena";
+import { QUIZ_N } from "../data/academyLecture";
 import GuTab from "./main/GuTab";
 import TradeTab from "./main/TradeTab";
 import ItemHelpModal from "./main/ItemHelpModal";
@@ -99,7 +108,12 @@ export default function MainScreen() {
     "dau-gia": Object.keys(p.trade.bids).length > 0,
     "nhiem-vu": stepReady(p) || p.quests.board.some((q) => questReady(p, q)),
     "co-trung": (p.gu ?? []).some((g) => g.refined && g.satiety < 25),
-    "kho-gia-toc": !hasVital(p) || p.clan.tokens > 0,
+    "kho-gia-toc": !hasVital(p),
+    "duoc-duong": p.injured,
+    "bi-dia": p.clan.tokens > 0,
+    "dai-dien": !incensedToday(p) || canBecomeElder(p) || salaryReady(p),
+    "san-dau": (sparOpen(p) && sparLeft(p) > 0) || (examOpen(p) && (!examOf(p) || (examPrize(examOf(p)!.place) != null && !examOf(p)!.claimed))),
+    "giang-duong": !lectureToday(p).heard || lectureToday(p).answers.length < QUIZ_N,
   };
   const here = sub ? NAV_PLACES.find((s) => s.id === sub)! : spotOf(tab);
   // trang cùng công trình (bản đồ con) hoặc cùng nơi
@@ -207,6 +221,11 @@ export default function MainScreen() {
             {tab === "dau-gia" && <TradeTab sub="dau-gia" c={c} p={p} />}
             {tab === "co-pho" && <CodexTab />}
             {tab === "kho-gia-toc" && <ClanVault c={c} p={p} />}
+            {tab === "duoc-duong" && <MedicineHall c={c} p={p} />}
+            {tab === "bi-dia" && <SecretGround c={c} p={p} />}
+            {tab === "giang-duong" && <LectureHall c={c} p={p} />}
+            {tab === "san-dau" && <ArenaHall c={c} p={p} />}
+            {tab === "dai-dien" && <GreatHall c={c} p={p} />}
             {tab === "nhan-vat" && <CharacterTab c={c} p={p} />}
             {tab === "khach-diem" && <InnCard p={p} />}
             {tab === "nha-nom" && <HomePart c={c} p={p} part="nom" />}

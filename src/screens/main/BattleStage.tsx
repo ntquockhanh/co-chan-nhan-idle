@@ -78,12 +78,14 @@ export default function BattleStage({ c, enemy, events, outcome }: {
     const f = figureParts(c.gender, "#4d6a5c");
     return [f.armBack, f.body, f.head, f.armFront].map((s) => toDataUri(s));
   }, [art, c.gender]);
-  const beastImg = BEAST_ART[enemy.id];
+  const foeArt = enemy.human ? CHAR_ART[enemy.human.gender] : undefined;
+  const beastImg = enemy.human ? undefined : BEAST_ART[enemy.id];
   const beast = useMemo(() => {
-    if (beastImg) return null;
+    if (beastImg || foeArt) return null;
+    if (enemy.human) { const f = figureParts(enemy.human.gender, enemy.human.accent); return [f.armBack, f.body, f.head, f.armFront].map((s) => toDataUri(s)); }
     const b = beastParts(enemy.art.kind, enemy.art.tone, enemy.color);
     return [b.tail, b.legsBack, b.body, b.legsFront, b.head].map((s) => toDataUri(s));
-  }, [beastImg, enemy]);
+  }, [beastImg, foeArt, enemy]);
 
   // kết thúc: chỉ diễn khi hàng chờ đã hết
   const end = !pending && !busy && outcome ? outcome : "";
@@ -99,8 +101,9 @@ export default function BattleStage({ c, enemy, events, outcome }: {
         {art ? <img src={art[pose].src} alt="" draggable={false} style={{ height: `calc(${art[pose].h} * 100%)` }} />
           : <span className="bfig-layers">{fig!.map((s, i) => <img key={i} src={s} alt="" />)}</span>}
       </div>
-      <div key={`e${act.id}`} className={`bfig bfig-e a-${act.e} ${eEnd ? `end-${eEnd}` : ""} ${beastImg?.fly ? "fly" : ""}`}>
-        {beastImg ? <img src={beastImg.src} alt="" draggable={false} />
+      <div key={`e${act.id}`} className={`bfig bfig-e a-${act.e} ${eEnd ? `end-${eEnd}` : ""} ${beastImg?.fly ? "fly" : ""} ${enemy.human ? "human" : ""}`}>
+        {foeArt ? <img src={foeArt[eEnd === "down" || act.e === "hit" || act.e === "stumble" ? "hurt" : "fight"].src} alt="" draggable={false} style={{ height: `calc(${foeArt.fight.h} * 100%)` }} />
+          : beastImg ? <img src={beastImg.src} alt="" draggable={false} />
           : <span className="bfig-layers">{beast!.map((s, i) => <img key={i} src={s} alt="" />)}</span>}
       </div>
       {floats.map((f) => (
