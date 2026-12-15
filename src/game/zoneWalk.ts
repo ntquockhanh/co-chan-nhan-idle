@@ -8,7 +8,7 @@
  */
 import { EXPLORE_EVENTS } from "../data/exploreEvents";
 import { ZONE_BY_ID, zonesOf, type ExploreZone } from "../data/exploreZones";
-import { MAP_ASPECT, ROAD_EVENT_CHANCE, WALK_MIN_SEC, WALK_SEC_PER, WALK_STAMINA_PER, zoneLinks } from "../data/zoneLinks";
+import { MAP_ASPECT, ROAD_EVENT_CHANCE, WALK_STAMINA_PER, zoneLinks } from "../data/zoneLinks";
 import { currentZone, exploreTurn, log, zoneEventWeight } from "./explore";
 import { clone, resourceWeights } from "./progression";
 import { weightedPick } from "./rng";
@@ -19,7 +19,6 @@ export const zoneDist = (a: ExploreZone, b: ExploreZone) => Math.hypot((a.pos[0]
 /** Thể lực tốn cho một đoạn đường */
 export const legStamina = (a: ExploreZone, b: ExploreZone) => Math.max(1, Math.round(zoneDist(a, b) * WALK_STAMINA_PER));
 /** Số giây hoạt ảnh cho một đoạn đường */
-export const legSeconds = (a: ExploreZone, b: ExploreZone) => Math.max(WALK_MIN_SEC, zoneDist(a, b) * WALK_SEC_PER);
 
 /** Đường ngắn nhất (Dijkstra) từ `from` tới `to`, chỉ qua vùng đủ cảnh giới; null nếu không có đường */
 export function zonePath(areaKey: string, from: string, to: string, rank: number): string[] | null {

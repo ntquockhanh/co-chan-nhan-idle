@@ -67,5 +67,3 @@ export const ZONE_STRIP: Record<string, string> = {
   "tms-lang-coc": st_lang_coc,
 };
 export const STRIP_RATIO = 904 / 338;
-/** vùng tối: thêm quầng sáng quanh nhân vật */
-export const DARK_ZONES = new Set(["tms-khe-da", "tms-lang-coc"]);
