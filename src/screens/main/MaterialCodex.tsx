@@ -23,10 +23,8 @@ const pathColor = (p: string) => Object.values(PATHS).find((d) => d.name === `${
 const PATHS_USED = [...new Set(MATERIALS.flatMap((m) => m.paths))].sort((a, b) => a.localeCompare(b, "vi"));
 
 const rankLabel = (r: number) => (r <= 5 ? RANK_NAMES[r] : ["", "", "", "", "", "", "Lục chuyển", "Thất chuyển", "Bát chuyển", "Cửu chuyển"][r]);
-const glyphOf = (m: MaterialDef) => m.name.replace(/^(Máu|Xương|Mắt|Lông|Da|Vảy|Xác|Hồn|Trứng|Vỏ|Ngà|Sừng|Ruột|Phân|Cánh)\s+/i, "").split(" ")[0];
-
 function MatArt({ m, big }: { m: MaterialDef; big?: boolean }) {
-  return <CodexArt src={materialArtUrl(m)} alt={m.name} glyph={glyphOf(m)} color={GROUP_COLOR[m.group]} big={big} />;
+  return <CodexArt src={materialArtUrl(m)} alt={m.name} color={GROUP_COLOR[m.group]} big={big} noGlyph />;
 }
 
 export default function MaterialCodex() {

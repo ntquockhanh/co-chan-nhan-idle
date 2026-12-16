@@ -3,7 +3,7 @@
  * Sương phủ nơi chưa tới (game/worldFog.ts). Địa danh nối nhau bằng đường mòn: chạm một nơi → thẻ xem trước tuyến
  * (thể lực / chân nguyên) → bấm Đi bộ hoặc Bay, dấu nhân vật chạy theo đường vài giây là tới (game/worldTravel.ts).
  */
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import type { Character, Progress } from "../../game/types";
 import { AREA_FADE, MAX_AREA_ZOOM, REGION_FADE, REGION_GATE_RANK, REGION_RECT, WORLD_ART, WORLD_H, WORLD_W, areaRegion, inRect } from "../../data/worldMap";
 import { REGIONS, REGION_IDS, type RegionId } from "../../data/regions";
@@ -128,9 +128,9 @@ const SITE_LABEL_Z = 1.5;
 type ActKey = "tide" | "lair";
 const ACT_MARKS: { id: ActKey; name: string }[] = [{ id: "tide", name: "Thú triều" }, { id: "lair", name: "Sào huyệt" }];
 
-interface Props { c: Character; p: Progress; onMsg: (m: string) => void; onVillage: () => void }
+interface Props { c: Character; p: Progress; onMsg: (m: string) => void }
 
-export default function WorldMap({ c, p, onMsg, onVillage }: Props) {
+export default function WorldMap({ c, p, onMsg }: Props) {
   const home = areaKeyOf(c);
   const homeGateId = defaultZoneId(home);
   const homeGate = ZONE_BY_ID[homeGateId];
@@ -138,15 +138,6 @@ export default function WorldMap({ c, p, onMsg, onVillage }: Props) {
   const villageWhy = villageBlock(c, p);
   const vCost = villageLegCost(c);
   const vLocal = villageLocalPos(c);
-  // Khi chuyến đi có cờ enterVillage hoàn tất (không phải Dừng chân giữa đường), tự mở màn Sơn trại
-  const prevTravelRef = useRef(p.travel);
-  useEffect(() => {
-    const prev = prevTravelRef.current;
-    prevTravelRef.current = p.travel;
-    if (prev?.enterVillage && !p.travel && journeyLeft(prev) <= 2 && p.areaKey === home && p.exploreZone === homeGateId) {
-      onVillage();
-    }
-  }, [p.travel, p.areaKey, p.exploreZone, home, homeGateId, onVillage]);
   const here = currentZone(p);
   const atSite = p.areaKey === SITE_AREA;
   // đứng ở địa danh: mốc phóng vẫn theo tranh khu nhà

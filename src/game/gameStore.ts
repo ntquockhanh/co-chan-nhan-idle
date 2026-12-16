@@ -36,16 +36,21 @@ export const combatAnimating = createStore(false);
 export interface ToastItem {
   id: number;
   text: string;
+  items?: string[];
   tone?: "buy" | "sell" | "info" | "warn";
 }
+export const TOAST_MS = 4500;
 export const toasts = createStore<ToastItem[]>([]);
 let nextToastId = 1;
-export function pushToast(text: string, tone: ToastItem["tone"] = "info") {
+export function dismissToast(id: number) {
+  toasts.set((list) => list.filter((t) => t.id !== id));
+}
+export function pushToast(text: string, tone: ToastItem["tone"] = "info", items?: string[]) {
   const id = nextToastId++;
-  toasts.set((list) => [...list.slice(-2), { id, text, tone }]);
+  toasts.set((list) => [...list.slice(-3), { id, text, items, tone }]);
   setTimeout(() => {
-    toasts.set((list) => list.filter((t) => t.id !== id));
-  }, 2600);
+    dismissToast(id);
+  }, TOAST_MS);
 }
 
 export function persist() {

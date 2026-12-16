@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import CodexArt from "./CodexArt";
 import { MOVE_CODEX, type MoveCodexEntry } from "../../data/moveCodex";
 import { MOVE_BY_ID } from "../../data/killerMoves";
+import { GU_GAME } from "../../data/guGame";
+import { guArtSrcs } from "../../data/art";
 import { PATHS, type PathId } from "../../data/paths";
 import { effectText } from "./KillerMovesCard";
 
@@ -19,7 +21,9 @@ const pass = (m: MoveCodexEntry, f: Filter) =>
 
 function MoveArt({ m, big }: { m: MoveCodexEntry; big?: boolean }) {
   const color = m.paths[0] ? PATHS[m.paths[0]].color : SRC_COLOR[m.src];
-  return <CodexArt src={[]} alt={m.name} glyph={m.name.split(" ")[0]} color={color} big={big} />;
+  const coreId = m.playable ? MOVE_BY_ID[m.playable]?.core : undefined;
+  const src = coreId ? guArtSrcs(coreId, GU_GAME[coreId]?.path) : guArtSrcs(m.id, m.paths[0]);
+  return <CodexArt src={src} alt={m.name} color={color} big={big} animated noGlyph />;
 }
 
 export default function MoveCodex() {

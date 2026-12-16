@@ -10,6 +10,7 @@ import {
   restAtHome, restingAtHome, stashMatsAndStones, storedCount,
 } from "../../game/home";
 import { goodName } from "../../game/trade";
+import { goodRarity } from "../../data/itemRarity";
 import {
   FEATURE_LEVEL, FEATURE_NAME, GARDEN_YIELD, RENT_INCOME_MAX_HOURS, RENT_INCOME_PER_HOUR, SECRET_ROOM_CAPACITY,
   collectRent, growHours, harvest, hasFeature, plant, plantable, plotCount, rentIncome,
@@ -127,9 +128,10 @@ function Features({ p, ok }: { p: Progress; ok: boolean }) {
 }
 
 function Row({ kind, id, n, toHome, disabled }: { kind: "item" | "mat"; id: string; n: number; toHome: boolean; disabled: boolean }) {
+  const tier = goodRarity(kind, id);
   return (
     <li className="home-row">
-      <span className="home-good"><GoodThumb kind={kind} id={id} /><span>{goodName(kind, id)} <b>×{n}</b></span></span>
+      <span className="home-good"><GoodThumb kind={kind} id={id} /><span><span className={`rarity-name rarity-${tier}`}>{goodName(kind, id)}</span> <b>×{n}</b></span></span>
       <span className="row-gap">
         <button className="btn btn-sm" disabled={disabled} onClick={() => updateProgress((_c, pp) => moveGood(pp, kind, id, 1, toHome))}>{toHome ? "Cất 1" : "Lấy 1"}</button>
         <button className="btn btn-sm" disabled={disabled} onClick={() => updateProgress((_c, pp) => moveGood(pp, kind, id, n, toHome))}>{toHome ? "Cất hết" : "Lấy hết"}</button>

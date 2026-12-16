@@ -288,7 +288,7 @@ export function startVillageTrip(c: Character, p: Progress, plan?: TravelPlan): 
     return depart(p, {
       mode: "bo", path: [gateId, VILLAGE_NODE], areas: [home, home],
       legSec: [vCost * TRAVEL_SEC_PER_STAMINA], legCost: [vCost],
-      partial: false, event: false, enterVillage: true,
+      partial: false, event: false,
     });
   }
   if (!plan || hereId(p) !== plan.path[0] || travelBlock(c, p, plan.path[plan.stop])) return p;
@@ -309,6 +309,5 @@ export function startVillageTrip(c: Character, p: Progress, plan?: TravelPlan): 
     mode: plan.mode, path, areas, legSec, legCost,
     partial: !canEnter && (plan.stop < plan.path.length - 1 || (reachesGate && plan.mode === "bo")),
     event: plan.event,
-    enterVillage: canEnter,
   });
 }

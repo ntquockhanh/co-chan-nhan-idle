@@ -73,7 +73,7 @@ function Cave({ p }: { p: Progress }) {
           return (
             <div key={id} className="faction-card academy-card">
               <div className="academy-top">
-                <div className="gu-mini-art"><CodexArt src={guArtSrcs(id)} alt={d.name} glyph={d.name.split(" ")[0]} color={ESSENCE_COLORS[d.rank - 1]} /></div>
+                <div className="gu-mini-art"><CodexArt src={guArtSrcs(id, d.path)} alt={d.name} color={ESSENCE_COLORS[d.rank - 1]} animated noGlyph /></div>
                 <div><b>{d.name}</b> <small className="muted">{RANK_NAMES[d.rank]}</small><p className="small academy-trait">{d.desc}</p></div>
               </div>
               <button className="btn btn-sm btn-primary" onClick={() => updateProgress((_c, pp) => takeFromCave(pp, id))}>Chọn · dùng 1 lệnh bài</button>

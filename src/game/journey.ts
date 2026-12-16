@@ -49,6 +49,7 @@ function arrive(c: Character, p: Progress, j: Journey, k: number, event: boolean
   const zone = currentZone(p);
   if (!event || isVillage) {
     if (isVillage) {
+      p.villageArrived = true;
       if (doLog) log(p, "Đã về tới sơn trại.");
       return;
     }

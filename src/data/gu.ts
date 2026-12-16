@@ -530,7 +530,7 @@ export const GU: GuDef[] = [...SOG_GU, ...CTL_ONLY].sort((a, b) => a.rank - b.ra
  * Trang không ghi giấy phép cho hình → chỉ dùng thử nghiệm; trước khi phát hành cần xin phép
  * hoặc thay GU_ART_BASE bằng thư mục hình của mình (cùng tên file <id>.webp).
  */
-export const guArtUrl = (g: GuDef) => (g.src === "ctl" ? [] : guArtSrcs(g.id));
+export const guArtUrl = (g: GuDef) => guArtSrcs(g.id, g.path);
 /** Trang đầy đủ (chủ sở hữu, thức ăn, chương xuất hiện, công thức…) */
 export const guPageUrl = (g: GuDef) =>
   g.src === "ctl" ? "https://cotienlo.com/wiki/co.html" : `https://sagaofgu.com/gu/${g.id}/`;

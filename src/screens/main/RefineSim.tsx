@@ -118,7 +118,7 @@ export default function RefineSim({ c, p, g, onClose }: { c: Character; p: Progr
                       <circle cx="50" cy="54" r="13.5" className={pouring ? "shrine-prog" : "shrine-guide"} />
                     </svg>
                     <div className="rsim-gu-center">
-                      <CodexArt src={guArtSrcs(g.defId)} alt={def.name} glyph={def.name.split(" ")[0]} color={essColor} />
+                      <CodexArt src={guArtSrcs(g.defId, def.path)} alt={def.name} color={essColor} animated noGlyph />
                     </div>
                   </div>
                   <div className="shrine-hint">

@@ -118,7 +118,7 @@ export default function GuRefinedModal({
           </svg>
 
           <div className="gu-awaken-medallion">
-            <CodexArt src={guArtSrcs(def.id)} alt={def.name} glyph={def.name.split(" ")[0]} color={color} />
+            <CodexArt src={guArtSrcs(def.id, def.path)} alt={def.name} color={color} animated noGlyph />
           </div>
           <img className="gu-awaken-seal" src={toDataUri(fx.seal("成"))} alt="" />
         </div>

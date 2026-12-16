@@ -4,39 +4,30 @@
  * hết nguồn thì còn ấn mực chữ đầu tên. Chạm vào hình mở popup cách tìm.
  */
 import { itemHelp } from "../../game/gameStore";
-import { ITEMS, GU_GAME, RECIPES } from "../../data/guGame";
-import { ESSENCE_COLORS } from "../../data/realms";
-import { LOCAL_ART, guArtSrcs, materialArtSrcs } from "../../data/art";
+import { GU_GAME, RECIPES } from "../../data/guGame";
+import { guArtSrcs, materialArtSrcs } from "../../data/art";
+import { itemArtOf } from "../../data/itemArt";
 import { goodName, type GoodKind } from "../../game/trade";
+import { rarityMeta } from "../../data/itemRarity";
 import CodexArt from "./CodexArt";
 
-/** Màu ấn mực theo loại (Cổ thì theo màu chân nguyên của chuyển) */
-const KIND_COLOR: Record<GoodKind, string> = { item: "#8c7236", mat: "#7a6a4a", gu: ESSENCE_COLORS[0], recipe: "#ad4336" };
-
-/** Vật phẩm cùng loại dùng chung một hình (chiêu thư, chân truyền, mộng cảnh, bí pháp trộn) */
-const SHARED_ITEM_ART: [string, string][] = [["ct-", "_chieu-thu"], ["chan-truyen-", "_chan-truyen"], ["mong-canh-", "_mong-canh"], ["bi-phap-", "_bi-phap"]];
-
 export function goodArt(kind: GoodKind, id: string): string[] {
-  if (kind === "gu") return guArtSrcs(id);
+  if (kind === "gu") return guArtSrcs(id, GU_GAME[id]?.path);
   if (kind === "mat") return materialArtSrcs(id);
-  if (kind === "item") {
-    const m = ITEMS[id]?.materialId;
-    const shared = SHARED_ITEM_ART.find(([pre]) => id.startsWith(pre))?.[1];
-    return [`${LOCAL_ART}items/${shared ?? id}.webp`, ...(m ? materialArtSrcs(m) : [])];
-  }
+  if (kind === "item") return [itemArtOf(id)];
   const r = RECIPES.find((x) => x.id === id);
-  return r ? guArtSrcs(r.result) : [];
+  return r ? guArtSrcs(r.result, GU_GAME[r.result]?.path) : [];
 }
 
 export default function GoodThumb({ kind, id, big, still }: { kind: GoodKind; id: string; big?: boolean; still?: boolean }) {
   const name = goodName(kind, id).replace(/^Cổ phương: /, "");
-  const rank = kind === "gu" ? GU_GAME[id]?.rank : kind === "recipe" ? GU_GAME[RECIPES.find((x) => x.id === id)?.result ?? ""]?.rank : undefined;
-  const color = rank ? ESSENCE_COLORS[rank - 1] : KIND_COLOR[kind];
-  const glyph = kind === "recipe" ? "方" : name.split(" ")[0];
-  const art = <CodexArt src={goodArt(kind, id)} alt={name} glyph={glyph} color={color} big={big} />;
-  if (still) return <span className={`good-thumb ${big ? "big" : ""}`} aria-hidden="true">{art}</span>;
+  const meta = rarityMeta(kind, id);
+  const isGu = kind === "gu" || kind === "recipe";
+  const art = <CodexArt src={goodArt(kind, id)} alt={name} color={meta.color} big={big} animated={isGu} noGlyph />;
+  const cls = `good-thumb rarity-${meta.tier}${big ? " big" : ""}`;
+  if (still) return <span className={cls} aria-hidden="true">{art}</span>;
   return (
-    <button type="button" className="good-thumb" aria-label={`Xem ${name}`} onClick={(e) => { e.stopPropagation(); itemHelp.set({ kind, id }); }}>
+    <button type="button" className={cls} aria-label={`Xem ${name} (${meta.essence} · ${meta.label})`} title={`${name} · ${meta.essence} (${meta.label})`} onClick={(e) => { e.stopPropagation(); itemHelp.set({ kind, id }); }}>
       {art}
     </button>
   );

@@ -42,7 +42,7 @@ import { GOAL_GATHER_MULT, TRAP_HP_CUT, addGoal, goalOf, outingEventMult, spring
 /** Vùng hang động (Cổ chiếu sáng có tác dụng) */
 const CAVE_ZONE = /hang|khe-da|bach-cot/;
 
-export const EXPLORE_INTERVAL = 10;  // giây mỗi lượt
+export const EXPLORE_INTERVAL = 3;   // giây mỗi lượt (rút từ 10s → 3s theo yêu cầu người chơi)
 export const EXPLORE_STAMINA = 10;   // thể lực mỗi lượt (vùng an toàn; vùng hiểm tốn hơn)
 /** Vùng thám hiểm hiện tại của người chơi */
 export const currentZone = (p: Progress): ExploreZone => zoneOf(p.areaKey, p.exploreZone);

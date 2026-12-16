@@ -2,6 +2,7 @@ import type { Progress } from "../../game/types";
 import { updateProgress } from "../../game/gameStore";
 import { GU_GAME, OVERTRAIN_HP, OVERTRAIN_INJURE, PERMA_STRENGTH, STRENGTH_SESSIONS, STRENGTH_STAMINA } from "../../data/guGame";
 import { strengthCap, strengthGained, trainBlock, trainStrength } from "../../game/strength";
+import GoodThumb from "./GoodThumb";
 
 /** Tập sức bằng Thỉ Cổ: mỗi ngày một buổi, sức tăng dần tới sức một con heo (vĩnh viễn) */
 export default function StrengthCard({ p }: { p: Progress }) {
@@ -20,6 +21,7 @@ export default function StrengthCard({ p }: { p: Progress }) {
         const block = trainBlock(p, id);
         return (
           <div key={id} className="home-row">
+            <GoodThumb kind="gu" id={id} still />
             <div style={{ flex: 1 }}>
               <b>{GU_GAME[id].name}</b> <small className="muted">sức +{got.toFixed(1)} / {cap}</small>
               <div className="bar thin"><div className="bar-fill" style={{ width: `${(got / cap) * 100}%`, background: "#a0522d" }} /></div>

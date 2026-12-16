@@ -18,6 +18,8 @@ for (const f of files) {
   const js = join(out, f.replace(".ts", ".cjs"));
   try {
     await build({ entryPoints: [join(dir, f)], bundle: true, platform: "node", outfile: js, logLevel: "error",
+      // import.meta.glob (gom ảnh) chỉ có trong Vite: khi test coi như không có ảnh nào
+      define: { "import.meta.glob": "__viteGlob" }, banner: { js: "const __viteGlob = () => ({});" },
       loader: { ".webp": "empty", ".jpg": "empty", ".png": "empty", ".css": "empty" } });
     const r = execFileSync(process.execPath, [js], { encoding: "utf8" });
     const last = r.trim().split("\n").pop();

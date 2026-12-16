@@ -67,7 +67,7 @@ export default function RefineStage({ p }: { p: Progress; gender: Gender }) {
             strokeDasharray={`${C * progress} ${C}`} transform="rotate(-90 18 18)" />
         </svg>
         <div className="refine-gu-art">
-          <CodexArt src={guArtSrcs(def.id)} alt={def.name} glyph={def.name.split(" ")[0]} color={color} />
+          <CodexArt src={guArtSrcs(def.id, def.path)} alt={def.name} color={color} animated noGlyph />
         </div>
       </div>
 

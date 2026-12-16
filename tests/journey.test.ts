@@ -5,7 +5,7 @@ import { loadSave } from "../src/game/save";
 import { travelTo } from "../src/game/explore";
 import { SITE_AREA, TRAVEL_STAMINA } from "../src/data/exploreZones";
 import { TRAVEL_SEC_PER_STAMINA } from "../src/data/zoneLinks";
-import { FLY_SPEED, planSec, planTravel, roadGraph, roadPath, startTravel, startWalk, travelBlock, type TravelPlan } from "../src/game/worldTravel";
+import { FLY_SPEED, planSec, planTravel, roadGraph, roadPath, startTravel, startVillageTrip, startWalk, travelBlock, type TravelPlan } from "../src/game/worldTravel";
 import { journeyLeft, journeyLeg, journeySec, stopJourney } from "../src/game/journey";
 import { pathStamina, planWalk, walkBlock } from "../src/game/zoneWalk";
 let fail = 0; const ok = (cnd: unknown, m: string) => { if (!cnd) { fail++; console.log("FAIL", m); } else console.log("ok", m); };
@@ -83,6 +83,15 @@ LS["ccn-save-v1"] = JSON.stringify({ version: 1, character: c, progress: old, la
 ok(loadSave()?.progress.travel === null, "save cũ: travel = null");
 LS["ccn-save-v1"] = JSON.stringify({ version: 1, character: c, progress: t2, lastSaved: Date.now() });
 ok(loadSave()?.progress.travel?.t === t2.travel!.t, "đang đi mà lưu: nạp lại vẫn đang đi");
+
+// ── vào sơn trại: tới nơi thì báo mở màn trại, dù một tick nhảy nhiều giây hay tới lúc tắt máy; dừng chân thì không ──
+const cv: any = { ...c, factionId: "vo" };
+const v0: any = { ...newProgress(cv), stamina: 100, activity: "nghi" };
+const v1 = startVillageTrip(cv, v0), vSec = journeySec(v1.travel!);
+ok(v1.travel && !v1.villageArrived, "khởi hành vào trại: chưa tới");
+ok(tick(cv, tick(cv, v1, vSec - 4), 5).villageArrived, "còn 4 giây, tick nhảy 5 giây (tab chạy nền): vẫn vào trại");
+ok(simulateOffline(cv, v1, vSec + 60).progress.villageArrived, "tới trại lúc tắt máy: vẫn vào trại");
+ok(!stopJourney(cv, tick(cv, v1, 5)).villageArrived, "dừng chân giữa đường: không vào trại");
 
 console.log(fail ? `${fail} LỖI` : "journey: qua hết");
 if (fail) process.exit(1);

@@ -457,3 +457,8 @@ Mẫu: `- 2026-12-08 [A] …`
 - Bỏ 7 địa danh nhỏ trùng trong `worldSites.ts`; `save.ts` chuyển save cũ đang đứng / đã tới / đang đi qua chỗ cũ sang vùng của khu mới.
 - `worldTravel.ts`: cổng khu nối thêm ra các địa danh gần nhất không đòi chuyển cao hơn cổng (thành Thiết gia, Nghĩa Thiên trước đó bị kẹt sau địa danh tứ chuyển).
 - Vẽ lại tranh Hồ Tiên (núi pha lê) và Vương Đình (màn gió không hoa văn). Test mới ở `tests/worldmap.test.ts`.
+
+### 2026-12-16 · [A] Sửa lỗi đi bộ tới sơn trại mà không mở màn trại
+- Nguyên nhân: `WorldMap.tsx` đoán "đã tới" theo tick trước còn ≤ 2 giây, trong khi một tick nhảy tới 5 giây (tab chạy nền) hoặc hơn (DEV tua nhanh). Trượt thì đứng lại ở cổng, phải đi lại từ đầu.
+- Sửa: `arrive()` trong `journey.ts` ghi cờ `Progress.villageArrived` (types, newProgress, save mặc định false); `MainScreen.tsx` thấy cờ thì mở màn trại rồi xoá cờ. Bỏ `Journey.enterVillage` và prop `onVillage`. Test ở `tests/journey.test.ts`.
+- `tools/run-tests.mjs`: thay `import.meta.glob` (dùng trong `guArt.ts` / `itemArt.ts` / `placeArt.ts`) bằng hàm rỗng khi test, vì esbuild không có hàm này (trước đó cả 39 file test lỗi).

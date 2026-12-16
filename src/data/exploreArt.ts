@@ -20,6 +20,8 @@ import ev_thuong_nhan from "../assets/art/events/ev-thuong-nhan.webp";
 import ev_dong_toc from "../assets/art/events/ev-dong-toc.webp";
 import ev_ruou_khi from "../assets/art/events/ev-ruou-khi.webp";
 import ev_tan_tu from "../assets/art/events/ev-tan-tu.webp";
+import ev_gap_thu from "../assets/art/events/ev-gap-thu.jpg";
+import ev_dau_chan_thu_vuong from "../assets/art/events/ev-dau-chan-thu-vuong.jpg";
 import st_ven_trai from "../assets/art/strips/vung-ven-trai.webp";
 import st_rung_truc from "../assets/art/strips/vung-rung-truc.webp";
 import st_thac_nuoc from "../assets/art/strips/vung-thac-nuoc.webp";
@@ -52,7 +54,9 @@ export const EVENT_ART: Record<string, string> = {
   "dong-toc": ev_dong_toc,
   "ruou-khi": ev_ruou_khi,
   "tan-tu": ev_tan_tu,
+  "da-thu": ev_gap_thu,
 };
+export const TRAIL_ART = ev_dau_chan_thu_vuong;
 
 /** dải nền đã làm liền mép (904×338): lặp ngang khi đi */
 export const ZONE_STRIP: Record<string, string> = {

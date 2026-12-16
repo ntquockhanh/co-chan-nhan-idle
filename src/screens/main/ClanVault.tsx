@@ -53,7 +53,7 @@ function RewardPick({ c }: { c: Character }) {
             <button key={id} className={`faction-card academy-card ${pick === id ? "active" : ""}`} aria-pressed={pick === id} onClick={() => setPick(id)}>
               <div className="academy-top">
                 <div className="gu-mini-art">
-                  <CodexArt src={guArtSrcs(id)} alt={d.name} glyph={d.name.split(" ")[0]} color={ESSENCE_COLORS[0]} />
+                  <CodexArt src={guArtSrcs(id, d.path)} alt={d.name} color={ESSENCE_COLORS[0]} animated noGlyph />
                 </div>
                 <div>
                   <b>{d.name}</b>{isFactionSpecial(c.factionId, id) && <span className="chip">Đặc trưng</span>}

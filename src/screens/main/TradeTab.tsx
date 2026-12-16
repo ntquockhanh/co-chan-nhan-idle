@@ -2,11 +2,12 @@ import { useEffect, useState } from "react";
 import type { Character, Progress } from "../../game/types";
 import { itemHelp, pushToast, updateProgress } from "../../game/gameStore";
 import {
-  AUCTION_SESSION_MS, CARAVAN_STAY_MS, MARKET_ROTATE_MS, RARITY_LABEL, auctionLots, auctionSession, buyGood, caravanGoods,
+  AUCTION_SESSION_MS, CARAVAN_STAY_MS, MARKET_ROTATE_MS, auctionLots, auctionSession, buyGood, caravanGoods,
   caravanState, dailyFactor, goodName, leftOf, marketFixed, marketRotating, minBid, npcBid, placeBid, type Good, type Lot,
 } from "../../game/trade";
 import { areaOfFaction } from "../../data/localAreas";
 import { GU_GAME } from "../../data/guGame";
+import { RARITY_TIERS, goodRarity, rarityMeta } from "../../data/itemRarity";
 import { RANK_NAMES } from "../../data/gu";
 import { formatDuration } from "../../game/progression";
 import { CONSIGN_MAX, cancelListing, sellGood, sellLeftToday, sellPrice } from "../../game/trade";
@@ -57,14 +58,17 @@ function GoodRow({ g: g0, p, multi = false, trend = false }: { g: Good; p: Progr
       pushToast(`Đã mua ${goodName(g.kind, g.id)}${totalQty > 1 ? ` ×${totalQty}` : ""} (−◆${(g.price * times).toLocaleString("vi-VN")})`, "buy");
     }
   };
+  const tier = Math.max(g.rarity, goodRarity(g.kind, g.id)) as 1 | 2 | 3 | 4 | 5;
+  const meta = RARITY_TIERS[tier];
   return (
-    <div className={`shop-row ${sold ? "sold" : ""}`}>
+    <div className={`shop-row rarity-${tier} ${sold ? "sold" : ""}`}>
       <div className="shop-head">
         <GoodThumb kind={g.kind} id={g.id} />
         <span className="shop-name">
           <b>{goodName(g.kind, g.id)}{g.qty > 1 && ` ×${g.qty}`}</b>
           <small className="muted">
-            {g.kind === "gu" ? `${RANK_NAMES[GU_GAME[g.id].rank]} · ` : ""}{RARITY_LABEL[g.rarity]}
+            <span className={`rarity-tag rarity-${tier}`}>{meta.essence} · {meta.label}</span>
+            {g.kind === "gu" ? ` · ${RANK_NAMES[GU_GAME[g.id].rank]}` : ""}
             {g.stock != null && ` · còn ${Math.max(0, left)}`}
             {bagCount > 0 && ` · có ${bagCount}`}
           </small>
@@ -248,12 +252,15 @@ function LotCard({ lot, p, now }: { lot: Lot; p: Progress; now: number }) {
   useEffect(() => { setAmount((a) => Math.max(a, min)); }, [min]);
   const known = lot.kind === "recipe" && p.knownRecipes.includes(lot.id) && !p.recipeGaps?.[lot.id]?.length;
   const need = amount - mine;
+  const tier = Math.max(lot.rarity, goodRarity(lot.kind, lot.id)) as 1 | 2 | 3 | 4 | 5;
+  const meta = rarityMeta(lot.kind, lot.id);
+  const showMeta = tier > meta.tier ? RARITY_TIERS[tier] : meta;
   return (
-    <div className={`card lot rarity-${lot.rarity}`}>
+    <div className={`card lot rarity-${tier}`}>
       <div className="row-between">
         <GoodThumb kind={lot.kind} id={lot.id} />
         <div className="lot-main">
-          <small className="lot-rarity">{RARITY_LABEL[lot.rarity]}</small>
+          <small className={`lot-rarity rarity-tag rarity-${tier}`}>{showMeta.essence} · {showMeta.label}</small>
           <h4 style={{ margin: 0 }}>{goodName(lot.kind, lot.id)}{lot.qty > 1 ? ` ×${lot.qty}` : ""}</h4>
           {lot.kind === "gu" && <small className="muted">{RANK_NAMES[GU_GAME[lot.id].rank]} · cần luyện hóa</small>}
           {known && <small className="muted">Ngươi đã biết Cổ phương này</small>}

@@ -13,7 +13,7 @@ const PATHS_USED = [...new Set(GU.map((g) => g.path).filter(Boolean))] as PathId
 PATHS_USED.sort((a, b) => PATHS[a].name.localeCompare(PATHS[b].name, "vi"));
 
 function GuArt({ g, big }: { g: GuDef; big?: boolean }) {
-  return <CodexArt src={guArtUrl(g)} alt={g.name} glyph={g.name.split(" ")[0]} color={ESSENCE_COLORS[g.rank - 1]} big={big} />;
+  return <CodexArt src={guArtUrl(g)} alt={g.name} color={ESSENCE_COLORS[g.rank - 1]} big={big} animated noGlyph />;
 }
 
 function RankBadge({ rank }: { rank: number }) {

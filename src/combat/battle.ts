@@ -761,7 +761,7 @@ export function createBattle(c: Character, p: Progress, enemyDef: EnemyDef, rand
           if (cb.ctrl?.slow) mods.push({ text: `−${Math.round(cb.ctrl.slow * 100)}% Công địch`, tone: "plus" });
           if (cb.ctrl?.dodge) mods.push({ text: `+${Math.round(cb.ctrl.dodge * 100)}% Né`, tone: "plus" });
           if (eff < 0.99) mods.push({ text: `−${Math.round((1 - eff) * 100)}% Hiệu quả`, tone: "minus" });
-          return { uid: g.uid, name: def.name, skill: cb.skill, cost: Math.round(guCost(g)), ok: guUsable(g), wearLeft: Math.max(0, g.durability - (guWear[g.uid] ?? 0)), mods };
+          return { uid: g.uid, defId: g.defId, path: def.path, name: def.name, skill: cb.skill, cost: Math.round(guCost(g)), ok: guUsable(g), wearLeft: Math.max(0, g.durability - (guWear[g.uid] ?? 0)), mods };
         }),
         passives: (p.gu ?? []).filter((g) => g.refined && (defOf(g).passive || defOf(g).guard)).map((g) => {
           const def = defOf(g);

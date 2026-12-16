@@ -5,7 +5,9 @@ import { createBattle, type BattleEvent, type BattleResult, type BattleSession, 
 import { PATHS } from "../../data/paths";
 import { RANK_NAMES } from "../../data/gu";
 import { STATUS_LABEL, type StatusId } from "../../data/pathTraits";
-import { TAM_TAM_COST, TAM_TAM_LEAVE_TURNS } from "../../data/killerMoves";
+import { MOVE_BY_ID, TAM_TAM_COST, TAM_TAM_LEAVE_TURNS } from "../../data/killerMoves";
+import { GU_GAME } from "../../data/guGame";
+import { guArtOf } from "../../data/guArt";
 import { UiIcon } from "../../art/uiIcons";
 import BattleStage from "./BattleStage";
 
@@ -40,20 +42,25 @@ const SKILL_PAGE = 5;
 const ITEM_PAGE = 4;
 
 export function ActionPanel({ v, disabled, onAct, onEnd }: { v: Omit<BattleView, "events">; disabled?: boolean; onAct: (a: PlayerAction) => void; onEnd: () => void }) {
+  const [skillTab, setSkillTab] = useState<"gu" | "move">(() => (v.moves.some((m) => m.ok) ? "move" : "gu"));
   const [skillPage, setSkillPage] = useState(0);
   const [itemPage, setItemPage] = useState(0);
 
-  // Ưu tiên chiêu dùng được lên đầu: sát chiêu dùng được → Cổ dùng được → Quyền cước → chiêu chưa đủ điều kiện
-  const skillCards = [
-    ...v.moves.filter((m) => m.ok).map((m) => ({ kind: "move" as const, m })),
+  // Chia riêng 2 mục: Cổ trùng (Cổ dùng được → Quyền cước → Cổ chưa đủ điều kiện) và Sát chiêu (dùng được trước)
+  const guCards = [
     ...v.gus.filter((g) => g.ok).map((g) => ({ kind: "gu" as const, g })),
     { kind: "fist" as const },
-    ...v.moves.filter((m) => !m.ok).map((m) => ({ kind: "move" as const, m })),
     ...v.gus.filter((g) => !g.ok).map((g) => ({ kind: "gu" as const, g })),
   ];
-  const skillPages = Math.max(1, Math.ceil(skillCards.length / SKILL_PAGE));
+  const moveCards = [
+    ...v.moves.filter((m) => m.ok).map((m) => ({ kind: "move" as const, m })),
+    ...v.moves.filter((m) => !m.ok).map((m) => ({ kind: "move" as const, m })),
+  ];
+  const activeCards = skillTab === "move" ? moveCards : guCards;
+  const moveReady = v.moves.some((m) => m.ok);
+  const skillPages = Math.max(1, Math.ceil(activeCards.length / SKILL_PAGE));
   const curSkillPage = Math.min(skillPage, skillPages - 1);
-  const shownSkills = skillCards.slice(curSkillPage * SKILL_PAGE, (curSkillPage + 1) * SKILL_PAGE);
+  const shownSkills = activeCards.slice(curSkillPage * SKILL_PAGE, (curSkillPage + 1) * SKILL_PAGE);
 
   // Vật phẩm dùng được (hoặc ném được) xếp trước
   const sortedItems = [...v.items].sort((a, b) => {
@@ -69,7 +76,19 @@ export function ActionPanel({ v, disabled, onAct, onEnd }: { v: Omit<BattleView,
     <div className="bskill-deck">
       <div className="bdark-panel-head-row">
         <div className="bskill-head-left">
-          <span className="bdark-panel-head" style={{ margin: 0 }}>THÔI ĐỘNG CỔ TRÙNG</span>
+          <div className="bskill-tabs" role="tablist" aria-label="Nhóm chiêu thức">
+            <button type="button" role="tab" aria-selected={skillTab === "gu"}
+              className={`bskill-tab${skillTab === "gu" ? " on" : ""}`}
+              onClick={() => { setSkillTab("gu"); setSkillPage(0); }}>
+              ☾ Cổ trùng <small>{v.gus.length}</small>
+            </button>
+            <button type="button" role="tab" aria-selected={skillTab === "move"}
+              className={`bskill-tab is-move${skillTab === "move" ? " on" : ""}`}
+              onClick={() => { setSkillTab("move"); setSkillPage(0); }}>
+              ✧ Sát chiêu <small>{v.moves.length}</small>
+              {moveReady && skillTab !== "move" && <i className="bskill-tab-dot" aria-hidden="true" />}
+            </button>
+          </div>
           {skillPages > 1 && (
             <div className="bskill-pager" aria-label="Chuyển trang chiêu thức">
               <button type="button" disabled={curSkillPage <= 0} onClick={() => setSkillPage(curSkillPage - 1)} aria-label="Trang trước">‹</button>
@@ -113,51 +132,57 @@ export function ActionPanel({ v, disabled, onAct, onEnd }: { v: Omit<BattleView,
         </div>
       )}
 
-      <div className="bskill-grid">
-        {shownSkills.map((item) => {
-          if (item.kind === "move") {
-            const { m } = item;
-            return (
-              <button key={`m-${m.id}`} type="button" className={`bskill-btn ${m.guard ? "is-jade" : "is-gold"}`} disabled={!m.ok || disabled} onClick={() => onAct({ type: "move", id: m.id })}>
-                <div className="bskill-top">
-                  <span className="bskill-ico">{m.guard ? "🛡" : "✧"}</span>
-                  <span className="bskill-cost">{m.cd > 0 ? `Hồi ${m.cd}` : `${m.cost} CN`}</span>
-                </div>
-                <div className="bskill-name">{m.name}</div>
-                <div className="bskill-desc">Sát chiêu{m.guard ? " thủ" : ""}{m.fail ? ` · ${m.fail}% hỏng` : ""}</div>
-              </button>
-            );
-          }
-          if (item.kind === "gu") {
-            const { g } = item;
-            return (
-              <button key={`g-${g.uid}`} type="button" className="bskill-btn is-sky" disabled={!g.ok || disabled} onClick={() => onAct({ type: "gu", uid: g.uid })}>
-                <div className="bskill-top">
-                  <span className="bskill-ico">☾</span>
-                  <span className="bskill-cost">{g.cost} CN</span>
-                </div>
-                <div className="bskill-name">{g.skill}</div>
-                <div className="bskill-desc">{g.name} · bền {Math.round(g.wearLeft)}</div>
-                {g.mods.length > 0 && (
-                  <div className="bskill-mods">
-                    {g.mods.map((m, i) => <span key={i} className={`bmod ${m.tone}`}>{m.text}</span>)}
+      {shownSkills.length === 0 ? (
+        <div className="bskill-empty">Chưa trang bị sát chiêu nào. Có thể chuyển sang mục Cổ trùng để ra đòn.</div>
+      ) : (
+        <div className="bskill-grid">
+          {shownSkills.map((item) => {
+            if (item.kind === "move") {
+              const { m } = item;
+              const coreId = MOVE_BY_ID[m.id]?.core;
+              const coreSrc = coreId ? guArtOf(coreId, GU_GAME[coreId]?.path) : null;
+              return (
+                <button key={`m-${m.id}`} type="button" className={`bskill-btn ${m.guard ? "is-jade" : "is-gold"}`} disabled={!m.ok || disabled} onClick={() => onAct({ type: "move", id: m.id })}>
+                  <div className="bskill-top">
+                    {coreSrc ? <img className="bskill-gu-img" src={coreSrc} alt="" draggable={false} /> : <span className="bskill-ico">{m.guard ? "🛡" : "✧"}</span>}
+                    <span className="bskill-cost">{m.cd > 0 ? `Hồi ${m.cd}` : `${m.cost} CN`}</span>
                   </div>
-                )}
+                  <div className="bskill-name">{m.name}</div>
+                  <div className="bskill-desc">Sát chiêu{m.guard ? " thủ" : ""}{m.fail ? ` · ${m.fail}% hỏng` : ""}</div>
+                </button>
+              );
+            }
+            if (item.kind === "gu") {
+              const { g } = item;
+              return (
+                <button key={`g-${g.uid}`} type="button" className="bskill-btn is-sky" disabled={!g.ok || disabled} onClick={() => onAct({ type: "gu", uid: g.uid })}>
+                  <div className="bskill-top">
+                    <img className="bskill-gu-img" src={guArtOf(g.defId, g.path)} alt="" draggable={false} />
+                    <span className="bskill-cost">{g.cost} CN</span>
+                  </div>
+                  <div className="bskill-name">{g.skill}</div>
+                  <div className="bskill-desc">{g.name} · bền {Math.round(g.wearLeft)}</div>
+                  {g.mods.length > 0 && (
+                    <div className="bskill-mods">
+                      {g.mods.map((m, i) => <span key={i} className={`bmod ${m.tone}`}>{m.text}</span>)}
+                    </div>
+                  )}
+                </button>
+              );
+            }
+            return (
+              <button key="fist" type="button" className="bskill-btn is-ink" disabled={disabled} onClick={() => onAct({ type: "fist" })}>
+                <div className="bskill-top">
+                  <span className="bskill-ico">⚔</span>
+                  <span className="bskill-cost free">0 CN</span>
+                </div>
+                <div className="bskill-name">Quyền cước</div>
+                <div className="bskill-desc">Không tốn chân nguyên</div>
               </button>
             );
-          }
-          return (
-            <button key="fist" type="button" className="bskill-btn is-ink" disabled={disabled} onClick={() => onAct({ type: "fist" })}>
-              <div className="bskill-top">
-                <span className="bskill-ico">⚔</span>
-                <span className="bskill-cost free">0 CN</span>
-              </div>
-              <div className="bskill-name">Quyền cước</div>
-              <div className="bskill-desc">Không tốn chân nguyên</div>
-            </button>
-          );
-        })}
-      </div>
+          })}
+        </div>
+      )}
 
       {sortedItems.length > 0 && (
         <div className="bskill-items-row">
@@ -209,6 +234,17 @@ export default function ManualBattle({ c, p, enemy, onFinish, onCancel, auto = f
 
   const done = s.done();
   const r = done ? s.result() : null;
+  const finishedRef = useRef(false);
+  const finishOnce = (res: BattleResult) => {
+    if (finishedRef.current) return;
+    finishedRef.current = true;
+    onFinish(res);
+  };
+  useEffect(() => {
+    if (!done || !r || r.outcome !== "win" || finishedRef.current) return;
+    const t = setTimeout(() => finishOnce(r), 1100);
+    return () => clearTimeout(t);
+  }, [done, r]); // eslint-disable-line react-hooks/exhaustive-deps
   const lines = v.events.map((ev) => describe(ev, c.name, v.enemy.name)).filter(Boolean) as string[];
   const turnNum = Math.max(1, v.events.filter((e) => e.type === "attack" && e.actor === "enemy").length + 1);
 
@@ -355,14 +391,16 @@ export default function ManualBattle({ c, p, enemy, onFinish, onCancel, auto = f
                 </div>
                 <p className="bdark-end-sub">
                   {r.outcome === "win"
-                    ? "Trận chiến hạ màn. Thu lấy chiến lợi phẩm và tiếp tục hành trình."
+                    ? "Trận chiến hạ màn. Đang tự động thu chiến lợi phẩm…"
                     : r.outcome === "death"
                       ? "Khí huyết cạn kiệt, hồn phách bị kéo về sơn trại…"
                       : "Tạm rút lui bảo toàn thực lực."}
                 </p>
-                <button type="button" className="bskill-mini-btn is-primary is-lg" onClick={() => onFinish(r)}>
-                  {r.outcome === "win" ? "Thu chiến lợi phẩm" : "Xong"}
-                </button>
+                {r.outcome !== "win" && (
+                  <button type="button" className="bskill-mini-btn is-primary is-lg" onClick={() => finishOnce(r)}>
+                    Xong
+                  </button>
+                )}
               </div>
             ) : auto ? (
               <div className="bdark-end">

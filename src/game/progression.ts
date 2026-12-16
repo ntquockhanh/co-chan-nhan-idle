@@ -87,7 +87,7 @@ export function newProgress(c: Character): Progress {
     hp: 0, injured: false, healTimer: 0, deathCount: 0, lastDeath: null,
     stamina: 0, autoExplore: true, resumeExplore: false, pendingEvent: null, exploreForks: null, exploreMode: "tranh", quests: newQuestState(1, areaKeyOf(c)),
     trade: { bought: {}, bids: {}, auctionSession: null, sold: {}, listings: [] }, knownRecipes: [...DEFAULT_RECIPES],
-    areaKey: areaKeyOf(c), exploreZone: defaultZoneId(areaKeyOf(c)), visitedZones: [defaultZoneId(areaKeyOf(c))], zoneTurns: 0, zoneFrom: null, track: null, travel: null, outing: null, traps: [], beastLore: {}, boonTurns: { key: "", n: 0 },
+    areaKey: areaKeyOf(c), exploreZone: defaultZoneId(areaKeyOf(c)), visitedZones: [defaultZoneId(areaKeyOf(c))], zoneTurns: 0, zoneFrom: null, track: null, travel: null, villageArrived: false, outing: null, traps: [], beastLore: {}, boonTurns: { key: "", n: 0 },
     mainQuest: { step: 0, counts: [], seen: false }, seenHelp: [], rocks: [], denOffer: null,
     moves: newMoveState(),
     paths: newPathState(),
@@ -223,6 +223,10 @@ export function tickMut(c: Character, p: Progress, dt: number, sum: TickSummary,
         p.activity = "nghi";
         if (log) pushLog(p, "Chân nguyên cạn kiệt — xuất quan nghỉ ngơi để hồi phục.");
       }
+    } else {
+      // Đã đạt cực hạn phàm nhân → kết thúc tu luyện
+      p.activity = "nghi";
+      if (log) pushLog(p, "Đã đạt cực hạn Cổ Sư phàm nhân — kết thúc tu luyện.");
     }
   } else {
     // không tu luyện → vết nứt tự lành
@@ -236,23 +240,21 @@ export function tickMut(c: Character, p: Progress, dt: number, sum: TickSummary,
   if (p.outing && !outingHere(p)) p.outing = null;
   settleOuting(p);
   if (p.activity === "tham-hiem" && !p.pendingEvent) {
-    // Thám hiểm: mỗi lượt tiêu thể lực, rút một sự kiện ngẫu nhiên (không phát nguyên thạch trực tiếp)
-    p.exploreTimer += dt;
-    const weights = resourceWeights(c);
-    while (p.exploreTimer >= EXPLORE_INTERVAL && p.activity === "tham-hiem" && !p.pendingEvent) {
-      if (p.stamina < zoneStamina(p)) {
-        p.exploreTimer = 0;
-        p.activity = "nghi";
-        p.resumeExplore = true;
-        if (log) pushLog(p, p.autoExplore ? "Thể lực cạn — nghỉ ngơi, hồi đầy sẽ tự đi tiếp." : "Thể lực cạn — dừng thám hiểm, nghỉ ngơi.");
-        break;
+    // Kiểm tra cạn thể lực ngay lập tức, tránh đếm ngược vô nghĩa rồi mới dừng
+    if (!stopIfExhausted(p, log)) {
+      // Thám hiểm: mỗi lượt tiêu thể lực, rút một sự kiện ngẫu nhiên (không phát nguyên thạch trực tiếp)
+      p.exploreTimer += dt;
+      const weights = resourceWeights(c);
+      while (p.exploreTimer >= EXPLORE_INTERVAL && p.activity === "tham-hiem" && !p.pendingEvent) {
+        if (stopIfExhausted(p, log)) break;
+        // tắt tự đi: đứng ở ngã rẽ chờ người chơi chọn lối (chooseFork)
+        if (!p.autoExplore) { p.exploreTimer = EXPLORE_INTERVAL; ensureForks(p); break; }
+        p.exploreTimer -= EXPLORE_INTERVAL;
+        const step = ensureForks(p).steps[0];
+        const o = outingHere(p);
+        takeFork(c, p, autoForkIndex(step, scoutSight(p), p.exploreMode, Math.random, o && !o.done ? GOAL_EVENT[o.goal.kind] : undefined), sum, weights, log);
+        if (stopIfExhausted(p, log)) break;
       }
-      // tắt tự đi: đứng ở ngã rẽ chờ người chơi chọn lối (chooseFork)
-      if (!p.autoExplore) { p.exploreTimer = EXPLORE_INTERVAL; ensureForks(p); break; }
-      p.exploreTimer -= EXPLORE_INTERVAL;
-      const step = ensureForks(p).steps[0];
-      const o = outingHere(p);
-      takeFork(c, p, autoForkIndex(step, scoutSight(p), p.exploreMode, Math.random, o && !o.done ? GOAL_EVENT[o.goal.kind] : undefined), sum, weights, log);
     }
   }
 
@@ -290,12 +292,24 @@ export const clone = (p: Progress): Progress => ({
   home: { ...p.home, items: { ...p.home.items }, materials: { ...p.home.materials }, garden: p.home.garden ? [...p.home.garden] : undefined },
 });
 
+/** Dừng thám hiểm ngay khi cạn thể lực: bật tự đi thì tạm nghỉ chờ hồi đầy, thủ công thì dừng hẳn về bản đồ */
+function stopIfExhausted(p: Progress, log: boolean): boolean {
+  if (p.activity !== "tham-hiem" || p.pendingEvent || p.outing?.done) return false;
+  if (p.stamina >= zoneStamina(p)) return false;
+  p.exploreTimer = 0;
+  p.activity = "nghi";
+  p.resumeExplore = p.autoExplore;
+  if (log) pushLog(p, p.autoExplore ? "Thể lực cạn — tạm nghỉ hồi phục, hồi đầy sẽ tự đi tiếp." : "Thể lực cạn — đã dừng thám hiểm để nghỉ ngơi.");
+  return true;
+}
+
 /** Người chơi chọn lối i ở ngã rẽ (bất biến) */
 export function chooseFork(c: Character, p0: Progress, i: number): Progress {
   if (!atFork(p0) || p0.stamina < zoneStamina(p0)) return p0;
   const p = clone(p0);
   p.exploreTimer = 0;
   takeFork(c, p, i, null, resourceWeights(c));
+  stopIfExhausted(p, true);
   return p;
 }
 

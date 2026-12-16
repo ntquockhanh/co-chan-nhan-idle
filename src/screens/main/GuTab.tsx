@@ -12,6 +12,7 @@ import { GU_GAME, ITEMS, RECIPES, type GuGameDef, type RecipeDef } from "../../d
 import { ESSENCE_COLORS } from "../../data/realms";
 import { RANK_NAMES } from "../../data/gu";
 import CodexArt from "./CodexArt";
+import GoodThumb from "./GoodThumb";
 import { guArtSrcs } from "../../data/art";
 import FusionSim from "./FusionSim";
 import RefineSim from "./RefineSim";
@@ -29,7 +30,7 @@ const guArt = guArtSrcs;
 function Art({ def, size = "" }: { def: GuGameDef; size?: string }) {
   return (
     <div className={`gu-mini-art ${size}`}>
-      <CodexArt src={guArt(def.id)} alt={def.name} glyph={def.name.split(" ")[0]} color={ESSENCE_COLORS[def.rank - 1]} />
+      <CodexArt src={guArt(def.id, def.path)} alt={def.name} color={ESSENCE_COLORS[def.rank - 1]} animated noGlyph />
     </div>
   );
 }
@@ -112,7 +113,7 @@ export default function GuTab({ c, p }: { c: Character; p: Progress }) {
                   const active = p.activity === "luyen-hoa" && p.refiningUid === g.uid;
                   const ok = canRefine(def, p.rank);
                   return (
-                    <div key={g.uid} className="gu-row">
+                    <div key={g.uid} className={`gu-row rarity-${Math.min(5, Math.max(1, def.rank))}`}>
                       <Art def={def} />
                       <div className="gu-row-main">
                         <div className="gu-title"><b><ItemLink kind="gu" id={def.id} /></b>{g.vital && <span className="chip vital">Bản mệnh</span>}{active && <span className="chip">Đang luyện hóa</span>}</div>
@@ -191,7 +192,10 @@ export default function GuTab({ c, p }: { c: Character; p: Progress }) {
               return (
                 <div key={r.id} className="gu-recipe">
                   <div>
-                    <b><ItemLink kind="gu" id={r.result} /></b> <small className="muted">{RANK_NAMES[GU_GAME[r.result].rank]}</small>
+                    <div className="gu-recipe-head">
+                      <GoodThumb kind="gu" id={r.result} />
+                      <span><b><ItemLink kind="gu" id={r.result} /></b> <small className="muted">{RANK_NAMES[GU_GAME[r.result].rank]}</small></span>
+                    </div>
                     <ul className="small req-list">
                       <li className={st.parts ? "ok" : ""}>Cổ (đã luyện hóa):{" "}
                         {guNeed.map(([id, n], i) => <span key={id}>{i > 0 && " + "}<ItemLink kind="gu" id={id} short={ownedGu(id) < n}>{GU_GAME[id].name}{n > 1 ? ` ×${n}` : ""} ({Math.min(ownedGu(id), n)}/{n})</ItemLink></span>)}
@@ -241,7 +245,7 @@ function GuCard({ c, g, p }: { c: Character; g: GuInstance; p: Progress }) {
   const hoursLeft = f.drainPerDay > 0 ? (g.satiety / f.drainPerDay) * 24 : Infinity;
   const springNo = def.id === "spring-egg-gu" ? springBlock(p, g.uid, capacityOf(c, p)) : null;
   return (
-    <div className={`gu-row ${g.satiety < 25 ? "danger" : ""}`}>
+    <div className={`gu-row rarity-${Math.min(5, Math.max(1, def.rank))} ${g.satiety < 25 ? "danger" : ""}`}>
       <Art def={def} />
       <div className="gu-row-main">
         <div className="gu-title"><b><ItemLink kind="gu" id={def.id} /></b>{g.vital && <span className="chip vital">Bản mệnh</span>}</div>

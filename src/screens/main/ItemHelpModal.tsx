@@ -13,6 +13,7 @@ import { GU_GAME, ITEMS, RECIPES } from "../../data/guGame";
 import { LOOT_BY_ID, lootName } from "../../data/exploreLoot";
 import { materialById } from "../../data/materials";
 import { RANK_NAMES } from "../../data/gu";
+import { rarityMeta } from "../../data/itemRarity";
 import type { Progress } from "../../game/types";
 import SellPanel from "./SellPanel";
 import GoodThumb from "./GoodThumb";
@@ -61,11 +62,15 @@ export default function ItemHelpModal() {
   const mixN = help.kind === "item" ? MIX_BOOKS[help.id] : undefined;
   const inhPath = help.kind === "item" ? pathOfInherit(help.id) : undefined;
   const dreamPath = help.kind === "item" ? pathOfDream(help.id) : undefined;
+  const meta = rarityMeta(help.kind, help.id);
   return (
     <div className="modal-backdrop" onClick={close}>
-      <div className="modal item-help" role="dialog" aria-label={`Cách tìm ${goodName(help.kind, help.id)}`} onClick={(e) => e.stopPropagation()}>
+      <div className={`modal item-help rarity-${meta.tier}`} role="dialog" aria-label={`Cách tìm ${goodName(help.kind, help.id)}`} onClick={(e) => e.stopPropagation()}>
         <div className="row-between">
-          <h3>{goodName(help.kind, help.id)}</h3>
+          <div className="item-help-head">
+            <h3>{goodName(help.kind, help.id)}</h3>
+            <span className={`rarity-pill rarity-${meta.tier}`}><i aria-hidden="true" />{meta.essence} · {meta.label}</span>
+          </div>
           <button className="icon-btn" onClick={close} aria-label="Đóng">✕</button>
         </div>
         <GoodThumb kind={help.kind} id={help.id} big still />
@@ -129,8 +134,9 @@ export default function ItemHelpModal() {
 
 /** Tên một món, bấm vào để xem thông tin + cách tìm. `short`: đỏ khi đang thiếu. */
 export function ItemLink({ kind, id, children, short }: { kind: "item" | "mat" | "gu" | "recipe"; id: string; children?: ReactNode; short?: boolean }) {
+  const m = rarityMeta(kind, id);
   return (
-    <button type="button" className={`item-link ${short ? "short" : ""}`} onClick={(e) => { e.stopPropagation(); itemHelp.set({ kind, id }); }}>
+    <button type="button" className={`item-link rarity-${m.tier} ${short ? "short" : ""}`} title={`${goodName(kind, id)} · ${m.essence} (${m.label})`} onClick={(e) => { e.stopPropagation(); itemHelp.set({ kind, id }); }}>
       {children ?? goodName(kind, id)}
     </button>
   );

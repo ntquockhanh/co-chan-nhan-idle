@@ -41,7 +41,6 @@ export interface Journey {
   event: boolean;    // gặp biến cố khi tới chặng cuối
   t: number;         // số giây đã đi
   back: Activity;    // hoạt động trước khi đi (thám hiểm thì tới nơi đi tiếp)
-  enterVillage?: boolean; // tới đích (sơn trại) thì tự mở màn Sơn trại
 }
 
 /** Một con Cổ người chơi sở hữu */
@@ -95,6 +94,7 @@ export interface Progress {
   zoneFrom: string | null;        // vùng vừa đi từ đó tới (quay lại đầu này không cần vượt); null = không rõ (save cũ)
   track: { zone: string; enemyId: string; left: number } | null; // đang lần dấu thú vương ở vùng `zone` ("areaKey:zoneId"), còn `left` bước
   travel: Journey | null;         // đang đi đường (null = đang đứng một chỗ)
+  villageArrived: boolean;        // vừa đi bộ tới sơn trại: giao diện mở màn trại rồi xoá cờ
   outing: Outing | null;          // chuyến đi có mục tiêu đang dở ở một nơi (null = dạo tự do)
   traps: Trap[];                  // bẫy đang đặt (tối đa TRAP_MAX)
   beastLore: Record<string, number>; // hiểu biết loài: số lần thắng mỗi loài dã thú

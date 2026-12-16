@@ -101,7 +101,10 @@ export default function FusionSim({ c, p, recipe, onClose }: { c: Character; p: 
   return (
     <div className="modal-backdrop" onClick={phase === "play" ? undefined : onClose}>
       <div ref={box} className="modal fusion fsim" onClick={(e) => e.stopPropagation()}>
-        <h3>Hợp luyện {result.name} <HelpTip id="hop-luyen" /></h3>
+        <div className="fsim-head">
+          <GoodThumb kind="gu" id={recipe.result} still />
+          <h3>Hợp luyện {result.name} <HelpTip id="hop-luyen" /></h3>
+        </div>
         {phase === "ready" && (
           <>
             <ul className="small req-list">

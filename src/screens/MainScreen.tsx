@@ -1,15 +1,15 @@
 import { maxTamLuc } from "../game/noDao";
 import { useEffect, useState, useRef } from "react";
 import { stepReady } from "../game/mainQuest";
-import { combatAnimating, dismissOffline, game, nav, persist, pushToast, toasts, updateProgress } from "../game/gameStore";
+import { combatAnimating, dismissOffline, dismissToast, game, nav, persist, pushToast, toasts, updateProgress } from "../game/gameStore";
 import { useStore } from "../game/store";
-import { ACTIVITY_LABEL, capacityOf, formatDuration, tick } from "../game/progression";
+import { ACTIVITY_LABEL, capacityOf, formatDuration, isMaxed, tick } from "../game/progression";
 import { DEBUG_ENABLED, debugSkipAwaken, debugSpeed } from "../debug/debugState";
 import DebugPanel from "../debug/DebugPanel";
 import { lootName } from "../data/exploreLoot";
 import { EVENT_BY_ID } from "../data/exploreEvents";
 import { questReady } from "../game/questBoard";
-import { essenceInk, rankLabel } from "../data/realms";
+import { STAGES, WALLS, essenceInk, rankLabel } from "../data/realms";
 import { factionById } from "../data/factions";
 import CultivationTab from "./main/CultivationTab";
 import ExploreTab from "./main/ExploreTab";
@@ -36,7 +36,9 @@ import { ITEMS, type GuGameDef } from "../data/guGame";
 import { defOf, hasVital } from "../game/guSystem";
 import { areaKeyOf, defaultZoneId } from "../data/exploreZones";
 import GuRefinedModal from "./main/GuRefinedModal";
-import { DEATH_GU_LOSS, DEATH_STONE_LOSS, markDeathSeen, maxHpOf, maxStaminaOf } from "../game/vitality";
+import { DEATH_GU_LOSS, DEATH_STONE_LOSS, markDeathSeen, maxHpOf, maxStaminaOf, staminaRegenOf } from "../game/vitality";
+import { zoneStamina } from "../game/explore";
+import { findItemNameSpan } from "../data/itemRarity";
 import { UiIcon } from "../art/uiIcons";
 import { NAV_PLACES, spotOf, subSpotOf, type NavPlace, type NavTab, type SubSpot } from "../data/navMap";
 import NavMap from "./main/NavMap";
@@ -100,8 +102,35 @@ export default function MainScreen() {
   const [charOpen, setCharOpen] = useState(false);
   const [awakened, setAwakened] = useState<GuGameDef[]>([]);
   const prevRefined = useRef<Set<string> | null>(null);
+  const prevCult = useRef<{ activity: string; rank: number; stage: number; resumeExplore: boolean } | null>(null);
   useEffect(() => {
-    if (!p) { prevRefined.current = null; return; }
+    if (!p) { prevRefined.current = null; prevCult.current = null; return; }
+    const prevC = prevCult.current;
+    prevCult.current = { activity: p.activity, rank: p.rank, stage: p.stage, resumeExplore: p.resumeExplore };
+    if (prevC) {
+      if (p.rank > prevC.rank) {
+        pushToast(`Tu luyện đột phá! Đạt Cổ Sư chuyển ${p.rank} · ${STAGES[p.stage]}!`, "buy");
+      } else if (p.stage > prevC.stage) {
+        pushToast(`Tu luyện đột phá! Đạt chuyển ${p.rank} ${STAGES[p.stage]} (${WALLS[p.stage]}).`, "buy");
+      }
+      if (prevC.activity === "tu-luyen" && p.activity !== "tu-luyen") {
+        if (isMaxed(p)) pushToast("Tu luyện viên mãn — đã đạt cực hạn Cổ Sư phàm nhân!", "buy");
+        else if (p.activity === "nghi" && p.chanNguyen < 1) pushToast("Tu luyện xong — chân nguyên đã cạn, tự xuất quan nghỉ ngơi.", "info");
+        else pushToast("Tu luyện kết thúc — đã xuất quan.", "info");
+      }
+      if (prevC.activity === "tham-hiem" && p.activity === "nghi" && p.stamina < zoneStamina(p)) {
+        const regen = staminaRegenOf(p);
+        if (p.autoExplore && p.resumeExplore) {
+          const fullSec = regen > 0 ? Math.ceil(Math.max(0, maxStaminaOf(p) - p.stamina) / regen) : 0;
+          pushToast(`Thể lực cạn — tạm nghỉ hồi phục\nHồi đầy sẽ tự động thám hiểm tiếp${fullSec > 0 ? `\nƯớc tính hồi đầy: ~${formatDuration(fullSec)}` : ""}`, "info");
+        } else {
+          const turnSec = regen > 0 ? Math.ceil(Math.max(0, zoneStamina(p) - p.stamina) / regen) : 0;
+          pushToast(`Thể lực cạn — đã dừng thám hiểm\nTự chuyển sang nghỉ ngơi hồi thể lực${turnSec > 0 ? `\nĐủ 1 lượt sau: ~${formatDuration(turnSec)}` : ""}`, "info");
+        }
+      } else if (prevC.activity === "nghi" && prevC.resumeExplore && p.activity === "tham-hiem") {
+        pushToast("Thể lực đã hồi đầy — tự động thám hiểm tiếp!", "buy");
+      }
+    }
     const nowRefined = p.gu.filter((g) => g.refined);
     if (prevRefined.current === null) {
       prevRefined.current = new Set(nowRefined.map((g) => g.uid));
@@ -118,6 +147,12 @@ export default function MainScreen() {
   }, [p]);
   useEffect(() => { setLastTab((m) => ({ ...m, [spotOf(tab).id]: tab })); }, [tab]);
   useEffect(() => { if (go) { setTab(go.tab as Tab); setOnMap(false); setSub(null); window.scrollTo({ top: 0 }); } }, [go]);
+  // đi bộ tới sơn trại (kể cả lúc đang mở màn khác hoặc tắt máy): mở màn trại
+  useEffect(() => {
+    if (!p?.villageArrived) return;
+    updateProgress((_, pp) => ({ ...pp, villageArrived: false }));
+    setSub(null); setOnMap(true);
+  }, [p?.villageArrived]);
   // Thám hiểm: bản đồ / cảnh phủ cả màn, thanh trên nằm đè; đo chiều cao thanh để nút trong bản đồ lùi xuống
   const immersive = !onMap && !sub && tab === "tham-hiem";
   // màn gốc là bản đồ lớn: không cần đường dẫn
@@ -150,8 +185,6 @@ export default function MainScreen() {
   // trang cùng công trình (bản đồ con) hoặc cùng nơi
   const siblings = subSpotOf(tab)?.tabs ?? here.tabs;
   const hasSub = (id: NavPlace): id is "gia-toc" | "nha" => id === "gia-toc" || id === "nha";
-  /** về bản đồ lớn (màn chính) */
-  const goWorld = () => { setOnMap(false); setSub(null); setTab("tham-hiem"); window.scrollTo({ top: 0 }); };
   // chặng cuối của đường dẫn: công trình đang mở trong Gia tộc / Nhà (bỏ khi trùng tên nơi, như Nhà › Nhà)
   const subSpot = !sub && hasSub(here.id) ? subSpotOf(tab) : undefined;
   const building = subSpot && subSpot.label !== here.label ? subSpot.label : null;
@@ -178,8 +211,8 @@ export default function MainScreen() {
       {/* thanh trên: bình thường xếp như cũ (display: contents); ở Thám hiểm thì nằm đè trong suốt lên bản đồ */}
       <div ref={chrome} className="chrome">
       <header className="top-bar">
-        {!immersive ? (
-          <button type="button" className={`top-char-btn${charOpen ? " on" : ""}`} aria-label="Thông tin nhân vật" aria-expanded={charOpen} onClick={() => setCharOpen(true)}>
+        <div className="top-bar-left">
+          <button type="button" className={`top-char-btn${charOpen ? " on" : ""}`} aria-label="Thông tin nhân vật" aria-expanded={charOpen} onClick={() => setCharOpen((o) => !o)}>
             <span className="top-char-seal">
               <span className="xact-char-crop">
                 {CHAR_ART[c.gender]?.stand.src ? <img src={CHAR_ART[c.gender]!.stand.src} alt="" draggable={false} /> : <UiIcon name="clan" />}
@@ -194,16 +227,33 @@ export default function MainScreen() {
               </span>
             </span>
           </button>
-        ) : (
-          <div>
-            <div className="char-name">{c.name}</div>
-            <div className="char-sub">
-              <span style={{ color: essenceInk(p.rank) }}>{rankLabel(p.rank, p.stage)}</span>
-              {" · "}{faction?.name}
-            </div>
-          </div>
-        )}
+          <span className="stat-row small" aria-live="polite">
+            {p.injured && <span className="badge-injured">Trọng thương</span>}
+            {([
+              ["hp", "Khí huyết", Math.min(p.hp, maxHpOf(p)), maxHpOf(p)],
+              ["stamina", "Thể lực", p.stamina, maxStaminaOf(p)],
+              ["essence", "Chân nguyên", p.chanNguyen, capacityOf(c, p)],
+              ["mind", "Tâm lực", p.tamLuc, maxTamLuc(p)],
+            ] as const).map(([icon, name, v, max]) => {
+              const pct = Math.min(100, (v / Math.max(max, 1)) * 100);
+              return (
+                <span key={icon} className={`stat s-${icon}${pct <= 20 ? " is-low" : ""}`} title={name}>
+                  <span className="stat-ico" aria-hidden="true"><UiIcon name={icon} /></span>
+                  <span className="stat-body">
+                    <span className="stat-val">
+                      <span className="sr-only">{name} </span>
+                      <b>{Math.floor(v)}</b>
+                      <small>/{Math.floor(max)}</small>
+                    </span>
+                    <i className="stat-bar" aria-hidden="true"><i style={{ width: `${pct}%` }} /></i>
+                  </span>
+                </span>
+              );
+            })}
+          </span>
+        </div>
         <div className="top-bar-right">
+          {!immersive && <span className={`activity-now act-${p.activity}`}>{ACTIVITY_LABEL[p.activity]}</span>}
           {!immersive && (
             <button type="button" className={`top-bag-btn${bagOpen ? " on" : ""}`} aria-label="Mở túi đồ" aria-expanded={bagOpen} onClick={() => setBagOpen(true)}>
               <UiIcon name="bag" />
@@ -213,35 +263,6 @@ export default function MainScreen() {
           <div className="stone-count" title="Nguyên thạch">◆ {Math.floor(p.nguyenThach).toLocaleString("vi-VN")}</div>
         </div>
       </header>
-
-      <div className="activity-bar" aria-live="polite">
-        <span className={`activity-now act-${p.activity}`}>{ACTIVITY_LABEL[p.activity]}</span>
-        <span className="stat-row small">
-          {p.injured && <span className="badge-injured">Trọng thương</span>}
-          {/* icon + số; tên chỉ số ở title (rê chuột / giữ) và chữ ẩn cho trình đọc màn hình */}
-          {([
-            ["hp", "Khí huyết", Math.min(p.hp, maxHpOf(p)), maxHpOf(p)],
-            ["stamina", "Thể lực", p.stamina, maxStaminaOf(p)],
-            ["essence", "Chân nguyên", p.chanNguyen, capacityOf(c, p)],
-            ["mind", "Tâm lực", p.tamLuc, maxTamLuc(p)],
-          ] as const).map(([icon, name, v, max]) => {
-            const pct = Math.min(100, (v / Math.max(max, 1)) * 100);
-            return (
-              <span key={icon} className={`stat s-${icon}${pct <= 20 ? " is-low" : ""}`} title={name}>
-                <span className="stat-ico" aria-hidden="true"><UiIcon name={icon} /></span>
-                <span className="stat-body">
-                  <span className="stat-val">
-                    <span className="sr-only">{name} </span>
-                    <b>{Math.floor(v)}</b>
-                    <small>/{Math.floor(max)}</small>
-                  </span>
-                  <i className="stat-bar" aria-hidden="true"><i style={{ width: `${pct}%` }} /></i>
-                </span>
-              </span>
-            );
-          })}
-        </span>
-      </div>
 
       </div>
 
@@ -271,7 +292,7 @@ export default function MainScreen() {
               </div>
             )}
             {tab === "tu-luyen" && <CultivationTab c={c} p={p} />}
-            {tab === "tham-hiem" && <ExploreTab c={c} p={p} onVillage={() => { setSub(null); setOnMap(true); }} />}
+            {tab === "tham-hiem" && <ExploreTab c={c} p={p} />}
             {tab === "nhiem-vu" && <QuestTab c={c} p={p} />}
             {tab === "co-trung" && <GuTab c={c} p={p} />}
             {tab === "giao-dich" && <TradeTab sub="cho" c={c} p={p} />}
@@ -297,16 +318,10 @@ export default function MainScreen() {
       {bagOpen && <BagDrawer p={p} onClose={() => setBagOpen(false)} />}
       {charOpen && <CharacterDrawer c={c} p={p} onClose={() => setCharOpen(false)} />}
 
-      {/* đường dẫn ở đáy màn: Bản đồ › nơi › công trình; bấm một chặng để lùi về chặng đó */}
+      {/* đường dẫn ở đáy màn: từ Sơn trại trở lên (Sơn trại › nơi › công trình); bấm một chặng để lùi về chặng đó */}
       {!atWorld && (
         <nav className="crumbs" aria-label="Đang ở">
           <ol>
-            <li>
-              <button type="button" className="crumb" onClick={goWorld}>
-                <UiIcon name="mountain" />Bản đồ
-                {alerts["tham-hiem"] && <><i className="nmap-dot" /><span className="sr-only"> — đang có chuyện ở ngoài</span></>}
-              </button>
-            </li>
             <li>
               {onMap
                 ? <span className="crumb" aria-current="page"><UiIcon name="clan" />Sơn trại</span>
@@ -341,9 +356,53 @@ export default function MainScreen() {
 
       {toastList.length > 0 && (
         <div className="toast-stack" role="status" aria-live="polite">
-          {toastList.map((t) => (
-            <div key={t.id} className={`toast-item t-${t.tone ?? "info"}`}>{t.text}</div>
-          ))}
+          {toastList.map((t) => {
+            const tone = t.tone ?? "info";
+            const glyph = tone === "buy" ? "✦" : tone === "sell" ? "◆" : tone === "warn" ? "!" : "☾";
+            // Tự tách thông báo dạng "Tiêu đề. Thu: a, b, c." hoặc có " — " / "\n" thành tiêu đề + danh sách liệt kê dọc
+            let title = t.text;
+            let lines = t.items ?? [];
+            if (!lines.length) {
+              const thuMatch = t.text.match(/^(.+?)\.\s*Thu:\s*(.+?)\.?$/);
+              if (thuMatch) {
+                title = thuMatch[1];
+                lines = thuMatch[2].split(/,\s*/).map((s) => s.trim()).filter(Boolean);
+              } else if (t.text.includes("\n")) {
+                const parts = t.text.split("\n").map((s) => s.trim()).filter(Boolean);
+                title = parts[0] ?? t.text;
+                lines = parts.slice(1);
+              } else if (t.text.includes(" — ")) {
+                const [head, ...rest] = t.text.split(" — ");
+                title = head.trim();
+                lines = rest.join(" — ").split(/,\s*/).map((s) => s.trim().replace(/\.$/, "")).filter(Boolean);
+              }
+            }
+            return (
+              <button key={t.id} type="button" className={`toast-item t-${tone}`} onClick={() => dismissToast(t.id)} title="Bấm để đóng thông báo">
+                <span className="toast-seal" aria-hidden="true">{glyph}</span>
+                <div className="toast-content">
+                  <div className="toast-text">{title}</div>
+                  {lines.length > 0 && (
+                    <ul className="toast-list">
+                      {lines.map((line, idx) => {
+                        const hit = findItemNameSpan(line);
+                        if (!hit) return <li key={idx}>{line}</li>;
+                        const cls = hit.meta ? `rarity-name rarity-${hit.meta.tier}` : "rarity-stone";
+                        return (
+                          <li key={idx}>
+                            {line.slice(0, hit.start)}
+                            <span className={cls}>{line.slice(hit.start, hit.end)}</span>
+                            {line.slice(hit.end)}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </div>
+                <i className="toast-prog" aria-hidden="true" />
+              </button>
+            );
+          })}
         </div>
       )}
 
