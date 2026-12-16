@@ -15963,20 +15963,21 @@ span.rarity-stone,
   cursor: pointer;
 }
 
-/* Sổ khách Nhã Gian (log người bấm vào mỹ nữ) */
-.inn-log-sec {
-  display: grid;
-  gap: 6px;
+/* Sổ khách Nhã Gian (popup kín đáo) */
+.inn-secret-title {
+  user-select: none;
 }
-.inn-log-tog {
-  justify-self: start;
+.modal.inn-log-modal {
+  width: min(460px, 92vw);
+  display: grid;
+  gap: 8px;
 }
 .inn-log-box {
   padding: 8px 10px;
   border-radius: 6px;
   border: 1px solid rgba(90, 74, 48, .26);
   background: rgba(252, 248, 238, .86);
-  max-height: 220px;
+  max-height: min(55dvh, 360px);
   overflow-y: auto;
 }
 .inn-log-meta {

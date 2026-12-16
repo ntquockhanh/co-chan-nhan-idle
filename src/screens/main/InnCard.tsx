@@ -48,9 +48,30 @@ export default function InnCard({ c, p }: { c: Character; p: Progress }) {
   const [logsOpen, setLogsOpen] = useState(false);
   const [logs, setLogs] = useState<InnClickEntry[]>([]);
   const [sharedLog, setSharedLog] = useState(false);
+  const secretTap = useRef<{ n: number; at: number }>({ n: 0, at: 0 });
   const audioRef = useRef<HTMLAudioElement | null>(null);
   useEffect(() => () => { audioRef.current?.pause(); }, []);
   useEffect(() => watchInnLogs((entries, isShared) => { setLogs(entries); setSharedLog(isShared); }), []);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.shiftKey && e.key.toLowerCase() === "l") {
+        e.preventDefault();
+        setLogsOpen((o) => !o);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const tapTitle = () => {
+    const now = Date.now();
+    const n = now - secretTap.current.at < 1500 ? secretTap.current.n + 1 : 1;
+    secretTap.current = { n, at: now };
+    if (n >= 5) {
+      secretTap.current = { n: 0, at: 0 };
+      setLogsOpen((o) => !o);
+    }
+  };
 
   const playBeautyVoice = () => {
     const a = audioRef.current ?? (audioRef.current = new Audio(innBeautyAudio));
@@ -95,7 +116,7 @@ export default function InnCard({ c, p }: { c: Character; p: Progress }) {
   return (
     <div className="card inn-card">
       <div className="row-between">
-        <h4>Khách điếm <HelpTip id="khach-diem" /></h4>
+        <h4 className="inn-secret-title" onClick={tapTitle}>Khách điếm <HelpTip id="khach-diem" /></h4>
         <span className="stat-chip"><UiIcon name="stamina" /> {Math.floor(p.stamina)}/{max} · +{(staminaRegenOf(p) * 60).toFixed(0)}/phút</span>
       </div>
       <div className="home-top-bar" style={{ marginTop: 8 }}>
@@ -138,17 +159,19 @@ export default function InnCard({ c, p }: { c: Character; p: Progress }) {
         <p className={`inn-beauty-quote${taps === 2 ? " is-tease" : ""}`}>
           <b>{active.name}:</b> <span>{taps === 2 ? active.tease : active.line}</span>
         </p>
+      </div>
 
-        {/* Sổ khách Nhã Gian: ghi lại những ai đã bấm vào mỹ nữ */}
-        <div className="inn-log-sec">
-          <button type="button" className="btn btn-sm inn-log-tog" aria-expanded={logsOpen} onClick={() => setLogsOpen((o) => !o)}>
-            Sổ khách Nhã Gian ({logs.length}) {logsOpen ? "▴" : "▾"}
-          </button>
-          {logsOpen && (
+      {logsOpen && createPortal(
+        <div className="modal-backdrop inn-troll-backdrop" onClick={() => setLogsOpen(false)}>
+          <div className="modal inn-log-modal" role="dialog" aria-modal="true" aria-label="Sổ khách Nhã Gian" onClick={(e) => e.stopPropagation()}>
+            <div className="row-between">
+              <h3 style={{ margin: 0 }}>Sổ khách Nhã Gian ({logs.length})</h3>
+              <button type="button" className="icon-btn" aria-label="Đóng" onClick={() => setLogsOpen(false)}>✕</button>
+            </div>
+            <div className="inn-log-meta small muted">
+              {sharedLog ? "Đồng bộ toàn máy chủ" : "Lưu cục bộ trên trình duyệt này"} · Tối đa 120 lượt gần nhất
+            </div>
             <div className="inn-log-box">
-              <div className="inn-log-meta small muted">
-                {sharedLog ? "Đồng bộ toàn máy chủ" : "Lưu cục bộ trên trình duyệt này"} · Ghi tối đa 120 lượt gần nhất
-              </div>
               {logs.length === 0 ? (
                 <p className="small muted" style={{ margin: "6px 0 0" }}>Chưa có ai ghé thăm mỹ nữ nào.</p>
               ) : (
@@ -164,9 +187,10 @@ export default function InnCard({ c, p }: { c: Character; p: Progress }) {
                 </ul>
               )}
             </div>
-          )}
-        </div>
-      </div>
+          </div>
+        </div>,
+        document.body,
+      )}
 
       {trollOpen && createPortal(
         <div className="modal-backdrop inn-troll-backdrop" onClick={closeTroll}>
