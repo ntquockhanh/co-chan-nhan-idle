@@ -472,3 +472,7 @@ Mẫu: `- 2026-12-08 [A] …`
 - Chiến đấu (`killerMoves.ts`, `battle.ts`, `ManualBattle.tsx`): sát chiêu hỏng phản phệ 8% khí huyết + 50% chân nguyên; thêm bộ lọc Công/Thủ/Phụ trợ, ô tìm tên Cổ/sát chiêu và chú thích hiệu ứng có lợi/bất lợi cho 2 bên.
 - Khách điếm (`InnCard.tsx`, `src/assets/art/inn/my-nu-1..6.png`, `meduko-healed.mp3`): tạo hình 6 mỹ nữ che mặt (6 khuôn mặt, 6 kiểu tóc, 6 y phục khác nhau) kèm tương tác troll Nhã Gian VIP.
 - Nhạc nền chung (`BgmPlayer.tsx`, `App.tsx`, `src/assets/audio/bgm.mp3`): luôn tự động phát và lặp lại xuyên suốt game kèm nút tắt/mở và chỉnh âm lượng.
+
+### 2026-12-16 · [B] Tích hợp Supabase (Thông báo toàn máy chủ & Sổ khách Nhã Gian) và chặn kéo thả hình
+- Tích hợp Supabase PostgREST (`supabase.ts`, `announcements.ts`, `AnnouncementDock.tsx`, `innLog.ts`, `docs/supabase-setup.sql`, `.github/workflows/deploy.yml`): phát thông báo chung tới mọi người đang chơi và đồng bộ Sổ khách Nhã Gian nhiều máy.
+- Chặn kéo thả mọi hình ảnh toàn game (`main.tsx`, `styles.css`).

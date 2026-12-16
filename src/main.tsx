@@ -6,6 +6,13 @@ import { applyPaperBackground } from "./art/ui";
 
 applyPaperBackground();
 
+// Chặn kéo thả mọi hình ảnh trong toàn bộ game
+document.addEventListener("dragstart", (e) => {
+  if (e.target instanceof Element && e.target.closest("img, svg, picture")) {
+    e.preventDefault();
+  }
+}, { capture: true });
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <App />

@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import type { Progress } from "../../game/types";
+import type { Character, Progress } from "../../game/types";
 import { updateProgress } from "../../game/gameStore";
 import { RENTS, rentActive, rentRoom } from "../../game/home";
 import { maxStaminaOf, staminaRegenOf } from "../../game/vitality";
+import { INN_ACTION_LABEL, recordInnClick, watchInnLogs, type InnClickEntry } from "../../game/innLog";
 import { UiIcon } from "../../art/uiIcons";
 import { HelpTip } from "./Help";
 import innBeautyAudio from "../../assets/audio/meduko-healed.mp3";
@@ -32,14 +33,24 @@ const TROLL_ROASTS = (name: string) => [
   "Bị troll rồi bạn ơi! Chuyển khoản thật cũng không có cảnh nào phía sau đâu haha!",
 ];
 
+const pad2 = (n: number) => String(n).padStart(2, "0");
+function fmtTime(at: number) {
+  const d = new Date(at);
+  return `${pad2(d.getHours())}:${pad2(d.getMinutes())} ${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}`;
+}
+
 /** Khách điếm: thuê phòng để thể lực hồi nhanh hơn (không cất đồ) */
-export default function InnCard({ p }: { p: Progress }) {
+export default function InnCard({ c, p }: { c: Character; p: Progress }) {
   const [pick, setPick] = useState(0);
   const [taps, setTaps] = useState(0); // 0: bình thường · 1: đang khép rèm (dụ) · 2: bật popup troll
   const [trollOpen, setTrollOpen] = useState(false);
   const [roastIdx, setRoastIdx] = useState(-1);
+  const [logsOpen, setLogsOpen] = useState(false);
+  const [logs, setLogs] = useState<InnClickEntry[]>([]);
+  const [sharedLog, setSharedLog] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   useEffect(() => () => { audioRef.current?.pause(); }, []);
+  useEffect(() => watchInnLogs((entries, isShared) => { setLogs(entries); setSharedLog(isShared); }), []);
 
   const playBeautyVoice = () => {
     const a = audioRef.current ?? (audioRef.current = new Audio(innBeautyAudio));
@@ -48,20 +59,24 @@ export default function InnCard({ p }: { p: Progress }) {
   };
 
   const handleBeautyClick = (i: number) => {
+    const b = INN_BEAUTIES[i];
     if (i !== pick) {
       setPick(i);
       setTaps(1);
       setRoastIdx(-1);
+      void recordInnClick(c, p, b.name, "xem");
       return;
     }
     if (taps < 2) {
       setTaps(2);
+      void recordInnClick(c, p, b.name, "ven-man");
       return;
     }
-    // Lần bấm thứ 3: phát audio & bật popup đòi nạp tiền troll
+    // Lần bấm thứ 3: phát audio, ghi sổ & bật popup đòi nạp tiền troll
     playBeautyVoice();
     setRoastIdx(-1);
     setTrollOpen(true);
+    void recordInnClick(c, p, b.name, "nha-gian");
   };
 
   const closeTroll = () => {
@@ -123,6 +138,34 @@ export default function InnCard({ p }: { p: Progress }) {
         <p className={`inn-beauty-quote${taps === 2 ? " is-tease" : ""}`}>
           <b>{active.name}:</b> <span>{taps === 2 ? active.tease : active.line}</span>
         </p>
+
+        {/* Sổ khách Nhã Gian: ghi lại những ai đã bấm vào mỹ nữ */}
+        <div className="inn-log-sec">
+          <button type="button" className="btn btn-sm inn-log-tog" aria-expanded={logsOpen} onClick={() => setLogsOpen((o) => !o)}>
+            Sổ khách Nhã Gian ({logs.length}) {logsOpen ? "▴" : "▾"}
+          </button>
+          {logsOpen && (
+            <div className="inn-log-box">
+              <div className="inn-log-meta small muted">
+                {sharedLog ? "Đồng bộ toàn máy chủ" : "Lưu cục bộ trên trình duyệt này"} · Ghi tối đa 120 lượt gần nhất
+              </div>
+              {logs.length === 0 ? (
+                <p className="small muted" style={{ margin: "6px 0 0" }}>Chưa có ai ghé thăm mỹ nữ nào.</p>
+              ) : (
+                <ul className="inn-log-list">
+                  {logs.map((l, idx) => (
+                    <li key={`${l.at}-${idx}`} className={l.action === "nha-gian" || l.action === "nap-vip" ? "is-caught" : undefined}>
+                      <time>{fmtTime(l.at)}</time>
+                      <span>
+                        <b>{l.who}</b> <small className="muted">(Chuyển {l.rank})</small> {INN_ACTION_LABEL[l.action]} <b>{l.beauty}</b>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+        </div>
       </div>
 
       {trollOpen && createPortal(
@@ -157,6 +200,7 @@ export default function InnCard({ p }: { p: Progress }) {
                 onClick={() => {
                   playBeautyVoice();
                   setRoastIdx((n) => n + 1);
+                  void recordInnClick(c, p, active.name, "nap-vip");
                 }}
               >
                 {roastIdx < 0 ? "Nạp ngay · ◆ 999.999.999" : "Thử nạp lại lần nữa"}

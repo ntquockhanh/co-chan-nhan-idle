@@ -15962,3 +15962,122 @@ span.rarity-stone,
   accent-color: var(--cinnabar);
   cursor: pointer;
 }
+
+/* Sổ khách Nhã Gian (log người bấm vào mỹ nữ) */
+.inn-log-sec {
+  display: grid;
+  gap: 6px;
+}
+.inn-log-tog {
+  justify-self: start;
+}
+.inn-log-box {
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(90, 74, 48, .26);
+  background: rgba(252, 248, 238, .86);
+  max-height: 220px;
+  overflow-y: auto;
+}
+.inn-log-meta {
+  font-size: 11px;
+  padding-bottom: 5px;
+  border-bottom: 1px dashed rgba(90, 74, 48, .22);
+}
+.inn-log-list {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 5px;
+  font-size: 12px;
+}
+.inn-log-list li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  line-height: 1.35;
+  color: var(--ink);
+}
+.inn-log-list li.is-caught {
+  color: #822518;
+}
+.inn-log-list time {
+  flex: none;
+  font-size: 10.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Chặn kéo thả mọi hình ảnh trên toàn bộ trình duyệt */
+img,
+svg,
+picture {
+  -webkit-user-drag: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* ── Thông báo chung toàn máy chủ (.ann-dock) ── */
+.ann-dock {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 220;
+  width: min(520px, calc(100vw - 24px));
+  pointer-events: none;
+}
+.ann-card {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 14px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #fcf8ee 0%, #f1e5cb 100%);
+  border: 1.5px solid rgba(154, 59, 44, .58);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 253, 246, .9),
+    0 14px 36px -8px rgba(18, 12, 5, .52);
+  animation: popIn .2s ease-out;
+}
+.ann-card.t-buy { border-color: rgba(45, 106, 94, .62); }
+.ann-card.t-warn { border-color: rgba(184, 135, 30, .72); }
+.ann-seal {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  background: var(--cinnabar);
+  color: #fbf5e6;
+  font-family: var(--serif);
+  font-size: 18px;
+  font-weight: 800;
+}
+.ann-card.t-buy .ann-seal { background: #2d6a5e; }
+.ann-card.t-warn .ann-seal { background: #b8871e; }
+.ann-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.ann-body b {
+  font-family: var(--serif);
+  font-size: 14px;
+  color: var(--ink);
+}
+.ann-body p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ink-2);
+  white-space: pre-line;
+}
+.ann-close {
+  flex: none;
+}

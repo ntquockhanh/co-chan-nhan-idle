@@ -315,7 +315,7 @@ export default function MainScreen() {
             {tab === "dai-dien" && <GreatHall c={c} p={p} />}
             {tab === "nhan-vat" && <CharacterTab c={c} p={p} />}
             {tab === "nha-o" && <div className="tab-content"><HomeCard c={c} p={p} /></div>}
-            {tab === "khach-diem" && <InnCard p={p} />}
+            {tab === "khach-diem" && <InnCard c={c} p={p} />}
             {tab === "nha-nom" && <HomePart c={c} p={p} part="nom" />}
             {tab === "nha-vuon" && <HomePart c={c} p={p} part="vuon" />}
             {tab === "nha-rao" && <HomePart c={c} p={p} part="rao" />}
