@@ -1,6 +1,6 @@
 # Bắt đầu — hai trợ lý (Claude và Gemini) làm song song
 
-Đọc file này trước khi làm bất cứ việc gì trong repo. Đọc xong thì đọc tiếp `QUYET-DINH.md`, `BANG-VIEC.md` và 10 dòng cuối `NHAT-KY.md`.
+Đọc file này trước khi làm bất cứ việc gì trong repo (Claude vào từ `CLAUDE.md`, Gemini vào từ `GEMINI.md`). Đọc xong thì đọc tiếp `QUYET-DINH.md`, `BANG-VIEC.md` và 10 dòng cuối `NHAT-KY.md`.
 
 ## Hai vai
 
@@ -26,7 +26,7 @@ Vai chỉ là mặc định. Người chơi có thể giao việc khác cho bấ
 - **Nhận việc** bằng một dòng trong `BANG-VIEC.md` trước khi bắt đầu: ai, việc gì, các file sẽ sửa. Xong việc thì chuyển dòng xuống mục "Đã xong".
 - **File nóng** (hai bên hay cùng sửa): `src/game/types.ts`, `src/game/progression.ts`, `src/game/save.ts`, `src/data/guGame.ts`, `src/styles.css`, `src/combat/battle.ts`. Với các file này: sửa nhỏ, đọc lại ngay trước khi ghi, ghi xong báo trong `NHAT-KY.md`. Nếu bên kia đang nhận file đó thì nhắn qua người chơi thay vì sửa.
 - **Thêm, không sửa chéo:** nội dung mới nên thêm thành mục mới hoặc file mới (ví dụ `src/data/recipesNgu.ts`) thay vì viết lại mục cũ của bên kia.
-- **Không xoá được file?** (trợ lý nối qua cầu thiết bị không xoá được) → ghi vào báo cáo để người chơi xoá tay.
+- **Không xoá được file?** (chỉ dành cho [A] — Claude nối qua cầu thiết bị không xoá được) → ghi vào báo cáo để người chơi xoá tay.
 - **Bàn giao:** cuối mỗi phiên ghi 1–3 dòng vào `NHAT-KY.md`: đã làm gì, còn dở gì, cần bên kia biết gì.
 
 ## Trao đổi giữa hai bên
@@ -47,10 +47,13 @@ Hai bên không nói chuyện trực tiếp. Mọi thứ đi qua file:
 | Bot đo cân bằng | `npm run sim -- bv 200 tot` (kv · tv · bv · fs · rf) |
 | Chạy game | `npm run dev` rồi mở khung 390×844 |
 | Bảng debug trong game | đặt `localStorage["ccn-debug"] = "1"` |
+| Tạo ảnh | [A] điều khiển Chrome tạo trên Gemini web, theo `art-jobs/README.md` |
 
 Cần Node ≥ 20.11.
 
-## Agent và skill
+## Agent và skill (chỉ dành cho [A] — Claude)
+
+Gemini không nạp được agent / skill của Claude; khi làm việc thuộc loại nào thì mở đọc file `SKILL.md` tương ứng trong `claude-config/skills/` như tài liệu hướng dẫn.
 
 - `.claude/agents/`: `content-designer` (tạo nội dung mới), `canon-checker` (soát nguyên tác), `art-prompter` (prompt Gemini + đưa ảnh vào game), `balance-tester` (đo tỉ lệ bằng bot).
 - `.claude/skills/`: `nguyen-tac`, `them-noi-dung`, `prompt-anh-gemini`, `can-bang`, `them-truong-save`, `giao-dien`, `kiem-tra-truoc-khi-xong`.

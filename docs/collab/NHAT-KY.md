@@ -425,3 +425,4 @@ Mẫu: `- 2026-12-08 [A] …`
 ### 2026-12-16 · [A] Dọn art-jobs, sửa tài liệu làm song song
 - Xoá 73 file việc đã `xong` / `bỏ` trong `art-jobs/` (còn trong lịch sử git). Còn lại BD-BAC-NGUYEN-2, BD-DONG-HAI-2 (`đã tạo`, chưa đưa vào game).
 - `BAT-DAU.md`: bỏ đường dẫn cứng `E:\co-chan-nhan` (repo clone nhiều máy, đường dẫn tính từ gốc repo; khác máy thì pull trước, đẩy sau). [A] = Claude, [B] = Gemini (cả mục C `CLAUDE.md`). Chờ người chơi chốt lại việc của [B].
+- 2026-12-16 [A] Tạo ảnh: bỏ Antigravity, Claude điều khiển Chrome tạo trên Gemini web (tài khoản người chơi chỉ định) — `art-jobs/README.md`, skill `prompt-anh-gemini`, agent `art-prompter`, `QUYET-DINH.md`. Thêm `GEMINI.md` cho [B]; `BAT-DAU.md` ghi chú phần chỉ dành cho Claude. `tools/agy-chat.sh` không còn dùng, chưa xoá.

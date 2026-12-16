@@ -208,7 +208,7 @@ Công trình gia tộc và nhà, kiểu 2, mỗi ảnh một công trình trên 
 ### NH-RAO-1, NH-RAO-2 có cổng (2026-12-14) — xong
 Dải rào đặt đè, thêm cổng hai cánh mở hé ở giữa. Bỏ hướng vẽ rào thẳng vào cảnh (người chơi chọn).
 
-### Từ 2026-12-14: tạo ảnh bằng Antigravity
+### Từ 2026-12-14: tạo ảnh bằng Antigravity (từ 2026-12-16 thay bằng Gemini web, Claude điều khiển Chrome — xem `art-jobs/README.md`)
 Prompt mới nằm trong `art-jobs/<MÃ>.md` (xem `art-jobs/README.md`); ảnh gốc về `art-inbox/`. Đã xong: NH-VUON-CC (`nha/vuon.jpg`), GT-MAP-DOC (`maps/gia-toc-doc.jpg`).
 
 ### TT-*, SH-*, BD-* (2026-12-14)
