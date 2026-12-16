@@ -242,7 +242,8 @@ export function ActionPanel({ v, disabled, onAct, onEnd }: { v: Omit<BattleView,
   );
 }
 
-const AUTO_VIEW_MS = 620;
+const AUTO_GAP_MS = 320;
+const AUTO_GAP_FAST_MS = 160;
 
 export default function ManualBattle({ c, p, enemy, onFinish, onCancel, auto = false }: {
   c: Character; p: Progress; enemy: EnemyDef; onFinish: (r: BattleResult) => void; onCancel?: () => void; auto?: boolean;
@@ -252,6 +253,8 @@ export default function ManualBattle({ c, p, enemy, onFinish, onCancel, auto = f
   const s = ref.current;
   const [, setTick] = useState(0);
   const [autoAll, setAutoAll] = useState(auto);
+  const [fast, setFast] = useState(false);
+  const [stageBusy, setStageBusy] = useState(false);
   const [passivesOpen, setPassivesOpen] = useState(false);
   const [logOpen, setLogOpen] = useState(false);
   const logRef = useRef<HTMLDivElement>(null);
@@ -260,10 +263,10 @@ export default function ManualBattle({ c, p, enemy, onFinish, onCancel, auto = f
 
   useEffect(() => { logRef.current?.scrollTo({ top: logRef.current.scrollHeight }); });
   useEffect(() => {
-    if (!autoAll || s.done()) return;
-    const t = setTimeout(() => act({ type: "auto" }), auto ? AUTO_VIEW_MS : 400);
+    if (!autoAll || s.done() || stageBusy) return;
+    const t = setTimeout(() => act({ type: "auto" }), fast ? AUTO_GAP_FAST_MS : AUTO_GAP_MS);
     return () => clearTimeout(t);
-  });
+  }, [autoAll, stageBusy, fast, v.events.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const done = s.done();
   const r = done ? s.result() : null;
@@ -274,10 +277,10 @@ export default function ManualBattle({ c, p, enemy, onFinish, onCancel, auto = f
     onFinish(res);
   };
   useEffect(() => {
-    if (!done || !r || r.outcome !== "win" || finishedRef.current) return;
-    const t = setTimeout(() => finishOnce(r), 1100);
+    if (!done || !r || r.outcome !== "win" || stageBusy || finishedRef.current) return;
+    const t = setTimeout(() => finishOnce(r), fast ? 850 : 1350);
     return () => clearTimeout(t);
-  }, [done, r]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [done, r, stageBusy, fast]); // eslint-disable-line react-hooks/exhaustive-deps
   const lines = v.events.map((ev) => describe(ev, c.name, v.enemy.name)).filter(Boolean) as string[];
   const turnNum = Math.max(1, v.events.filter((e) => e.type === "attack" && e.actor === "enemy").length + 1);
 
@@ -299,6 +302,11 @@ export default function ManualBattle({ c, p, enemy, onFinish, onCancel, auto = f
             </div>
           </div>
           <div className="bdark-head-btns">
+            {!done && (
+              <button type="button" className={`bskill-mini-btn${fast ? " is-primary" : ""}`} onClick={() => setFast((f) => !f)} title="Chuyển tốc độ diễn chiêu thức">
+                {fast ? "2×" : "1×"}
+              </button>
+            )}
             {!done && !auto && (
               <button type="button" className={`bskill-mini-btn${autoAll ? " is-primary" : ""}`} onClick={() => setAutoAll(!autoAll)}>
                 {autoAll ? "Dừng tự đánh" : "Tự đánh"}
@@ -426,6 +434,11 @@ export default function ManualBattle({ c, p, enemy, onFinish, onCancel, auto = f
             outcome={r?.outcome}
             playerShield={v.player.shield}
             enemyShield={v.enemy.shield}
+            playerSt={v.player.st}
+            enemySt={v.enemy.st}
+            enemyPath={v.enemy.path ?? undefined}
+            fast={fast}
+            onBusyChange={setStageBusy}
           />
         </div>
 

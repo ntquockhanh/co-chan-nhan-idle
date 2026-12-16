@@ -7,12 +7,16 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Character } from "../../game/types";
 import type { BattleEvent, BattleOutcome, EnemyDef } from "../../combat/battle";
+import type { StatusId } from "../../data/pathTraits";
 import { beastParts, figureParts, toDataUri } from "../../art/ink";
+import { FX_CATALOG, battleAttackFx, statusFxOf, type FxId } from "../../art/pixelFx";
+import PixelFxCanvas from "../PixelFxCanvas";
 import { CHAR_ART } from "../../data/charArt";
 import { BEAST_ART } from "../../data/beastArt";
 import { GU_GAME } from "../../data/guGame";
+import { guArtOf } from "../../data/guArt";
 import { KILLER_MOVES } from "../../data/killerMoves";
-import { PATHS } from "../../data/paths";
+import { PATHS, type PathId } from "../../data/paths";
 import { FIGHT_ART, FIGHT_FRAME, type FightPose } from "../../data/fightArt";
 import { playBattleSfx } from "../../combat/battleSfx";
 
@@ -29,9 +33,40 @@ const SKILL_COLOR: Record<string, string> = (() => {
   }
   return m;
 })();
+/** Lưu phái của Cổ / sát chiêu để chọn hiệu ứng pixelfx tương ứng */
+const SKILL_PATH: Record<string, PathId> = (() => {
+  const m: Record<string, PathId> = {};
+  for (const g of Object.values(GU_GAME)) {
+    if (g.path) m[g.name] = g.path;
+    if (g.combat && g.path) m[g.combat.skill] = g.path;
+  }
+  for (const k of KILLER_MOVES) {
+    const g = GU_GAME[k.core];
+    if (g?.path) m[k.name] = g.path;
+  }
+  return m;
+})();
+/** Thông tin Cổ trùng theo tên chiêu / tên Cổ / tên sát chiêu để hiện hình Cổ khi thúc giục */
+const SKILL_GU: Record<string, { id: string; name: string; src: string; color: string }> = (() => {
+  const m: Record<string, { id: string; name: string; src: string; color: string }> = {};
+  for (const g of Object.values(GU_GAME)) {
+    const color = (g.path && PATHS[g.path]?.color) ?? "#c89b3c";
+    const info = { id: g.id, name: g.name, src: guArtOf(g.id, g.path), color };
+    m[g.name] = info;
+    if (g.combat) m[g.combat.skill] = info;
+  }
+  for (const k of KILLER_MOVES) {
+    const g = GU_GAME[k.core];
+    if (g) {
+      const color = (g.path && PATHS[g.path]?.color) ?? "#c89b3c";
+      m[k.name] = { id: g.id, name: g.name, src: guArtOf(g.id, g.path), color };
+    }
+  }
+  return m;
+})();
 const skillColor = (name: string) => SKILL_COLOR[name] ?? null;
 
-const BEAT = 560, BEAT_FAST = 240, BEAT_RUSH = 3;
+const BEAT = 920, BEAT_FAST = 640, BEAT_RUSH = 5;
 const HERO_REF_H = 121, BEAST_W_DEFAULT = 130;
 
 type Float = { id: number; side: "p" | "e"; text: string; tone: "dmg" | "crit" | "heal" | "miss" | "info" | "move" };
@@ -42,11 +77,13 @@ type VfxItem =
   | { type: "ring"; x: number; y: number; r: number; maxR: number; color: string; life: number; decay: number }
   | { type: "blade"; x: number; y: number; tx: number; ty: number; color: string; progress: number; crescent: boolean };
 
-function stageEvent(ev: BattleEvent, id: number): {
+function stageEvent(ev: BattleEvent, id: number, enemyPath?: PathId): {
   act: Act;
   floats: Omit<Float, "id">[];
   shake?: "light" | "heavy";
   vfx?: { kind: "blade" | "claw" | "burst" | "shield" | "heal"; side: "p" | "e"; color: string; crescent?: boolean };
+  pfx?: { fx: FxId; side: "p" | "e"; flip?: boolean };
+  guCast?: { id: string; name: string; src: string; color: string };
 } {
   const act: Act = { id, p: "", e: "" };
   const floats: Omit<Float, "id">[] = [];
@@ -75,6 +112,14 @@ function stageEvent(ev: BattleEvent, id: number): {
       vfx: mine
         ? { kind: skillColor(ev.skill) ? "blade" : "burst", side: "e", color: col, crescent: isCrescent }
         : { kind: "claw", side: "p", color: "#ef4444" },
+      pfx: ev.dodged
+        ? undefined
+        : {
+            fx: battleAttackFx(mine ? SKILL_PATH[ev.skill] : enemyPath, ev.skill, ev.crit, !mine),
+            side: tgt,
+            flip: !mine,
+          },
+      guCast: mine ? SKILL_GU[ev.skill] : undefined,
     };
   }
   if (ev.type === "move") {
@@ -89,6 +134,14 @@ function stageEvent(ev: BattleEvent, id: number): {
       floats,
       shake: ev.fail ? "light" : undefined,
       vfx: { kind: ev.shield ? "shield" : ev.heal ? "heal" : "burst", side: "p", color: col },
+      pfx: ev.fail
+        ? undefined
+        : ev.shield
+          ? { fx: "divine-shield", side: "p" }
+          : ev.heal
+            ? { fx: "healing-bloom", side: "p" }
+            : { fx: battleAttackFx(SKILL_PATH[ev.name], ev.name), side: "e" },
+      guCast: ev.fail ? undefined : SKILL_GU[ev.name],
     };
   }
   if (ev.type === "escape") {
@@ -100,7 +153,7 @@ function stageEvent(ev: BattleEvent, id: number): {
     const side = ev.target === "enemy" ? "e" : "p";
     act[side] = "hit";
     floats.push({ side, text: ev.text.length > 24 ? ev.text.slice(0, 22) + "…" : ev.text, tone: "info" });
-    return { act, floats, shake: "light", vfx: { kind: "burst", side, color: "#a855f7" } };
+    return { act, floats, shake: "light", vfx: { kind: "burst", side, color: "#a855f7" }, pfx: { fx: "cursed", side } };
   }
   return { act, floats };
 }
@@ -112,6 +165,11 @@ export default function BattleStage({
   outcome,
   playerShield = 0,
   enemyShield = 0,
+  playerSt,
+  enemySt,
+  enemyPath,
+  fast = false,
+  onBusyChange,
 }: {
   c: Character;
   enemy: EnemyDef;
@@ -119,6 +177,13 @@ export default function BattleStage({
   outcome?: BattleOutcome;
   playerShield?: number;
   enemyShield?: number;
+  playerSt?: Partial<Record<StatusId, { turns: number }>>;
+  enemySt?: Partial<Record<StatusId, { turns: number }>>;
+  enemyPath?: PathId;
+  /** Bật tốc độ nhanh 2× khi người chơi muốn đánh lẹ */
+  fast?: boolean;
+  /** Báo cho màn chiến đấu biết sân diễn còn đang chạy hiệu ứng hay đã xong */
+  onBusyChange?: (busy: boolean) => void;
 }) {
   const seen = useRef(events.length);
   const queue = useRef<BattleEvent[]>([]);
@@ -127,6 +192,8 @@ export default function BattleStage({
   const [floats, setFloats] = useState<Float[]>([]);
   const [busy, setBusy] = useState(false);
   const [shake, setShake] = useState<"" | "light" | "heavy">("");
+  const [pfxList, setPfxList] = useState<{ id: number; fx: FxId; side: "p" | "e"; flip?: boolean }[]>([]);
+  const [guCasts, setGuCasts] = useState<{ key: number; name: string; src: string; color: string }[]>([]);
 
   const stageRef = useRef<HTMLDivElement>(null);
   const bgRef = useRef<HTMLCanvasElement>(null);
@@ -359,21 +426,32 @@ export default function BattleStage({
 
   const timer = useRef(0);
   useEffect(() => () => clearTimeout(timer.current), []);
+  const stageBusy = busy || pending > 0;
+  useEffect(() => { onBusyChange?.(stageBusy); }, [stageBusy, onBusyChange]);
   useEffect(() => {
     if (busy || !queue.current.length) return;
     const ev = queue.current.shift()!;
     const id = nextId.current++;
-    const res = stageEvent(ev, id);
+    const res = stageEvent(ev, id, enemyPath);
     setAct(res.act);
     setFloats((f) => [...f.slice(-6), ...res.floats.map((x, i) => ({ ...x, id: id * 10 + i }))]);
     if (res.vfx) spawnVfx(res.vfx);
+    if (res.guCast) {
+      setGuCasts((list) => [...list.slice(-2), { key: id, name: res.guCast!.name, src: res.guCast!.src, color: res.guCast!.color }]);
+    }
+    if (res.pfx) setPfxList((list) => [...list.slice(-4), { id: id * 100 + 2, ...res.pfx! }]);
     if (res.shake) {
       setShake(res.shake);
       window.setTimeout(() => setShake(""), 380);
     }
     setBusy(true);
-    timer.current = window.setTimeout(() => setBusy(false), queue.current.length > BEAT_RUSH ? BEAT_FAST : BEAT);
-  }, [busy, pending]);
+    const fxSec = res.pfx ? (FX_CATALOG[res.pfx.fx]?.meta?.duration ?? 0.9) : 0.7;
+    const baseMs = queue.current.length > BEAT_RUSH
+      ? BEAT_FAST
+      : Math.min(1300, Math.max(BEAT, Math.round(fxSec * 920)));
+    const waitMs = fast ? Math.max(360, Math.round(baseMs * 0.55)) : baseMs;
+    timer.current = window.setTimeout(() => setBusy(false), waitMs);
+  }, [busy, pending, fast]);
 
   const end = !pending && !busy && outcome ? outcome : "";
   useEffect(() => {
@@ -400,6 +478,9 @@ export default function BattleStage({
   const POSE: Record<string, FightPose> = { atk: "dam", cast: "chieu", fail: "chieu", hit: "trung", stumble: "trung", flee: "chay" };
   const pose: FightPose = pEnd === "down" ? "trung" : end === "win" ? "thang" : POSE[act.p] ?? "thu";
 
+  const pStatusFx = statusFxOf(playerSt);
+  const eStatusFx = statusFxOf(enemySt);
+
   return (
     <div ref={stageRef} className={`bstage bstage-ink${shake ? ` is-shake-${shake}` : ""}`} aria-hidden="true">
       <canvas ref={bgRef} className="bstage-bg" />
@@ -407,9 +488,10 @@ export default function BattleStage({
       <div className="bstage-mist" />
       {!end && <div className="bstage-vs">ĐẤU</div>}
 
-      <div key={`p${act.id}`} className={`bfig bfig-p a-${act.p} ${pEnd ? `end-${pEnd}` : ""}`} style={{ ["--frame" as string]: String(FIGHT_FRAME) }}>
+      <div className={`bfig bfig-p ${pEnd ? `end-${pEnd}` : ""}`} style={{ ["--frame" as string]: String(FIGHT_FRAME) }}>
         {playerShield > 0 && <span className="bfig-aura is-jade" />}
         <img className={`bfig-pose pose-${pose}`} src={FIGHT_ART[pose]} alt="" draggable={false} />
+        {pStatusFx && <PixelFxCanvas fx={pStatusFx} loop className="pfx-status" fps={18} lightK={0.75} />}
         <span className="bfig-name">{c.name}</span>
       </div>
 
@@ -426,9 +508,34 @@ export default function BattleStage({
         ) : (
           <span className="bfig-layers">{beast!.map((s, i) => <img key={i} src={s} alt="" />)}</span>
         )}
+        {eStatusFx && <PixelFxCanvas fx={eStatusFx} loop className="pfx-status" fps={18} lightK={0.75} />}
         <span className="bfig-name foe">{enemy.name}</span>
       </div>
 
+      {guCasts.map((g) => (
+        <div
+          key={g.key}
+          className="bstage-gu-cast"
+          style={{ ["--gu-c" as string]: g.color }}
+          onAnimationEnd={() => setGuCasts((list) => list.filter((x) => x.key !== g.key))}
+        >
+          <span className="bstage-gu-ring" />
+          <img className="bstage-gu-img" src={g.src} alt="" draggable={false} />
+          <span className="bstage-gu-label">{g.name}</span>
+        </div>
+      ))}
+
+      {pfxList.map((item) => (
+        <PixelFxCanvas
+          key={item.id}
+          fx={item.fx}
+          playKey={item.id}
+          className={`pfx-battle at-${item.side}${item.flip ? " is-flip" : ""}`}
+          fps={26}
+          lightK={0.95}
+          onDone={() => setPfxList((list) => list.filter((x) => x.id !== item.id))}
+        />
+      ))}
       {floats.map((f) => (
         <span
           key={f.id}

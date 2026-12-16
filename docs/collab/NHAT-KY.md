@@ -476,3 +476,9 @@ Mẫu: `- 2026-12-08 [A] …`
 ### 2026-12-16 · [B] Tích hợp Supabase (Thông báo toàn máy chủ & Sổ khách Nhã Gian) và chặn kéo thả hình
 - Tích hợp Supabase PostgREST (`supabase.ts`, `announcements.ts`, `AnnouncementDock.tsx`, `innLog.ts`, `docs/supabase-setup.sql`, `.github/workflows/deploy.yml`): phát thông báo chung tới mọi người đang chơi và đồng bộ Sổ khách Nhã Gian nhiều máy.
 - Chặn kéo thả mọi hình ảnh toàn game (`main.tsx`, `styles.css`).
+
+### 2026-12-17 · [B] Tích hợp PixelFX, La bàn Thiên Cơ, cải thiện chiến đấu và sửa lỗi di chuyển
+- Tích hợp `pixelfx` cho chiêu thức theo lưu phái, trạng thái chiến đấu, thông báo thu thập (`pixelFx.ts`, `PixelFxCanvas.tsx`, `BattleStage.tsx`, `ManualBattle.tsx`, `MainScreen.tsx`) và thêm trang thử 244 hiệu ứng (`PixelFxShowcase.tsx`, `?fx=1` / nút trong DEV).
+- Thêm La bàn Thiên Cơ cổ phong hiển thị thời tiết theo vực trên bản đồ (`WorldMap.tsx`, `styles.css`); đồng bộ thông báo nhặt vật liệu giống thông báo thu thập (`ExploreTab.tsx`).
+- Chỉnh nhịp chiến đấu trọn vẹn hiệu ứng kèm tốc độ `1×/2×`, thêm hiệu ứng triệu hồi hình Cổ trùng khi xuất chiêu, giữ nhân vật đứng yên đổi tư thế (`BattleStage.tsx`, `ManualBattle.tsx`).
+- Sửa lỗi `roadPath` chặn điểm sau đường farm (`worldTravel.ts`), sửa `tripTime` theo giây (`journey.ts`), chỉnh `TRAVEL_SEC_PER_STAMINA = 5` (`zoneLinks.ts`) và cho huy hiệu nhân vật trượt mượt bám sát đường chỉ đỏ (`WorldMap.tsx`).

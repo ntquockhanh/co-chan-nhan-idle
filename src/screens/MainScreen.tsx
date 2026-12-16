@@ -47,6 +47,7 @@ import PlaceMap from "./main/PlaceMap";
 import HomeCard, { HomePart } from "./main/HomeCard";
 import BagDrawer from "./main/BagDrawer";
 import CharacterDrawer from "./main/CharacterDrawer";
+import PixelFxCanvas from "./PixelFxCanvas";
 import { CHAR_ART } from "../data/charArt";
 
 // Chiến đấu tạm ẩn (CombatTab.tsx vẫn giữ); dã thú gặp khi thám hiểm được đánh tự động
@@ -387,7 +388,10 @@ export default function MainScreen() {
             }
             return (
               <button key={t.id} type="button" className={`toast-item t-${tone}`} onClick={() => dismissToast(t.id)} title="Bấm để đóng thông báo">
-                <span className="toast-seal" aria-hidden="true">{glyph}</span>
+                <span className="toast-seal" aria-hidden="true">
+                  {glyph}
+                  {tone === "buy" && <PixelFxCanvas fx="collect-burst" playKey={t.id} className="pfx-toast-burst" fps={24} lightK={0.85} />}
+                </span>
                 <div className="toast-content">
                   <div className="toast-text">{title}</div>
                   {lines.length > 0 && (

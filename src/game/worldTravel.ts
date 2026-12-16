@@ -11,7 +11,7 @@ import { currentZone } from "./explore";
 import { VILLAGE_NODE } from "./journey";
 import { capacityOf, setActivity } from "./progression";
 import { areaBox, villageLocalPos } from "./worldFog";
-import { exitBlock, legStamina as walkLeg, walkBlock, type WalkPlan } from "./zoneWalk";
+import { cutAtRoute, exitBlock, legStamina as walkLeg, walkBlock, type WalkPlan } from "./zoneWalk";
 import type { Character, Journey, Progress } from "./types";
 
 /** Số chuyển tối thiểu để qua vực bích (xem data/worldMap.ts) */
@@ -144,7 +144,6 @@ export function roadPath(c: Who, p: Progress, to: string): string[] | null {
     if (cur === undefined) return null;
     if (cur === to) break;
     done.add(cur);
-    if (cur !== from && ZONE_BY_ID[cur]?.kind === "duong") continue; // đường farm: chỉ là điểm dừng
     for (const n of adj.get(cur) ?? []) {
       const nn = nodes.get(n)!;
       if (done.has(n) || nodeLock(c, p.rank, nn)) continue;
@@ -155,7 +154,7 @@ export function roadPath(c: Who, p: Progress, to: string): string[] | null {
   }
   const path = [to];
   while (path[0] !== from) path.unshift(prev.get(path[0])!);
-  return path;
+  return cutAtRoute(path);
 }
 
 export interface TravelPlan {

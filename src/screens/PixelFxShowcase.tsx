@@ -1,0 +1,279 @@
+/**
+ * Trang thử nghiệm hiệu ứng pixelfx:
+ * - Tab 1: 29 hiệu ứng đang tích hợp trong Cổ Chân Nhân Idle.
+ * - Tab 2: Toàn bộ kho 244 hiệu ứng của repo pixelfx (lazy-load, có tìm kiếm & lọc 21 danh mục).
+ * Mở trực tiếp qua URL `?fx=1` hoặc từ nút trong bảng DEV.
+ */
+import { useEffect, useMemo, useState } from "react";
+import type { PixelFxModule } from "pixelfx";
+import { FX_CATALOG, type FxId } from "../art/pixelFx";
+import PixelFxCanvas from "./PixelFxCanvas";
+
+interface FxItem {
+  id: FxId;
+  label: string;
+  usage: string;
+  defaultLoop?: boolean;
+  frontOnly?: boolean;
+}
+
+const GROUPS: { title: string; subtitle: string; items: FxItem[] }[] = [
+  {
+    title: "1. Chiến đấu — Chiêu thức theo lưu phái",
+    subtitle: "Chạy trên sân đấu khi Cổ sư hoặc dã thú xuất chiêu, dùng sát chiêu, hộ thể, trị liệu.",
+    items: [
+      { id: "double-slash", label: "Nguyệt / Kiếm / Kim đạo", usage: "Nguyệt Quang Cổ, chém kiếm" },
+      { id: "claw-swipe", label: "Trảo kích dã thú", usage: "Đòn đánh thường của dã thú" },
+      { id: "crit-hit", label: "Bạo kích", usage: "Khi gây sát thương chí mạng" },
+      { id: "blunt-hit", label: "Đánh thường / Lực đạo", usage: "Đòn công vật lý mặc định" },
+      { id: "lightning-strike", label: "Lôi đạo", usage: "Chiêu thức hệ Lôi / Sét" },
+      { id: "fire-ring", label: "Viêm đạo", usage: "Chiêu thức hệ Hỏa / Viêm" },
+      { id: "frost-nova", label: "Băng / Tuyết đạo", usage: "Chiêu thức hệ Băng / Tuyết" },
+      { id: "geyser", label: "Thủy đạo", usage: "Chiêu thức hệ Thủy / Nước" },
+      { id: "leaf-storm", label: "Mộc đạo", usage: "Chiêu thức hệ Mộc / Lá" },
+      { id: "earth-spike", label: "Thổ / Cốt đạo", usage: "Chiêu thức hệ Thổ / Cốt" },
+      { id: "acid-splash", label: "Độc đạo", usage: "Chiêu thức hệ Độc" },
+      { id: "dark-explosion", label: "Ám / Hồn / Huyết đạo", usage: "Chiêu thức hệ Ám, Hồn, Huyết" },
+      { id: "arcane-missiles", label: "Tinh / Quang / Phong / Vũ đạo", usage: "Chiêu thức hệ Tinh, Quang, Phong" },
+      { id: "divine-shield", label: "Hộ thể", usage: "Sát chiêu / Cổ tạo giáp hộ thể" },
+      { id: "healing-bloom", label: "Trị liệu", usage: "Sát chiêu / Cổ hồi khí huyết" },
+    ],
+  },
+  {
+    title: "2. Chiến đấu — Trạng thái trực tiếp trên nhân vật",
+    subtitle: "Chạy lặp quanh hình nhân vật / đối thủ khi đang dính hiệu ứng bất lợi.",
+    items: [
+      { id: "burning", label: "Thiêu đốt", usage: "Trạng thái burn", defaultLoop: true },
+      { id: "bleeding", label: "Chảy máu", usage: "Trạng thái bleed", defaultLoop: true },
+      { id: "frozen", label: "Đóng băng", usage: "Trạng thái freeze", defaultLoop: true },
+      { id: "electrified", label: "Choáng / Tê liệt", usage: "Trạng thái stun", defaultLoop: true },
+      { id: "cursed", label: "Trúng độc / Hồn chấn / Suy yếu", usage: "poison, soulShock, defDown, slow", defaultLoop: true },
+    ],
+  },
+  {
+    title: "3. Thời tiết Ngũ Vực (La bàn Thiên Cơ)",
+    subtitle: "Hiển thị trong mặt kính La bàn Thiên Cơ theo vực đang đứng hoặc đang xem trên bản đồ.",
+    items: [
+      { id: "falling-leaves", label: "Nam Cương — Lá rừng rơi", usage: "Vực Nam Cương", defaultLoop: true, frontOnly: true },
+      { id: "snow", label: "Bắc Nguyên — Tuyết bay", usage: "Vực Bắc Nguyên", defaultLoop: true, frontOnly: true },
+      { id: "cherry-blossoms", label: "Trung Châu — Hoa đào bay", usage: "Vực Trung Châu", defaultLoop: true, frontOnly: true },
+      { id: "rain", label: "Đông Hải — Mưa biển", usage: "Vực Đông Hải", defaultLoop: true, frontOnly: true },
+      { id: "fireflies", label: "Tây Mạc — Đom đóm cát", usage: "Vực Tây Mạc", defaultLoop: true, frontOnly: true },
+    ],
+  },
+  {
+    title: "4. Nhặt chiến lợi phẩm & Thông báo thưởng",
+    subtitle: "Lóe sáng quanh con dấu thông báo khi nhặt vật phẩm, bắt Cổ hoặc nhận thưởng.",
+    items: [
+      { id: "collect-burst", label: "Nhặt đồ / Nhận thưởng", usage: "Con dấu thông báo (toast) loại thu hoạch" },
+    ],
+  },
+];
+
+const USED_IDS = new Set<string>(Object.keys(FX_CATALOG));
+
+type CatalogState = {
+  categories: { id: string; name: string; blurb: string }[];
+  effects: Record<string, PixelFxModule>;
+};
+
+export default function PixelFxShowcase({ onBack }: { onBack: () => void }) {
+  const [tab, setTab] = useState<"game" | "all">("game");
+  const [darkBg, setDarkBg] = useState(true);
+  const [loopAll, setLoopAll] = useState(true);
+  const [weatherFrontOnly, setWeatherFrontOnly] = useState(false);
+  const [keys, setKeys] = useState<Record<string, number>>({});
+  const [catalog, setCatalog] = useState<CatalogState | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [catFilter, setCatFilter] = useState("all");
+  const [search, setSearch] = useState("");
+
+  useEffect(() => {
+    if (tab !== "all" || catalog || loading) return;
+    setLoading(true);
+    import("pixelfx/fx/index")
+      .then((m) => setCatalog({ categories: m.categories, effects: m.effects }))
+      .finally(() => setLoading(false));
+  }, [tab, catalog, loading]);
+
+  const replay = (id: string) => setKeys((prev) => ({ ...prev, [id]: (prev[id] ?? 0) + 1 }));
+  const replayAll = () => {
+    setKeys((prev) => {
+      const next: Record<string, number> = { ...prev };
+      if (tab === "game") {
+        for (const g of GROUPS) for (const it of g.items) next[it.id] = (prev[it.id] ?? 0) + 1;
+      } else if (catalog) {
+        for (const id of Object.keys(catalog.effects)) next[id] = (prev[id] ?? 0) + 1;
+      }
+      return next;
+    });
+  };
+
+  const allEntries = useMemo(() => {
+    if (!catalog) return [];
+    const q = search.trim().toLowerCase();
+    return Object.entries(catalog.effects)
+      .map(([fullId, mod]) => {
+        const [cat, slug] = fullId.split("/");
+        return { fullId, cat, slug, mod, used: USED_IDS.has(slug) };
+      })
+      .filter((e) => {
+        if (catFilter !== "all" && e.cat !== catFilter) return false;
+        if (!q) return true;
+        const name = (e.mod.meta?.name ?? "").toLowerCase();
+        return e.fullId.toLowerCase().includes(q) || name.includes(q);
+      });
+  }, [catalog, catFilter, search]);
+
+  return (
+    <div className="fx-page">
+      <header className="fx-head">
+        <div>
+          <h1>Phòng thử hiệu ứng PixelFX</h1>
+          <p className="muted small">
+            {tab === "game"
+              ? "26 hiệu ứng đang dùng trong game · Bấm vào từng ô để chạy lại ngay."
+              : `Toàn bộ kho repo pixelfx (${catalog ? Object.keys(catalog.effects).length : 244} hiệu ứng) · Tự dừng khi cuộn ngoài màn hình.`}
+          </p>
+        </div>
+        <div className="fx-controls">
+          <button type="button" className={`btn${darkBg ? " btn-primary" : ""}`} onClick={() => setDarkBg((v) => !v)}>
+            Nền: {darkBg ? "Tối" : "Giấy sáng"}
+          </button>
+          <button type="button" className={`btn${loopAll ? " btn-primary" : ""}`} onClick={() => setLoopAll((v) => !v)}>
+            {loopAll ? "Đang lặp tất cả" : "Chạy 1 lần"}
+          </button>
+          {tab === "game" && (
+            <button type="button" className={`btn${weatherFrontOnly ? " btn-primary" : ""}`} onClick={() => setWeatherFrontOnly((v) => !v)}>
+              Thời tiết: {weatherFrontOnly ? "Chỉ hạt" : "Đủ nền"}
+            </button>
+          )}
+          <button type="button" className="btn" onClick={replayAll}>Chạy lại tất cả</button>
+          <button type="button" className="btn btn-primary" onClick={onBack}>← Quay lại game</button>
+        </div>
+
+        <nav className="fx-tabs" role="tablist" aria-label="Chọn nguồn hiệu ứng">
+          <button type="button" role="tab" aria-selected={tab === "game"} className={tab === "game" ? "is-on" : ""} onClick={() => setTab("game")}>
+            Đang dùng trong game (26)
+          </button>
+          <button type="button" role="tab" aria-selected={tab === "all"} className={tab === "all" ? "is-on" : ""} onClick={() => setTab("all")}>
+            Toàn bộ kho PixelFX ({catalog ? Object.keys(catalog.effects).length : 244})
+          </button>
+        </nav>
+      </header>
+
+      <main className="fx-main">
+        {tab === "game" ? (
+          GROUPS.map((g) => (
+            <section key={g.title} className="fx-group">
+              <div className="fx-group-head">
+                <h2>{g.title}</h2>
+                <p className="muted small">{g.subtitle}</p>
+              </div>
+              <div className="fx-grid">
+                {g.items.map((it) => {
+                  const isLoop = loopAll || !!it.defaultLoop;
+                  const playKey = keys[it.id] ?? 0;
+                  return (
+                    <button
+                      key={it.id}
+                      type="button"
+                      className="fx-card"
+                      onClick={() => replay(it.id)}
+                      title="Bấm để chạy lại hiệu ứng"
+                    >
+                      <div className={`fx-stage${darkBg ? " is-dark" : " is-paper"}`}>
+                        <PixelFxCanvas
+                          key={`${it.id}-${playKey}-${isLoop ? "l" : "o"}-${it.frontOnly && weatherFrontOnly ? "f" : "a"}`}
+                          fx={it.id}
+                          playKey={playKey}
+                          loop={isLoop}
+                          frontOnly={it.frontOnly ? weatherFrontOnly : false}
+                          pauseOffscreen
+                          className="fx-stage-canvas"
+                          fps={24}
+                          lightK={0.9}
+                        />
+                      </div>
+                      <div className="fx-meta">
+                        <b>{it.label}</b>
+                        <code>{it.id}</code>
+                        <span>{it.usage}</span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          ))
+        ) : (
+          <section className="fx-group">
+            <div className="fx-filter-bar">
+              <input
+                type="search"
+                className="fx-search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Tìm theo tên hoặc mã (vd: slash, fire, dragon, portal, rain...)"
+                aria-label="Tìm hiệu ứng pixelfx"
+              />
+              <span className="muted small">Hiển thị {allEntries.length} hiệu ứng</span>
+            </div>
+
+            {catalog && (
+              <div className="fx-cats" role="group" aria-label="Lọc theo danh mục">
+                <button type="button" className={catFilter === "all" ? "is-on" : ""} onClick={() => setCatFilter("all")}>
+                  Tất cả ({Object.keys(catalog.effects).length})
+                </button>
+                {catalog.categories.map((c) => (
+                  <button key={c.id} type="button" className={catFilter === c.id ? "is-on" : ""} onClick={() => setCatFilter(c.id)} title={c.blurb}>
+                    {c.name}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {loading ? (
+              <p className="muted">Đang tải toàn bộ 244 hiệu ứng từ kho pixelfx…</p>
+            ) : (
+              <div className="fx-grid">
+                {allEntries.map((e) => {
+                  const isLoop = loopAll || !!e.mod.meta?.loop;
+                  const playKey = keys[e.fullId] ?? 0;
+                  return (
+                    <button
+                      key={e.fullId}
+                      type="button"
+                      className={`fx-card${e.used ? " is-used" : ""}`}
+                      onClick={() => replay(e.fullId)}
+                      title="Bấm để chạy lại hiệu ứng"
+                    >
+                      <div className={`fx-stage${darkBg ? " is-dark" : " is-paper"}`}>
+                        <PixelFxCanvas
+                          key={`${e.fullId}-${playKey}-${isLoop ? "l" : "o"}`}
+                          mod={e.mod}
+                          playKey={playKey}
+                          loop={isLoop}
+                          pauseOffscreen
+                          className="fx-stage-canvas"
+                          fps={22}
+                          lightK={0.9}
+                        />
+                        {e.used && <span className="fx-used-badge">Đang dùng</span>}
+                      </div>
+                      <div className="fx-meta">
+                        <b>{e.mod.meta?.name ?? e.slug}</b>
+                        <code>{e.fullId}</code>
+                        <span>{e.mod.meta?.size ? `${e.mod.meta.size[0]}×${e.mod.meta.size[1]}px` : ""}{e.mod.meta?.duration ? ` · ${e.mod.meta.duration}s` : ""}{e.mod.meta?.loop ? " · lặp" : ""}</span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        )}
+      </main>
+    </div>
+  );
+}

@@ -43,7 +43,7 @@ ok(journeyLeft(t2.travel!) === journeySec(t1.travel!) - leg0 - 5, "thời gian c
 const s1 = stopJourney(c, t2);
 const refund = t1.travel!.legCost.slice(2).reduce((a, b) => a + b, 0);
 ok(!s1.travel && s1.exploreZone === pl.path[1] && s1.stamina === t2.stamina + refund && s1.activity === "nghi", "Dừng chân: đứng ở chặng vừa qua, trả thể lực các đoạn chưa bước vào");
-const s0 = stopJourney(c, run(t1, 10));
+const s0 = stopJourney(c, run(t1, leg0 * 0.25));
 ok(!s0.travel && s0.exploreZone === b0.exploreZone && s0.zoneTurns === b0.zoneTurns, "Dừng chân ở đoạn đầu: quay lại chỗ xuất phát, giữ số lượt đã vượt");
 // quá nửa đoạn thứ hai: đi nốt tới chặng kế (path[2]) rồi dừng, trả thể lực các đoạn sau, không mất thời gian đã đi
 const t3 = run(t1, leg0 + Math.ceil(t1.travel!.legSec[1] * 0.6));
@@ -91,7 +91,7 @@ const v1 = startVillageTrip(cv, v0), vSec = journeySec(v1.travel!);
 ok(v1.travel && !v1.villageArrived, "khởi hành vào trại: chưa tới");
 ok(tick(cv, tick(cv, v1, vSec - 4), 5).villageArrived, "còn 4 giây, tick nhảy 5 giây (tab chạy nền): vẫn vào trại");
 ok(simulateOffline(cv, v1, vSec + 60).progress.villageArrived, "tới trại lúc tắt máy: vẫn vào trại");
-ok(!stopJourney(cv, tick(cv, v1, 5)).villageArrived, "dừng chân giữa đường: không vào trại");
+ok(!stopJourney(cv, tick(cv, v1, vSec * 0.25)).villageArrived, "dừng chân giữa đường: không vào trại");
 
 console.log(fail ? `${fail} LỖI` : "journey: qua hết");
 if (fail) process.exit(1);

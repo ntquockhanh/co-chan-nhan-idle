@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import type { Character, Progress } from "../../game/types";
 import { EXPLORE_INTERVAL, formatDuration, resourceWeights, setActivity } from "../../game/progression";
@@ -51,7 +51,6 @@ import { crossLeft } from "../../game/zoneWalk";
 /** Lý do chạm vùng không đi được hiện bao lâu (ms) */
 const BLOCK_MS = 3500;
 /** Thông báo kết quả lối vừa chọn hiện bao lâu (ms) */
-const TOAST_MS = 3000;
 /** Thể lực còn dưới số lượt này thì thanh chuyển son, nhấp nháy báo sắp cạn */
 const STA_LOW_TURNS = 2;
 const WARN_HINTS = new Set(["injured", "busy", "stamina", "low-hp", "low-essence"]);
@@ -143,17 +142,33 @@ export default function ExploreTab({ c, p }: { c: Character; p: Progress }) {
     </>
   ) : null;
   const [nudge, setNudge] = useState(0); // rung thẻ lựa chọn khi bấm ra ngoài nền khoá
-  const [toast, setToast] = useState<{ title: string; text: string; tone: string; n: number } | null>(null); // kết quả lối vừa chọn
-  useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), TOAST_MS); return () => clearTimeout(t); }, [toast]);
-  /** Chọn một lối động tĩnh, báo ngay đã gặp gì (gặp dã thú / sự kiện thì thẻ sự kiện tự hiện, không cần báo) */
-  const pickSign = (i: number) => updateProgress((cc, pp) => {
-    const next = chooseFork(cc, pp, i);
-    if (next === pp || next.pendingEvent) return next;
-    const e = next.exploreLog?.[0], fresh = e && e !== pp.exploreLog?.[0];
-    const line = next.log[next.log.length - 1];
-    setToast({ title: fresh ? e.title : "Đi tiếp", text: fresh ? e.text : line !== pp.log[pp.log.length - 1] ? line.replace(/^[^:·]*· /, "") : "Yên bình, không gặp gì.", tone: fresh ? e.tone : "neutral", n: Date.now() });
-    return next;
-  }); // ngăn "đi khu khác / cất đồ / tỉ lệ rơi" ở thanh dưới
+  const lastLogRef = useRef<unknown>(p.exploreLog?.[0] ?? null);
+  /** Chọn một lối động tĩnh, báo ngay kết quả bằng thông báo nổi bật (giống thông báo thu thập) */
+  const pickSign = (i: number) => {
+    let pushed: { msg: string; tone: "buy" | "warn" | "info" } | null = null;
+    updateProgress((cc, pp) => {
+      const next = chooseFork(cc, pp, i);
+      if (next === pp || next.pendingEvent) return next;
+      const e = next.exploreLog?.[0], fresh = e && e !== pp.exploreLog?.[0];
+      const line = next.log[next.log.length - 1];
+      if (fresh) {
+        lastLogRef.current = e;
+        const cleanText = e.text.replace(/^Thu:\s*/i, "").trim();
+        pushed = {
+          msg: `${e.title} — ${cleanText}`,
+          tone: e.tone === "good" ? "buy" : e.tone === "bad" ? "warn" : "info",
+        };
+      } else {
+        const fallback = line !== pp.log[pp.log.length - 1] ? line.replace(/^[^:·]*· /, "") : "Yên bình, không gặp gì.";
+        pushed = { msg: `Đi tiếp — ${fallback}`, tone: "info" };
+      }
+      return next;
+    });
+    if (pushed) {
+      const p0 = pushed as { msg: string; tone: "buy" | "warn" | "info" };
+      pushToast(p0.msg, p0.tone);
+    }
+  }; // ngăn "đi khu khác / cất đồ / tỉ lệ rơi" ở thanh dưới
   const exploring = p.activity === "tham-hiem";
   const maxSta = maxStaminaOf(p);
   const ev = pendingDef(p);
@@ -171,6 +186,16 @@ export default function ExploreTab({ c, p }: { c: Character; p: Progress }) {
 
   /** Trận đang diễn: tự thao tác ("danh-tay") hoặc tự đánh (đánh / thu phục) — cả hai đều xem diễn biến rồi mới tổng kết */
   const [fight, setFight] = useState<{ choice: string; enemy: EnemyDef } | null>(null);
+  useEffect(() => {
+    const top = p.exploreLog?.[0] ?? null;
+    if (!top || top === lastLogRef.current) return;
+    lastLogRef.current = top;
+    // Khi tự đi (autoExplore) tự nhặt vật liệu / hái lượm: cũng hiện thông báo thu thập nổi bật
+    if (p.autoExplore && !fight) {
+      const cleanText = top.text.replace(/^Thu:\s*/i, "").trim();
+      pushToast(`${top.title} — ${cleanText}`, top.tone === "good" ? "buy" : top.tone === "bad" ? "warn" : "info");
+    }
+  }, [p.exploreLog, p.autoExplore, fight]);
   // Bật "Tự chiến": gặp dã thú thì tự vào trận đánh tự động luôn (không dừng chờ bấm "Chiến đấu")
   useEffect(() => {
     if (!p.autoFight || fight || p.injured) return;
@@ -181,7 +206,23 @@ export default function ExploreTab({ c, p }: { c: Character; p: Progress }) {
     if (choiceId === "danh-tay" && enemy) { setFight({ choice: choiceId, enemy }); return; }
     const auto = eventBattle(p, choiceId);
     if (auto) { setFight({ choice: choiceId, enemy: auto }); return; }
-    updateProgress((cc, pp) => resolveEvent(cc, pp, choiceId).progress);
+    let msg = "";
+    let tone: "buy" | "warn" | "info" = "info";
+    updateProgress((cc, pp) => {
+      const res = resolveEvent(cc, pp, choiceId);
+      const e = res.progress.exploreLog?.[0], fresh = e && e !== pp.exploreLog?.[0];
+      if (fresh) {
+        lastLogRef.current = e;
+        const cleanText = e.text.replace(/^Thu:\s*/i, "").trim();
+        msg = `${e.title} — ${cleanText}`;
+        tone = e.tone === "good" ? "buy" : e.tone === "bad" ? "warn" : "info";
+      } else if (res.message) {
+        msg = res.message;
+        tone = /thu|nhận|bắt được|nhặt|đạt/i.test(res.message) ? "buy" : /bị thương|mất|thất bại/i.test(res.message) ? "warn" : "info";
+      }
+      return res.progress;
+    });
+    if (msg) pushToast(msg, tone);
   };
 
   const startLabel = p.injured ? "Đang trọng thương" : p.stamina < zone.stamina ? "Thiếu thể lực"
@@ -320,7 +361,6 @@ export default function ExploreTab({ c, p }: { c: Character; p: Progress }) {
               </div>,
               document.body,
             )}
-            {toast && !ev && !fight && <p key={toast.n} className={`xtoast tone-${toast.tone}`} role="status"><b>{toast.title}</b> {toast.text}</p>}
             {/* động tĩnh phía trước: chỉ hiện lựa chọn sau khi đếm ngược (3s) kết thúc */}
             {!ev && !fight && exploring && p.exploreForks?.zone === forkKey(p) && (() => {
               const t = trackHere(p), waiting = atFork(p);
@@ -407,6 +447,7 @@ export default function ExploreTab({ c, p }: { c: Character; p: Progress }) {
                   let lootMsg = "";
                   updateProgress((cc, pp) => {
                     const res = resolveEvent(cc, pp, fight.choice, Math.random, r);
+                    if (res.progress.exploreLog?.[0]) lastLogRef.current = res.progress.exploreLog[0];
                     lootMsg = res.message;
                     return res.progress;
                   });

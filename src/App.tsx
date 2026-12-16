@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { game, startNewGame } from "./game/gameStore";
 import { useStore } from "./game/store";
 import type { Aptitude, Gender } from "./game/types";
@@ -8,6 +8,7 @@ import CreateCharacter from "./screens/CreateCharacter";
 import Awakening from "./screens/Awakening";
 import RegionSelect from "./screens/RegionSelect";
 import MainScreen from "./screens/MainScreen";
+import PixelFxShowcase from "./screens/PixelFxShowcase";
 import BgmPlayer from "./screens/BgmPlayer";
 import AnnouncementDock from "./screens/AnnouncementDock";
 import { useVeil } from "./screens/Veil";
@@ -38,9 +39,27 @@ export default function App() {
   const state = useStore(game);
   const [step, setStep] = useState<Step>("title");
   const [draft, setDraft] = useState<Draft>({ name: "", gender: "nam" });
+  const [fxOpen, setFxOpen] = useState(() => new URLSearchParams(location.search).has("fx"));
   const { veiled, node: veil } = useVeil();
   // mọi lần chuyển bước đi qua màn loading để không khựng
   const go = (s: Step) => veiled(() => setStep(s));
+
+  useEffect(() => {
+    const onOpenFx = () => setFxOpen(true);
+    window.addEventListener("ccn:open-fx", onOpenFx);
+    return () => window.removeEventListener("ccn:open-fx", onOpenFx);
+  }, []);
+
+  const closeFx = () => {
+    setFxOpen(false);
+    const url = new URL(location.href);
+    if (url.searchParams.has("fx")) {
+      url.searchParams.delete("fx");
+      history.replaceState(null, "", url.toString());
+    }
+  };
+
+  if (fxOpen) return <PixelFxShowcase onBack={closeFx} />;
 
   return <>{screen()}{veil}<AnnouncementDock /><BgmPlayer />{DEBUG_ENABLED && <button className="dbg-fab dbg-reset" onClick={restart}>Xoá save</button>}</>;
 

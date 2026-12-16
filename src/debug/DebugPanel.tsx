@@ -124,6 +124,9 @@ export default function DebugPanel() {
         <div className="dbg-head">
           <b>Công cụ test</b>
           {msg && <span className="dbg-msg">{msg}</span>}
+          <button type="button" className="btn btn-sm" style={{ marginLeft: "auto", marginRight: 8 }} onClick={() => { setOpen(false); window.dispatchEvent(new Event("ccn:open-fx")); }}>
+            Thử hiệu ứng FX
+          </button>
           <button className="dbg-x" onClick={() => setOpen(false)} aria-label="Đóng">×</button>
         </div>
 

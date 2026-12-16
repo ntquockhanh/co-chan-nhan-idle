@@ -3,7 +3,7 @@
  * Sương phủ nơi chưa tới (game/worldFog.ts). Địa danh nối nhau bằng đường mòn: chạm một nơi → thẻ xem trước tuyến
  * (thể lực / chân nguyên) → bấm Đi bộ hoặc Bay, dấu nhân vật chạy theo đường vài giây là tới (game/worldTravel.ts).
  */
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { Character, Progress } from "../../game/types";
 import { AREA_FADE, MAX_AREA_ZOOM, REGION_FADE, REGION_GATE_RANK, REGION_RECT, WORLD_ART, WORLD_H, WORLD_W, areaRegion, inRect } from "../../data/worldMap";
 import { REGIONS, REGION_IDS, type RegionId } from "../../data/regions";
@@ -12,7 +12,7 @@ import { factionById } from "../../data/factions";
 import { WORLD_SITES } from "../../data/worldSites";
 import { ZONE_MAPS } from "../../data/zoneMaps";
 import { flyCost, herePos, planSec, planTravel, roadGraph, siteLock, startTravel, startVillageTrip, startWalk, travelBlock as roadBlock, villageEnterBlock, villageLegCost, type TravelPlan } from "../../game/worldTravel";
-import { VILLAGE_NODE, journeyLeft, journeyLeg, journeySec, tripTime } from "../../game/journey";
+import { VILLAGE_NODE, journeyLeg, journeySec, tripTime } from "../../game/journey";
 import { TRAVEL_SEC_PER_STAMINA } from "../../data/zoneLinks";
 import { BOON_LOOT_MULT, BOON_LOOT_TURNS, BOON_NAME, BOON_WILD_MULT, NEST_WILD_MULT, lootBoonLeft, regionBoons, regionNests, type SiteBoon, type SiteNest } from "../../game/siteBoons";
 import { actStatus } from "../../game/exploreHints";
@@ -33,9 +33,11 @@ import { UiIcon } from "../../art/uiIcons";
 import QuestMarker from "./QuestMarker";
 import WorldFog from "./WorldFog";
 import WorldTiles from "./WorldTiles";
+import PixelFxCanvas from "../PixelFxCanvas";
+import { REGION_WEATHER_INFO } from "../../art/pixelFx";
 import { useWorldCamera } from "./useWorldCamera";
 import { useStore } from "../../game/store";
-import { debugNoFog } from "../../debug/debugState";
+import { debugNoFog, debugSpeed } from "../../debug/debugState";
 
 /** 0 → 1 mượt giữa hai mốc */
 const smooth = ([a, b]: readonly [number, number], v: number) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -160,6 +162,7 @@ export default function WorldMap({ c, p, onMsg }: Props) {
   const [villageHover, setVillageHover] = useState(false); // rê chuột vào huy hiệu sơn trại
   const [areaHover, setAreaHover] = useState<string | null>(null); // rê chuột vào huy hiệu khu lớn (khu khác)
   const [act, setAct] = useState<ActKey | null>(null); // dấu hoạt động (thú triều, sào huyệt) vừa chạm
+  const [compassOpen, setCompassOpen] = useState(false); // mở chi tiết La bàn Thiên Khí
   const now = Date.now();
   /** dấu biến cố đang có ở mọi vực (bốc theo khung giờ; tính lại mỗi phút) */
   const boons = useMemo(() => new Map<string, SiteBoon>(REGION_IDS.flatMap((r) => regionBoons(r, now)).map((b) => [b.site, b])), [Math.floor(now / 60_000)]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -179,11 +182,33 @@ export default function WorldMap({ c, p, onMsg }: Props) {
     const b = areaBox(c, area);
     return [b.x + b.w / 2, b.y + b.h / 2];
   };
-  /** đang đi đường: dấu nhân vật ở đâu trên đoạn đang đi (vòng tick đẩy thời gian, mỗi lần vẽ lại tính lại) */
+  // Nội suy mượt thời gian chuyến đi theo khung hình (60fps) thay vì nhảy bậc mỗi 1 giây
+  const [liveT, setLiveT] = useState(0);
+  const travelRef = useRef<{ baseT: number; at: number } | null>(null);
+  const travelT = p.travel?.t ?? -1;
+  const travelTotal = p.travel ? journeySec(p.travel) : 0;
+  useEffect(() => {
+    if (travelT < 0 || travelTotal <= 0) { travelRef.current = null; setLiveT(0); return; }
+    travelRef.current = { baseT: travelT, at: performance.now() };
+    setLiveT(travelT);
+    let raf = 0;
+    const step = (now: number) => {
+      const ref = travelRef.current;
+      if (!ref) return;
+      const spd = Math.max(1, debugSpeed.get());
+      const nextT = Math.min(travelTotal, ref.baseT + ((now - ref.at) / 1000) * spd);
+      setLiveT(nextT);
+      if (nextT < travelTotal) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [travelT, travelTotal]);
+
+  /** đang đi đường: dấu nhân vật ở đâu trên đoạn đang đi (toạ độ Ngũ Vực cho nút "Về chỗ đang đứng") */
   const runAt: [number, number] | null = (() => {
     const j = p.travel;
     if (!j) return null;
-    const { i, f } = journeyLeg(j);
+    const { i, f } = journeyLeg({ ...j, t: Math.max(j.t, liveT) });
     return routeAt(j.path.map((id, k) => routeNodeAt(id, j.areas[k])), i, f);
   })();
   const hereAt = (): [number, number] => runAt ?? herePos(c, p);
@@ -212,8 +237,8 @@ export default function WorldMap({ c, p, onMsg }: Props) {
   }
   /** Bấm chỗ trống: đóng thẻ đang mở (không đi đâu cả) */
   function closeCards(e: React.MouseEvent<HTMLDivElement>) {
-    if ((e.target as HTMLElement).closest("button, .wmap-pick, .wmap-hover, .wmap-zoom")) return;
-    setSite(null); setPick(null); setAct(null); setVillagePick(false);
+    if ((e.target as HTMLElement).closest("button, .wmap-pick, .wmap-hover, .wmap-zoom, .wmap-compass")) return;
+    setSite(null); setPick(null); setAct(null); setVillagePick(false); setCompassOpen(false);
   }
   /** Đi theo kế hoạch: khung nhìn ôm cả tuyến, rồi khởi hành (tới nơi theo thời gian thật) */
   function travel(to: string, mode: TravelPlan["mode"]) {
@@ -352,6 +377,22 @@ export default function WorldMap({ c, p, onMsg }: Props) {
   const showZones = aArea > 0.35 && !atSite;
   const meSrc = CHAR_ART[c.gender]?.stand.src;
   const [vx, vy0] = S(...villagePos(c));
+  // Xác định vực tại tâm khung nhìn (hoặc vực hiện tại nếu nhìn toàn Ngũ Vực) để hiển thị trên La bàn Thiên Khí
+  const compassRegion: RegionId = (() => {
+    const fallback = (SITE_REGION[here.id] ?? areaRegion(p.areaKey, c.regionId)) as RegionId;
+    if (cam.z <= zMin * 1.15) return fallback;
+    let best: RegionId = fallback;
+    let bestDist = Infinity;
+    for (const r of REGION_IDS) {
+      const b = REGION_RECT[r];
+      const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+      const inside = cam.x >= b.x && cam.x <= b.x + b.w && cam.y >= b.y && cam.y <= b.y + b.h;
+      const d = Math.hypot(cam.x - cx, cam.y - cy) * (inside ? 0.35 : 1);
+      if (d < bestDist) { bestDist = d; best = r; }
+    }
+    return best;
+  })();
+  const weatherInfo = REGION_WEATHER_INFO[compassRegion];
 
   return (
     <div ref={box} className="wmap" {...bind} onClick={closeCards} onPointerLeave={() => { setHover(null); setVillageHover(false); setAreaHover(null); }}>
@@ -480,7 +521,7 @@ export default function WorldMap({ c, p, onMsg }: Props) {
             const centerOf = (id: string): [number, number] => {
               if (id === "__village__") return [vx, vy0 - 8];
               if (id === "__area__") { const b = areaBox(c, toArea!), [ax, ay] = S(b.x + b.w / 2, b.y + b.h / 2); return [ax, ay + AREA_SEAL_DY]; }
-              const pt = S(...graph.nodes.get(id)!.at);
+              const pt = S(...(graph.nodes.get(id)?.at ?? nodeAt(id, p.areaKey)));
               return SITE_REGION[id] ? pt : [pt[0], pt[1] - 8];
             };
             let okPts: [number, number][] = [];
@@ -550,54 +591,71 @@ export default function WorldMap({ c, p, onMsg }: Props) {
               </svg>
             );
           })()}
-          {/* dấu nhân vật: ghim phía trên huy hiệu nơi đang đứng (khỏi đè tranh); lúc đang chạy thì đi đúng tâm đường */}
-          {meSrc && (() => {
-            const [x, y] = S(...hereAt());
-            return (
-              <span className={`wmap-me${runAt ? " is-moving" : atSite ? " is-at-site" : ""}`} style={{ left: x, top: y }} aria-hidden="true">
-                <span className="wmap-me-frame"><img src={meSrc} alt="" draggable={false} /></span>
-              </span>
-            );
-          })()}
-          {/* đang đi đường: đường chỉ son còn lại, cắt sát viền ngoài huy hiệu đích */}
-          {p.travel && runAt && (() => {
-            const j = p.travel, { i, f } = journeyLeg(j), end = j.path.length - 1;
-            const endId = j.path[end];
-            const areaW = box0.w * cam.z;
-            const cl = (lo: number, v: number, hi: number) => Math.min(hi, Math.max(lo, v));
-            const endPad = inBadge(endId, j.areas[end]) ? AREA_SEAL_R : endId === VILLAGE_NODE
-              ? cl(46, areaW * 0.076, 68) / 2 + 11
-              : SITE_REGION[endId] ? 10 : (ZONE_BY_ID[endId]?.kind === "duong" ? cl(32, areaW * 0.054, 50) : cl(40, areaW * 0.07, 64)) / 2 + 10;
-            // cả tuyến như lúc xem trước, chỉ vẽ phần còn lại tính từ chỗ đang đứng (đoạn i, phần f)
-            const rawPts = j.path.map((id, k): Pt => {
-              const pt = S(...routeNodeAt(id, j.areas[k]));
-              return SITE_REGION[id] ? pt : [pt[0], pt[1] + (inBadge(id, j.areas[k]) ? AREA_SEAL_DY : -8)];
-            });
-            const pts = trimRouteEnds(rawPts, 0, endPad);
-            const g = routePathGeom(pts, i, f);
-            const [x, y] = S(...runAt), total = journeySec(j);
-            const endName = endId === VILLAGE_NODE ? (faction?.name ?? "Sơn trại") : (ZONE_BY_ID[endId]?.name ?? endId);
+          {/* đang đi đường: tính chung 1 bộ điểm màn hình cho cả đường chỉ son lẫn huy hiệu nhân vật để bám sát 100% */}
+          {(() => {
+            const j = p.travel;
+            let activeTrip: {
+              j: typeof j & object;
+              pts: Pt[];
+              i: number;
+              f: number;
+              g: ReturnType<typeof routePathGeom>;
+              pos: Pt;
+              total: number;
+              tNow: number;
+              endName: string;
+            } | null = null;
+            if (j) {
+              const tNow = Math.min(journeySec(j), Math.max(j.t, liveT));
+              const { i, f } = journeyLeg({ ...j, t: tNow });
+              const end = j.path.length - 1, endId = j.path[end];
+              const areaW = box0.w * cam.z;
+              const cl = (lo: number, v: number, hi: number) => Math.min(hi, Math.max(lo, v));
+              const endPad = inBadge(endId, j.areas[end]) ? AREA_SEAL_R : endId === VILLAGE_NODE
+                ? cl(46, areaW * 0.076, 68) / 2 + 11
+                : SITE_REGION[endId] ? 10 : (ZONE_BY_ID[endId]?.kind === "duong" ? cl(32, areaW * 0.054, 50) : cl(40, areaW * 0.07, 64)) / 2 + 10;
+              const rawPts = j.path.map((id, k): Pt => {
+                const pt = S(...routeNodeAt(id, j.areas[k]));
+                return SITE_REGION[id] ? pt : [pt[0], pt[1] + (inBadge(id, j.areas[k]) ? AREA_SEAL_DY : -8)];
+              });
+              const pts = trimRouteEnds(rawPts, 0, endPad);
+              const g = routePathGeom(pts, i, f);
+              const pos = routeAt(pts, i, f);
+              const total = journeySec(j);
+              const endName = endId === VILLAGE_NODE ? (faction?.name ?? "Sơn trại") : (ZONE_BY_ID[endId]?.name ?? endId);
+              activeTrip = { j, pts, i, f, g, pos, total, tNow, endName };
+            }
+            const [meX, meY] = activeTrip ? activeTrip.pos : S(...herePos(c, p));
             return <>
-              <svg className="wmap-route is-active" width={w} height={h} aria-hidden="true">
-                {g && <>
-                  <path className="route-halo" d={g.d} />
-                  <path className="route-base" d={g.d} />
-                  <path className="route-flow" d={g.d} />
-                </>}
-                {pts.slice(i + 1, -1).map(([px, py], idx) => (
-                  <circle key={idx} className="route-dot" cx={px} cy={py} r={3.5} />
-                ))}
-                {g && (
-                  <g className="route-arrow" transform={`translate(${g.tip[0].toFixed(1)},${g.tip[1].toFixed(1)}) rotate(${g.angle.toFixed(1)})`}>
-                    <path className="route-arrow-head" d="M-9,-5 L3,0 L-9,5 L-6,0 Z" />
-                  </g>
-                )}
-              </svg>
-              <div className="wmap-pick wmap-trip" style={{ left: Math.min(Math.max(x, 110), w - 110), top: y - 40 }} role="status" aria-label="Đang đi đường">
-                <b>{j.mode === "bay" ? "Bay" : "Đi"} tới {endName}</b>
-                <small><UiIcon name="clock" />Còn {tripTime(journeyLeft(j))}</small>
-                <div className="bar thin" style={{ width: "100%" }}><div className="bar-fill" style={{ width: `${Math.min(100, (j.t / total) * 100)}%` }} /></div>
-              </div>
+              {activeTrip && (
+                <svg className="wmap-route is-active" width={w} height={h} aria-hidden="true">
+                  {activeTrip.g && <>
+                    <path className="route-halo" d={activeTrip.g.d} />
+                    <path className="route-base" d={activeTrip.g.d} />
+                    <path className="route-flow" d={activeTrip.g.d} />
+                  </>}
+                  {activeTrip.pts.slice(activeTrip.i + 1, -1).map(([px, py], idx) => (
+                    <circle key={idx} className="route-dot" cx={px} cy={py} r={3.5} />
+                  ))}
+                  {activeTrip.g && (
+                    <g className="route-arrow" transform={`translate(${activeTrip.g.tip[0].toFixed(1)},${activeTrip.g.tip[1].toFixed(1)}) rotate(${activeTrip.g.angle.toFixed(1)})`}>
+                      <path className="route-arrow-head" d="M-9,-5 L3,0 L-9,5 L-6,0 Z" />
+                    </g>
+                  )}
+                </svg>
+              )}
+              {meSrc && (
+                <span className={`wmap-me${activeTrip ? " is-moving" : atSite ? " is-at-site" : ""}`} style={{ left: meX, top: meY }} aria-hidden="true">
+                  <span className="wmap-me-frame"><img src={meSrc} alt="" draggable={false} /></span>
+                </span>
+              )}
+              {activeTrip && (
+                <div className="wmap-pick wmap-trip" style={{ left: Math.min(Math.max(activeTrip.pos[0], 110), w - 110), top: activeTrip.pos[1] - 40 }} role="status" aria-label="Đang đi đường">
+                  <b>{activeTrip.j.mode === "bay" ? "Bay" : "Đi"} tới {activeTrip.endName}</b>
+                  <small><UiIcon name="clock" />Còn {tripTime(Math.max(0, activeTrip.total - activeTrip.tNow))}</small>
+                  <div className="bar thin" style={{ width: "100%" }}><div className="bar-fill" style={{ width: `${Math.min(100, (activeTrip.tNow / activeTrip.total) * 100)}%` }} /></div>
+                </div>
+              )}
             </>;
           })()}
           {/* bẫy đã đặt: chín thì viền son; thú tới đó gặp sẽ sa bẫy mất máu */}
@@ -769,7 +827,11 @@ export default function WorldMap({ c, p, onMsg }: Props) {
                   </button>
                 ) : <>
                   {pl ? <>
-                    {pl.stop < pl.path.length - 1 && <small>Thể lực chỉ đủ tới {ZONE_BY_ID[pl.path[pl.stop]].name}</small>}
+                    {pl.stop < pl.path.length - 1
+                      ? <small>Thể lực chỉ đủ tới {ZONE_BY_ID[pl.path[pl.stop]].name}</small>
+                      : pl.path[pl.stop] !== site && (
+                        <small>Dừng tại {ZONE_BY_ID[pl.path[pl.stop]].name} (cần vượt lối này trước)</small>
+                      )}
                     <button type="button" className="btn btn-sm btn-primary" disabled={!!runAt} onClick={() => travel(site, "bo")}>
                       Đi bộ · <UiIcon name="stamina" />−{pl.cost} · {tripTime(planSec(c, p, pl))}
                     </button>
@@ -874,6 +936,110 @@ export default function WorldMap({ c, p, onMsg }: Props) {
             </aside>
           );
         })()}
+        {/* La bàn Thiên Cơ cổ phong: vòng Bát Quái + mặt kính thời tiết pixelfx + kim kiếm chỉ phương */}
+        <div className="wmap-compass" onPointerDown={(e) => e.stopPropagation()}>
+          <button
+            type="button"
+            className={`wmap-compass-btn${compassOpen ? " is-open" : ""}`}
+            onClick={() => setCompassOpen((o) => !o)}
+            aria-expanded={compassOpen}
+            aria-label={`La bàn thiên cơ: ${REGIONS[compassRegion].name} — ${weatherInfo.label}`}
+            title={`${REGIONS[compassRegion].name} · ${weatherInfo.label} (bấm để xem Thiên Khí Lục)`}
+          >
+            <span className="wmap-compass-dial" aria-hidden="true">
+              {/* Vòng đồng cổ khắc Bát Quái & vạch chia thiên bàn */}
+              <svg className="wmap-compass-ring" viewBox="0 0 100 100">
+                <circle cx="50" cy="50" r="48" fill="#2b2017" stroke="#c8a258" strokeWidth="2.4" />
+                <circle cx="50" cy="50" r="43.5" fill="none" stroke="rgba(218,184,116,0.45)" strokeWidth="0.9" strokeDasharray="2 2.4" />
+                <circle cx="50" cy="50" r="32.5" fill="#171b22" stroke="#c8a258" strokeWidth="1.4" />
+                {/* 8 vạch phương vị */}
+                {[0, 45, 90, 135, 180, 225, 270, 315].map((a) => (
+                  <line
+                    key={a}
+                    x1="50" y1="6.5" x2="50" y2={a % 90 === 0 ? "11.5" : "9.5"}
+                    stroke={a % 90 === 0 ? "#e8c47a" : "rgba(218,184,116,0.55)"}
+                    strokeWidth={a % 90 === 0 ? "1.4" : "0.9"}
+                    transform={`rotate(${a} 50 50)`}
+                  />
+                ))}
+                {/* 8 quẻ Bát Quái quanh vành la bàn */}
+                {["☰", "☱", "☲", "☳", "☴", "☵", "☶", "☷"].map((q, i) => {
+                  const deg = i * 45 + 22.5;
+                  return (
+                    <text
+                      key={q}
+                      x="50" y="15.5"
+                      textAnchor="middle"
+                      fontSize="7.5"
+                      fill="#d8b56c"
+                      opacity="0.88"
+                      transform={`rotate(${deg} 50 50)`}
+                    >
+                      {q}
+                    </text>
+                  );
+                })}
+                {/* 4 phương chính */}
+                <text x="50" y="15.2" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#f5dfb0">B</text>
+                <text x="86.5" y="53" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#f5dfb0">Đ</text>
+                <text x="50" y="91" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#f5dfb0">N</text>
+                <text x="13.5" y="53" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#f5dfb0">T</text>
+              </svg>
+
+              {/* Mặt kính ở giữa chạy hiệu ứng thời tiết pixelfx */}
+              <span className="wmap-compass-core">
+                <PixelFxCanvas fx={weatherInfo.fx} loop className="wmap-compass-fx" fps={20} lightK={0.95} />
+              </span>
+
+              {/* Kim chỉ Thiên Cơ hình thanh kiếm cổ */}
+              <svg
+                className="wmap-compass-needle"
+                viewBox="0 0 28 56"
+                style={{ transform: `rotate(${weatherInfo.deg}deg)` }}
+              >
+                {/* Mũi kiếm chỉ hướng (đỏ chu sa viền vàng đồng) */}
+                <polygon points="14,2 19,26 14,22 9,26" fill="#c9362b" stroke="#f7e2b2" strokeWidth="1.2" strokeLinejoin="round" />
+                <line x1="14" y1="6" x2="14" y2="21" stroke="#ffd98a" strokeWidth="0.9" opacity="0.8" />
+                {/* Chuôi kiếm (trắng ngà viền mực) */}
+                <polygon points="14,54 18,30 14,33 10,30" fill="#efe4c8" stroke="#2c2017" strokeWidth="1.2" strokeLinejoin="round" />
+                {/* Chắn kiếm ngang */}
+                <rect x="8.5" y="26.5" width="11" height="3" rx="1.2" fill="#d4aa5a" stroke="#2c2017" strokeWidth="1" />
+                {/* Chốt ngọc ở tâm */}
+                <circle cx="14" cy="28" r="3.4" fill="#f5d487" stroke="#2c2017" strokeWidth="1.2" />
+                <circle cx="14" cy="28" r="1.3" fill="#ad3329" />
+              </svg>
+            </span>
+
+            <span className="wmap-compass-tag">
+              <span className="wmap-compass-seal" aria-hidden="true">{weatherInfo.seal}</span>
+              <span className="wmap-compass-info">
+                <b>{REGIONS[compassRegion].name}</b>
+                <small>{weatherInfo.label}</small>
+              </span>
+            </span>
+          </button>
+          {compassOpen && (
+            <div className="wmap-compass-pop" role="region" aria-label="Thiên Khí Lục Ngũ Vực">
+              <div className="wmap-compass-pop-head">
+                <b>Thiên Khí Lục · {REGIONS[compassRegion].name}</b>
+                <span>{weatherInfo.label}</span>
+              </div>
+              <p>{weatherInfo.desc}</p>
+              <div className="wmap-compass-list">
+                {REGION_IDS.map((r) => {
+                  const info = REGION_WEATHER_INFO[r];
+                  return (
+                    <div key={r} className={`wmap-compass-row${r === compassRegion ? " is-cur" : ""}`}>
+                      <b>{REGIONS[r].name}</b>
+                      <span>{info.label}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+
         <div className="wmap-zoom" role="group" aria-label="Phóng bản đồ">
           <button type="button" aria-label="Phóng to" onClick={() => zoomTo(cam.z * ZOOM_STEP, w / 2, h / 2)}>+</button>
           <button type="button" aria-label="Thu nhỏ" onClick={() => zoomTo(cam.z / ZOOM_STEP, w / 2, h / 2)}>−</button>

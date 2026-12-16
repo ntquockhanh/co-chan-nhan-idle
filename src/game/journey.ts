@@ -18,9 +18,13 @@ export const journeySec = (j: Journey) => j.legSec.reduce((a, b) => a + b, 0);
 /** Số giây còn lại */
 export const journeyLeft = (j: Journey) => Math.max(0, journeySec(j) - j.t);
 
-/** Thời gian đi đường cho dễ đọc: dưới một giờ thì tính tròn phút */
+/** Thời gian đi đường cho dễ đọc: dưới một phút tính giây, dưới một giờ tính phút */
 export function tripTime(sec: number) {
-  if (sec < 3600) return `${Math.max(1, Math.round(sec / 60))} phút`;
+  if (sec < 60) return `${Math.max(1, Math.round(sec))} giây`;
+  if (sec < 3600) {
+    const m = Math.floor(sec / 60), s = Math.round(sec % 60);
+    return s && m < 10 ? `${m} phút ${s} giây` : `${Math.max(1, Math.round(sec / 60))} phút`;
+  }
   const m = Math.round(sec / 60);
   return `${Math.floor(m / 60)} giờ ${m % 60} phút`;
 }
