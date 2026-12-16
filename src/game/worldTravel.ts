@@ -1,15 +1,16 @@
 // Đi đường trên bản đồ lớn (hàm thuần): các địa danh nối nhau bằng đường mòn; bấm địa danh → xem trước tuyến → đi bộ (thể lực)
 // hoặc bay bằng Cổ cánh (chân nguyên). Đi đường tốn thời gian thật (2026-12-16, xem journey.ts). Khoá theo chuyển và vực bích.
 // Người chơi chốt hướng 2026-12-15 (đường mòn + xem trước tuyến; Cổ di chuyển thay "cước lực"; bỏ kiểu bấm đâu đi đó).
-import { EXPLORE_ZONES, SITE_AREA, SITE_AT, SITE_REGION, ZONE_BY_ID, areaKeyOf, zonesOf } from "../data/exploreZones";
+import { EXPLORE_ZONES, SITE_AREA, SITE_AT, SITE_REGION, ZONE_BY_ID, areaKeyOf, defaultZoneId, zonesOf } from "../data/exploreZones";
 import { REGIONS, type RegionId } from "../data/regions";
 import { REGION_GATE_RANK, areaRegion, inRect } from "../data/worldMap";
 export { REGION_GATE_RANK };
-import { ROAD_EVENT_CHANCE, TRAVEL_SEC_PER_STAMINA, zoneLinks } from "../data/zoneLinks";
+import { MAP_ASPECT, ROAD_EVENT_CHANCE, TRAVEL_SEC_PER_STAMINA, WALK_STAMINA_PER, zoneLinks } from "../data/zoneLinks";
 import { GU_GAME } from "../data/guGame";
 import { currentZone } from "./explore";
+import { VILLAGE_NODE } from "./journey";
 import { capacityOf, setActivity } from "./progression";
-import { areaBox } from "./worldFog";
+import { areaBox, villageLocalPos } from "./worldFog";
 import { exitBlock, legStamina as walkLeg, walkBlock, type WalkPlan } from "./zoneWalk";
 import type { Character, Journey, Progress } from "./types";
 
@@ -85,7 +86,11 @@ export function roadGraph(c: Who): Graph {
     for (const [a, b] of zoneLinks(area)) add(a, b);
     const gate = nodes.get(zs[0].id);
     if (!gate) continue;
-    sites.filter((n) => n.region === gate.region).sort((a, b) => dist(gate, a) - dist(gate, b)).slice(0, ROAD_K).forEach((m) => add(gate.id, m.id));
+    const near = sites.filter((n) => n.region === gate.region).sort((a, b) => dist(gate, a) - dist(gate, b));
+    near.slice(0, ROAD_K).forEach((m) => add(gate.id, m.id));
+    // thêm đường ra các địa danh gần nhất không đòi chuyển cao hơn cổng khu, để đủ chuyển vào khu là có đường tới
+    const gateRank = ZONE_BY_ID[gate.id]?.minRank ?? 1;
+    near.filter((m) => (ZONE_BY_ID[m.id]?.minRank ?? 1) <= gateRank).slice(0, ROAD_K).forEach((m) => add(gate.id, m.id));
   }
   const edges = [...set].map((s) => s.split("|") as [string, string]);
   const adj = new Map<string, string[]>();
@@ -253,5 +258,57 @@ export function startWalk(p: Progress, plan: WalkPlan): Progress {
   return depart(p, {
     mode: "bo", path, areas: path.map(() => p.areaKey), legSec: legCost.map((s) => s * TRAVEL_SEC_PER_STAMINA), legCost,
     partial: false, event: plan.event,
+  });
+}
+
+/** Thể lực đi bộ đoạn Cổng trại ↔ Sơn trại (tính theo khoảng cách trên tranh khu, tối thiểu 1) */
+export function villageLegCost(c: Who): number {
+  const home = areaKeyOf(c), gate = ZONE_BY_ID[defaultZoneId(home)];
+  if (!gate) return 1;
+  const [vx, vy] = villageLocalPos(c), [gx, gy] = gate.pos;
+  return Math.max(1, Math.round(Math.hypot((gx - vx) * MAP_ASPECT, gy - vy) * WALK_STAMINA_PER));
+}
+
+/** Lý do chưa đi bộ vào Sơn trại từ Cổng trại được (null = đi được) */
+export function villageEnterBlock(c: Character, p: Progress): string | null {
+  if (p.travel) return "Đang đi đường.";
+  if (p.pendingEvent) return "Giải quyết sự kiện đang chờ trước đã.";
+  if (p.activity === "suy-dien") return "Đang suy diễn sát chiêu — dừng lại trước đã.";
+  if (p.injured) return "Đang trọng thương.";
+  const cost = villageLegCost(c);
+  if (p.stamina < cost) return `Cần ${cost} thể lực để vào sơn trại.`;
+  return null;
+}
+
+/** Khởi hành về/vào Sơn trại (tốn thể lực & thời gian thật): đứng ở Cổng trại thì đi thẳng vào trại; ở xa thì đi tới Cổng trại rồi vào trại nếu đủ sức */
+export function startVillageTrip(c: Character, p: Progress, plan?: TravelPlan): Progress {
+  const home = areaKeyOf(c), gateId = defaultZoneId(home), vCost = villageLegCost(c);
+  if (p.areaKey === home && p.exploreZone === gateId) {
+    if (villageEnterBlock(c, p)) return p;
+    return depart(p, {
+      mode: "bo", path: [gateId, VILLAGE_NODE], areas: [home, home],
+      legSec: [vCost * TRAVEL_SEC_PER_STAMINA], legCost: [vCost],
+      partial: false, event: false, enterVillage: true,
+    });
+  }
+  if (!plan || hereId(p) !== plan.path[0] || travelBlock(c, p, plan.path[plan.stop])) return p;
+  if (plan.mode === "bo" ? p.stamina < plan.cost : p.chanNguyen < plan.cost) return p;
+  const { nodes } = roadGraph(c), path = plan.path.slice(0, plan.stop + 1);
+  const areas = path.map((id) => nodes.get(id)!.area);
+  const legCost = plan.mode === "bay" ? [plan.cost] : path.slice(1).map((id, i) => legStamina(c, p, path[i], id));
+  const legSec = plan.mode === "bay" ? [flySec(c, p, path[1])] : legCost.map((s) => s * TRAVEL_SEC_PER_STAMINA);
+  const reachesGate = plan.stop === plan.path.length - 1 && !plan.event && path[path.length - 1] === gateId;
+  const canEnter = reachesGate && plan.mode === "bo" && p.stamina >= plan.cost + vCost;
+  if (canEnter) {
+    path.push(VILLAGE_NODE);
+    areas.push(home);
+    legCost.push(vCost);
+    legSec.push(vCost * TRAVEL_SEC_PER_STAMINA);
+  }
+  return depart(p, {
+    mode: plan.mode, path, areas, legSec, legCost,
+    partial: !canEnter && (plan.stop < plan.path.length - 1 || (reachesGate && plan.mode === "bo")),
+    event: plan.event,
+    enterVillage: canEnter,
   });
 }

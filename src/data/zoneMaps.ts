@@ -10,6 +10,11 @@ import namCuong from "../assets/art/zones/nam-cuong.jpg";
 import tamXoa from "../assets/art/zones/tam-xoa.jpg";
 import tayMac from "../assets/art/zones/tay-mac.jpg";
 import trungChau from "../assets/art/zones/trung-chau.jpg";
+import thuongGiaThanh from "../assets/art/zones/thuong-gia-thanh.jpg";
+import nghiaThien from "../assets/art/zones/nghia-thien.jpg";
+import thietGiaThanh from "../assets/art/zones/thiet-gia-thanh.jpg";
+import hoTien from "../assets/art/zones/ho-tien.jpg";
+import vuongDinh from "../assets/art/zones/vuong-dinh.jpg";
 
 export const ZONE_MAPS: Record<string, string> = {
   "thanh-mao-son": thanhMaoSon,
@@ -20,4 +25,9 @@ export const ZONE_MAPS: Record<string, string> = {
   "tam-xoa": tamXoa,
   "tay-mac": tayMac,
   "trung-chau": trungChau,
+  "thuong-gia-thanh": thuongGiaThanh,
+  "nghia-thien": nghiaThien,
+  "thiet-gia-thanh": thietGiaThanh,
+  "ho-tien": hoTien,
+  "vuong-dinh": vuongDinh,
 };

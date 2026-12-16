@@ -62,5 +62,18 @@ ok(home.areaKey === 'thanh-mao-son', 'từ địa danh theo thương đội về
 LS['ccn-save-v1'] = JSON.stringify({ version: 1, character: c, progress: t, lastSaved: Date.now() });
 const back = loadSave();
 ok(back?.progress.areaKey === SITE_AREA && back?.progress.exploreZone === 'vnc-khuong-son', 'lưu rồi nạp lại vẫn đứng ở địa danh');
+
+// năm khu lớn thêm 2026-12-16: đường tới được, save cũ đứng ở địa danh nhỏ cũ chuyển sang cổng khu mới
+import { MOVED_SITES } from '../src/data/exploreZones';
+import { zoneLinks } from '../src/data/zoneLinks';
+const NEW_AREAS = ['thuong-gia-thanh', 'nghia-thien', 'thiet-gia-thanh', 'ho-tien', 'vuong-dinh'];
+ok(NEW_AREAS.every((k) => EXPLORE_ZONES[k]?.length && zoneLinks(k).every(([a, b]) => ZONE_BY_ID[a] && ZONE_BY_ID[b])), 'khu mới có vùng và đường nối hợp lệ');
+ok(Object.keys(MOVED_SITES).every((id) => !SITE_AT[id]), 'địa danh nhỏ trùng khu mới đã bỏ khỏi bản đồ lớn');
+const far: any = { ...p3, rank: 3, stamina: 5000 };
+ok(!('why' in planTravel(c, far, 'tgt-cong-thanh', 'bo', () => 1)) && !('why' in planTravel(c, far, 'tgia-tram', 'bo', () => 1)), 'tam chuyển đi bộ tới được thành Thương gia, thành Thiết gia');
+ok('why' in planTravel(c, far, 'ht-dong-hoa', 'bo', () => 1), 'Hồ Tiên (Trung Châu) còn bị vực bích chặn khi chưa ngũ chuyển');
+LS['ccn-save-v1'] = JSON.stringify({ version: 1, character: c, progress: { ...t, areaKey: SITE_AREA, exploreZone: 'vnc-thiet-gia', visitedZones: ['vnc-thiet-gia', 'vnc-khuong-son'] }, lastSaved: Date.now() });
+const moved = loadSave()?.progress;
+ok(moved?.areaKey === 'thiet-gia-thanh' && moved?.exploreZone === 'tgia-tram' && moved?.visitedZones.includes('tgia-tram') && !moved?.visitedZones.includes('vnc-thiet-gia'), 'save cũ ở Thành Thiết gia (địa danh) chuyển sang cổng khu Thiết gia');
 console.log(fail ? `${fail} LỖI` : "worldmap: qua hết");
 if (fail) process.exit(1);

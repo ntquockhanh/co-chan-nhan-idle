@@ -2,7 +2,7 @@
  * Địa danh nguyên tác trên bản đồ lớn Ngũ Vực: mỗi nơi là một vùng thám hiểm (khu "vien-dia").
  * Nguồn: docs/ref/sagaofgu (tên, vực, loại nơi, chương xuất hiện đầu tiên); ghi chú Nam Cương theo locations-nam-cuong.tsv.
  * Tên Hán Việt chuyển từ phiên âm, chưa đối chiếu chữ Hán: người chơi soát lại.
- * Bỏ qua: nơi đã có trong game (Thanh Mao sơn, đường thương đội, Tam Xoa…), nơi trong thành (quán, sòng, thanh lâu, phòng, điện),
+ * Bỏ qua: nơi đã có trong game (Thanh Mao sơn, đường thương đội, Tam Xoa, thành Thương gia, Nghĩa Thiên sơn, thành Thiết gia, Hồ Tiên, Vương Đình…), nơi trong thành (quán, sòng, thanh lâu, phòng, điện),
  * nơi không phải đất (thiên, kết giới, mộng cảnh, sinh vật).
  * Game (tự chế, người chơi chốt 2026-12-15): toạ độ [x, y] trên tranh Ngũ Vực 1536×1024 xếp tự động trong ranh giới vực
  * (sửa tay được), địa hình dùng để mượn bảng hái lượm / dã thú / biến cố của một vùng cùng kiểu.
@@ -46,12 +46,10 @@ export const WORLD_SITES: SiteRow[] = [
   ["vnc-doat-anh", "Địa câu Đoạt Ảnh", "nam-cuong", "hang", 1333, [367, 845]],
   ["vnc-thien-khoc", "Thiên Khốc sơn", "nam-cuong", "nui", 258, [499, 804]],
   ["vnc-hu-trach", "Hủ Trạch", "nam-cuong", "nuoc", 207, [577, 804], "Đầm nhiều độc, phía tây nam thung lũng ngạc dung nham."],
-  ["vnc-thuong-luong", "Thương Lương sơn", "nam-cuong", "nui", 229, [929, 711]],
   ["vnc-noan-ngoc", "Noãn Ngọc điền", "nam-cuong", "nui", 1531, [1079, 1010], "Điểm tài nguyên: ruộng ngọc ấm bốc khói."],
   ["vnc-loa-toan-cot", "Động Loa Toàn Cốt", "nam-cuong", "hang", 221, [586, 624], "Hang duy nhất trên Bạch Cốt sơn, đầy gai xương xoắn."],
   ["vnc-linh-tuyen", "Linh Tuyền lâm", "nam-cuong", "rung", 1688, [169, 1007], "Rừng trong động thiên Thú Tai."],
   ["vnc-nhat-nguyet", "Hố Nhật Nguyệt", "nam-cuong", "hang", 2095, [302, 653], "Hố sâu không thấy đáy."],
-  ["vnc-thiet-gia", "Thành Thiết gia", "nam-cuong", "thanh", 211, [1106, 870], "Thành trên Vạn Thành sơn, tường đá đen; có Trấn Ma Tháp."],
   ["vnc-thiet-moc", "Thiết Mộc sơn", "nam-cuong", "nui", 374, [1320, 965]],
   ["vnc-gia-y", "Giá Y hồ", "nam-cuong", "nuoc", 1346, [620, 903], "Điểm tài nguyên của Kiều gia, trong nước có Cổ y phục."],
   ["vnc-vu-gia-ngan", "Bờ sông Vũ gia", "nam-cuong", "nuoc", 1345, [109, 874], "Đất Vũ gia, nơi hai sông rồng gặp nhau."],
@@ -61,8 +59,6 @@ export const WORLD_SITES: SiteRow[] = [
   ["vnc-tuong-nha", "Tượng Nha sơn", "nam-cuong", "nui", 247, [713, 685]],
   ["vnc-tieu-nguyet", "Tiểu Nguyệt sơn", "nam-cuong", "nui", 245, [652, 806], "Núi non hoang vắng thương đội đi qua."],
   ["vnc-huyen-tu", "Huyền Từ sơn", "nam-cuong", "nui", 1012, [1205, 835]],
-  ["vnc-nghia-thien", "Nghĩa Thiên sơn", "nam-cuong", "chien", 255, [1059, 751], "Chiến trường chính đạo và ma đạo."],
-  ["vnc-nghia-thien-thon", "Nghĩa Thiên thôn", "nam-cuong", "thanh", 255, [1019, 692], "Làng ma đạo trên Nghĩa Thiên sơn."],
   ["vnc-chieu-trach", "Chiêu Trạch sơn", "nam-cuong", "nui", 254, [264, 973]],
   ["vnc-tu-u", "Tử U sơn", "nam-cuong", "nui", 228, [661, 735], "Núi tím hẻo lánh có báo đen."],
   ["vbn-thu-dao", "Thu Đao nguyên", "bac-nguyen", "nguyen", 1563, [395, 145]],
@@ -87,8 +83,6 @@ export const WORLD_SITES: SiteRow[] = [
   ["vbn-hong-ngoc", "Hồng Ngọc phúc địa", "bac-nguyen", "phuc", 446, [591, 214]],
   ["vbn-hoa-hai", "Hoa Hải phúc địa", "bac-nguyen", "phuc", 460, [1181, 165]],
   ["vbn-tuyet-bang", "Chiến trường Tuyệt Băng", "bac-nguyen", "chien", 683, [339, 183]],
-  ["vbn-vuong-dinh", "Vương Đình", "bac-nguyen", "thanh", 411, [465, 208], "Nơi các bộ tộc Bắc Nguyên tranh nhau vào trong đại hội Vương Đình."],
-  ["vbn-vuong-dinh-pd", "Vương Đình phúc địa", "bac-nguyen", "phuc", 440, [469, 171]],
   ["vbn-thanh-cung", "Thánh cung Vương Đình", "bac-nguyen", "phuc", 548, [493, 185]],
   ["vbn-mac-nhan", "Thành Mặc nhân", "bac-nguyen", "thanh", 662, [721, 183]],
   ["vbn-thiet-ung", "Thiết Ưng phúc địa", "bac-nguyen", "phuc", 691, [891, 232]],
@@ -137,7 +131,6 @@ export const WORLD_SITES: SiteRow[] = [
   ["vtc-phuc-ho", "Phục Hổ phúc địa", "trung-chau", "phuc", 656, [945, 356]],
   ["vtc-mao-tuc", "Mao Túc sơn", "trung-chau", "nui", 845, [951, 571]],
   ["vtc-thien-tri", "Thiên Trì", "trung-chau", "nuoc", 963, [712, 346]],
-  ["vtc-ho-tien", "Hồ Tiên phúc địa", "trung-chau", "phuc", 335, [529, 350], "Phúc địa của Hồ Tiên, về sau vào tay Phương Nguyên."],
   ["vtc-vo-ngo", "Vô Ngộ phúc địa", "trung-chau", "phuc", 845, [552, 518]],
   ["vtc-doan-truong", "Hẻm Đoạn Trường", "trung-chau", "nui", 2039, [743, 535]],
   ["vtc-bat-bai", "Đất Bất Bại", "trung-chau", "phuc", 286, [789, 325], "Đất truyền thừa Bất Bại."],

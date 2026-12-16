@@ -41,6 +41,7 @@ export interface Journey {
   event: boolean;    // gặp biến cố khi tới chặng cuối
   t: number;         // số giây đã đi
   back: Activity;    // hoạt động trước khi đi (thám hiểm thì tới nơi đi tiếp)
+  enterVillage?: boolean; // tới đích (sơn trại) thì tự mở màn Sơn trại
 }
 
 /** Một con Cổ người chơi sở hữu */

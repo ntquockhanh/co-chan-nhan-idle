@@ -9,7 +9,6 @@ import type { Character, Progress } from "../../game/types";
 import TideCard from "./TideCard";
 import PartyCard from "./PartyCard";
 import LairCard from "./LairCard";
-import InheritanceCard from "./InheritanceCard";
 import { PLACE_ART } from "../../data/placeArt";
 import { actAlerts, actStatus } from "../../game/exploreHints";
 
@@ -17,14 +16,15 @@ const ACTS = [
   { id: "tide", name: "Thú triều", Card: TideCard },
   { id: "party", name: "Tổ đội", Card: PartyCard },
   { id: "lair", name: "Sào huyệt", Card: LairCard },
-  { id: "inherit", name: "Truyền thừa", Card: InheritanceCard },
 ] as const;
 
-export default function ExploreActs({ c, p }: { c: Character; p: Progress }) {
-  const [show, setShow] = useState(false);
+export default function ExploreActs({ c, p, open: controlledOpen, onToggle }: { c: Character; p: Progress; open?: boolean; onToggle?: () => void }) {
+  const [localShow, setLocalShow] = useState(false);
+  const show = controlledOpen !== undefined ? controlledOpen : localShow;
   const [open, setOpen] = useState<string | null>(null);
   const act = ACTS.find((a) => a.id === open);
   const [, tick] = useState(0);
+  useEffect(() => { if (!show) setOpen(null); }, [show]);
   useEffect(() => { // bảng đang mở: vẽ lại mỗi giây cho đồng hồ đếm ngược chạy
     if (!show || open) return;
     const t = setInterval(() => tick((n) => n + 1), 1000);
@@ -32,11 +32,16 @@ export default function ExploreActs({ c, p }: { c: Character; p: Progress }) {
   }, [show, open]);
   const alert = actAlerts(c, p);
   const status = actStatus(c, p);
-  const busy = Object.values(alert).some(Boolean);
+  const busy = ACTS.some((a) => alert[a.id]);
+  const handleToggle = () => {
+    setOpen(null);
+    if (onToggle) onToggle();
+    else setLocalShow((s) => !s);
+  };
   return (
     <section className="xacts" aria-label="Hoạt động">
       <button type="button" className={`xact xact-main ${show ? "on" : ""}`} aria-expanded={show}
-        aria-label={busy ? "Hoạt động — đang có việc" : "Hoạt động"} onClick={() => { setShow(!show); setOpen(null); }}>
+        aria-label={busy ? "Hoạt động — đang có việc" : "Hoạt động"} onClick={handleToggle}>
         <span className="xact-seal has-art"><img src={PLACE_ART["act-hoat-dong"]} alt="" draggable={false} />{busy && !show && <i className="xact-dot" />}</span>
         <small aria-hidden="true">Hoạt động</small>
       </button>

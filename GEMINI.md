@@ -13,4 +13,5 @@ Bạn là **[B]** trong hai trợ lý làm song song; **[A]** là Claude. Quy t�
 - Comment và chữ trong game bằng tiếng Việt; báo lại ngắn gọn bằng tiếng Việt.
 - Kéo bản mới (`git pull`) trước khi làm; cuối phiên ghi 1–3 dòng vào `NHAT-KY.md`.
 - Làm việc thuộc loại nào thì đọc `claude-config/skills/<tên>/SKILL.md` tương ứng như tài liệu hướng dẫn (ví dụ `them-noi-dung`, `nguyen-tac`, `giao-dien`, `kiem-tra-truoc-khi-xong`).
+- Tính năng mới phải kèm hướng dẫn cho người chơi (`HelpTip` + chữ trong `data/helpTexts.ts`, thêm `FirstScene` / `Coach` nếu cần). Xem mục "Hướng dẫn cho tính năng mới" trong `CLAUDE.md`.
 - Trước khi báo xong: `npx tsc --noEmit` sạch, `npm test` qua.

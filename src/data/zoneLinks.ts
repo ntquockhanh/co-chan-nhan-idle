@@ -39,6 +39,18 @@ export const ZONE_ICON: Record<string, ZoneIconKind> = {
   "dh-bai-cat": "cat", "dh-ngap-man": "rung", "dh-phong-hoa": "dai", "dh-ran-san-ho": "nuoc", "dh-dao-hoang": "dao",
   // Tây Mạc
   "tm-oc-dao": "oc-dao", "tm-sa-mac": "cat", "tm-phe-tich": "tuong", "tm-xich-nham": "nui", "tm-han-thon": "thon",
+  // khu lớn thêm 2026-12-16
+  "tgt-cong-thanh": "cua", "tgt-ngoai-thanh": "thanh", "tgt-dau-truong": "dai", "tgt-noi-thanh": "cua", "tgt-cho": "thanh",
+  "tgt-trang-vien": "thon", "tgt-dinh": "nui",
+  "nts-nen-lang": "phe-tich", "nts-thung-lung": "rung", "nts-chien-truong": "phe-tich", "nts-song-nui": "duong", "nts-hem-thac": "thac", "nts-dinh": "nui",
+  "tgia-tram": "leu", "tgia-duong-doc": "duong", "tgia-cong": "cua", "tgia-nha-da": "thanh", "tgia-thap-thep": "dai", "tgia-phu": "thanh", "tgia-tran-ma": "dai",
+  "ht-dong-hoa": "co", "ht-dang-hon": "nui", "ht-dong-soi": "co", "ht-ho-dong": "ho", "ht-phe-tich": "phe-tich", "ht-dat-da": "thach", "ht-dat-nut": "cat",
+  "vd-leu": "leu", "vd-bai-chan": "duong", "vd-doi-tuyet": "tuyet", "vd-man-gio": "cat", "vd-thap-nho": "dai", "vd-chan-duong-lau": "dai", "vd-dong-ngoc": "co",
+  "tgt-pho-doc": "duong", "tgt-duong-dau": "duong", "tgt-pho-cho": "duong", "tgt-dai-lo": "duong", "tgt-duong-vuon": "duong", "tgt-bac-da": "duong",
+  "nts-loi-thung": "duong", "nts-doc-chien": "duong", "nts-khe-da": "duong", "nts-vach-thac": "duong",
+  "tgia-pho-tay": "duong", "tgia-pho-dong": "duong", "tgia-duong-phu": "duong", "tgia-duong-thap": "duong",
+  "ht-loi-hoa": "duong", "ht-doc-soi": "duong", "ht-co-tay": "duong", "ht-dat-hoang": "duong",
+  "vd-duong-tuyet": "duong", "vd-co-gio": "duong", "vd-loi-vang": "duong", "vd-go-ngoc": "duong",
 };
 
 /** Đường nối theo tuyến (hai chiều): điểm lớn — đường farm — điểm lớn. Vùng đầu danh sách là chỗ vào khu. */
@@ -85,6 +97,31 @@ const LINKS: Record<string, [string, string][]> = {
   "tay-mac": [
     ["tm-oc-dao", "tm-sa-mac"], ["tm-sa-mac", "tm-phe-tich"],
     ["tm-oc-dao", "tm-xich-nham"], ["tm-xich-nham", "tm-han-thon"],
+  ],  "thuong-gia-thanh": [
+    ["tgt-cong-thanh", "tgt-pho-doc"], ["tgt-pho-doc", "tgt-ngoai-thanh"], ["tgt-ngoai-thanh", "tgt-pho-cho"], ["tgt-pho-cho", "tgt-cho"],
+    ["tgt-cong-thanh", "tgt-duong-dau"], ["tgt-duong-dau", "tgt-dau-truong"],
+    ["tgt-cong-thanh", "tgt-dai-lo"], ["tgt-dai-lo", "tgt-noi-thanh"],
+    ["tgt-noi-thanh", "tgt-duong-vuon"], ["tgt-duong-vuon", "tgt-trang-vien"], ["tgt-noi-thanh", "tgt-bac-da"], ["tgt-bac-da", "tgt-dinh"],
+  ],
+  "nghia-thien": [
+    ["nts-nen-lang", "nts-loi-thung"], ["nts-loi-thung", "nts-thung-lung"], ["nts-thung-lung", "nts-song-nui"], ["nts-song-nui", "nts-dinh"],
+    ["nts-nen-lang", "nts-doc-chien"], ["nts-doc-chien", "nts-chien-truong"], ["nts-chien-truong", "nts-khe-da"], ["nts-khe-da", "nts-hem-thac"],
+    ["nts-hem-thac", "nts-vach-thac"], ["nts-vach-thac", "nts-dinh"],
+  ],
+  "thiet-gia-thanh": [
+    ["tgia-tram", "tgia-duong-doc"], ["tgia-duong-doc", "tgia-cong"],
+    ["tgia-cong", "tgia-pho-tay"], ["tgia-pho-tay", "tgia-nha-da"], ["tgia-nha-da", "tgia-duong-thap"], ["tgia-duong-thap", "tgia-tran-ma"],
+    ["tgia-cong", "tgia-pho-dong"], ["tgia-pho-dong", "tgia-thap-thep"], ["tgia-thap-thep", "tgia-duong-phu"], ["tgia-duong-phu", "tgia-phu"],
+  ],
+  "ho-tien": [
+    ["ht-dong-hoa", "ht-loi-hoa"], ["ht-loi-hoa", "ht-dang-hon"], ["ht-dong-hoa", "ht-doc-soi"], ["ht-doc-soi", "ht-dat-da"],
+    ["ht-dong-hoa", "ht-phe-tich"], ["ht-phe-tich", "ht-ho-dong"],
+    ["ht-dang-hon", "ht-co-tay"], ["ht-co-tay", "ht-dong-soi"], ["ht-dang-hon", "ht-dat-hoang"], ["ht-dat-hoang", "ht-dat-nut"],
+  ],
+  "vuong-dinh": [
+    ["vd-leu", "vd-bai-chan"], ["vd-bai-chan", "vd-thap-nho"], ["vd-leu", "vd-duong-tuyet"], ["vd-duong-tuyet", "vd-doi-tuyet"],
+    ["vd-leu", "vd-co-gio"], ["vd-co-gio", "vd-man-gio"], ["vd-man-gio", "vd-loi-vang"], ["vd-loi-vang", "vd-chan-duong-lau"],
+    ["vd-man-gio", "vd-go-ngoc"], ["vd-go-ngoc", "vd-dong-ngoc"],
   ],
 };
 

@@ -74,6 +74,12 @@ Phần **B** là quy ước riêng của repo.
 - **Dữ liệu tham khảo:** `docs/ref/` (Saga of Gu = nguyên tác, ưu tiên; cotienlo = game khác, chỉ tham khảo). Xem `docs/ref/README.md` và `docs/ref/KE-HOACH-KEO-DU-LIEU.md`.
 - **Nguyên tác hay tự đặt:** đánh dấu rõ trong dữ liệu (`src: "nguyen-tac" | "tu-che"`, hoặc ghi "Game:" trong mô tả). Chỉ lấy dữ kiện nguyên tác (tên, chuyển, lưu phái). Không chép thiết kế riêng của game khác (bảng rơi, chỉ số, bản đồ).
 - **Cân bằng:** con số tự đặt gom thành hằng số có tên, kèm comment ngắn (ví dụ `DANGER_PROFILE`, `SELL_RATIO`). Không rải số ma trong code.
+- **Hướng dẫn cho tính năng mới (bắt buộc).** Mỗi tính năng mới, dù là màn, thẻ hay cơ chế mà người chơi phải hiểu mới dùng được, đều phải kèm hướng dẫn. Dùng bộ sẵn có trong `screens/main/Help.tsx`:
+  - **`HelpTip`** (nút "?" cạnh tiêu đề): bắt buộc. Chữ đặt trong `HELP` (`data/helpTexts.ts`), nêu tính năng làm gì, tốn gì, được gì, giới hạn ra sao. Con số lấy từ hằng số qua `vars`, không gõ cứng. Có dữ kiện nguyên tác thì ghi vào `canon`.
+  - **`FirstScene`** (cảnh thoại 1–3 câu lần đầu mở, lưu vào `seenHelp`): thêm vào `FIRST_SCENES` khi tính năng có chỗ vào riêng.
+  - **`Coach`** (làm sáng nút và chỉ từng bước): dùng khi thao tác không tự hiểu được.
+  - Đổi luật hoặc con số của tính năng cũ thì sửa luôn chữ hướng dẫn cho khớp.
+  - Sửa lỗi nhỏ hay chỉnh giao diện thì không cần.
 - **Ảnh:** nhân vật, thú, sự kiện dùng webp. Ảnh có nền trong suốt thì cắt sát, khử viền trước khi đưa vào. Thêm ảnh mới thì khai báo trong file map tương ứng (`charArt.ts`, `beastArt.ts`, `exploreArt.ts`, `zoneMaps.ts`), không import rải rác.
 
 ### Kiểm tra trước khi báo xong
@@ -81,7 +87,8 @@ Phần **B** là quy ước riêng của repo.
 2. Logic mới có test trong `tests/` và `npm test` qua hết. Test các trường hợp biên: save cũ, thiếu tài nguyên, giới hạn mỗi ngày.
 3. Thay đổi giao diện: mở trên khung mobile (390×844) xem có vỡ bố cục hay lỗi console không.
 4. Không có cách mua rồi bán lại kiếm lời (giá bán luôn thấp hơn giá mua rẻ nhất).
-5. Báo lại ngắn gọn: đã đổi file nào, số liệu cân bằng nào mới, có gì ảnh hưởng tới save cũ.
+5. Tính năng mới có hướng dẫn (`HelpTip`, thêm `FirstScene` / `Coach` nếu cần), chữ khớp luật và số hiện tại.
+6. Báo lại ngắn gọn: đã đổi file nào, số liệu cân bằng nào mới, có gì ảnh hưởng tới save cũ.
 
 ---
 

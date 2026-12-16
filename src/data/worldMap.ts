@@ -43,6 +43,13 @@ const AREA_AT: Record<string, { region: RegionId; at: [number, number] }> = {
   // đường thương đội qua Bạch Cốt sơn, Tuyết Lôi sơn (nhãn trên tranh vực)
   "thuong-doi": { region: "nam-cuong", at: [540, 200] },
   "tam-xoa": { region: "nam-cuong", at: [880, 158] },
+  // khu lớn thêm 2026-12-16: đặt đúng chỗ địa danh nhỏ cũ trên tranh Ngũ Vực (worldSites.ts, đổi sang toạ độ tranh vực;
+  // tranh vực Nam Cương / Bắc Nguyên không phủ tới chỗ này thì toạ độ nằm ngoài 0–1536, vẫn đúng chỗ trên Ngũ Vực)
+  "thuong-gia-thanh": { region: "nam-cuong", at: [1226, 288] },
+  "nghia-thien": { region: "nam-cuong", at: [1532, 382] },
+  "thiet-gia-thanh": { region: "nam-cuong", at: [1643, 663] },
+  "ho-tien": { region: "trung-chau", at: [145, 236] },
+  "vuong-dinh": { region: "bac-nguyen", at: [-1050, 430] },
 };
 const REGION_KEYS = new Set<string>(Object.keys(REGION_BBOX));
 
@@ -70,12 +77,21 @@ export const AREA_OF_ZONE: Record<string, string> = Object.fromEntries(
   Object.entries(EXPLORE_ZONES).flatMap(([k, zs]) => zs.map((z) => [z.id, k])),
 );
 
-/** Chỗ sơn trại của từng thế lực trên tranh khu (0–1); thiếu thì đặt cạnh vùng đầu của khu */
+/** Chỗ sơn trại của từng thế lực trên tranh khu (0–1); thiếu thì lấy vị trí mặc định của khu nhà */
 export const VILLAGE_AT: Record<string, [number, number]> = {
-  // tranh Thanh Mao Sơn: Cổ Nguyệt sơn trại vẽ ở lưng chừng núi, dưới giữa tranh
-  "co-nguyet": [0.37, 0.9],
+  // tranh Thanh Mao Sơn: Cổ Nguyệt ở giữa chân núi, Bạch gia sau núi gần thác, Hùng gia tiền sơn gần rừng trúc
+  "co-nguyet": [0.44, 0.82],
   "bach": [0.79, 0.8],
   "hung": [0.2, 0.82],
+};
+/** Vị trí huy hiệu sơn trại mặc định của từng khu nhà (0–1) — đúng chỗ nhân vật bắt đầu */
+export const HOME_VILLAGE_AT: Record<string, [number, number]> = {
+  "thanh-mao-son": [0.44, 0.82],
+  "nam-cuong": [0.44, 0.82],
+  "trung-chau": [0.49, 0.8],
+  "bac-nguyen": [0.6, 0.86],
+  "dong-hai": [0.4, 0.84],
+  "tay-mac": [0.42, 0.84],
 };
 
 /**

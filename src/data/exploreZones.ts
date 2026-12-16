@@ -55,7 +55,7 @@ const NO_MONKEY = { "ruou-khi": 0.2 };
 export const EXPLORE_ZONES: Record<string, ExploreZone[]> = {
   // ── Thanh Mao Sơn (Cổ Nguyệt · Hùng · Bạch) ──
   "thanh-mao-son": [
-    Z({ id: "tms-ven-trai", name: "Cổng sơn trại", src: "nguyen-tac", minRank: 1, danger: 1, pos: [0.44, 0.82],
+    Z({ id: "tms-ven-trai", name: "Cổng sơn trại", src: "nguyen-tac", minRank: 1, danger: 1, pos: [0.46, 0.68],
       desc: "Cổng trại và ruộng nguyệt lan quanh sơn trại trên Thanh Mao sơn. Yên bình, hay gặp đồng tộc.",
       gather: { "intimate-grass": 10, "thao-duoc": 8, "young-autumn-grass": 6, "ginseng-roots": 1.5, "charcoal-stones": 2 },
       forage: { "nguyet-lan": 5, "qua-dai": 3, "sua": 1, "ruou-gao": 1 },
@@ -263,7 +263,7 @@ export const EXPLORE_ZONES: Record<string, ExploreZone[]> = {
   // ── Nam Cương (phe chưa có khu riêng) ──
   "nam-cuong": [
     // vùng đầu = chỗ vào khu
-    Z({ id: "nc-ven-trai", name: "Cổng trại gia tộc", src: "tu-che", minRank: 1, danger: 1, pos: [0.44, 0.82],
+    Z({ id: "nc-ven-trai", name: "Cổng trại gia tộc", src: "tu-che", minRank: 1, danger: 1, pos: [0.5, 0.68],
       desc: "Cổng trại và nương rẫy của gia tộc. Yên bình, đồng tộc qua lại.",
       gather: { "intimate-grass": 8, "thao-duoc": 6, "young-autumn-grass": 5, "earth-roots": 3 },
       forage: { "qua-dai": 3, "nam-rung": 2, "sua": 1 },
@@ -324,7 +324,7 @@ export const EXPLORE_ZONES: Record<string, ExploreZone[]> = {
 
   // ── Trung Châu ──
   "trung-chau": [
-    Z({ id: "tc-dong-ruong", name: "Đồng ruộng ven thành", src: "tu-che", minRank: 1, danger: 1, pos: [0.49, 0.8],
+    Z({ id: "tc-dong-ruong", name: "Đồng ruộng ven thành", src: "tu-che", minRank: 1, danger: 1, pos: [0.49, 0.65],
       desc: "Ruộng đồng quanh môn phái, thương nhân qua lại tấp nập.",
       gather: { "intimate-grass": 8, "red-axe-flowers": 5, "young-autumn-grass": 6, "yellow-mud": 5 },
       forage: { "ruou-gao": 3, "sua": 2, "qua-dai": 3 },
@@ -385,7 +385,7 @@ export const EXPLORE_ZONES: Record<string, ExploreZone[]> = {
 
   // ── Bắc Nguyên ──
   "bac-nguyen": [
-    Z({ id: "bn-thao-nguyen", name: "Thảo nguyên cỏ biếc", src: "nguyen-tac", minRank: 1, danger: 1, pos: [0.6, 0.86],
+    Z({ id: "bn-thao-nguyen", name: "Thảo nguyên cỏ biếc", src: "nguyen-tac", minRank: 1, danger: 1, pos: [0.45, 0.75],
       desc: "Đồng cỏ mênh mông quanh bộ tộc, đàn gia súc thả rông.",
       gather: { "young-autumn-grass": 10, "wind-knot-grass": 4, "earth-roots": 3, "intimate-grass": 3 },
       forage: { "sua": 4, "thit-thu": 3, "qua-dai": 1 },
@@ -439,7 +439,7 @@ export const EXPLORE_ZONES: Record<string, ExploreZone[]> = {
 
   // ── Đông Hải ──
   "dong-hai": [
-    Z({ id: "dh-bai-cat", name: "Bãi cát ven biển", src: "tu-che", minRank: 1, danger: 1, pos: [0.4, 0.84],
+    Z({ id: "dh-bai-cat", name: "Bãi cát ven biển", src: "tu-che", minRank: 1, danger: 1, pos: [0.44, 0.68],
       desc: "Bãi cát trắng, sò ốc dạt vào theo con nước.",
       gather: { "spiral-seashell": 10, "salt-sand": 6, "sand-gull-soil": 4, "ordinary-mucus": 4 },
       forage: { "hai-san": 5, "nuoc-suoi": 1 },
@@ -479,7 +479,7 @@ export const EXPLORE_ZONES: Record<string, ExploreZone[]> = {
 
   // ── Tây Mạc ──
   "tay-mac": [
-    Z({ id: "tm-oc-dao", name: "Ốc đảo Sa Tỉnh", src: "nguyen-tac", minRank: 1, danger: 1, pos: [0.42, 0.84],
+    Z({ id: "tm-oc-dao", name: "Ốc đảo Sa Tỉnh", src: "nguyen-tac", minRank: 1, danger: 1, pos: [0.46, 0.68],
       desc: "Ốc đảo có giếng cát, nước và chà là — nơi các thế lực Tây Mạc tranh giành.",
       gather: { "fire-date": 3, "purple-sand": 4, "upstream-grass": 4, "intimate-grass": 4 },
       forage: { "cha-la": 5, "nuoc-suoi": 3 },
@@ -517,6 +517,152 @@ export const EXPLORE_ZONES: Record<string, ExploreZone[]> = {
       events: { "thuong-nhan": 2, "dong-toc": 1.5, ...NO_MONKEY } }),
   ],
 };
+
+/**
+ * Năm khu lớn nguyên tác thêm 2026-12-16 (tranh art-jobs/BD-*). Tên, cảnh lấy theo nguyên tác (chương ghi trong desc / comment);
+ * Game: bảng hái lượm, dã thú, Cổ hoang, biến cố mượn của một vùng sẵn có cùng kiểu (`as`), độ hiểm và chuyển tối thiểu tự đặt
+ * (chuyển = chương xuất hiện theo chapterRank, như địa danh trên bản đồ lớn). Vị trí theo tranh khu.
+ */
+{
+  const all = Object.values(EXPLORE_ZONES).flat();
+  type NewZone = Omit<ExploreZone, "stamina" | "kind" | "gather" | "forage" | "beasts" | "wildGu" | "events"> & { as: string; cross?: number; gather?: Record<string, number> };
+  const B = ({ as, cross, gather, ...z }: NewZone): ExploreZone => {
+    const t = all.find((x) => x.id === as)!;
+    const base = { ...z, gather: { ...t.gather, ...gather }, forage: t.forage, beasts: t.beasts, wildGu: t.wildGu, events: t.events };
+    return cross ? D(cross, base) : Z(base);
+  };
+  // ── Thành Thương gia: cả Thương Lương sơn là thành — cổng dưới chân núi (ch258), ngoại thành nhà cửa lộn xộn (ch260),
+  //    nội thành đục vào lòng núi, đường rộng mười xe (ch260–261), khu đấu Cổ hơn tám mươi lôi đài (ch265), đổ thạch, đấu giá ──
+  EXPLORE_ZONES["thuong-gia-thanh"] = [
+    B({ id: "tgt-cong-thanh", name: "Cổng thành Thương gia", src: "nguyen-tac", minRank: 3, danger: 1, pos: [0.5, 0.88], as: "td-thanh-ngoai",
+      desc: "Cổng lớn dưới chân Thương Lương sơn; Cổ Sư vào thành phải nộp phí theo chuyển. Thành lớn nhất Nam Cương." }),
+    B({ id: "tgt-ngoai-thanh", name: "Ngoại thành", src: "nguyen-tac", minRank: 3, danger: 1, pos: [0.239, 0.68], as: "td-thanh-ngoai",
+      desc: "Nhà cửa san sát lộn xộn quanh chân núi, tán tu và phàm nhân sống chen chúc." }),
+    B({ id: "tgt-dau-truong", name: "Khu đấu Cổ", src: "nguyen-tac", minRank: 3, danger: 2, pos: [0.761, 0.66], as: "td-quan-dao",
+      desc: "Hơn tám mươi lôi đài đấu Cổ, ngày đêm tiếng hô hoán không dứt." }),
+    B({ id: "tgt-noi-thanh", name: "Cửa nội thành", src: "nguyen-tac", minRank: 3, danger: 1, pos: [0.5, 0.46], as: "td-thanh-ngoai",
+      desc: "Nội thành đục sâu vào lòng núi, đường rộng đủ mười cỗ xe đi song song." }),
+    B({ id: "tgt-cho", name: "Phố đổ thạch, đấu giá", src: "nguyen-tac", minRank: 3, danger: 1, pos: [0.192, 0.38], as: "td-thanh-ngoai",
+      desc: "Sòng đổ thạch và hội đấu giá của Thương gia, nguyên thạch chảy như nước." }),
+    B({ id: "tgt-trang-vien", name: "Trang viên trên sườn núi", src: "tu-che", minRank: 3, danger: 1, pos: [0.808, 0.3], as: "td-thanh-ngoai",
+      desc: "Vườn và trang viên của các nhà buôn giàu trong nội thành." }),
+    B({ id: "tgt-dinh", name: "Đỉnh Thương Lương sơn", src: "nguyen-tac", minRank: 4, danger: 2, pos: [0.5, 0.12], as: "td-hoang-kim-son",
+      desc: "Điện các của Thương gia trên đỉnh núi, canh phòng nghiêm ngặt." }),
+    B({ id: "tgt-pho-doc", name: "Phố dốc ngoại thành", src: "tu-che", minRank: 3, danger: 1, pos: [0.37, 0.78], as: "td-quan-dao", cross: CROSS_TURNS.ngan,
+      desc: "Phố dốc chật người từ cổng vào ngoại thành." }),
+    B({ id: "tgt-duong-dau", name: "Đường ra khu đấu Cổ", src: "tu-che", minRank: 3, danger: 1, pos: [0.63, 0.77], as: "td-quan-dao", cross: CROSS_TURNS.ngan,
+      desc: "Con đường đông nghịt người kéo đi xem đấu Cổ." }),
+    B({ id: "tgt-pho-cho", name: "Phố chợ", src: "tu-che", minRank: 3, danger: 1, pos: [0.215, 0.53], as: "td-quan-dao", cross: CROSS_TURNS.ngan,
+      desc: "Dãy sạp hàng nối ngoại thành với phố đổ thạch." }),
+    B({ id: "tgt-dai-lo", name: "Đại lộ lên núi", src: "tu-che", minRank: 3, danger: 1, pos: [0.5, 0.67], as: "td-quan-dao", cross: CROSS_TURNS.ngan,
+      desc: "Đại lộ lát đá từ cổng thành dẫn vào lòng núi." }),
+    B({ id: "tgt-duong-vuon", name: "Đường vườn", src: "tu-che", minRank: 3, danger: 1, pos: [0.65, 0.38], as: "td-quan-dao", cross: CROSS_TURNS.ngan,
+      desc: "Lối đi rợp cây giữa các trang viên." }),
+    B({ id: "tgt-bac-da", name: "Bậc đá lên đỉnh", src: "tu-che", minRank: 4, danger: 2, pos: [0.5, 0.29], as: "td-hoang-kim-son", cross: CROSS_TURNS.vua,
+      desc: "Bậc đá dài từ nội thành lên đỉnh Thương Lương sơn." }),
+  ];
+  // ── Nghĩa Thiên sơn: núi xanh có cầu vồng trên đỉnh (ch971), chiến trường chính đạo và ma đạo (ch255), làng ma đạo bị phá tận nền ──
+  EXPLORE_ZONES["nghia-thien"] = [
+    B({ id: "nts-nen-lang", name: "Nền làng Nghĩa Thiên", src: "nguyen-tac", minRank: 3, danger: 2, pos: [0.5, 0.86], as: "tc-co-chien-truong",
+      desc: "Làng ma đạo trên Nghĩa Thiên sơn bị phá tới tận nền móng, chỉ còn đá nền và tro." }),
+    B({ id: "nts-thung-lung", name: "Thung lũng chân núi", src: "tu-che", minRank: 3, danger: 2, pos: [0.239, 0.62], as: "nc-rung-chuong",
+      desc: "Thung lũng rậm rạp dưới chân núi, rắn rết nhiều." }),
+    B({ id: "nts-chien-truong", name: "Chiến trường Nghĩa Thiên", src: "nguyen-tac", minRank: 3, danger: 3, pos: [0.784, 0.6], as: "tc-co-chien-truong",
+      desc: "Nơi chính đạo và ma đạo đánh nhau, xác Cổ Sư và Cổ chết còn vương khắp sườn núi." }),
+    B({ id: "nts-song-nui", name: "Sống núi", src: "tu-che", minRank: 3, danger: 2, pos: [0.4, 0.38], as: "nc-van-thu", cross: CROSS_TURNS.vua,
+      desc: "Sống núi hẹp dẫn lên đỉnh, gió lộng, thú dữ rình mồi." }),
+    B({ id: "nts-hem-thac", name: "Hẻm thác", src: "tu-che", minRank: 3, danger: 2, pos: [0.81, 0.4], as: "nc-thac-doc",
+      desc: "Hẻm đá sâu có thác đổ trắng xoá bên sườn đông." }),
+    B({ id: "nts-dinh", name: "Đỉnh Nghĩa Thiên sơn", src: "nguyen-tac", minRank: 3, danger: 3, pos: [0.476, 0.1], as: "nc-van-thu",
+      desc: "Đỉnh núi xanh tốt, cầu vồng vắt ngang trời." }),
+    B({ id: "nts-loi-thung", name: "Lối xuống thung lũng", src: "tu-che", minRank: 3, danger: 2, pos: [0.37, 0.76], as: "nc-rung-chuong", cross: CROSS_TURNS.ngan,
+      desc: "Lối mòn từ nền làng xuống thung lũng." }),
+    B({ id: "nts-doc-chien", name: "Dốc ra chiến trường", src: "tu-che", minRank: 3, danger: 2, pos: [0.64, 0.74], as: "tc-co-chien-truong", cross: CROSS_TURNS.ngan,
+      desc: "Sườn dốc ngổn ngang vũ khí gãy và xương cốt." }),
+    B({ id: "nts-khe-da", name: "Khe đá phía đông", src: "tu-che", minRank: 3, danger: 2, pos: [0.8, 0.5], as: "nc-thac-doc", cross: CROSS_TURNS.vua,
+      desc: "Khe đá ẩm ướt dẫn lên hẻm thác." }),
+    B({ id: "nts-vach-thac", name: "Vách bên thác", src: "tu-che", minRank: 3, danger: 3, pos: [0.65, 0.22], as: "nc-van-thu", cross: CROSS_TURNS.vua,
+      desc: "Vách đá trơn bên dòng thác, đường lên đỉnh phía đông." }),
+  ];
+  // ── Thành Thiết gia: nửa trên Vạn Thành sơn, tường đá đen, nhà đá và tháp thép, Trấn Ma Tháp cao hơn ba trăm trượng (ch211) ──
+  EXPLORE_ZONES["thiet-gia-thanh"] = [
+    B({ id: "tgia-tram", name: "Trạm dừng chân", src: "tu-che", minRank: 3, danger: 1, pos: [0.5, 0.9], as: "td-thanh-ngoai",
+      desc: "Trạm nghỉ cho thương đội dưới chân Vạn Thành sơn." }),
+    B({ id: "tgia-duong-doc", name: "Đường dốc Vạn Thành sơn", src: "tu-che", minRank: 3, danger: 2, pos: [0.263, 0.74], as: "nc-van-thu", cross: CROSS_TURNS.vua,
+      desc: "Đường núi ngoằn ngoèo lên thành, có thú dữ chặn đường." }),
+    B({ id: "tgia-cong", name: "Cổng thành đá đen", src: "nguyen-tac", minRank: 3, danger: 1, pos: [0.44, 0.6], as: "td-thanh-ngoai",
+      desc: "Tường thành đá đen của Thiết gia, cổng canh nghiêm." }),
+    B({ id: "tgia-nha-da", name: "Phố nhà đá", src: "nguyen-tac", minRank: 3, danger: 1, pos: [0.239, 0.42], as: "td-thanh-ngoai",
+      desc: "Nhà xây bằng đá tảng nối nhau theo sườn núi." }),
+    B({ id: "tgia-thap-thep", name: "Tháp thép", src: "nguyen-tac", minRank: 3, danger: 1, pos: [0.761, 0.44], as: "td-thanh-ngoai",
+      desc: "Những ngọn tháp thép đen sừng sững giữa thành." }),
+    B({ id: "tgia-phu", name: "Phủ tộc trưởng Thiết gia", src: "nguyen-tac", minRank: 3, danger: 2, pos: [0.64, 0.26], as: "td-thanh-ngoai",
+      desc: "Lầu các của tộc trưởng Thiết gia, canh phòng cẩn mật." }),
+    B({ id: "tgia-tran-ma", name: "Trấn Ma Tháp", src: "nguyen-tac", minRank: 3, danger: 3, pos: [0.48, 0.1], as: "tc-mo-dong",
+      desc: "Tháp thép cao hơn ba trăm trượng, chừng trăm tầng, giam ma đạo Cổ Sư." }),
+    B({ id: "tgia-pho-tay", name: "Phố tây", src: "tu-che", minRank: 3, danger: 1, pos: [0.35, 0.5], as: "td-quan-dao", cross: CROSS_TURNS.ngan,
+      desc: "Phố dốc lát đá đen dẫn vào khu nhà đá." }),
+    B({ id: "tgia-pho-dong", name: "Phố đông", src: "tu-che", minRank: 3, danger: 1, pos: [0.6, 0.52], as: "td-quan-dao", cross: CROSS_TURNS.ngan,
+      desc: "Phố rèn ồn ã dưới chân các tháp thép." }),
+    B({ id: "tgia-duong-phu", name: "Đường vào phủ", src: "tu-che", minRank: 3, danger: 2, pos: [0.72, 0.36], as: "td-quan-dao", cross: CROSS_TURNS.ngan,
+      desc: "Đường có lính canh dẫn vào phủ tộc trưởng." }),
+    B({ id: "tgia-duong-thap", name: "Đường lên Trấn Ma Tháp", src: "tu-che", minRank: 3, danger: 3, pos: [0.36, 0.25], as: "tc-mo-dong", cross: CROSS_TURNS.vua,
+      desc: "Đường núi u ám dẫn lên Trấn Ma Tháp." }),
+  ];
+  // ── Phúc địa Hồ Tiên (ch335): đồng cỏ hoa, Đãng Hồn sơn pha lê hồng nửa trong suốt và Đãng Hồn cung, đảm thạch; tây nuôi sói,
+  //    đông mây tối và hồ, phế tích lửa đen; nam thạch nhân; bắc bị cắt, lũ lụt ──
+  EXPLORE_ZONES["ho-tien"] = [
+    B({ id: "ht-dong-hoa", name: "Đồng cỏ hoa", src: "nguyen-tac", minRank: 3, danger: 1, pos: [0.5, 0.78], as: "tc-dong-ruong",
+      desc: "Đồng cỏ trải hoa dưới chân Đãng Hồn sơn, chỗ vào phúc địa." }),
+    B({ id: "ht-dang-hon", name: "Đãng Hồn sơn", src: "nguyen-tac", minRank: 3, danger: 2, pos: [0.5, 0.42], as: "tc-thien-the-son", gather: { gutstones: 5 },
+      desc: "Núi pha lê hồng nửa trong suốt, Đãng Hồn cung trên sườn; quanh núi có đảm thạch." }),
+    B({ id: "ht-dong-soi", name: "Đồng nuôi sói phía tây", src: "nguyen-tac", minRank: 3, danger: 2, pos: [0.121, 0.52], as: "bn-thao-nguyen",
+      desc: "Đồng cỏ phía tây nuôi sói, hoa vỏ sắt mọc thành bụi, thỏ hồng chạy lăng xăng." }),
+    B({ id: "ht-ho-dong", name: "Hồ phía đông", src: "nguyen-tac", minRank: 3, danger: 2, pos: [0.879, 0.4], as: "tc-linh-diep-coc",
+      desc: "Những hồ nước dưới vòm mây tối lấm tấm sao ở phía đông." }),
+    B({ id: "ht-phe-tich", name: "Phế tích lửa đen", src: "nguyen-tac", minRank: 3, danger: 3, pos: [0.84, 0.66], as: "tc-co-chien-truong", cross: CROSS_TURNS.vua,
+      desc: "Đống đổ nát cháy đen, lửa tối còn âm ỉ." }),
+    B({ id: "ht-dat-da", name: "Đất đá phía nam", src: "nguyen-tac", minRank: 3, danger: 2, pos: [0.5, 0.92], as: "tm-xich-nham",
+      desc: "Đất đá cằn phía nam, nơi thạch nhân sinh sống." }),
+    B({ id: "ht-dat-nut", name: "Đất nứt phía bắc", src: "nguyen-tac", minRank: 4, danger: 3, pos: [0.35, 0.14], as: "tm-sa-mac",
+      desc: "Phía bắc bị cắt lìa, đất nứt toác sau trận lũ." }),
+    B({ id: "ht-loi-hoa", name: "Lối hoa lên núi", src: "tu-che", minRank: 3, danger: 1, pos: [0.5, 0.6], as: "tc-dong-ruong", cross: CROSS_TURNS.ngan,
+      desc: "Lối đi giữa thảm hoa dẫn lên chân Đãng Hồn sơn." }),
+    B({ id: "ht-doc-soi", name: "Dốc sỏi phía nam", src: "tu-che", minRank: 3, danger: 2, pos: [0.38, 0.86], as: "tm-xich-nham", cross: CROSS_TURNS.ngan,
+      desc: "Dốc sỏi đá từ đồng hoa xuống đất của thạch nhân." }),
+    B({ id: "ht-co-tay", name: "Đồng cỏ tây", src: "tu-che", minRank: 3, danger: 2, pos: [0.3, 0.47], as: "bn-thao-nguyen", cross: CROSS_TURNS.vua,
+      desc: "Đồng cỏ cao ngang người, đường sang chỗ nuôi sói." }),
+    B({ id: "ht-dat-hoang", name: "Đất hoang phía bắc", src: "tu-che", minRank: 4, danger: 3, pos: [0.42, 0.24], as: "tm-sa-mac", cross: CROSS_TURNS.vua,
+      desc: "Đất hoang khô nứt dẫn tới vùng bị cắt lìa." }),
+  ];
+  // ── Vương Đình (ch411): các bộ tộc Bắc Nguyên tranh nhau vào trong đại hội; mười năm một trận bão tuyết.
+  //    Phúc địa Vương Đình (ch548): đồng gò xanh ngọc, trời vàng ban ngày bạc ban đêm, Bát Thập Bát Chân Dương lâu,
+  //    tháp nhỏ là tổ dã Cổ, màn gió tròn bao quanh ──
+  EXPLORE_ZONES["vuong-dinh"] = [
+    B({ id: "vd-leu", name: "Vòng lều các bộ tộc", src: "nguyen-tac", minRank: 4, danger: 1, pos: [0.6, 0.82], as: "bn-thao-nguyen",
+      desc: "Lều trại các bộ tộc Bắc Nguyên vây quanh Vương Đình chờ đại hội." }),
+    B({ id: "vd-bai-chan", name: "Bãi chăn thả ven sông", src: "tu-che", minRank: 4, danger: 2, pos: [0.14, 0.74], as: "bn-dong-co", cross: CROSS_TURNS.vua,
+      desc: "Đàn gia súc của các bộ tộc gặm cỏ ven sông." }),
+    B({ id: "vd-doi-tuyet", name: "Đồi tuyết", src: "nguyen-tac", minRank: 4, danger: 2, pos: [0.86, 0.68], as: "bn-tuyet-nguyen",
+      desc: "Đồi phủ tuyết; mười năm một lần bão tuyết lớn trùm cả Vương Đình." }),
+    B({ id: "vd-man-gio", name: "Màn gió", src: "nguyen-tac", minRank: 4, danger: 3, pos: [0.5, 0.53], as: "bn-gio-bac",
+      desc: "Vòng gió cuộn bụi bao quanh phúc địa Vương Đình." }),
+    B({ id: "vd-thap-nho", name: "Tháp nhỏ, tổ dã Cổ", src: "nguyen-tac", minRank: 4, danger: 3, pos: [0.2, 0.32], as: "bn-doc-thao",
+      desc: "Những ngọn tháp nhỏ trong phúc địa, mỗi ngọn là tổ của dã Cổ." }),
+    B({ id: "vd-chan-duong-lau", name: "Bát Thập Bát Chân Dương lâu", src: "nguyen-tac", minRank: 4, danger: 3, pos: [0.524, 0.22], as: "bn-tuyet-nguyen",
+      desc: "Toà lầu vàng giữa phúc địa Vương Đình, trời vàng ban ngày, bạc ban đêm." }),
+    B({ id: "vd-dong-ngoc", name: "Đồng gò xanh ngọc", src: "nguyen-tac", minRank: 4, danger: 2, pos: [0.832, 0.32], as: "bn-ho-nuoc",
+      desc: "Đồng bằng gò đống xanh màu ngọc trong phúc địa." }),
+    B({ id: "vd-duong-tuyet", name: "Đường tuyết", src: "tu-che", minRank: 4, danger: 2, pos: [0.75, 0.78], as: "bn-tuyet-nguyen", cross: CROSS_TURNS.ngan,
+      desc: "Đường lún tuyết từ vòng lều ra đồi." }),
+    B({ id: "vd-co-gio", name: "Đồng cỏ gió", src: "tu-che", minRank: 4, danger: 2, pos: [0.55, 0.66], as: "bn-gio-bac", cross: CROSS_TURNS.ngan,
+      desc: "Đồng cỏ rạp theo gió, càng đi gió càng mạnh." }),
+    B({ id: "vd-loi-vang", name: "Lối vào lầu vàng", src: "tu-che", minRank: 4, danger: 3, pos: [0.51, 0.39], as: "bn-tuyet-nguyen", cross: CROSS_TURNS.vua,
+      desc: "Lối đi giữa gò xanh tới toà lầu vàng." }),
+    B({ id: "vd-go-ngoc", name: "Gò ngọc", src: "tu-che", minRank: 4, danger: 2, pos: [0.68, 0.44], as: "bn-ho-nuoc", cross: CROSS_TURNS.vua,
+      desc: "Những gò đất xanh ngọc nối nhau." }),
+  ];
+}
 
 /** Khu vực thám hiểm của nhân vật: khu riêng của phe (nếu có) hoặc vực xuất phát */
 export function areaKeyOf(c: Pick<Character, "factionId" | "regionId">): string {
@@ -592,6 +738,27 @@ export const ROUTE_AREAS: Record<string, { name: string; desc: string; minRank: 
 ROUTE_AREAS["tam-xoa"] = {
   name: "Tam Xoa sơn", minRank: 3, src: "nguyen-tac",
   desc: "Ngọn núi ba chạc gần thành Thương gia, nơi có phúc địa truyền thừa Tam Vương — Cổ Sư chính tà từ khắp nơi kéo về; Phương Nguyên lên tứ chuyển ở đây.",
+};
+// khu lớn thêm 2026-12-16 (nguyên tác): tới bằng đường bộ trên bản đồ lớn, khoá theo chuyển
+ROUTE_AREAS["thuong-gia-thanh"] = { name: "Thành Thương gia", minRank: 3, src: "nguyen-tac",
+  desc: "Thành lớn nhất Nam Cương, chiếm trọn Thương Lương sơn: ngoại thành dưới chân núi, nội thành đục vào lòng núi." };
+ROUTE_AREAS["nghia-thien"] = { name: "Nghĩa Thiên sơn", minRank: 3, src: "nguyen-tac",
+  desc: "Ngọn núi xanh có cầu vồng, chiến trường giữa chính đạo và ma đạo; làng ma đạo trên núi bị phá tận nền." };
+ROUTE_AREAS["thiet-gia-thanh"] = { name: "Thành Thiết gia", minRank: 3, src: "nguyen-tac",
+  desc: "Thành trên nửa trên Vạn Thành sơn, tường đá đen, tháp thép và Trấn Ma Tháp." };
+ROUTE_AREAS["ho-tien"] = { name: "Phúc địa Hồ Tiên", minRank: 3, src: "nguyen-tac",
+  desc: "Phúc địa của Hồ Tiên: đồng cỏ hoa quanh Đãng Hồn sơn pha lê hồng; về sau vào tay Phương Nguyên." };
+ROUTE_AREAS["vuong-dinh"] = { name: "Vương Đình", minRank: 4, src: "nguyen-tac",
+  desc: "Nơi các bộ tộc Bắc Nguyên tranh nhau vào trong đại hội Vương Đình; bên trong là phúc địa Vương Đình." };
+/** Địa danh nhỏ trên bản đồ lớn đã thành khu lớn (2026-12-16): save cũ đang đứng / đã tới đó chuyển sang vùng này */
+export const MOVED_SITES: Record<string, [area: string, zone: string]> = {
+  "vnc-thuong-luong": ["thuong-gia-thanh", "tgt-cong-thanh"],
+  "vnc-nghia-thien": ["nghia-thien", "nts-nen-lang"],
+  "vnc-nghia-thien-thon": ["nghia-thien", "nts-nen-lang"],
+  "vnc-thiet-gia": ["thiet-gia-thanh", "tgia-tram"],
+  "vtc-ho-tien": ["ho-tien", "ht-dong-hoa"],
+  "vbn-vuong-dinh": ["vuong-dinh", "vd-leu"],
+  "vbn-vuong-dinh-pd": ["vuong-dinh", "vd-man-gio"],
 };
 export const TRAVEL_STAMINA = 30; // game: theo thương đội đi hoặc về
 

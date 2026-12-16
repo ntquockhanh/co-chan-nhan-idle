@@ -6,11 +6,10 @@ import { REGIONS } from "../../data/regions";
 import { factionById } from "../../data/factions";
 import { PATHS } from "../../data/paths";
 import { updateProgress } from "../../game/gameStore";
-import { awayFromHome, currentZone, villageBlock, encounterEnemy, eventBattle, pendingDef, resolveEvent, travelBlock, travelTo, zoneEventWeight, zoneGatherWeights } from "../../game/explore";
+import { currentZone, encounterEnemy, eventBattle, pendingDef, resolveEvent, zoneEventWeight, zoneGatherWeights } from "../../game/explore";
 import { LOOT_BY_ID, lootName } from "../../data/exploreLoot";
-import { ROUTE_AREAS, TRAVEL_STAMINA, ZONE_BY_ID, areaKeyOf } from "../../data/exploreZones";
+import { ZONE_BY_ID } from "../../data/exploreZones";
 import { journeyLeft, journeyLeg, journeySec, stopJourney, tripTime } from "../../game/journey";
-import { LOCAL_AREAS } from "../../data/localAreas";
 import { GU_GAME } from "../../data/guGame";
 import { TRACK_FOLLOW, TRACK_START, atFork, forkKey, scoutSight, trackHere } from "../../game/exploreForks";
 import { chooseFork } from "../../game/progression";
@@ -29,6 +28,7 @@ import { OUTING_EXTRA, OUTING_STEPS, outingHere } from "../../game/outingRules";
 import WorldMap from "./WorldMap";
 import ExploreEventCard from "./ExploreEventCard";
 import ExploreActs from "./ExploreActs";
+import InheritanceCard from "./InheritanceCard";
 import ManualBattle from "./ManualBattle";
 import KhuyenVuongCard from "./KhuyenVuongCard";
 import TinVuongCard from "./TinVuongCard";
@@ -46,7 +46,7 @@ import { ITEMS } from "../../data/guGame";
 import { EXPLORE_EVENTS } from "../../data/exploreEvents";
 import { maxStaminaOf } from "../../game/vitality";
 import { UiIcon } from "../../art/uiIcons";
-import { exploreHint } from "../../game/exploreHints";
+import { actAlerts, exploreHint } from "../../game/exploreHints";
 import { crossLeft } from "../../game/zoneWalk";
 
 /** Gợi ý dạng cảnh báo (vì sao chưa đi / chưa nên đi) vẫn hiện trên bản đồ; gợi ý hướng dẫn thì ẩn */
@@ -68,30 +68,43 @@ export default function ExploreTab({ c, p, onVillage }: { c: Character; p: Progr
   const [goalOpen, setGoalOpen] = useState(false); // thẻ chọn mục tiêu chuyến đi / đặt bẫy
   const [bagOpen, setBagOpen] = useState(false); // ngăn kéo túi trượt từ phải sang
   const [charOpen, setCharOpen] = useState(false); // ngăn kéo thông tin nhân vật trượt từ phải sang
-  const [questOpen, setQuestOpen] = useState(false); // bảng nhiệm vụ mở từ huy hiệu
-  const [logOpen, setLogOpen] = useState(false); // nhật ký đường đi mở từ huy hiệu
-  const [newsOpen, setNewsOpen] = useState(false); // bảng tin (Tam Vương truyền thừa…) mở từ huy hiệu
+  const [activeBadge, setActiveBadge] = useState<"acts" | "inherit" | "quest" | "log" | "news" | null>(null); // chỉ mở 1 popup huy hiệu cùng lúc
+  const [actsOpen, setActsOpen] = useState(true); // thu gọn / mở hàng huy hiệu dưới thanh khí huyết
+  const inheritOpen = activeBadge === "inherit";
+  const questOpen = activeBadge === "quest";
+  const logOpen = activeBadge === "log";
+  const newsOpen = activeBadge === "news";
+  const inheritAlert = actAlerts(c, p).inherit;
   const questAlert = stepReady(p) || p.quests.board.some((q) => q.accepted && questReady(p, q));
   const hasNews = p.areaKey === "tam-xoa";
-  const toggleQuest = () => { setLogOpen(false); setNewsOpen(false); setQuestOpen((o) => !o); };
-  const toggleLog = () => { setQuestOpen(false); setNewsOpen(false); setLogOpen((o) => !o); };
-  const toggleNews = () => { setQuestOpen(false); setLogOpen(false); setNewsOpen((o) => !o); };
+  const anyBadgeAlert = inheritAlert || questAlert || hasNews || p.injured;
+  const toggleBadge = (id: "acts" | "inherit" | "quest" | "log" | "news") => {
+    setCharOpen(false);
+    setBagOpen(false);
+    setActiveBadge((cur) => (cur === id ? null : id));
+  };
+  const toggleActs = () => {
+    setActsOpen((o) => {
+      if (o) setActiveBadge(null);
+      return !o;
+    });
+  };
   const questAndLogBadges = (
     <>
-      <button type="button" className={`xact xact-quest${questOpen ? " on" : ""}`} aria-label="Bảng nhiệm vụ" aria-expanded={questOpen} onClick={toggleQuest}>
+      <button type="button" className={`xact xact-quest${questOpen ? " on" : ""}`} aria-label="Bảng nhiệm vụ" aria-expanded={questOpen} onClick={() => toggleBadge("quest")}>
         <span className="xact-seal has-art">
           <img src={huyHieuNhiemVu} alt="" draggable={false} />
           {questAlert && <i className="xact-dot" />}
         </span>
         <small aria-hidden="true">Nhiệm vụ</small>
       </button>
-      <button type="button" className={`xact xact-log${logOpen ? " on" : ""}`} aria-label="Nhật ký đường đi" aria-expanded={logOpen} onClick={toggleLog}>
+      <button type="button" className={`xact xact-log${logOpen ? " on" : ""}`} aria-label="Nhật ký đường đi" aria-expanded={logOpen} onClick={() => toggleBadge("log")}>
         <span className="xact-seal has-art">
           <img src={huyHieuNhatKy} alt="" draggable={false} />
         </span>
         <small aria-hidden="true">Nhật ký</small>
       </button>
-      <button type="button" className={`xact xact-news${newsOpen ? " on" : ""}`} aria-label="Bảng tin" aria-expanded={newsOpen} onClick={toggleNews}>
+      <button type="button" className={`xact xact-news${newsOpen ? " on" : ""}`} aria-label="Bảng tin" aria-expanded={newsOpen} onClick={() => toggleBadge("news")}>
         <span className="xact-seal has-art">
           <img src={PLACE_ART["gt-bang-nhiem-vu"]} alt="" draggable={false} />
           {hasNews && <i className="xact-dot" />}
@@ -100,28 +113,37 @@ export default function ExploreTab({ c, p, onVillage }: { c: Character; p: Progr
       </button>
     </>
   );
-  const badgePanel = (questOpen || logOpen || newsOpen) ? (
+  const badgePanel = activeBadge ? (
     <>
-      <div className="zov-badge-backdrop" aria-hidden="true" onClick={() => { setQuestOpen(false); setLogOpen(false); setNewsOpen(false); }} />
-      <div className={`zov-badge-panel${newsOpen ? " is-wide" : ""}`}>
-        {questOpen && <QuestTracker c={c} p={p} onClose={() => setQuestOpen(false)} />}
-        {logOpen && <ExploreLog p={p} onClose={() => setLogOpen(false)} />}
-        {newsOpen && (
-          <section className="xinfo xnews-panel open" aria-label="Bảng tin">
-            <div className="xinfo-body xnews-body">
-              {hasNews ? (
-                <>
-                  <KhuyenVuongCard c={c} p={p} />
-                  <TinVuongCard c={c} p={p} />
-                  <BaoVuongCard c={c} p={p} />
-                </>
-              ) : (
-                <p className="xlog-empty">Hiện chưa có tin tức đặc biệt tại khu vực này.</p>
-              )}
-            </div>
-          </section>
-        )}
-      </div>
+      <div className="zov-badge-backdrop" aria-hidden="true" onClick={() => setActiveBadge(null)} />
+      {activeBadge !== "acts" && (
+        <div className={`zov-badge-panel${newsOpen || inheritOpen ? " is-wide" : ""}`}>
+          {inheritOpen && (
+            <section className="xinfo xinherit-panel open" aria-label="Truyền thừa">
+              <div className="xinfo-body xnews-body">
+                <InheritanceCard c={c} p={p} />
+              </div>
+            </section>
+          )}
+          {questOpen && <QuestTracker c={c} p={p} onClose={() => setActiveBadge(null)} />}
+          {logOpen && <ExploreLog p={p} onClose={() => setActiveBadge(null)} />}
+          {newsOpen && (
+            <section className="xinfo xnews-panel open" aria-label="Bảng tin">
+              <div className="xinfo-body xnews-body">
+                {hasNews ? (
+                  <>
+                    <KhuyenVuongCard c={c} p={p} />
+                    <TinVuongCard c={c} p={p} />
+                    <BaoVuongCard c={c} p={p} />
+                  </>
+                ) : (
+                  <p className="xlog-empty">Hiện chưa có tin tức đặc biệt tại khu vực này.</p>
+                )}
+              </div>
+            </section>
+          )}
+        </div>
+      )}
     </>
   ) : null;
   const [nudge, setNudge] = useState(0); // rung thẻ lựa chọn khi bấm ra ngoài nền khoá
@@ -144,9 +166,6 @@ export default function ExploreTab({ c, p, onVillage }: { c: Character; p: Progr
 
   const weights = resourceWeights(c);
   const zone = currentZone(p);
-  const nameOfArea = (k: string) => ROUTE_AREAS[k]?.name ?? LOCAL_AREAS.find((a) => a.id === k)?.name ?? REGIONS[k as keyof typeof REGIONS]?.name ?? region.name;
-  const away = awayFromHome(c, p);
-  const homeKey = areaKeyOf(c);
   const gatherW = zoneGatherWeights(zone, weights).sort((a, b) => b[1] - a[1]);
   const lootTotal = gatherW.reduce((s, [, w]) => s + w, 0);
   const forageTotal = Object.values(zone.forage).reduce((s, w) => s + w, 0);
@@ -183,7 +202,7 @@ export default function ExploreTab({ c, p, onVillage }: { c: Character; p: Progr
 
   const sight = scoutSight(p);
   // bản đồ lớn nằm dưới mọi thứ; nhân vật chỉ là dấu ấn, không còn cảnh đi bộ
-  const map = <WorldMap c={c} p={p} onMsg={(text) => setBlock((b) => ({ text, n: (b?.n ?? 0) + 1 }))} />;
+  const map = <WorldMap c={c} p={p} onMsg={(text) => setBlock((b) => ({ text, n: (b?.n ?? 0) + 1 }))} onVillage={onVillage} />;
   const warn = hint && WARN_HINTS.has(hint.id) ? hint : null;
   // lý do chặn trùng với cảnh báo đang hiện (trọng thương / thiếu thể lực) thì chỉ rung cảnh báo, không thêm dòng
   const autoTip = "Tự đi: tự chọn lối ở ngã rẽ; hết thể lực thì nghỉ, hồi đầy đi tiếp";
@@ -205,11 +224,13 @@ export default function ExploreTab({ c, p, onVillage }: { c: Character; p: Progr
   /** Đang đi đường: thanh thể lực đổi thành thời gian còn lại tới nơi (ngắn dần); chỗ nút Lên đường thành nút Dừng chân */
   const trip = p.travel;
   const tripStop = trip && (() => {
-    const { i } = journeyLeg(trip);
-    const stopAt = i > 0 ? `Dừng chân ở ${ZONE_BY_ID[trip.path[i]]?.name ?? trip.path[i]}` : "Dừng chân, quay lại";
+    // dừng ở chặng gần nhất (journey.ts): quá nửa đoạn thì đi nốt tới chặng kế; chặng kế là đích thì cứ đi tiếp
+    const { i, f } = journeyLeg(trip), k = f >= 0.5 ? i + 1 : i, nearEnd = k >= trip.path.length - 1;
+    const name = (id: string) => ZONE_BY_ID[id]?.name ?? (id === "__village__" ? "Sơn trại" : id);
+    const stopAt = nearEnd ? "Sắp tới nơi" : k > i ? `Đi nốt tới ${name(trip.path[k])} rồi dừng` : k > 0 ? `Dừng chân ở ${name(trip.path[k])}` : "Dừng chân, quay lại";
     return (
-      <button type="button" className="btn xctl-go" title={stopAt} aria-label={stopAt}
-        onClick={() => updateProgress((cc, pp) => stopJourney(cc, pp))}>{i > 0 ? "Dừng chân" : "Dừng chân, quay lại"}</button>
+      <button type="button" className="btn xctl-go" title={stopAt} aria-label={stopAt} disabled={nearEnd}
+        onClick={() => updateProgress((cc, pp) => stopJourney(cc, pp))}>{nearEnd ? "Sắp tới nơi" : k > 0 ? "Dừng chân" : "Dừng chân, quay lại"}</button>
     );
   })();
   const tripBar = trip && (() => {
@@ -323,7 +344,7 @@ export default function ExploreTab({ c, p, onVillage }: { c: Character; p: Progr
                   <UiIcon name={p.exploreMode === "danh" ? "fight" : "shield"} />{p.exploreMode === "danh" ? "Tìm thú" : "Tránh chiến"}
                 </button>
               )}
-              <button type="button" className={`xctl-tog xctl-bag${bagOpen ? " on" : ""}`} title="Mở túi" aria-label="Mở túi" aria-expanded={bagOpen} onClick={() => setBagOpen(true)}><UiIcon name="bag" /><span>Túi</span></button>
+              <button type="button" className={`xctl-tog xctl-bag${bagOpen ? " on" : ""}`} title="Mở túi" aria-label="Mở túi" aria-expanded={bagOpen} onClick={() => { setActiveBadge(null); setCharOpen(false); setBagOpen(true); }}><UiIcon name="bag" /><span>Túi</span></button>
             </div>
             {hint && hint.id !== "scene" && hint.id !== "fork" && <p className="xhint" role="status"><UiIcon name={hint.icon} />{hint.text}</p>}
           </div>
@@ -350,11 +371,12 @@ export default function ExploreTab({ c, p, onVillage }: { c: Character; p: Progr
       </p>
       <h5>Vật liệu</h5>
       {gatherW.map(([id, w]) => {
+        const seen = id in p.materials || id in p.home.materials || id in p.items || id in p.home.items;
         const path = LOOT_BY_ID[id] && "path" in LOOT_BY_ID[id] ? (LOOT_BY_ID[id] as { path?: keyof typeof PATHS }).path : undefined;
-        const color = path ? PATHS[path].color : "#5d5850";
+        const color = seen && path ? PATHS[path].color : "#7a7164";
         return (
           <div key={id} className="rate-row">
-            <span style={{ color }}>{lootName(id)}{path && faction?.paths.includes(path) ? " ★" : ""}</span>
+            <span style={{ color }}>{seen ? `${lootName(id)}${path && faction?.paths.includes(path) ? " ★" : ""}` : "???"}</span>
             <div className="bar thin"><div className="bar-fill" style={{ width: `${(w / lootTotal) * 100}%`, background: color }} /></div>
             <span className="small">{((w / lootTotal) * 100).toFixed(0)}%</span>
           </div>
@@ -362,13 +384,24 @@ export default function ExploreTab({ c, p, onVillage }: { c: Character; p: Progr
       })}
       {forageTotal > 0 && <>
         <h5>Hái lượm</h5>
-        <p className="small">{Object.entries(zone.forage).sort((a, b) => b[1] - a[1]).map(([id, w]) => `${ITEMS[id]?.name ?? id} ${((w / forageTotal) * 100).toFixed(0)}%`).join(" · ")}</p>
+        <p className="small">{Object.entries(zone.forage).sort((a, b) => b[1] - a[1]).map(([id, w]) => {
+          const seen = id in p.items || id in p.home.items;
+          return `${seen ? (ITEMS[id]?.name ?? id) : "???"} ${((w / forageTotal) * 100).toFixed(0)}%`;
+        }).join(" · ")}</p>
       </>}
       <h5>Dã thú</h5>
       <ul className="beast-list small">
         {Object.entries(zone.beasts).sort((a, b) => b[1] - a[1]).map(([id, w]) => {
           const e = ENEMIES.find((x) => x.id === id);
           if (!e) return null;
+          const seen = (p.beastLore?.[id] ?? 0) > 0 || p.pets.some((pt) => pt.enemyId === id);
+          if (!seen) {
+            return (
+              <li key={id} className="muted">
+                <b>???</b> · {((w / beastTotal) * 100).toFixed(0)}% · chưa từng chạm trán
+              </li>
+            );
+          }
           const drops = (BEAST_LOOT[id] ?? []).map((d) => `${d.name} ${Math.round(d.chance * 100)}%`).join(", ");
           const far = e.rank > p.rank + 1;
           return (
@@ -381,7 +414,7 @@ export default function ExploreTab({ c, p, onVillage }: { c: Character; p: Progr
           );
         })}
       </ul>
-      {zone.wildGu.length > 0 && <p className="small"><b>Cổ hoang:</b> {zone.wildGu.map((g) => GU_GAME[g]?.name ?? g).join(", ")}</p>}
+      {zone.wildGu.length > 0 && <p className="small"><b>Cổ hoang:</b> {zone.wildGu.map((g) => (p.gu.some((x) => x.defId === g) ? (GU_GAME[g]?.name ?? g) : "???")).join(", ")}</p>}
       <h5>Sự kiện</h5>
       <ul className="event-list small">
         {EXPLORE_EVENTS.filter((e) => evPct(e.id) > 0).sort((a, b) => evPct(b.id) - evPct(a.id)).map((e) => (
@@ -391,29 +424,31 @@ export default function ExploreTab({ c, p, onVillage }: { c: Character; p: Progr
       </div>
     </details>
   );
-  /** Chỉ vào được sơn trại khi đứng ở nơi xuất phát (Cổng sơn trại), không về nhà từ bất cứ đâu */
-  const villageWhy = villageBlock(c, p);
   const controls = <>
-    <div className="zov-acts">
-      <ExploreActs c={c} p={p} />
-      <button type="button" className={`xact xact-village${villageWhy ? " is-away" : ""}`} aria-disabled={!!villageWhy}
-        aria-label={villageWhy ? `${faction?.name ?? "Sơn trại"}: ${villageWhy}` : `Về ${faction?.name ?? "Sơn trại"}`} title={villageWhy ?? undefined}
-        onClick={() => (villageWhy ? setBlock((b) => ({ text: villageWhy, n: (b?.n ?? 0) + 1 })) : onVillage())}>
-        <span className="xact-seal has-art">
-          {PLACE_ART["st-gia-toc"] ? <img src={PLACE_ART["st-gia-toc"]} alt="" draggable={false} /> : <UiIcon name="home" />}
-        </span>
-        <small aria-hidden="true">{faction?.name ?? "Sơn trại"}</small>
+    <div className={`zov-acts${actsOpen ? "" : " is-collapsed"}`}>
+      <button type="button" className="zov-acts-tog" aria-expanded={actsOpen} title={actsOpen ? "Thu gọn huy hiệu" : "Mở huy hiệu"} onClick={toggleActs}>
+        {actsOpen ? "‹" : <><span>Huy hiệu</span> ›{anyBadgeAlert && <i className="zov-tog-dot" aria-hidden="true" />}</>}
       </button>
-      <button type="button" className={`xact xact-char${charOpen ? " on" : ""}`} aria-label="Thông tin nhân vật" aria-expanded={charOpen} onClick={() => setCharOpen(true)}>
-        <span className="xact-seal has-art is-char">
-          <span className="xact-char-crop">
-            {CHAR_ART[c.gender]?.stand.src ? <img src={CHAR_ART[c.gender]!.stand.src} alt="" draggable={false} /> : <UiIcon name="clan" />}
+      {actsOpen && <>
+        <ExploreActs c={c} p={p} open={activeBadge === "acts"} onToggle={() => toggleBadge("acts")} />
+        <button type="button" className={`xact xact-inherit${inheritOpen ? " on" : ""}`} aria-label={inheritAlert ? "Truyền thừa — đang mở" : "Truyền thừa"} aria-expanded={inheritOpen} onClick={() => toggleBadge("inherit")}>
+          <span className="xact-seal has-art">
+            <img src={PLACE_ART["act-inherit"]} alt="" draggable={false} />
+            {inheritAlert && !inheritOpen && <i className="xact-dot" />}
           </span>
-          {p.injured && <i className="xact-dot" />}
-        </span>
-        <small aria-hidden="true">Nhân vật</small>
-      </button>
-      {questAndLogBadges}
+          <small aria-hidden="true">Truyền thừa</small>
+        </button>
+        <button type="button" className={`xact xact-char${charOpen ? " on" : ""}`} aria-label="Thông tin nhân vật" aria-expanded={charOpen} onClick={() => { setActiveBadge(null); setBagOpen(false); setCharOpen((o) => !o); }}>
+          <span className="xact-seal has-art is-char">
+            <span className="xact-char-crop">
+              {CHAR_ART[c.gender]?.stand.src ? <img src={CHAR_ART[c.gender]!.stand.src} alt="" draggable={false} /> : <UiIcon name="clan" />}
+            </span>
+            {p.injured && <i className="xact-dot" />}
+          </span>
+          <small aria-hidden="true">Nhân vật</small>
+        </button>
+        {questAndLogBadges}
+      </>}
     </div>
     <div className="zov-bar">
       {goalCard}
@@ -435,25 +470,13 @@ export default function ExploreTab({ c, p, onVillage }: { c: Character; p: Progr
         <span className="zov-sep" aria-hidden="true" />
         <div className="zov-utils">
           {autoTog}
-          <button type="button" className={`xctl-tog xctl-bag${bagOpen ? " on" : ""}`} title="Mở túi" aria-label="Mở túi" aria-expanded={bagOpen} onClick={() => setBagOpen(true)}><UiIcon name="bag" /><span>Túi</span></button>
-          <button type="button" className={`btn btn-sm zov-nav-btn zov-more-btn${more ? " on" : ""}`} aria-expanded={more} onClick={() => setMore(!more)}><span>Khu khác</span> ▴</button>
+          <button type="button" className={`xctl-tog xctl-bag${bagOpen ? " on" : ""}`} title="Mở túi" aria-label="Mở túi" aria-expanded={bagOpen} onClick={() => { setActiveBadge(null); setCharOpen(false); setBagOpen(true); }}><UiIcon name="bag" /><span>Túi</span></button>
+          <button type="button" className={`btn btn-sm zov-nav-btn zov-more-btn${more ? " on" : ""}`} aria-expanded={more} onClick={() => setMore(!more)}><span>Thêm</span> ▴</button>
         </div>
       </div>
       {more && <div className="travel-bar zov-more">
         {stash}
-          {away ? (
-            <button className="btn btn-sm" disabled={!!travelBlock(c, p, homeKey)} title={travelBlock(c, p, homeKey) ?? ROUTE_AREAS[p.areaKey]?.desc}
-              onClick={() => updateProgress((cc, pp) => travelTo(cc, pp, homeKey))}>
-              Về {nameOfArea(homeKey)}<small title="Thể lực"><UiIcon name="stamina" /><span className="sr-only">Thể lực </span>−{TRAVEL_STAMINA}</small>
-            </button>
-          ) : Object.entries(ROUTE_AREAS).map(([k, r]) => (
-            <button key={k} className="btn btn-sm" disabled={!!travelBlock(c, p, k)} title={travelBlock(c, p, k) ?? r.desc}
-              onClick={() => updateProgress((cc, pp) => travelTo(cc, pp, k))}>
-              {r.name}{p.rank < r.minRank
-                ? <small title={`Từ ${r.minRank} chuyển`}><UiIcon name="lock" /><span className="sr-only">Từ </span>{r.minRank}<span className="sr-only"> chuyển</span></small>
-                : <small title="Thể lực"><UiIcon name="stamina" /><span className="sr-only">Thể lực </span>−{TRAVEL_STAMINA}</small>}
-            </button>
-          ))}
+        {/* bỏ đi theo thương đội (đi thẳng một mạch): tới khu khác bằng đường mòn trên bản đồ lớn (người chơi chốt 2026-12-16) */}
       {rates}
       </div>}
     </div>

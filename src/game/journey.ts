@@ -5,9 +5,13 @@
  * còn việc lên kế hoạch và khởi hành nằm ở worldTravel.ts.
  */
 import { EXPLORE_EVENTS } from "../data/exploreEvents";
+import { defaultZoneId } from "../data/exploreZones";
 import { currentZone, exploreTurn, log, zoneEventWeight } from "./explore";
 import { weightedPick } from "./rng";
 import type { Character, Journey, Progress } from "./types";
+
+/** Chặng đặc biệt đại diện cho huy hiệu Sơn trại trên bản đồ (chỉ dùng trong Journey, không lưu vào exploreZone) */
+export const VILLAGE_NODE = "__village__";
 
 /** Tổng số giây của chuyến */
 export const journeySec = (j: Journey) => j.legSec.reduce((a, b) => a + b, 0);
@@ -33,15 +37,21 @@ export function journeyLeg(j: Journey): { i: number; f: number } {
 
 /** Tới chặng k của chuyến (đột biến p): đổi chỗ, ghi đã tới, có biến cố thì chạy một lượt thám hiểm ở đó */
 function arrive(c: Character, p: Progress, j: Journey, k: number, event: boolean, weights: Parameters<typeof exploreTurn>[3], rand: () => number, doLog: boolean) {
-  const walked = j.path.slice(0, k + 1);
+  const isVillage = j.path[k] === VILLAGE_NODE;
+  const walked = j.path.slice(0, k + 1).filter((id) => id !== VILLAGE_NODE);
+  const targetZone = isVillage ? defaultZoneId(j.areas[k]) : j.path[k];
   p.travel = null;
-  p.activity = j.back === "tham-hiem" ? "tham-hiem" : "nghi";
+  p.activity = j.back === "tham-hiem" && !isVillage ? "tham-hiem" : "nghi";
   if (k > 0) Object.assign(p, { // k = 0: quay lại chỗ xuất phát, giữ nguyên số lượt đã vượt
-    areaKey: j.areas[k], exploreZone: j.path[k], exploreTimer: 0, zoneTurns: 0, zoneFrom: walked[k - 1],
+    areaKey: j.areas[k], exploreZone: targetZone, exploreTimer: 0, zoneTurns: 0, zoneFrom: walked.length > 1 ? walked[walked.length - 2] : p.zoneFrom,
     visitedZones: [...new Set([...p.visitedZones, ...walked])],
   });
   const zone = currentZone(p);
-  if (!event) {
+  if (!event || isVillage) {
+    if (isVillage) {
+      if (doLog) log(p, "Đã về tới sơn trại.");
+      return;
+    }
     const route = zone.kind === "duong" ? ` Phải đi ${zone.cross} lượt mới ra đầu bên kia.` : "";
     const partial = k < j.path.length - 1 || j.partial ? " Dừng chân nghỉ." : "";
     if (doLog) log(p, k === 0 ? `Dừng chân, quay lại ${zone.name}.` : `${j.mode === "bay" ? "Bay" : "Đi"} tới ${zone.name}.${route}${partial}`);
@@ -63,11 +73,25 @@ export function tickJourney(c: Character, p: Progress, dt: number, weights: Para
   arrive(c, p, j, j.path.length - 1, j.event, weights, rand, doLog);
 }
 
-/** Dừng chân (bất biến): dừng ở chặng vừa đi qua, không gặp biến cố; trả lại thể lực / chân nguyên của các đoạn chưa bước vào */
+/**
+ * Dừng chân (bất biến) ở chặng gần nhất trên đường, không gặp biến cố; trả lại thể lực / chân nguyên của các đoạn chưa bước vào.
+ * Đã quá nửa đoạn: đi nốt tới chặng kế rồi dừng (vẫn mất đủ thời gian đoạn đó); chưa quá nửa: quay lại chặng vừa qua.
+ */
 export function stopJourney(c: Character, p: Progress): Progress {
   const j = p.travel;
   if (!j) return p;
-  const { i } = journeyLeg(j);
+  const { i, f } = journeyLeg(j);
+  if (f >= 0.5) {
+    const end = i + 1;
+    if (end >= j.path.length - 1) return p; // chặng gần nhất là đích: cứ đi tiếp
+    const refund = j.legCost.slice(end).reduce((a, b) => a + b, 0);
+    return {
+      ...p,
+      stamina: j.mode === "bo" ? p.stamina + refund : p.stamina,
+      chanNguyen: j.mode === "bay" ? p.chanNguyen + refund : p.chanNguyen,
+      travel: { ...j, path: j.path.slice(0, end + 1), areas: j.areas.slice(0, end + 1), legSec: j.legSec.slice(0, end), legCost: j.legCost.slice(0, end), partial: true, event: false },
+    };
+  }
   const refund = j.legCost.slice(i + 1).reduce((a, b) => a + b, 0);
   const next: Progress = { ...p, log: [...p.log] };
   if (j.mode === "bo") next.stamina += refund; else next.chanNguyen += refund;

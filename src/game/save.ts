@@ -19,7 +19,7 @@ import { newQuestState } from "./questBoard";
 import { DEFAULT_RECIPES } from "./trade";
 import { grantVitalRecipe } from "./guSystem";
 import { newMainQuest } from "./mainQuest";
-import { SITE_AREA, SITE_AT, areaKeyOf, defaultZoneId } from "../data/exploreZones";
+import { MOVED_SITES, SITE_AREA, SITE_AT, areaKeyOf, defaultZoneId } from "../data/exploreZones";
 import { OLD_SAVE_STRENGTH, PERMA_STRENGTH } from "../data/guGame";
 import type { RegionId } from "../data/regions";
 
@@ -102,6 +102,13 @@ export function loadSave(): SaveData | null {
     const old = p as unknown as { trip?: { site?: string } | null; pos?: unknown };
     if (old.trip?.site && SITE_AT[old.trip.site]) Object.assign(p, { areaKey: SITE_AREA, exploreZone: old.trip.site, visitedZones: [...new Set([...p.visitedZones, old.trip.site])] });
     delete old.trip; delete old.pos;
+    // địa danh nhỏ thành khu lớn (2026-12-16): đứng / đã tới / đang đi qua chỗ cũ thì chuyển sang vùng tương ứng của khu mới
+    if (p.areaKey === SITE_AREA && MOVED_SITES[p.exploreZone]) [p.areaKey, p.exploreZone] = MOVED_SITES[p.exploreZone];
+    p.visitedZones = [...new Set(p.visitedZones.map((id) => MOVED_SITES[id]?.[1] ?? id))];
+    if (p.travel?.path.some((id) => MOVED_SITES[id])) {
+      p.travel.areas = p.travel.path.map((id, i) => MOVED_SITES[id]?.[0] ?? p.travel!.areas[i]);
+      p.travel.path = p.travel.path.map((id) => MOVED_SITES[id]?.[1] ?? id);
+    }
     p.track ??= null;      // lần dấu thú vương (2026-12-15)
     p.beastLore ??= {};
     p.boonTurns ??= { key: "", n: 0 };

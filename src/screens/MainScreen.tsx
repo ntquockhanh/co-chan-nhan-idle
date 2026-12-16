@@ -34,6 +34,7 @@ import PartyRoomDock from "./main/PartyRoomDock";
 import { caravanState } from "../game/trade";
 import { ITEMS, type GuGameDef } from "../data/guGame";
 import { defOf, hasVital } from "../game/guSystem";
+import { areaKeyOf, defaultZoneId } from "../data/exploreZones";
 import GuRefinedModal from "./main/GuRefinedModal";
 import { DEATH_GU_LOSS, DEATH_STONE_LOSS, markDeathSeen, maxHpOf, maxStaminaOf } from "../game/vitality";
 import { UiIcon } from "../art/uiIcons";
@@ -84,11 +85,13 @@ export default function MainScreen() {
   const { character: c, progress: p, offline } = useStore(game);
   const animating = useStore(combatAnimating);
   const toastList = useStore(toasts);
-  const [tab, setTab] = useState<Tab>("tu-luyen");
+  // vào sơn trại phải đứng ở Cổng sơn trại: F5 ở nơi khác thì mở bản đồ lớn, không tự đưa vào trại / nhà
+  const atHomeGate = !!p && !!c && p.areaKey === areaKeyOf(c) && p.exploreZone === defaultZoneId(areaKeyOf(c));
+  const [tab, setTab] = useState<Tab>(() => (atHomeGate ? "tu-luyen" : "tham-hiem"));
   const go = useStore(nav);
   // bản đồ sơn trại là màn chính; chọn một nơi thì chuyển cảnh vào nơi đó
   // bản đồ lớn (Thám hiểm) là màn chính; chưa có bản mệnh Cổ thì mở thẳng bản đồ sơn trại để tới Kho gia tộc
-  const [onMap, setOnMap] = useState(() => !!p && !hasVital(p));
+  const [onMap, setOnMap] = useState(() => !!p && !hasVital(p) && atHomeGate);
   // nơi có bản đồ con (Gia tộc, Nhà) đang mở bản đồ con
   const [sub, setSub] = useState<"gia-toc" | "nha" | null>(null);
   // trang con mở gần nhất của mỗi nơi (Nhà, Gia tộc), để quay lại đúng chỗ
@@ -221,13 +224,22 @@ export default function MainScreen() {
             ["stamina", "Thể lực", p.stamina, maxStaminaOf(p)],
             ["essence", "Chân nguyên", p.chanNguyen, capacityOf(c, p)],
             ["mind", "Tâm lực", p.tamLuc, maxTamLuc(p)],
-          ] as const).map(([icon, name, v, max]) => (
-            <span key={icon} className={`stat s-${icon}`} title={name}>
-              <UiIcon name={icon} />
-              <span><span className="sr-only">{name} </span>{Math.floor(v)}/{Math.floor(max)}</span>
-              <i className="stat-bar" aria-hidden="true"><i style={{ width: `${Math.min(100, (v / Math.max(max, 1)) * 100)}%` }} /></i>
-            </span>
-          ))}
+          ] as const).map(([icon, name, v, max]) => {
+            const pct = Math.min(100, (v / Math.max(max, 1)) * 100);
+            return (
+              <span key={icon} className={`stat s-${icon}${pct <= 20 ? " is-low" : ""}`} title={name}>
+                <span className="stat-ico" aria-hidden="true"><UiIcon name={icon} /></span>
+                <span className="stat-body">
+                  <span className="stat-val">
+                    <span className="sr-only">{name} </span>
+                    <b>{Math.floor(v)}</b>
+                    <small>/{Math.floor(max)}</small>
+                  </span>
+                  <i className="stat-bar" aria-hidden="true"><i style={{ width: `${pct}%` }} /></i>
+                </span>
+              </span>
+            );
+          })}
         </span>
       </div>
 

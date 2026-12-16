@@ -45,6 +45,15 @@ const refund = t1.travel!.legCost.slice(2).reduce((a, b) => a + b, 0);
 ok(!s1.travel && s1.exploreZone === pl.path[1] && s1.stamina === t2.stamina + refund && s1.activity === "nghi", "Dừng chân: đứng ở chặng vừa qua, trả thể lực các đoạn chưa bước vào");
 const s0 = stopJourney(c, run(t1, 10));
 ok(!s0.travel && s0.exploreZone === b0.exploreZone && s0.zoneTurns === b0.zoneTurns, "Dừng chân ở đoạn đầu: quay lại chỗ xuất phát, giữ số lượt đã vượt");
+// quá nửa đoạn thứ hai: đi nốt tới chặng kế (path[2]) rồi dừng, trả thể lực các đoạn sau, không mất thời gian đã đi
+const t3 = run(t1, leg0 + Math.ceil(t1.travel!.legSec[1] * 0.6));
+const s2 = stopJourney(c, t3);
+ok(s2.travel && s2.travel.path.length === 3 && s2.travel.path[2] === pl.path[2] && s2.travel.t === t3.travel!.t && !s2.travel.event, "Dừng chân quá nửa đoạn: đi nốt tới chặng kế, giữ thời gian đã đi");
+ok(s2.stamina === t3.stamina + t1.travel!.legCost.slice(2).reduce((a, b) => a + b, 0), "Dừng chân quá nửa đoạn: trả thể lực các đoạn sau chặng kế");
+const s3 = run(s2, journeyLeft(s2.travel!));
+ok(!s3.travel && s3.exploreZone === pl.path[2], "đi nốt đủ giờ: đứng ở chặng kế");
+const last = run(t1, journeySec(t1.travel!) - 2);
+ok(stopJourney(c, last) === last, "quá nửa đoạn cuối: chặng gần nhất là đích, cứ đi tiếp");
 ok(travelBlock(c, t1, far[0]) === "Đang đi đường.", "đang đi: không lên kế hoạch chuyến khác");
 const ex = startTravel(c, { ...b0, activity: "tham-hiem" }, pl);
 ok(!run(ex, journeySec(ex.travel!)).travel && run(ex, journeySec(ex.travel!)).activity === "tham-hiem", "đang thám hiểm mà đi: tới nơi thám hiểm tiếp");

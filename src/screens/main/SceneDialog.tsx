@@ -61,20 +61,31 @@ export default function SceneDialog({ c, p, scene, onClose, plain }: { c: Charac
         {art ? <img src={art} alt="" draggable={false} /> : <span className="scene-seal" aria-hidden="true">{sp.seal}</span>}
       </div>
       <div className="scene-body">
-        <h1 id={titleId} className="scene-name">{sp.name(c.factionId)}</h1>
+        <div className="scene-top">
+          <h1 id={titleId} className="scene-name">{sp.name(c.factionId)}</h1>
+          <div className="scene-meta">
+            {lines.length > 1 && <span className="scene-step">{i + 1}/{lines.length}</span>}
+            <button type="button" className="scene-skip" aria-label="Đóng cảnh"
+              onClick={(e) => { e.stopPropagation(); ref.current?.close(); }}>
+              {last ? "✕" : "Bỏ qua ✕"}
+            </button>
+          </div>
+        </div>
         <p className="scene-text" aria-live="polite">{line.text.slice(0, shown)}<span className="scene-rest" aria-hidden="true">{line.text.slice(shown)}</span></p>
         {last && !typing && todo && (
           <p className="scene-goal small">
-            <span className="scene-goal-mark" aria-hidden="true">▸</span> {objectiveLabel(p, todo)}
+            <span className="scene-goal-mark" aria-hidden="true">▸</span>
+            <span>{objectiveLabel(p, todo)}</span>
           </p>
         )}
         <div className="scene-actions">
+          <span className="scene-hint">{typing ? "Chạm để hiện hết lời" : last ? "" : "Chạm khung để đọc tiếp…"}</span>
           {last && !typing && go ? (
             <button type="button" className="btn btn-primary" autoFocus
               onClick={(e) => { e.stopPropagation(); ref.current?.close(); goTo(go[0]); }}>{go[1]}</button>
           ) : (
-            <button type="button" className="btn" autoFocus onClick={(e) => { e.stopPropagation(); next(); }}>
-              {last && !typing ? "Đóng" : "Tiếp"}
+            <button type="button" className="btn btn-primary" autoFocus onClick={(e) => { e.stopPropagation(); next(); }}>
+              {last && !typing ? "Đóng" : "Tiếp ›"}
             </button>
           )}
         </div>

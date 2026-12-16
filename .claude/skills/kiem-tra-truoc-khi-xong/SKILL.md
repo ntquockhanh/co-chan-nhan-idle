@@ -12,6 +12,7 @@ description: Danh sách kiểm tra bắt buộc trước khi báo xong bất k�
 5. **Kinh tế:** không có cách mua rồi bán lại kiếm lời (giá bán < giá mua rẻ nhất).
 6. **Cân bằng:** đổi số ảnh hưởng tỉ lệ → chạy bot (`npm run sim -- <kv|tv|bv|fs|rf>`), đưa bảng tỉ lệ cho người chơi.
 7. **Nguyên tác:** mọi phần tự chế đã được chốt; con số tự đặt là hằng số có tên.
+7b. **Hướng dẫn:** tính năng mới có `HelpTip` (chữ trong `data/helpTexts.ts`, số qua `vars`), thêm `FirstScene` / `Coach` nếu cần; đổi luật thì sửa chữ hướng dẫn cho khớp (xem CLAUDE.md).
 8. **Song song:** cập nhật `docs/collab/BANG-VIEC.md` và `NHAT-KY.md`.
 9. **Báo cáo** (tiếng Việt, ngắn):
    - file đã đổi / thêm (file cần người chơi xoá tay nếu có);
