@@ -21,8 +21,8 @@ function ctx(): AudioContext | null {
 
 export type SfxKind = "gu" | "shield" | "impact" | "move" | "heal" | "victory" | "defeat";
 
-export function playBattleSfx(kind: SfxKind) {
-  if (!battleSound.get()) return;
+export function playBattleSfx(kind: SfxKind, force = false) {
+  if (!force && !battleSound.get()) return;
   try {
     const c = ctx();
     if (!c) return;

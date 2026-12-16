@@ -11,20 +11,8 @@
     <link rel="icon" href="%BASE_URL%icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="%BASE_URL%icon.svg" />
     <title>Cổ Chân Nhân – Idle</title>
-    <!-- màn loading: hiện ngay khi mở trang, main.tsx cho tan đi khi phông bút lông đã tải; lớp .boot dùng lại cho màn chờ giữa các bước (Veil.tsx) -->
-    <style>
-      .boot { position: fixed; inset: 0; z-index: 100; display: grid; place-content: center; justify-items: center; gap: 18px;
-        background: radial-gradient(ellipse at 50% 45%, #f3ecdb 55%, #e6dcc6); color: #17150f; transition: opacity .7s ease-out; }
-      .boot b { font: 400 clamp(96px, 30vw, 150px)/1 "Ma Shan Zheng", "STKaiti", "KaiTi", serif; animation: boot-ink 2s ease-out both; }
-      .boot small { font: italic 14px "Spectral", Georgia, serif; color: #6e695e; letter-spacing: .08em; animation: boot-breath 1.4s ease-in-out .6s infinite alternate both; }
-      .boot.done { opacity: 0; pointer-events: none; }
-      @keyframes boot-ink { from { opacity: 0; filter: blur(12px); transform: scale(1.1); } 60% { opacity: .9; filter: blur(1px); } }
-      @keyframes boot-breath { from { opacity: .9; } to { opacity: .35; } }
-      @media (prefers-reduced-motion: reduce) { .boot b, .boot small { animation: none; } }
-    </style>
   </head>
   <body>
-    <div id="boot" class="boot" role="status"><b aria-hidden="true">蠱</b><small>Đang mài mực…</small></div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

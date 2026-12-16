@@ -40,6 +40,7 @@ import { DEATH_GU_LOSS, DEATH_STONE_LOSS, markDeathSeen, maxHpOf, maxStaminaOf, 
 import { atVillage } from "../game/home";
 import { zoneStamina } from "../game/explore";
 import { findItemNameSpan } from "../data/itemRarity";
+import { playAncientSfx } from "../game/ancientSfx";
 import { UiIcon } from "../art/uiIcons";
 import { NAV_PLACES, spotOf, subSpotOf, type NavPlace, type NavTab, type SubSpot } from "../data/navMap";
 import NavMap from "./main/NavMap";
@@ -48,6 +49,7 @@ import HomeCard, { HomePart } from "./main/HomeCard";
 import BagDrawer from "./main/BagDrawer";
 import CharacterDrawer from "./main/CharacterDrawer";
 import PixelFxCanvas from "./PixelFxCanvas";
+import { useVeil } from "./Veil";
 import { CHAR_ART } from "../data/charArt";
 
 // Chiến đấu tạm ẩn (CombatTab.tsx vẫn giữ); dã thú gặp khi thám hiểm được đánh tự động
@@ -103,7 +105,15 @@ export default function MainScreen() {
   const [bagOpen, setBagOpen] = useState(false);
   const [charOpen, setCharOpen] = useState(false);
   const [awakened, setAwakened] = useState<GuGameDef[]>([]);
+  const { veiled, node: veil } = useVeil();
   const prevRefined = useRef<Set<string> | null>(null);
+  const prevToastId = useRef<number>(0);
+  useEffect(() => {
+    const last = toastList[toastList.length - 1];
+    if (!last || last.id <= prevToastId.current) return;
+    prevToastId.current = last.id;
+    if (last.tone === "buy") playAncientSfx("loot");
+  }, [toastList]);
   const prevCult = useRef<{ activity: string; rank: number; stage: number; resumeExplore: boolean } | null>(null);
   useEffect(() => {
     if (!p) { prevRefined.current = null; prevCult.current = null; return; }
@@ -111,8 +121,10 @@ export default function MainScreen() {
     prevCult.current = { activity: p.activity, rank: p.rank, stage: p.stage, resumeExplore: p.resumeExplore };
     if (prevC) {
       if (p.rank > prevC.rank) {
+        playAncientSfx("breakthrough");
         pushToast(`Tu luyện đột phá! Đạt Cổ Sư chuyển ${p.rank} · ${STAGES[p.stage]}!`, "buy");
       } else if (p.stage > prevC.stage) {
+        playAncientSfx("breakthrough");
         pushToast(`Tu luyện đột phá! Đạt chuyển ${p.rank} ${STAGES[p.stage]} (${WALLS[p.stage]}).`, "buy");
       }
       if (prevC.activity === "tu-luyen" && p.activity !== "tu-luyen") {
@@ -143,6 +155,7 @@ export default function MainScreen() {
     if (debugSkipAwaken.once) { debugSkipAwaken.once = false; return; }
     if (newly.length > 0) {
       const defs = newly.map((g) => defOf(g));
+      playAncientSfx("awaken");
       defs.forEach((d) => pushToast(`Luyện hóa thành công ${d.name}!`, "buy"));
       setAwakened((q) => [...q, ...defs]);
     }
@@ -156,12 +169,12 @@ export default function MainScreen() {
     }
     setTab(go.tab as Tab); setOnMap(false); setSub(null); window.scrollTo({ top: 0 });
   }, [go]);
-  // đi bộ tới sơn trại (kể cả lúc đang mở màn khác hoặc tắt máy): mở màn trại
+  // đi bộ tới sơn trại (kể cả lúc đang mở màn khác hoặc tắt máy): mở màn trại qua hiệu ứng mây phủ
   useEffect(() => {
     if (!p?.villageArrived) return;
     updateProgress((_, pp) => ({ ...pp, villageArrived: false }));
-    setSub(null); setOnMap(true);
-  }, [p?.villageArrived]);
+    veiled(() => { setSub(null); setOnMap(true); });
+  }, [p?.villageArrived]); // eslint-disable-line react-hooks/exhaustive-deps
   // Thám hiểm: bản đồ / cảnh phủ cả màn, thanh trên nằm đè; đo chiều cao thanh để nút trong bản đồ lùi xuống
   const immersive = !onMap && !sub && tab === "tham-hiem";
   // màn gốc là bản đồ lớn: không cần đường dẫn
@@ -200,18 +213,22 @@ export default function MainScreen() {
   const mapTitle = faction?.name ?? "";
   // chỉ đường cho người mới: chưa có bản mệnh Cổ thì nhắc tới Gia tộc → Kho gia tộc
   const noVital = !hasVital(p);
-  /** chọn nơi trên bản đồ: rời bản đồ, mở trang con gần nhất của nơi đó (lần đầu là trang đầu) */
+  /** chọn nơi trên bản đồ: rời bản đồ, mở trang con gần nhất của nơi đó qua mây phủ */
   const pick = (place: NavPlace) => {
-    setOnMap(false); window.scrollTo({ top: 0 });
-    if (hasSub(place)) { setSub(place); return; }
-    setSub(null);
-    const spot = NAV_PLACES.find((s) => s.id === place)!;
-    setTab(lastTab[place] ?? spot.tabs[0].tab);
+    veiled(() => {
+      setOnMap(false); window.scrollTo({ top: 0 });
+      if (hasSub(place)) { setSub(place); return; }
+      setSub(null);
+      const spot = NAV_PLACES.find((s) => s.id === place)!;
+      setTab(lastTab[place] ?? spot.tabs[0].tab);
+    });
   };
-  /** bấm công trình trên bản đồ con: mở trang gần nhất của công trình đó */
+  /** bấm công trình trên bản đồ con: mở trang gần nhất của công trình đó qua mây phủ */
   const pickSub = (spot: SubSpot) => {
-    const last = sub && lastTab[sub];
-    setTab(spot.tabs.some((x) => x.tab === last) ? last! : spot.tabs[0].tab); setSub(null); window.scrollTo({ top: 0 });
+    veiled(() => {
+      const last = sub && lastTab[sub];
+      setTab(spot.tabs.some((x) => x.tab === last) ? last! : spot.tabs[0].tab); setSub(null); window.scrollTo({ top: 0 });
+    });
   };
 
 
@@ -334,14 +351,14 @@ export default function MainScreen() {
             <li>
               {onMap
                 ? <span className="crumb" aria-current="page"><UiIcon name="clan" />Sơn trại</span>
-                : <button type="button" className="crumb" onClick={() => { setSub(null); setOnMap(true); }}>
+                : <button type="button" className="crumb" onClick={() => veiled(() => { setSub(null); setOnMap(true); })}>
                     <UiIcon name="clan" />Sơn trại
                     {Object.entries(alerts).some(([k, v]) => v && k !== "tham-hiem") && <><i className="nmap-dot" /><span className="sr-only"> — có nơi đang có việc</span></>}
                   </button>}
             </li>
             {!onMap && here.id !== "tham-hiem" && <li>
               {!sub && hasSub(here.id)
-                ? <button type="button" className="crumb" onClick={() => { const id = here.id; if (hasSub(id)) setSub(id); }}><UiIcon name={here.icon} />{here.label}</button>
+                ? <button type="button" className="crumb" onClick={() => veiled(() => { const id = here.id; if (hasSub(id)) setSub(id); })}><UiIcon name={here.icon} />{here.label}</button>
                 : <span className="crumb" aria-current="page"><UiIcon name={here.icon} />{here.label}</span>}
             </li>}
             {!onMap && building && <li><span className="crumb" aria-current="page">{building}</span></li>}
@@ -468,6 +485,7 @@ export default function MainScreen() {
           </div>
         </div>
       )}
+      {veil}
     </div>
   );
 }

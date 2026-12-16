@@ -9,6 +9,7 @@ import {
 import { updateProgress } from "../../game/gameStore";
 import { HelpTip } from "./Help";
 import MeditationView from "./MeditationView";
+import ShanshuiCanvas from "../ShanshuiCanvas";
 import { factionById } from "../../data/factions";
 import { PATHS } from "../../data/paths";
 
@@ -44,7 +45,8 @@ export default function CultivationTab({ c, p }: { c: Character; p: Progress }) 
   const canStart = p.chanNguyen >= 1 || (p.useStones && p.nguyenThach >= 1);
 
   return (
-    <div className="tab-content cult-layout">
+    <div className={`tab-content cult-layout${cultivating ? " is-cultivating" : ""}`}>
+      {cultivating && <ShanshuiCanvas sceneId="s09" scale={0.32} speed={0.35} className="cult-shanshui-bg" />}
       <div className="meditation-wrap cult-hero">
         <MeditationView
           gender={c.gender}

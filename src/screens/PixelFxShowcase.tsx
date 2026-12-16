@@ -8,6 +8,11 @@ import { useEffect, useMemo, useState } from "react";
 import type { PixelFxModule } from "pixelfx";
 import { FX_CATALOG, type FxId } from "../art/pixelFx";
 import PixelFxCanvas from "./PixelFxCanvas";
+import ShanshuiCanvas, { SHANSHUI_SCENES, exportShanshuiLoop, type ShanshuiSceneKey } from "./ShanshuiCanvas";
+import ShanshuiLibGallery from "./ShanshuiLibGallery";
+import { shanshuiMediaOf } from "../data/shanshuiMedia";
+import { playAncientSfx, type AncientSfxKind } from "../game/ancientSfx";
+import { playBattleSfx, type SfxKind } from "../combat/battleSfx";
 
 interface FxItem {
   id: FxId;
@@ -77,8 +82,30 @@ type CatalogState = {
   effects: Record<string, PixelFxModule>;
 };
 
+const ANCIENT_SFX_ITEMS: { id: AncientSfxKind; label: string; desc: string }[] = [
+  { id: "cloud", label: "Gió mây chuyển cảnh", desc: "Gió mây dịu + 1 nốt cổ tranh thanh thoát (Veil)" },
+  { id: "breakthrough", label: "Đột phá cảnh giới", desc: "Rải dây ngũ cung cổ tranh + chuông đồng ngân vang" },
+  { id: "awaken", label: "Luyện hóa thành công Cổ", desc: "3 nốt cổ tranh + tiếng khánh ngọc trong trẻo" },
+  { id: "loot", label: "Nhặt đồ / Thu hoạch", desc: "2 nốt cổ tranh cao êm tai khi nhận vật phẩm" },
+];
+
+const BATTLE_SFX_ITEMS: { id: SfxKind; label: string; desc: string }[] = [
+  { id: "gu", label: "Thúc giục Cổ", desc: "Tiếng phóng chiêu thức Cổ trùng" },
+  { id: "move", label: "Thi triển Sát chiêu", desc: "Âm vực nặng khi tung sát chiêu" },
+  { id: "impact", label: "Đánh trúng", desc: "Âm va chạm vật lý / dã thú" },
+  { id: "shield", label: "Hộ thể", desc: "Âm vòng giáp ngọc bích" },
+  { id: "heal", label: "Trị liệu", desc: "Âm hồi phục khí huyết" },
+  { id: "victory", label: "Chiến thắng", desc: "Nhạc báo thắng trận" },
+  { id: "defeat", label: "Thất bại", desc: "Âm trầm khi bại trận" },
+];
+
+type VeilDemoKind = "cloud" | "ink" | "scroll";
+
 export default function PixelFxShowcase({ onBack }: { onBack: () => void }) {
-  const [tab, setTab] = useState<"game" | "all">("game");
+  const [tab, setTab] = useState<"game" | "all" | "shanshui" | "extra">("shanshui");
+  const [shanshuiId, setShanshuiId] = useState<ShanshuiSceneKey>("s07");
+  const [exportState, setExportState] = useState<{ busy: boolean; pct: number; msg: string }>({ busy: false, pct: 0, msg: "" });
+  const [veilDemo, setVeilDemo] = useState<{ kind: VeilDemoKind; phase: "in" | "out" } | null>(null);
   const [darkBg, setDarkBg] = useState(true);
   const [loopAll, setLoopAll] = useState(true);
   const [weatherFrontOnly, setWeatherFrontOnly] = useState(false);
@@ -125,6 +152,14 @@ export default function PixelFxShowcase({ onBack }: { onBack: () => void }) {
       });
   }, [catalog, catFilter, search]);
 
+  const triggerVeilDemo = (kind: VeilDemoKind) => {
+    if (veilDemo) return;
+    playAncientSfx("cloud");
+    setVeilDemo({ kind, phase: "in" });
+    window.setTimeout(() => setVeilDemo((v) => (v ? { ...v, phase: "out" } : null)), 1000);
+    window.setTimeout(() => setVeilDemo(null), 2100);
+  };
+
   return (
     <div className="fx-page">
       <header className="fx-head">
@@ -133,7 +168,11 @@ export default function PixelFxShowcase({ onBack }: { onBack: () => void }) {
           <p className="muted small">
             {tab === "game"
               ? "26 hiệu ứng đang dùng trong game · Bấm vào từng ô để chạy lại ngay."
-              : `Toàn bộ kho repo pixelfx (${catalog ? Object.keys(catalog.effects).length : 244} hiệu ứng) · Tự dừng khi cuộn ngoài màn hình.`}
+              : tab === "shanshui"
+                ? "10 cảnh sơn thủy thủy mặc động WebGL2 (Leonxlnx/shanshui) — hỗ trợ xuất video 1440×810 không lag."
+                : tab === "extra"
+                  ? "Thử trực tiếp 3 kiểu chuyển cảnh, toàn bộ âm thanh cổ phong + chiến đấu, và 13 module thủy mặc."
+                  : `Toàn bộ kho repo pixelfx (${catalog ? Object.keys(catalog.effects).length : 244} hiệu ứng) · Tự dừng khi cuộn ngoài màn hình.`}
           </p>
         </div>
         <div className="fx-controls">
@@ -153,6 +192,12 @@ export default function PixelFxShowcase({ onBack }: { onBack: () => void }) {
         </div>
 
         <nav className="fx-tabs" role="tablist" aria-label="Chọn nguồn hiệu ứng">
+          <button type="button" role="tab" aria-selected={tab === "shanshui"} className={tab === "shanshui" ? "is-on" : ""} onClick={() => setTab("shanshui")}>
+            Sơn thủy Shanshui (10)
+          </button>
+          <button type="button" role="tab" aria-selected={tab === "extra"} className={tab === "extra" ? "is-on" : ""} onClick={() => setTab("extra")}>
+            Chuyển cảnh & Âm thanh
+          </button>
           <button type="button" role="tab" aria-selected={tab === "game"} className={tab === "game" ? "is-on" : ""} onClick={() => setTab("game")}>
             Đang dùng trong game (26)
           </button>
@@ -163,7 +208,132 @@ export default function PixelFxShowcase({ onBack }: { onBack: () => void }) {
       </header>
 
       <main className="fx-main">
-        {tab === "game" ? (
+        {tab === "shanshui" ? (
+          <section className="fx-group">
+            <div className="shanshui-viewer">
+              <ShanshuiCanvas sceneId={shanshuiId} scale={0.44} speed={0.6} className="shanshui-viewer-canvas" />
+              <div className="shanshui-viewer-caption">
+                <b>{SHANSHUI_SCENES.find((s) => s.id === shanshuiId)?.name}</b>
+                <span>
+                  {shanshuiId} · {SHANSHUI_SCENES.find((s) => s.id === shanshuiId)?.fit}
+                  {" · "}
+                  {shanshuiMediaOf(shanshuiId).video ? "Đang phát video lưu sẵn (0% lag)" : "Đang chạy WebGL2 trực tiếp"}
+                </span>
+              </div>
+              <div className="shanshui-export-bar">
+                <button
+                  type="button"
+                  className="btn btn-sm btn-primary"
+                  disabled={exportState.busy}
+                  onClick={async () => {
+                    setExportState({ busy: true, pct: 2, msg: "Đang chuẩn bị…" });
+                    try {
+                      const out = await exportShanshuiLoop(shanshuiId, (pct, msg) => setExportState({ busy: true, pct, msg }));
+                      setExportState({
+                        busy: false,
+                        pct: 100,
+                        msg: `Đã tải ${out.videoName} & ${out.posterName} — chép 2 file này vào src/assets/art/shanshui/ để game tự phát video 60fps không lag!`,
+                      });
+                    } catch (err) {
+                      setExportState({ busy: false, pct: 0, msg: `Lỗi xuất video: ${err instanceof Error ? err.message : String(err)}` });
+                    }
+                  }}
+                >
+                  {exportState.busy ? `Đang xuất ${exportState.pct}%…` : `Xuất video ${shanshuiId} (1080p chậm, 1 chiều) + poster`}
+                </button>
+              </div>
+            </div>
+            {exportState.msg && (
+              <p className="shanshui-export-msg" role="status">{exportState.msg}</p>
+            )}
+            <div className="shanshui-picker" role="group" aria-label="Chọn cảnh sơn thủy">
+              {SHANSHUI_SCENES.map((s) => {
+                const hasVid = !!shanshuiMediaOf(s.id).video;
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    className={`shanshui-pick-btn${shanshuiId === s.id ? " is-on" : ""}`}
+                    onClick={() => setShanshuiId(s.id)}
+                  >
+                    <div className="shanshui-pick-top">
+                      <code>{s.id}</code>
+                      {hasVid && <span className="shanshui-vid-badge">Video 60fps</span>}
+                    </div>
+                    <b>{s.name}</b>
+                    <small>{s.fit}</small>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        ) : tab === "extra" ? (
+          <>
+            <section className="fx-group">
+              <div className="fx-group-head">
+                <h2>1. Chuyển cảnh toàn màn hình (Veil)</h2>
+                <p className="muted small">Bấm vào từng kiểu để chạy thử chuyển cảnh ngay trên màn hình.</p>
+              </div>
+              <div className="fx-extra-grid">
+                <button type="button" className="fx-extra-card is-active" onClick={() => triggerVeilDemo("cloud")}>
+                  <div className="shanshui-pick-top"><code>cloud-rise</code><span className="shanshui-vid-badge">Đang dùng</span></div>
+                  <b>Mây Phủ (Cloud Rise)</b>
+                  <span>4 lớp mây thủy mặc dâng lên phủ màn rồi rẽ sang hai bên.</span>
+                </button>
+                <button type="button" className="fx-extra-card" onClick={() => triggerVeilDemo("ink")}>
+                  <div className="shanshui-pick-top"><code>ink-bloom</code></div>
+                  <b>Mực Loang (Ink Bloom)</b>
+                  <span>Vòng mực thấm loang từ giữa giấy tuyên chỉ kèm sương mực.</span>
+                </button>
+                <button type="button" className="fx-extra-card" onClick={() => triggerVeilDemo("scroll")}>
+                  <div className="shanshui-pick-top"><code>handscroll</code></div>
+                  <b>Cuộn Tranh Thủ Quyển</b>
+                  <span>Hai trục gỗ cuộn tranh thủy mặc khép vào giữa rồi mở ngang.</span>
+                </button>
+              </div>
+            </section>
+
+            <section className="fx-group">
+              <div className="fx-group-head">
+                <h2>2. Âm thanh cổ phong tổng hợp (Web Audio · 0 KB)</h2>
+                <p className="muted small">Bấm từng ô để nghe thử tiếng cổ tranh (guzheng), chuông đồng, gió mây.</p>
+              </div>
+              <div className="fx-extra-grid">
+                {ANCIENT_SFX_ITEMS.map((s) => (
+                  <button key={s.id} type="button" className="fx-extra-card" onClick={() => playAncientSfx(s.id)}>
+                    <code>ancient:{s.id}</code>
+                    <b>{s.label}</b>
+                    <span>{s.desc}</span>
+                  </button>
+                ))}
+              </div>
+            </section>
+
+            <section className="fx-group">
+              <div className="fx-group-head">
+                <h2>3. Âm thanh chiến đấu (Web Audio)</h2>
+                <p className="muted small">Bấm để nghe thử từng hiệu ứng âm thanh trong trận đấu.</p>
+              </div>
+              <div className="fx-extra-grid">
+                {BATTLE_SFX_ITEMS.map((s) => (
+                  <button key={s.id} type="button" className="fx-extra-card" onClick={() => playBattleSfx(s.id, true)}>
+                    <code>battle:{s.id}</code>
+                    <b>{s.label}</b>
+                    <span>{s.desc}</span>
+                  </button>
+                ))}
+              </div>
+            </section>
+
+            <section className="fx-group">
+              <div className="fx-group-head">
+                <h2>4. 12 Module vẽ Thủy Mặc trực tiếp (Shanshui Lib)</h2>
+                <p className="muted small">Vẽ thật bằng Canvas2D (đàn hạc & lá phong có chuyển động) · Bấm vào từng ô để vẽ lại biến thể mới.</p>
+              </div>
+              <ShanshuiLibGallery />
+            </section>
+          </>
+        ) : tab === "game" ? (
           GROUPS.map((g) => (
             <section key={g.title} className="fx-group">
               <div className="fx-group-head">
@@ -274,6 +444,27 @@ export default function PixelFxShowcase({ onBack }: { onBack: () => void }) {
           </section>
         )}
       </main>
+
+      {veilDemo && (
+        <div
+          className={`boot veil ${veilDemo.kind === "cloud" ? "veil-cloud" : veilDemo.kind === "ink" ? "veil-ink-demo" : "veil-scroll-demo"} ${veilDemo.phase === "out" ? "done" : ""}`}
+          role="status"
+        >
+          {veilDemo.kind === "cloud" && <>
+            <span className="vcloud vcloud-back" aria-hidden="true" />
+            <span className="vcloud vcloud-left" aria-hidden="true" />
+            <span className="vcloud vcloud-right" aria-hidden="true" />
+            <span className="vcloud vcloud-front" aria-hidden="true" />
+          </>}
+          {veilDemo.kind === "ink" && <span className="veil-bloom-demo" aria-hidden="true" />}
+          {veilDemo.kind === "scroll" && <>
+            <span className="vscroll-wing is-l" aria-hidden="true" />
+            <span className="vscroll-wing is-r" aria-hidden="true" />
+          </>}
+          <b className="veil-seal" aria-hidden="true">蠱</b>
+          <small>{veilDemo.kind === "cloud" ? "Cổ đạo mịt mờ, đạp vân nhi hành…" : veilDemo.kind === "ink" ? "Đang mài mực…" : "Mở thủ quyển…"}</small>
+        </div>
+      )}
     </div>
   );
 }

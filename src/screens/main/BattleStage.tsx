@@ -11,6 +11,8 @@ import type { StatusId } from "../../data/pathTraits";
 import { beastParts, figureParts, toDataUri } from "../../art/ink";
 import { FX_CATALOG, battleAttackFx, statusFxOf, type FxId } from "../../art/pixelFx";
 import PixelFxCanvas from "../PixelFxCanvas";
+import ShanshuiCanvas, { regionShanshuiScene } from "../ShanshuiCanvas";
+import type { RegionId } from "../../data/regions";
 import { CHAR_ART } from "../../data/charArt";
 import { BEAST_ART } from "../../data/beastArt";
 import { GU_GAME } from "../../data/guGame";
@@ -168,6 +170,7 @@ export default function BattleStage({
   playerSt,
   enemySt,
   enemyPath,
+  regionId,
   fast = false,
   onBusyChange,
 }: {
@@ -180,6 +183,7 @@ export default function BattleStage({
   playerSt?: Partial<Record<StatusId, { turns: number }>>;
   enemySt?: Partial<Record<StatusId, { turns: number }>>;
   enemyPath?: PathId;
+  regionId?: RegionId;
   /** Bật tốc độ nhanh 2× khi người chơi muốn đánh lẹ */
   fast?: boolean;
   /** Báo cho màn chiến đấu biết sân diễn còn đang chạy hiệu ứng hay đã xong */
@@ -484,6 +488,7 @@ export default function BattleStage({
   return (
     <div ref={stageRef} className={`bstage bstage-ink${shake ? ` is-shake-${shake}` : ""}`} aria-hidden="true">
       <canvas ref={bgRef} className="bstage-bg" />
+      <ShanshuiCanvas sceneId={regionShanshuiScene(regionId ?? c.regionId)} scale={0.34} speed={0.5} className="bstage-shanshui" />
       <canvas ref={vfxRef} className="bstage-vfx" />
       <div className="bstage-mist" />
       {!end && <div className="bstage-vs">ĐẤU</div>}

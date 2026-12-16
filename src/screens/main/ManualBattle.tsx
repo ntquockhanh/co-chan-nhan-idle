@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import type { Character, Progress } from "../../game/types";
 import { createBattle, type BattleEvent, type BattleResult, type BattleSession, type EnemyDef, type PlayerAction } from "../../combat/battle";
 import { PATHS } from "../../data/paths";
+import { areaRegion } from "../../data/worldMap";
 import { RANK_NAMES } from "../../data/gu";
 import { STATUS_LABEL, type StatusId } from "../../data/pathTraits";
 import { MOVE_BY_ID, TAM_TAM_COST, TAM_TAM_LEAVE_TURNS } from "../../data/killerMoves";
@@ -437,6 +438,7 @@ export default function ManualBattle({ c, p, enemy, onFinish, onCancel, auto = f
             playerSt={v.player.st}
             enemySt={v.enemy.st}
             enemyPath={v.enemy.path ?? undefined}
+            regionId={areaRegion(p.areaKey, c.regionId)}
             fast={fast}
             onBusyChange={setStageBusy}
           />

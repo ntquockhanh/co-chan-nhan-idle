@@ -1,10 +1,11 @@
 import { useRef, useState } from "react";
+import { playAncientSfx } from "../game/ancientSfx";
 
-/** Màn chờ giữa các bước: hiện ra (IN), đổi màn bên dưới, chờ ảnh màn mới tải xong (ít nhất MIN, tối đa MAX) rồi tan (OUT) */
-const VEIL_IN_MS = 250;
-const VEIL_MIN_MS = 900;
-const VEIL_MAX_MS = 4000;
-const VEIL_OUT_MS = 700; // khớp transition .boot trong index.html
+/** Màn chờ mây phủ giữa các cảnh: mây dâng lên (IN), đổi màn bên dưới, chờ ảnh sẵn sàng rồi rẽ mây sang hai bên (OUT) */
+const VEIL_IN_MS = 220;
+const VEIL_MIN_MS = 480;
+const VEIL_MAX_MS = 2200;
+const VEIL_OUT_MS = 420; // khớp animation rẽ mây 0.42s trong styles.css
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -18,15 +19,40 @@ function artReady() {
   return Promise.all(urls.map((u) => { const i = new Image(); i.src = u; return i.decode().catch(() => {}); }));
 }
 
+/** Câu chữ chuyển cảnh đậm chất nguyên tác Cổ Chân Nhân (chính đạo tu tiên & ma đạo tu ma) */
+const VEIL_LINES = [
+  // Nguyên tác & Cổ đạo
+  "Cổ đạo mịt mờ, đạp vân nhi hành…",
+  "Nhân giả vạn vật chi linh, Cổ giả thiên địa chi tinh…",
+  "Xuân Thu Thiền động, mây khói lưu chuyển…",
+  "Vạn dặm Ngũ Vực, phong vân biến ảo…",
+  // Tu tiên (chính đạo)
+  "Vấn đạo trường sinh, bất hối tu hành…",
+  "Tâm như chỉ thủy, ngộ đạo giữa mây ngàn…",
+  "Thiên đạo vô tình, lấy chính tâm mà cầu tiên lộ…",
+  "Khí quán không khiếu, một bước hướng cửu thiên…",
+  "Đạp vân tầm tiên, vạn kiếp bất ma đạo tâm…",
+  // Tu ma (ma đạo)
+  "Ma tâm bất diệt, nghịch thiên mà hành…",
+  "Thế gian vô thường, chỉ có vĩnh sinh đáng cầu…",
+  "Một niệm thành tiên, một niệm hóa ma…",
+  "Nhân sinh như mộng, ta tự bước con đường của ta…",
+  "Trời chẳng dung ta, ta liền phá trời mà đi…",
+  "Lấy sát chứng đạo, đạp lên gió máu mà tới…",
+] as const;
+
 /** veiled(fn): che màn bằng màn loading, chạy fn (đổi bước), mở ra khi màn mới đã sẵn sàng */
 export function useVeil() {
   const [veil, setVeil] = useState<"off" | "in" | "out">("off");
+  const [line, setLine] = useState<string>(VEIL_LINES[0]);
   const busy = useRef(false);
 
   const veiled = async (fn: () => void) => {
     if (busy.current) return; // bấm liên tiếp khi đang chuyển thì bỏ qua
     busy.current = true;
+    setLine(VEIL_LINES[Math.floor(Math.random() * VEIL_LINES.length)]);
     const t0 = performance.now();
+    playAncientSfx("cloud");
     setVeil("in");
     await sleep(VEIL_IN_MS);
     fn();
@@ -40,8 +66,13 @@ export function useVeil() {
   };
 
   const node = veil === "off" ? null : (
-    <div className={`boot veil ${veil === "out" ? "done" : ""}`} role="status">
-      <b aria-hidden="true">蠱</b><small>Đang mài mực…</small>
+    <div className={`boot veil veil-cloud ${veil === "out" ? "done" : ""}`} role="status">
+      <span className="vcloud vcloud-back" aria-hidden="true" />
+      <span className="vcloud vcloud-left" aria-hidden="true" />
+      <span className="vcloud vcloud-right" aria-hidden="true" />
+      <span className="vcloud vcloud-front" aria-hidden="true" />
+      <b className="veil-seal" aria-hidden="true">蠱</b>
+      <small>{line}</small>
     </div>
   );
   return { veiled, node };

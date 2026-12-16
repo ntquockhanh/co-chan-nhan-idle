@@ -1,10 +1,15 @@
-import titleArt from "../assets/art/nen-tieu-de.jpg";
+import { useState } from "react";
+import ShanshuiCanvas, { preloadShanshuiScene } from "./ShanshuiCanvas";
+
+// Bắt đầu tải sẵn cảnh s09 nếu chưa có file video
+preloadShanshuiScene("s09");
 
 export default function TitleScreen({ onStart }: { onStart: () => void }) {
+  const [sceneReady, setSceneReady] = useState(false);
   return (
-    <div className="screen title-screen">
-      {/* MD-TD v2: Thanh Mao Sơn đêm mưa xuân, dải đèn sơn trại dọc sườn núi (ch. 1); thuỷ mặc tả ý, mực chủ đạo */}
-      <img className="scene-bg" src={titleArt} alt="" aria-hidden="true" style={{ objectPosition: "28% 50%" }} />
+    <div className={`screen title-screen${sceneReady ? " is-scene-ready" : ""}`}>
+      {/* Cảnh đỉnh núi giữa biển mây thủy mặc động (s09) */}
+      <ShanshuiCanvas sceneId="s09" scale={0.32} speed={0.35} onReady={() => setSceneReady(true)} className="scene-bg shanshui-title" />
       <div className="title-block">
         <span className="title-hanzi" aria-hidden="true">蠱真人</span>
         <h1 className="game-title">Cổ Chân Nhân</h1>

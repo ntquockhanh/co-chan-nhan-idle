@@ -482,3 +482,8 @@ Mẫu: `- 2026-12-08 [A] …`
 - Thêm La bàn Thiên Cơ cổ phong hiển thị thời tiết theo vực trên bản đồ (`WorldMap.tsx`, `styles.css`); đồng bộ thông báo nhặt vật liệu giống thông báo thu thập (`ExploreTab.tsx`).
 - Chỉnh nhịp chiến đấu trọn vẹn hiệu ứng kèm tốc độ `1×/2×`, thêm hiệu ứng triệu hồi hình Cổ trùng khi xuất chiêu, giữ nhân vật đứng yên đổi tư thế (`BattleStage.tsx`, `ManualBattle.tsx`).
 - Sửa lỗi `roadPath` chặn điểm sau đường farm (`worldTravel.ts`), sửa `tripTime` theo giây (`journey.ts`), chỉnh `TRAVEL_SEC_PER_STAMINA = 5` (`zoneLinks.ts`) và cho huy hiệu nhân vật trượt mượt bám sát đường chỉ đỏ (`WorldMap.tsx`).
+
+### 2026-12-17 · [B] Tích hợp sơn thủy động Shanshui, chuyển cảnh Mây Phủ & âm thanh cổ phong
+- Tích hợp 10 cảnh sơn thủy thủy mặc động từ `Leonxlnx/shanshui` (MIT) vào `src/art/shanshui/`, tối ưu `texSubImage2D` và hỗ trợ phát video vòng lặp giải mã phần cứng (`shanshuiMedia.ts`, `ShanshuiCanvas.tsx`); xuất và gắn video `s09.webm` + `s09-poster.jpg` cho Màn hình Tiêu đề (`TitleScreen.tsx`) và nền Bế quan tu luyện (`CultivationTab.tsx`), cùng nền sân đấu theo Ngũ Vực (`BattleStage.tsx`).
+- Nâng cấp chuyển cảnh `Veil.tsx` sang hiệu ứng Mây Phủ (4 tầng mây + 15 câu tu tiên/tu ma nguyên tác), gắn cho chuyển cảnh trong `MainScreen.tsx`, bỏ màn chờ boot trong `index.html`.
+- Thêm âm thanh cổ phong tổng hợp Web Audio (`ancientSfx.ts`: gió mây, cổ tranh, chuông đồng) và mở rộng trang `?fx=1` (`PixelFxShowcase.tsx`, `ShanshuiLibGallery.tsx`) với 4 tab: 10 cảnh sơn thủy (kèm xuất video), chuyển cảnh & âm thanh + 12 module vẽ trực tiếp, 26 FX đang dùng và 244 FX của `pixelfx`.

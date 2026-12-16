@@ -18669,3 +18669,447 @@ picture {
     transform: translate(-50%, -84%) scale(1.16);
   }
 }
+
+
+/* ── Cảnh sơn thủy thủy mặc động (Leonxlnx/shanshui) ── */
+.shanshui-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  pointer-events: none;
+}
+.shanshui-canvas.is-ready {
+  opacity: 1;
+}
+.shanshui-title {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+.bstage-shanshui {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  filter: brightness(0.84) contrast(1.04);
+}
+.shanshui-viewer {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 62vh;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #1a1714;
+  border: 1px solid var(--line);
+  box-shadow: 0 16px 36px -18px rgba(23, 21, 15, 0.55);
+  margin-bottom: 16px;
+}
+.shanshui-viewer-canvas {
+  width: 100%;
+  height: 100%;
+}
+.shanshui-viewer-caption {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  display: grid;
+  gap: 2px;
+  padding: 8px 13px;
+  border-radius: 8px;
+  background: rgba(247, 241, 227, 0.9);
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(140, 102, 54, 0.45);
+  color: var(--ink);
+}
+.shanshui-viewer-caption b {
+  font-family: var(--serif);
+  font-size: 15px;
+}
+.shanshui-viewer-caption span {
+  font-size: 11.5px;
+  color: var(--ink-2);
+}
+.shanshui-picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+  gap: 10px;
+}
+.shanshui-pick-btn {
+  display: grid;
+  gap: 3px;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: rgba(255, 250, 238, 0.85);
+  color: var(--ink);
+  cursor: pointer;
+  transition: border-color 0.14s ease, transform 0.14s ease, background 0.14s ease;
+}
+.shanshui-pick-btn:hover {
+  border-color: var(--cinnabar);
+  transform: translateY(-1px);
+}
+.shanshui-pick-btn.is-on {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+}
+.shanshui-pick-btn code {
+  font-size: 10.5px;
+  color: var(--cinnabar);
+}
+.shanshui-pick-btn.is-on code {
+  color: #f5d487;
+}
+.shanshui-pick-btn b {
+  font-family: var(--serif);
+  font-size: 13.5px;
+}
+.shanshui-pick-btn small {
+  font-size: 11px;
+  opacity: 0.8;
+}
+
+
+/* ── Chuyển cảnh Mây Phủ (Cloud Rise Veil — mây thủy mặc mờ dịu phủ kín toàn màn hình) ── */
+.boot {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 18px;
+  color: #17150f;
+}
+.boot.done {
+  pointer-events: none;
+}
+.veil-cloud {
+  overflow: hidden;
+  background: linear-gradient(180deg, rgba(132, 136, 134, 0.92) 0%, rgba(176, 174, 166, 0.95) 48%, rgba(224, 218, 206, 0.98) 100%);
+  animation: veilCloudIn 0.22s ease-out both;
+}
+.veil-cloud small {
+  color: #2b251c;
+  text-shadow: 0 1px 8px rgba(255, 252, 244, 0.95);
+}
+.veil-cloud.done {
+  animation: veilCloudOut 0.42s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+.vcloud {
+  position: absolute;
+  pointer-events: none;
+}
+.vcloud-back {
+  left: -18%;
+  right: -18%;
+  top: -16%;
+  bottom: -16%;
+  filter: blur(18px);
+  background:
+    radial-gradient(ellipse 40% 38% at 16% 24%, rgba(248, 244, 234, 0.94) 0%, rgba(214, 208, 196, 0.62) 55%, transparent 80%),
+    radial-gradient(ellipse 46% 42% at 52% 18%, rgba(252, 249, 241, 0.96) 0%, rgba(216, 210, 198, 0.64) 56%, transparent 82%),
+    radial-gradient(ellipse 42% 38% at 86% 26%, rgba(247, 243, 232, 0.92) 0%, rgba(210, 204, 192, 0.58) 55%, transparent 80%),
+    radial-gradient(ellipse 48% 44% at 32% 66%, rgba(250, 246, 237, 0.95) 0%, rgba(212, 206, 194, 0.6) 56%, transparent 82%),
+    radial-gradient(ellipse 46% 42% at 74% 68%, rgba(248, 244, 234, 0.94) 0%, rgba(210, 204, 192, 0.58) 56%, transparent 82%);
+  animation: vcloudRise 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.vcloud-left {
+  left: -22%;
+  top: -12%;
+  width: 82%;
+  height: 124%;
+  filter: blur(15px);
+  background:
+    radial-gradient(ellipse 52% 40% at 36% 28%, rgba(253, 251, 245, 0.92) 0%, rgba(224, 218, 206, 0.58) 56%, transparent 82%),
+    radial-gradient(ellipse 56% 44% at 48% 58%, rgba(255, 253, 248, 0.94) 0%, rgba(228, 222, 210, 0.6) 58%, transparent 84%),
+    radial-gradient(ellipse 48% 38% at 28% 84%, rgba(249, 245, 235, 0.92) 0%, rgba(218, 212, 200, 0.54) 55%, transparent 80%);
+  animation: vcloudInLeft 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.vcloud-right {
+  right: -22%;
+  top: -12%;
+  width: 82%;
+  height: 124%;
+  filter: blur(15px);
+  background:
+    radial-gradient(ellipse 52% 40% at 64% 26%, rgba(253, 251, 245, 0.92) 0%, rgba(224, 218, 206, 0.58) 56%, transparent 82%),
+    radial-gradient(ellipse 56% 44% at 52% 56%, rgba(255, 253, 248, 0.94) 0%, rgba(226, 220, 208, 0.6) 58%, transparent 84%),
+    radial-gradient(ellipse 48% 38% at 72% 84%, rgba(249, 245, 235, 0.92) 0%, rgba(218, 212, 200, 0.54) 55%, transparent 80%);
+  animation: vcloudInRight 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.vcloud-front {
+  left: -14%;
+  right: -14%;
+  top: 10%;
+  bottom: -20%;
+  filter: blur(13px);
+  background:
+    radial-gradient(ellipse 36% 42% at 20% 72%, rgba(255, 255, 255, 0.92) 0%, rgba(238, 232, 218, 0.56) 58%, transparent 84%),
+    radial-gradient(ellipse 44% 48% at 52% 66%, rgba(255, 255, 255, 0.94) 0%, rgba(241, 235, 222, 0.58) 60%, transparent 85%),
+    radial-gradient(ellipse 38% 44% at 84% 72%, rgba(255, 255, 255, 0.92) 0%, rgba(236, 229, 214, 0.56) 58%, transparent 84%);
+  animation: vcloudRise 0.46s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.veil-cloud.done .vcloud-left {
+  animation: vcloudPartLeft 0.42s ease-in forwards;
+}
+.veil-cloud.done .vcloud-right {
+  animation: vcloudPartRight 0.42s ease-in forwards;
+}
+.veil-cloud.done .vcloud-front,
+.veil-cloud.done .vcloud-back {
+  animation: vcloudFadeUp 0.42s ease-in forwards;
+}
+.veil-seal {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  border-radius: 10px;
+  background: var(--cinnabar);
+  color: #fbf3e0 !important;
+  font-size: 38px !important;
+  box-shadow: 0 10px 26px -10px rgba(130, 32, 24, 0.65), inset 0 0 0 2px rgba(255, 236, 204, 0.4);
+  animation: veilSealPop 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
+}
+.veil-cloud small {
+  position: relative;
+  z-index: 2;
+}
+@keyframes veilCloudIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes veilCloudOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@keyframes vcloudRise {
+  from { transform: translateY(38%) scale(0.94); opacity: 0; }
+  to { transform: translateY(0) scale(1); opacity: 1; }
+}
+@keyframes vcloudInLeft {
+  from { transform: translate(-24%, 14%); opacity: 0; }
+  to { transform: translate(0, 0); opacity: 1; }
+}
+@keyframes vcloudInRight {
+  from { transform: translate(24%, 14%); opacity: 0; }
+  to { transform: translate(0, 0); opacity: 1; }
+}
+@keyframes vcloudPartLeft {
+  from { transform: translate(0, 0); opacity: 1; }
+  to { transform: translate(-34%, -10%); opacity: 0; }
+}
+@keyframes vcloudPartRight {
+  from { transform: translate(0, 0); opacity: 1; }
+  to { transform: translate(34%, -10%); opacity: 0; }
+}
+@keyframes vcloudFadeUp {
+  from { transform: translateY(0); opacity: 1; }
+  to { transform: translateY(-22%); opacity: 0; }
+}
+@keyframes veilSealPop {
+  from { opacity: 0; transform: scale(0.76) translateY(8px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+/* ── Nền sơn thủy phủ toàn màn hình khi Bế quan ── */
+.cult-layout.is-cultivating > *:not(.cult-shanshui-bg) {
+  position: relative;
+  z-index: 1;
+}
+.cult-shanshui-bg {
+  position: fixed;
+  top: var(--chrome-h, 58px);
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100vw;
+  height: calc(100dvh - var(--chrome-h, 58px));
+  z-index: 0;
+  object-fit: cover;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 28px, #000 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 28px, #000 100%);
+}
+.cult-shanshui-bg.is-ready {
+  opacity: 0.44;
+}
+
+/* Nền giấy sương đồng tông s09 trong tích tắc khởi tạo WebGL2 (không bị chớp trắng) */
+.title-screen {
+  background: radial-gradient(ellipse 90% 75% at 50% 42%, #e6dfd0 0%, #d4cbb9 55%, #b8b0a0 100%);
+}
+.title-screen .shanshui-title {
+  transition: opacity 0.18s ease;
+}
+
+.shanshui-export-bar {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  z-index: 2;
+}
+.shanshui-export-msg {
+  margin: -6px 0 14px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: rgba(45, 106, 94, 0.12);
+  border: 1px solid rgba(45, 106, 94, 0.35);
+  color: var(--ink);
+  font-size: 12.5px;
+}
+.shanshui-pick-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.shanshui-vid-badge {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #2d6a5e;
+  color: #f7f2e4;
+  font-size: 9.5px;
+  font-weight: 700;
+}
+
+/* ── Tab Chuyển cảnh & Âm thanh trên ?fx=1 ── */
+.fx-extra-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
+.fx-extra-card {
+  display: grid;
+  gap: 4px;
+  text-align: left;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--paper-2, #efe6d3);
+  color: var(--ink);
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease;
+}
+.fx-extra-card:hover:not(.is-static) {
+  transform: translateY(-2px);
+  border-color: var(--cinnabar);
+}
+.fx-extra-card.is-static {
+  cursor: default;
+}
+.fx-extra-card.is-active {
+  border-color: rgba(45, 106, 94, 0.65);
+}
+.fx-extra-card code {
+  font-size: 11px;
+  color: var(--cinnabar);
+}
+.fx-extra-card b {
+  font-family: var(--serif);
+  font-size: 14.5px;
+}
+.fx-extra-card span {
+  font-size: 12px;
+  color: var(--ink-2);
+  line-height: 1.4;
+}
+
+/* Demo chuyển cảnh Mực Loang (màu mực đen thủy mặc) & Cuộn Tranh trên ?fx=1 */
+.veil-ink-demo {
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 48%, #1e1c18 0%, #11100d 58%, #070706 100%);
+  color: #f3ecdb;
+  animation: veilInkDemoIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.veil-ink-demo small {
+  color: #d9cfb8;
+}
+.veil-ink-demo.done {
+  animation: veilCloudOut 1.05s cubic-bezier(0.25, 0.1, 0.25, 1) forwards;
+}
+.veil-bloom-demo {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 145vmax;
+  height: 145vmax;
+  transform: translate(-50%, -50%) scale(0.14);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(0, 0, 0, 0.96) 0%, rgba(12, 11, 9, 0.72) 42%, transparent 72%);
+  filter: blur(26px);
+  animation: veilInkBloomDemo 1.05s ease-out forwards;
+}
+@keyframes veilInkDemoIn {
+  from { opacity: 0; clip-path: circle(8% at 50% 50%); }
+  to { opacity: 1; clip-path: circle(125% at 50% 50%); }
+}
+@keyframes veilInkBloomDemo {
+  from { transform: translate(-50%, -50%) scale(0.2); opacity: 0.95; }
+  to { transform: translate(-50%, -50%) scale(1.05); opacity: 0.45; }
+}
+
+.veil-scroll-demo {
+  overflow: hidden;
+  background: transparent;
+}
+.vscroll-wing {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 52%;
+  background: linear-gradient(90deg, #e7dac0 0%, #f4ecda 50%, #e7dac0 100%);
+  box-shadow: 0 0 24px rgba(32, 22, 12, 0.35);
+}
+.vscroll-wing.is-l {
+  left: 0;
+  border-right: 8px solid #5a3c24;
+  animation: vscrollCloseL 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.vscroll-wing.is-r {
+  right: 0;
+  border-left: 8px solid #5a3c24;
+  animation: vscrollCloseR 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.veil-scroll-demo.done .vscroll-wing.is-l {
+  animation: vscrollOpenL 0.42s ease-in forwards;
+}
+.veil-scroll-demo.done .vscroll-wing.is-r {
+  animation: vscrollOpenR 0.42s ease-in forwards;
+}
+.veil-scroll-demo.done .veil-seal,
+.veil-scroll-demo.done small {
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+@keyframes vscrollCloseL {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+@keyframes vscrollCloseR {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+@keyframes vscrollOpenL {
+  from { transform: translateX(0); }
+  to { transform: translateX(-105%); }
+}
+@keyframes vscrollOpenR {
+  from { transform: translateX(0); }
+  to { transform: translateX(105%); }
+}
+
+.shanshui-lib-canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
