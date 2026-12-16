@@ -18920,10 +18920,15 @@ picture {
   to { opacity: 1; transform: scale(1) translateY(0); }
 }
 
-/* ── Nền sơn thủy phủ toàn màn hình khi Bế quan ── */
+/* ── Nền sơn thủy phủ toàn màn hình khi Bế quan (nằm dưới toàn bộ nút & nội dung) ── */
+.top-bar,
+.sub-tabs {
+  position: relative;
+  z-index: 5;
+}
 .cult-layout.is-cultivating > *:not(.cult-shanshui-bg) {
   position: relative;
-  z-index: 1;
+  z-index: 2;
 }
 .cult-shanshui-bg {
   position: fixed;
@@ -18940,7 +18945,18 @@ picture {
   mask-image: linear-gradient(to bottom, transparent 0%, #000 28px, #000 100%);
 }
 .cult-shanshui-bg.is-ready {
-  opacity: 0.44;
+  opacity: 0.52;
+}
+.cult-layout.is-cultivating .cult-dock {
+  background: rgba(247, 241, 228, 0.96);
+  box-shadow: 0 8px 24px -14px rgba(23, 21, 15, 0.4);
+}
+.cult-layout.is-cultivating .meditation-caption,
+.cult-layout.is-cultivating .med-status {
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: rgba(247, 241, 228, 0.92);
+  box-shadow: 0 4px 14px -8px rgba(23, 21, 15, 0.35);
 }
 
 /* Nền giấy sương đồng tông s09 trong tích tắc khởi tạo WebGL2 (không bị chớp trắng) */
