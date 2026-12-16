@@ -88,6 +88,7 @@ Phần **B** là quy ước riêng của repo.
 3. Thay đổi giao diện: mở trên khung mobile (390×844) xem có vỡ bố cục hay lỗi console không.
 4. Không có cách mua rồi bán lại kiếm lời (giá bán luôn thấp hơn giá mua rẻ nhất).
 5. Tính năng mới có hướng dẫn (`HelpTip`, thêm `FirstScene` / `Coach` nếu cần), chữ khớp luật và số hiện tại.
+6. **Mô tả cập nhật cho người chơi:** mỗi khi commit và push xong, luôn tự động kèm theo một đoạn mô tả (`desc`) ngắn gọn dạng liệt kê bằng tiếng Việt, viết theo góc nhìn người chơi (không ghi tên file hay chi tiết kỹ thuật), để có thể gửi thông báo cập nhật ngay cho người chơi.
 6. Báo lại ngắn gọn: đã đổi file nào, số liệu cân bằng nào mới, có gì ảnh hưởng tới save cũ.
 
 ---
