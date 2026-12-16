@@ -12,7 +12,8 @@ import { lootName } from "../data/exploreLoot";
 import { defOf, hasVital, recipeReady } from "./guSystem";
 import { killListUsable } from "./mainQuestEvents";
 import { addContrib } from "./contrib";
-import type { MainQuestState, Progress } from "./types";
+import type { Character, MainQuestState, Progress } from "./types";
+import { atVillage } from "./home";
 
 export const playerLevel = (p: Progress) => levelOf(p.rank, p.stage);
 export const currentStep = (p: Progress): MainStep | undefined => MAIN_STEPS[p.mainQuest?.step ?? 0];
@@ -73,7 +74,8 @@ export function rewardText(p: Progress, s: MainStep) {
 }
 
 /** Nhận thưởng bước hiện tại và sang bước sau (bất biến) */
-export function claimMainStep(p: Progress): Progress {
+export function claimMainStep(p: Progress, c?: Pick<Character, "regionId" | "factionId">): Progress {
+  if (c && !atVillage(c, p)) return p;
   const s = currentStep(p);
   if (!s || !stepReady(p)) return p;
   const next: Progress = { ...p, items: { ...p.items }, materials: { ...p.materials }, log: [...p.log] };

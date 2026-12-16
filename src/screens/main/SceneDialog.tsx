@@ -10,6 +10,7 @@ import { CHAR_ART } from "../../data/charArt";
 import { NPC_ART } from "../../data/npcArt";
 import { currentStep, objectiveLabel, objectiveProgress } from "../../game/mainQuest";
 import { goTo } from "../../game/gameStore";
+import { atVillage } from "../../game/home";
 import { areaKeyOf } from "../../data/exploreZones";
 import { GO } from "./MainQuestCard";
 
@@ -80,7 +81,7 @@ export default function SceneDialog({ c, p, scene, onClose, plain }: { c: Charac
         )}
         <div className="scene-actions">
           <span className="scene-hint">{typing ? "Chạm để hiện hết lời" : last ? "" : "Chạm khung để đọc tiếp…"}</span>
-          {last && !typing && go ? (
+          {last && !typing && go && (go[0] === "tham-hiem" || atVillage(c, p)) ? (
             <button type="button" className="btn btn-primary" autoFocus
               onClick={(e) => { e.stopPropagation(); ref.current?.close(); goTo(go[0]); }}>{go[1]}</button>
           ) : (

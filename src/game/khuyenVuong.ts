@@ -214,7 +214,8 @@ export function kvEnterBlock(p: Progress, now = Date.now()): string | null {
   if (!p.gu.some((g) => g.defId === "dog-enslave-gu" && g.refined)) return "Phải luyện hóa Nô Khuyển Cổ nhất chuyển mới vào được cột vàng.";
   if (s.round >= KV_ROUNDS && s.season === kvClock(now).season) return "Đã qua đủ 100 vòng mùa này.";
   if (p.injured) return "Đang trọng thương.";
-  if (p.activity === "tham-hiem" || p.pendingEvent) return "Đang thám hiểm.";
+  if (p.travel) return "Đang đi đường.";
+  if (p.activity === "tham-hiem" || p.resumeExplore || p.pendingEvent) return "Đang thám hiểm.";
   if ((p.stamina ?? 0) < KV_STAMINA) return `Cần ${KV_STAMINA} thể lực.`;
   if (s.entryDay === vnDay(now) && s.entries >= KV_ENTRIES_PER_DAY) return "Hôm nay đã vào rồi — thiên lực không cho vào lại.";
   return null;

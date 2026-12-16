@@ -3,6 +3,7 @@ import MainQuestCard from "./MainQuestCard";
 import { stepReady } from "../../game/mainQuest";
 import type { Character, Progress, Quest } from "../../game/types";
 import { updateProgress } from "../../game/gameStore";
+import { atVillage } from "../../game/home";
 import {
   MAX_ACCEPTED, REROLL_COST, abandonQuest, acceptQuest, questContrib, questHave, questReady, questTitle, rerollBoard, turnInQuest,
 } from "../../game/questBoard";
@@ -28,6 +29,7 @@ export default function QuestTab({ c, p }: { c: Character; p: Progress }) {
   const accepted = p.quests.board.filter((q) => q.accepted).length;
   const left = Math.max(0, Math.round((p.quests.refreshAt - Date.now()) / 1000));
   const sorted = [...p.quests.board].sort((a, b) => Number(b.accepted) - Number(a.accepted));
+  const inVillage = atVillage(c, p);
 
   return (
     <div className="tab-content">
@@ -47,22 +49,24 @@ export default function QuestTab({ c, p }: { c: Character; p: Progress }) {
             <h4 style={{ margin: 0 }}>Bảng nhiệm vụ {faction?.name}</h4>
             <span className="small muted">Đã xong {p.quests.done} · tối đa {MAX_ACCEPTED} nhiệm vụ · tự đổi sau {formatDuration(left)}</span>
           </div>
-          <button className="btn btn-sm" disabled={p.nguyenThach < REROLL_COST || accepted === p.quests.board.length}
-            onClick={() => updateProgress((_c, pp) => rerollBoard(pp))}>
+          <button className="btn btn-sm" disabled={!inVillage || p.nguyenThach < REROLL_COST || accepted === p.quests.board.length}
+            title={inVillage ? undefined : "Cần ở sơn trại mới đổi nhiệm vụ được"}
+            onClick={() => updateProgress((cc, pp) => rerollBoard(pp, true, Date.now(), cc))}>
             Đổi nhiệm vụ mới ({REROLL_COST} ◆)
           </button>
         </div>
+        {!inVillage && <p className="small muted" style={{ margin: "6px 0 0" }}>Cần ở sơn trại gia tộc mới có thể nhận hoặc trả nhiệm vụ.</p>}
       </div>
 
       <div className="compact-grid span-all">
-        {sorted.map((q) => <QuestCard key={q.uid} q={q} p={p} full={accepted >= MAX_ACCEPTED} />)}
+        {sorted.map((q) => <QuestCard key={q.uid} q={q} p={p} full={accepted >= MAX_ACCEPTED} inVillage={inVillage} />)}
       </div>
       </>}
     </div>
   );
 }
 
-function QuestCard({ q, p, full }: { q: Quest; p: Progress; full: boolean }) {
+function QuestCard({ q, p, full, inVillage }: { q: Quest; p: Progress; full: boolean; inVillage: boolean }) {
   const have = questHave(p, q);
   const ready = questReady(p, q);
   return (
@@ -84,12 +88,18 @@ function QuestCard({ q, p, full }: { q: Quest; p: Progress; full: boolean }) {
         </span>
         <div className="row-gap" style={{ margin: 0 }}>
           {!q.accepted ? (
-            <button className="btn btn-primary btn-sm" disabled={full} onClick={() => updateProgress((_c, pp) => acceptQuest(pp, q.uid))}>
-              {full ? "Đã nhận đủ" : "Nhận"}
+            <button className="btn btn-primary btn-sm" disabled={full || !inVillage}
+              title={inVillage ? undefined : "Cần ở sơn trại mới nhận nhiệm vụ được"}
+              onClick={() => updateProgress((cc, pp) => acceptQuest(pp, q.uid, cc))}>
+              {!inVillage ? "Về sơn trại nhận" : full ? "Đã nhận đủ" : "Nhận"}
             </button>
           ) : (
             <>
-              <button className="btn btn-primary btn-sm" disabled={!ready} onClick={() => updateProgress((_c, pp) => turnInQuest(pp, q.uid))}>Trả nhiệm vụ</button>
+              <button className="btn btn-primary btn-sm" disabled={!ready || !inVillage}
+                title={inVillage ? undefined : "Cần ở sơn trại mới trả nhiệm vụ được"}
+                onClick={() => updateProgress((cc, pp) => turnInQuest(pp, q.uid, cc))}>
+                {inVillage ? "Trả nhiệm vụ" : "Về sơn trại trả"}
+              </button>
               <button className="btn btn-sm" onClick={() => updateProgress((_c, pp) => abandonQuest(pp, q.uid))}>Bỏ</button>
             </>
           )}

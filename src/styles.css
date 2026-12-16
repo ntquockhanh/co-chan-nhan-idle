@@ -15309,12 +15309,12 @@ button.crumb:hover {
   top: calc(var(--chrome-h, 58px) + 108px);
 }
 
-/* ── Hệ màu phẩm cấp vật phẩm theo 5 bậc chân nguyên nguyên tác (Thanh Đồng → Xích Thiết → Bạch Ngân → Hoàng Kim → Tử Tinh) ── */
-.rarity-1 { --rc: #2b8a80; --rc-ink: #216961; --rc-bg: rgba(43, 138, 128, .08); --rc-bd: rgba(43, 138, 128, .38); }
-.rarity-2 { --rc: #b23a2c; --rc-ink: #8f2a1f; --rc-bg: rgba(178, 58, 44, .08);  --rc-bd: rgba(178, 58, 44, .42); }
-.rarity-3 { --rc: #627f99; --rc-ink: #38546d; --rc-bg: rgba(114, 146, 175, .13); --rc-bd: rgba(98, 127, 153, .55); }
-.rarity-4 { --rc: #c9921a; --rc-ink: #8a5e04; --rc-bg: rgba(212, 166, 42, .15); --rc-bd: rgba(201, 146, 26, .66); }
-.rarity-5 { --rc: #8244cc; --rc-ink: #5d259e; --rc-bg: rgba(138, 85, 200, .15); --rc-bd: rgba(130, 68, 204, .72); }
+/* ── Hệ màu phẩm cấp vật phẩm theo 5 bậc chân nguyên nguyên tác (sắc khoáng thạch cổ trên nền giấy Tuyên) ── */
+.rarity-1 { --rc: #2d6a5e; --rc-ink: #24544a; --rc-bg: rgba(45, 106, 94, .06);  --rc-bd: rgba(45, 106, 94, .34); }
+.rarity-2 { --rc: #9a3b2c; --rc-ink: #7c2c20; --rc-bg: rgba(154, 59, 44, .06);  --rc-bd: rgba(154, 59, 44, .38); }
+.rarity-3 { --rc: #7b8794; --rc-ink: #47535f; --rc-bg: rgba(123, 135, 148, .09); --rc-bd: rgba(123, 135, 148, .48); }
+.rarity-4 { --rc: #b8871e; --rc-ink: #7f5a0a; --rc-bg: rgba(184, 135, 30, .09); --rc-bd: rgba(184, 135, 30, .58); }
+.rarity-5 { --rc: #6d3fa0; --rc-ink: #51297d; --rc-bg: rgba(109, 63, 160, .08); --rc-bd: rgba(109, 63, 160, .58); }
 
 /* Chú thích phẩm cấp trong túi đồ & huy hiệu trong popup */
 .rarity-legend {
@@ -15328,11 +15328,12 @@ button.crumb:hover {
   align-items: center;
   gap: 5px;
   padding: 2px 7px;
-  border-radius: 999px;
+  border-radius: 4px;
   font-size: 10.5px;
   font-weight: 700;
+  font-family: var(--serif);
   color: var(--rc-ink);
-  background: var(--rc-bg);
+  background: linear-gradient(180deg, rgba(252, 248, 238, .92), var(--rc-bg));
   border: 1px solid var(--rc-bd);
   white-space: nowrap;
 }
@@ -15341,7 +15342,7 @@ button.crumb:hover {
   height: 7px;
   border-radius: 50%;
   background: var(--rc);
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, .65);
+  box-shadow: 0 0 0 1px rgba(255, 253, 245, .85);
 }
 .rarity-tag {
   color: var(--rc-ink);
@@ -15354,60 +15355,69 @@ button.crumb:hover {
   border-radius: 6px;
 }
 .good-thumb[class*="rarity-"] {
-  box-shadow: 0 0 0 1.5px var(--rc-bd);
-  background: var(--rc-bg);
+  box-shadow: 0 0 0 1px var(--rc-bd), inset 0 0 0 1px rgba(255, 253, 246, .72);
+  background: linear-gradient(180deg, #fbf7ec, #f2ead8);
+}
+.good-thumb.rarity-3 {
+  box-shadow: 0 0 0 1.4px var(--rc), inset 0 0 0 1px rgba(255, 255, 255, .85);
 }
 .good-thumb.rarity-4 {
-  box-shadow: 0 0 0 1.8px var(--rc), 0 0 8px rgba(212, 166, 42, .35);
+  box-shadow: 0 0 0 1.5px var(--rc), inset 0 0 0 1px rgba(255, 246, 214, .85), 0 2px 7px -2px rgba(184, 135, 30, .35);
 }
 .good-thumb.rarity-5 {
-  box-shadow: 0 0 0 2px var(--rc), 0 0 10px rgba(138, 85, 200, .42);
+  box-shadow: 0 0 0 1.6px var(--rc), inset 0 0 0 1px rgba(242, 230, 255, .85), 0 2px 9px -2px rgba(109, 63, 160, .38);
 }
 
-/* Ô vật phẩm trong Túi đồ (.inv-item) */
+/* Ô vật phẩm trong Túi đồ (.inv-item): giữ nền giấy Tuyên cổ, nhấn bằng viền & dải khoáng thạch tinh tế */
 .inv-item[class*="rarity-"] {
   border: 1px solid var(--rc-bd);
-  border-top: 3px solid var(--rc);
-  background: linear-gradient(180deg, var(--rc-bg), rgba(252, 248, 238, .92));
+  border-top: 2.5px solid var(--rc);
+  background: linear-gradient(180deg, var(--rc-bg) 0%, rgba(251, 247, 236, .95) 38%, rgba(244, 236, 218, .92) 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 253, 246, .75);
 }
 .inv-item[class*="rarity-"] small {
   color: var(--rc-ink);
-  font-weight: 600;
+  font-weight: 700;
+}
+.inv-item.rarity-3 {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .82), 0 1px 5px -2px rgba(71, 83, 95, .22);
 }
 .inv-item.rarity-4 {
-  box-shadow: inset 0 0 0 1px rgba(255, 248, 224, .7), 0 2px 8px -3px rgba(186, 134, 18, .32);
+  border-color: rgba(184, 135, 30, .62);
+  box-shadow: inset 0 0 0 1px rgba(255, 246, 214, .85), inset 0 0 0 2.5px rgba(184, 135, 30, .14), 0 2px 8px -3px rgba(154, 108, 16, .28);
 }
 .inv-item.rarity-5 {
-  box-shadow: inset 0 0 0 1px rgba(246, 236, 255, .75), 0 2px 10px -2px rgba(130, 68, 204, .38);
+  border-color: rgba(109, 63, 160, .62);
+  box-shadow: inset 0 0 0 1px rgba(246, 238, 255, .85), inset 0 0 0 2.5px rgba(109, 63, 160, .15), 0 2px 10px -3px rgba(109, 63, 160, .32);
 }
 
 /* Thẻ hàng ở Chợ & Thương đoàn (.shop-row) */
 .shop-row[class*="rarity-"] {
-  border-left: 3.5px solid var(--rc);
-  background: linear-gradient(90deg, var(--rc-bg), rgba(252, 248, 238, .7) 36%, transparent);
+  border-left: 3px solid var(--rc);
+  background: linear-gradient(90deg, var(--rc-bg), rgba(252, 248, 238, .6) 28%, transparent);
 }
 .shop-row[class*="rarity-"] .shop-name > b {
   color: var(--rc-ink);
 }
 .shop-row.rarity-4 {
-  box-shadow: inset 0 0 0 1px rgba(201, 146, 26, .22);
+  box-shadow: inset 0 0 0 1px rgba(184, 135, 30, .24);
 }
 .shop-row.rarity-5 {
-  box-shadow: inset 0 0 0 1px rgba(130, 68, 204, .32), 0 2px 10px -4px rgba(130, 68, 204, .35);
+  box-shadow: inset 0 0 0 1px rgba(109, 63, 160, .28), 0 2px 8px -4px rgba(109, 63, 160, .26);
 }
 
 /* Đấu giá (.lot) đồng bộ 5 bậc nguyên tác */
 .lot[class*="rarity-"] {
-  border-left: 4px solid var(--rc);
-  background: linear-gradient(90deg, var(--rc-bg), transparent 42%);
+  border-left: 3.5px solid var(--rc);
+  background: linear-gradient(90deg, var(--rc-bg), transparent 36%);
 }
 .lot.rarity-4 {
   border-left-color: var(--rc);
-  box-shadow: 0 0 0 1px rgba(201, 146, 26, .28);
+  box-shadow: 0 0 0 1px rgba(184, 135, 30, .28);
 }
 .lot.rarity-5 {
   border-left-color: var(--rc);
-  box-shadow: 0 0 0 1.5px rgba(130, 68, 204, .38), 0 4px 14px -6px rgba(130, 68, 204, .32);
+  box-shadow: 0 0 0 1.2px rgba(109, 63, 160, .34), 0 4px 12px -6px rgba(109, 63, 160, .28);
 }
 .lot[class*="rarity-"] h4 {
   color: var(--rc-ink);
@@ -15415,14 +15425,14 @@ button.crumb:hover {
 
 /* Thẻ Cổ trùng trong Không khiếu & Luyện hóa (.gu-row) */
 .gu-row[class*="rarity-"] {
-  border-left: 3.5px solid var(--rc);
+  border-left: 3px solid var(--rc);
 }
 .gu-row.rarity-4 {
-  background: linear-gradient(90deg, var(--rc-bg), transparent 45%);
+  background: linear-gradient(90deg, var(--rc-bg), transparent 40%);
 }
 .gu-row.rarity-5 {
-  background: linear-gradient(90deg, var(--rc-bg), transparent 48%);
-  box-shadow: inset 0 0 0 1px rgba(130, 68, 204, .28);
+  background: linear-gradient(90deg, var(--rc-bg), transparent 42%);
+  box-shadow: inset 0 0 0 1px rgba(109, 63, 160, .24);
 }
 
 /* Popup chi tiết món đồ (.item-help) */
@@ -15561,4 +15571,12 @@ span.rarity-stone,
 }
 .fsim-head h3 {
   margin: 0;
+}
+.xfield-map-lock {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.xfield-map-lock * {
+  pointer-events: none !important;
 }

@@ -104,7 +104,8 @@ export function bvEnterBlock(p: Progress, now = Date.now()): string | null {
   if (!p.gu.some((g) => g.defId === "exploding-egg-gu" && g.refined)) return "Phải có Bạo Đản Cổ (đã luyện hóa) mới vào được cột đỏ.";
   if (s.round >= KV_ROUNDS && s.season === kvClock(now).season) return "Đã qua đủ 100 vòng mùa này.";
   if (p.injured) return "Đang trọng thương.";
-  if (p.activity === "tham-hiem" || p.pendingEvent) return "Đang thám hiểm.";
+  if (p.travel) return "Đang đi đường.";
+  if (p.activity === "tham-hiem" || p.resumeExplore || p.pendingEvent) return "Đang thám hiểm.";
   if ((p.stamina ?? 0) < BV_STAMINA) return `Cần ${BV_STAMINA} thể lực.`;
   if (s.entryDay === vnDay(now) && s.entries >= BV_ENTRIES_PER_DAY) return "Hôm nay đã vào cột đỏ rồi.";
   return null;

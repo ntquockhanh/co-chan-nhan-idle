@@ -78,6 +78,7 @@ export function loadSave(): SaveData | null {
     p.hp = Math.min(p.hp, maxHpOf(p)); // khí huyết không còn nhân theo chuyển
     p.stamina ??= maxStaminaOf(p);
     p.autoExplore ??= true;
+    p.autoFight ??= false;
     p.resumeExplore ??= false;
     p.pendingEvent ??= null;
     p.exploreForks ??= null;

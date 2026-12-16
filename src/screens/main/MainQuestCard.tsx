@@ -2,6 +2,7 @@
 import { useState } from "react";
 import type { Character, Progress } from "../../game/types";
 import { goTo, updateProgress } from "../../game/gameStore";
+import { atVillage } from "../../game/home";
 import { CHAPTERS, MAIN_STEPS, type MainObjective } from "../../data/mainQuest";
 import { claimMainStep, currentScene, currentStep, markSceneSeen, mainQuestDone, objectiveLabel, objectiveProgress, rewardText, stepReady } from "../../game/mainQuest";
 import SceneDialog from "./SceneDialog";
@@ -29,6 +30,7 @@ export default function MainQuestCard({ c, p, onFamily }: { c: Character; p: Pro
   const s = currentStep(p)!;
   const scene = currentScene(p);
   const ready = stepReady(p);
+  const inVillage = atVillage(c, p);
   const firstUndone = s.objectives.findIndex((o, i) => { const x = objectiveProgress(p, o, i); return x.have < x.need; });
   const go = firstUndone >= 0 ? GO[s.objectives[firstUndone].type] : null;
   const pct = (idx / MAIN_STEPS.length) * 100;
@@ -66,9 +68,17 @@ export default function MainQuestCard({ c, p, onFamily }: { c: Character; p: Pro
       <div className="home-top-bar" style={{ marginTop: 10, paddingTop: 10, borderTop: "1px dashed var(--line)" }}>
         <span className="small"><span className="muted">Thưởng:</span> <b className="mq-reward">{rewardText(p, s).join(" · ")}</b></span>
         {ready ? (
-          <button className="btn btn-primary btn-sm" onClick={() => updateProgress((_c, pp) => claimMainStep(pp))}>Nhận thưởng</button>
+          <button className="btn btn-primary btn-sm" disabled={!inVillage}
+            title={inVillage ? undefined : "Cần ở sơn trại mới nhận thưởng được"}
+            onClick={() => updateProgress((cc, pp) => claimMainStep(pp, cc))}>
+            {inVillage ? "Nhận thưởng" : "Về sơn trại trả"}
+          </button>
         ) : go && (
-          <button className="btn btn-sm" onClick={() => (go[0] === "nhiem-vu" ? onFamily() : goTo(go[0]))}>{go[1]}</button>
+          <button className="btn btn-sm" disabled={!inVillage && go[0] !== "tham-hiem" && go[0] !== "nhiem-vu"}
+            title={!inVillage && go[0] !== "tham-hiem" && go[0] !== "nhiem-vu" ? "Cần ở sơn trại gia tộc trước" : undefined}
+            onClick={() => (go[0] === "nhiem-vu" ? onFamily() : goTo(go[0]))}>
+            {go[1]}
+          </button>
         )}
       </div>
     </div>

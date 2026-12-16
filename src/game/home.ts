@@ -9,7 +9,8 @@
  * thuê phòng chỉ làm thể lực hồi nhanh hơn, không cho cất đồ; ở nhà thì nghỉ ngơi được (2026-12-14, bỏ phòng trọ).
  * Số liệu do game đặt.
  */
-import type { GardenPlot, HomeState, Progress } from "./types";
+import type { Character, GardenPlot, HomeState, Progress } from "./types";
+import { areaKeyOf, defaultZoneId } from "../data/exploreZones";
 import { ITEMS } from "../data/guGame";
 import { LOOT_BY_ID } from "../data/exploreLoot";
 import { gardenPenalty } from "./tidePenalty";
@@ -33,6 +34,9 @@ export const HOME_REST_MULT = 1.5;
 
 export const newHome = (): HomeState => ({ items: {}, materials: {}, stones: 0, house: 0, rent: null, rest: false });
 export const atHome = (p: Progress) => p.activity !== "tham-hiem" && !p.pendingEvent;
+/** Đang ở sơn trại gia tộc (tại cổng trại quê nhà, không đang đi đường hay thám hiểm) */
+export const atVillage = (c: Pick<Character, "regionId" | "factionId">, p: Progress) =>
+  p.areaKey === areaKeyOf(c) && p.exploreZone === defaultZoneId(areaKeyOf(c)) && !p.travel && p.activity !== "tham-hiem" && !p.pendingEvent;
 export const capacityOfHome = (p: Progress) =>
   (p.home?.house ? HOUSE_LEVELS[p.home.house - 1].capacity + (hasFeature(p, "mat-that") ? SECRET_ROOM_CAPACITY : 0) : STARTER_HOUSE.capacity)
   + guUtil(p).storage; // Cổ trữ vật (Kim Bôi, Khí Nang…)

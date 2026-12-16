@@ -171,6 +171,12 @@ export default function ExploreTab({ c, p }: { c: Character; p: Progress }) {
 
   /** Trận đang diễn: tự thao tác ("danh-tay") hoặc tự đánh (đánh / thu phục) — cả hai đều xem diễn biến rồi mới tổng kết */
   const [fight, setFight] = useState<{ choice: string; enemy: EnemyDef } | null>(null);
+  // Bật "Tự chiến": gặp dã thú thì tự vào trận đánh tự động luôn (không dừng chờ bấm "Chiến đấu")
+  useEffect(() => {
+    if (!p.autoFight || fight || p.injured) return;
+    if (p.pendingEvent?.id !== "da-thu" || !enemy) return;
+    setFight({ choice: "danh", enemy });
+  }, [p.autoFight, p.pendingEvent, enemy, fight, p.injured]);
   const choose = (choiceId: string) => {
     if (choiceId === "danh-tay" && enemy) { setFight({ choice: choiceId, enemy }); return; }
     const auto = eventBattle(p, choiceId);
@@ -192,6 +198,7 @@ export default function ExploreTab({ c, p }: { c: Character; p: Progress }) {
   const goalCard = goalOpen && (
     <OutingPicker p={p} onClose={() => setGoalOpen(false)} onGoal={(g) => go((pp) => startOuting(pp, g))}
       onToggleAuto={(on) => updateProgress((_c, pp) => ({ ...pp, autoExplore: on }))}
+      onToggleAutoFight={(on) => updateProgress((_c, pp) => ({ ...pp, autoFight: on }))}
       onTrap={(target) => { updateProgress((_c, pp) => placeTrap(pp, target, Date.now())); setGoalOpen(false); }} />
   );
 
@@ -259,11 +266,22 @@ export default function ExploreTab({ c, p }: { c: Character; p: Progress }) {
     </label>
   );
 
+  const autoFightTip = "Tự chiến: gặp dã thú thì tự động giao chiến ngay, thắng tự thu chiến lợi phẩm";
+  const autoFightTog = (
+    <label className="xctl-tog xctl-auto" title={autoFightTip}>
+      <input type="checkbox" checked={!!p.autoFight} aria-label={autoFightTip}
+        onChange={(e) => updateProgress((_c, pp) => ({ ...pp, autoFight: e.target.checked }))} />
+      <UiIcon name="fight" />
+      <span>Tự chiến</span>
+      <i className="xctl-led" aria-hidden="true" />
+    </label>
+  );
+
   // màn "đang thám hiểm": đang đi, đang gặp chuyện, đang đánh, hoặc nghỉ giữa đường chờ hồi thể lực
   if (exploring || ev || fight || (p.activity === "nghi" && p.resumeExplore) || outing?.done) return (
     <div className="tab-content">
       <div className="xfield xworld">
-        {map}
+        <div className="xfield-map-lock" aria-hidden="true">{map}</div>
         {/* mọi thứ đè lên bản đồ: không cuộn, nhìn trọn diễn biến */}
         <div className="xfield-ov">
           <div className="xfield-head">
@@ -406,6 +424,7 @@ export default function ExploreTab({ c, p }: { c: Character; p: Progress }) {
             <div className="xctl">
               {staBar}
               {autoTog}
+              {autoFightTog}
               {sight > 0 && p.autoExplore && (
                 <button type="button" className="btn btn-sm xctl-mode" title="Tự đi chọn lối theo chế độ này"
                   onClick={() => updateProgress((_c, pp) => ({ ...pp, exploreMode: pp.exploreMode === "danh" ? "tranh" : "danh" }))}>

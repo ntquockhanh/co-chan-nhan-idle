@@ -462,3 +462,8 @@ Mẫu: `- 2026-12-08 [A] …`
 - Nguyên nhân: `WorldMap.tsx` đoán "đã tới" theo tick trước còn ≤ 2 giây, trong khi một tick nhảy tới 5 giây (tab chạy nền) hoặc hơn (DEV tua nhanh). Trượt thì đứng lại ở cổng, phải đi lại từ đầu.
 - Sửa: `arrive()` trong `journey.ts` ghi cờ `Progress.villageArrived` (types, newProgress, save mặc định false); `MainScreen.tsx` thấy cờ thì mở màn trại rồi xoá cờ. Bỏ `Journey.enterVillage` và prop `onVillage`. Test ở `tests/journey.test.ts`.
 - `tools/run-tests.mjs`: thay `import.meta.glob` (dùng trong `guArt.ts` / `itemArt.ts` / `placeArt.ts`) bằng hàm rỗng khi test, vì esbuild không có hàm này (trước đó cả 39 file test lỗi).
+
+### 2026-12-16 · [B] Tinh chỉnh sắc phẩm cấp, khóa hành động khi lên đường/ngoài trại và thêm Tự chiến
+- Tinh chỉnh bảng màu 5 bậc phẩm cấp theo sắc khoáng thạch nguyên tác trên nền giấy Tuyên (`itemRarity.ts`, `styles.css`).
+- Khóa di chuyển bản đồ & hoạt động xung đột khi đang lên đường/bận (`ExploreTab.tsx`, `worldTravel.ts`, `zoneWalk.ts`, `inheritance.ts`, `lair.ts`, Tam Vương); thêm nút `Tự chiến` khi gặp dã thú (`OutingPicker.tsx`, `ExploreTab.tsx`).
+- Bắt buộc ở sơn trại mới được nhận/trả nhiệm vụ và khóa mọi nút `goTo` đi tắt vào trại khi đang ở ngoài (`home.ts`, `questBoard.ts`, `mainQuest.ts`, `MainScreen.tsx`, `QuestTracker.tsx`, `QuestTab.tsx`, `MainQuestCard.tsx`, `ItemHelpModal.tsx`, `SceneDialog.tsx`).

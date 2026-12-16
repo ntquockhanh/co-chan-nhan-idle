@@ -107,6 +107,8 @@ export function rollClue(p: Progress, danger: 1 | 2 | 3, rand: () => number = Ma
 export const rankOk = (p: Progress, ownerRank: number, min = ownerRank - 1, max = ownerRank) => p.rank >= min && p.rank <= max;
 export function enterBlock(p: Progress, inh: Inheritance, now = Date.now(), shared?: SharedTier): string | null {
   if (p.activity === "tham-hiem") return "Đang thám hiểm — dừng lại trước đã.";
+  if (p.travel) return "Đang đi đường — tới nơi hoặc dừng chân trước đã.";
+  if (p.resumeExplore) return "Đang lên đường thám hiểm — dừng đi trước đã.";
   if (p.pendingEvent) return "Đang có sự kiện thám hiểm chờ xử lý.";
   if (shared ? !rankOk(p, 0, shared.minRank, shared.maxRank) : !rankOk(p, inh.ownerRank)) return "Cảnh giới không hợp để vào.";
   if (p.stamina < ENTER_STAMINA) return `Cần ${ENTER_STAMINA} thể lực.`;

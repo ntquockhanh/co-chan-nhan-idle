@@ -114,7 +114,8 @@ export function tvEnterBlock(p: Progress, now = Date.now()): string | null {
   if (!p.gu.some((g) => g.defId === "paper-crane-gu" && g.refined)) return "Phải có Chỉ Hạc Cổ (đã luyện hóa) mới vào được cột lam.";
   if (s.round >= KV_ROUNDS && s.season === kvClock(now).season) return "Đã qua đủ 100 vòng mùa này.";
   if (p.injured) return "Đang trọng thương.";
-  if (p.activity === "tham-hiem" || p.pendingEvent) return "Đang thám hiểm.";
+  if (p.travel) return "Đang đi đường.";
+  if (p.activity === "tham-hiem" || p.resumeExplore || p.pendingEvent) return "Đang thám hiểm.";
   if ((p.stamina ?? 0) < TV_STAMINA) return `Cần ${TV_STAMINA} thể lực.`;
   if (s.entryDay === vnDay(now) && s.entries >= TV_ENTRIES_PER_DAY) return "Hôm nay đã vào cột lam rồi.";
   return null;

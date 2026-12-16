@@ -40,7 +40,8 @@ export function lairBlock(c: Character, p: Progress, l: LairDef, now = Date.now(
   if (p.rank < l.minRank) return `Cần đạt ${l.minRank} chuyển.`;
   if (p.lair?.run) return "Đang ở trong một sào huyệt.";
   if (p.lair?.done[l.id] === dayKey(now)) return "Hôm nay đã vào rồi — mai quay lại.";
-  if (p.activity === "tham-hiem" || p.pendingEvent) return "Đang thám hiểm — dừng lại trước đã.";
+  if (p.travel) return "Đang đi đường — dừng chân trước đã.";
+  if (p.activity === "tham-hiem" || p.resumeExplore || p.pendingEvent) return "Đang thám hiểm — dừng lại trước đã.";
   if (p.injured) return "Đang trọng thương.";
   if (p.stamina < LAIR_STAMINA) return `Cần ${LAIR_STAMINA} thể lực.`;
   return null;

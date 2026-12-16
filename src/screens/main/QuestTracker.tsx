@@ -9,6 +9,7 @@ import { CHAPTERS, MAIN_STEPS } from "../../data/mainQuest";
 import { claimMainStep, currentScene, currentStep, mainQuestDone, markSceneSeen, objectiveLabel, objectiveProgress, stepReady } from "../../game/mainQuest";
 import { questHave, questReady, questTitle, turnInQuest } from "../../game/questBoard";
 import { goTo, updateProgress } from "../../game/gameStore";
+import { atVillage } from "../../game/home";
 import { UiIcon } from "../../art/uiIcons";
 import { GO } from "./MainQuestCard";
 import SceneDialog from "./SceneDialog";
@@ -32,6 +33,7 @@ export default function QuestTracker({ c, p, onClose }: { c: Character; p: Progr
   const accepted = p.quests.board.filter((q) => q.accepted);
   const anyFamilyReady = accepted.some((q) => questReady(p, q));
   const hasAlert = mainReady || anyFamilyReady;
+  const inVillage = atVillage(c, p);
 
   const firstUndone = step ? step.objectives.findIndex((o, i) => { const x = objectiveProgress(p, o, i); return x.have < x.need; }) : -1;
   const go = step && firstUndone >= 0 ? GO[step.objectives[firstUndone].type] : null;
@@ -50,6 +52,9 @@ export default function QuestTracker({ c, p, onClose }: { c: Character; p: Progr
 
       {open && (
         <div className="xinfo-body xqtrack-body">
+          {!inVillage && (
+            <p className="small muted" style={{ margin: "0 0 6px" }}>Đang ở ngoài — cần về sơn trại mới nhận hoặc trả nhiệm vụ được.</p>
+          )}
           {!done && step && (
             <div className="xqtrack-sec">
               <div className="xqtrack-top">
@@ -72,8 +77,10 @@ export default function QuestTracker({ c, p, onClose }: { c: Character; p: Progr
               </ul>
               <div className="xqtrack-acts">
                 {mainReady ? (
-                  <button type="button" className="btn btn-sm btn-primary" onClick={() => updateProgress((_c, pp) => claimMainStep(pp))}>
-                    Nhận thưởng
+                  <button type="button" className="btn btn-sm btn-primary" disabled={!inVillage}
+                    title={inVillage ? undefined : "Cần ở sơn trại mới nhận thưởng được"}
+                    onClick={() => updateProgress((cc, pp) => claimMainStep(pp, cc))}>
+                    {inVillage ? "Nhận thưởng" : "Về sơn trại trả"}
                   </button>
                 ) : (
                   <>
@@ -81,7 +88,11 @@ export default function QuestTracker({ c, p, onClose }: { c: Character; p: Progr
                       <button type="button" className="btn btn-sm btn-primary" onClick={() => setWatch(true)}>Xem cảnh</button>
                     )}
                     {go && go[0] !== "tham-hiem" && (
-                      <button type="button" className="btn btn-sm" onClick={() => goTo(go[0])}>{go[1]} ›</button>
+                      <button type="button" className="btn btn-sm" disabled={!inVillage}
+                        title={inVillage ? undefined : "Cần về sơn trại gia tộc trước"}
+                        onClick={() => goTo(go[0])}>
+                        {inVillage ? `${go[1]} ›` : `Về trại · ${go[1]}`}
+                      </button>
                     )}
                   </>
                 )}
@@ -99,7 +110,11 @@ export default function QuestTracker({ c, p, onClose }: { c: Character; p: Progr
           <div className="xqtrack-sec">
             <div className="xqtrack-top">
               <span className="xqtrack-tag">Gia tộc</span>
-              <button type="button" className="xqtrack-link" onClick={() => goTo("nhiem-vu")}>Bảng nhiệm vụ ›</button>
+              <button type="button" className="xqtrack-link" disabled={!inVillage}
+                title={inVillage ? "Mở bảng nhiệm vụ gia tộc" : "Cần về sơn trại để mở bảng nhiệm vụ"}
+                onClick={() => goTo("nhiem-vu")}>
+                {inVillage ? "Bảng nhiệm vụ ›" : "Ở sơn trại mới nhận"}
+              </button>
             </div>
             {accepted.length > 0 ? (
               <ul className="xqtrack-list">
@@ -110,8 +125,10 @@ export default function QuestTracker({ c, p, onClose }: { c: Character; p: Progr
                       <span aria-hidden="true">{ready ? "✓" : "○"}</span>
                       <span>{questTitle(q)}</span>
                       {ready ? (
-                        <button type="button" className="btn btn-sm btn-primary xqtrack-claim" onClick={() => updateProgress((_c, pp) => turnInQuest(pp, q.uid))}>
-                          Trả · ◆{q.reward}
+                        <button type="button" className="btn btn-sm btn-primary xqtrack-claim" disabled={!inVillage}
+                          title={inVillage ? undefined : "Cần về sơn trại để trả nhiệm vụ"}
+                          onClick={() => updateProgress((cc, pp) => turnInQuest(pp, q.uid, cc))}>
+                          {inVillage ? `Trả · ◆${q.reward}` : "Về trại trả"}
                         </button>
                       ) : (
                         <b>{Math.min(have, q.n)}/{q.n}</b>

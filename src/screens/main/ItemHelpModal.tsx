@@ -1,4 +1,5 @@
 import { goTo, itemHelp, game, updateProgress } from "../../game/gameStore";
+import { atVillage } from "../../game/home";
 import { moveOfBook } from "../../data/killerMoves";
 import { readBook } from "../../game/killerMoves";
 import { MIX_BOOKS, enterDream, pathOfDream, pathOfInherit, readInheritance, readMixBook, realmName, realmOf } from "../../game/paths";
@@ -57,6 +58,7 @@ export default function ItemHelpModal() {
   if (!help || !c || !p) return null;
   const info = describe(p, help.kind, help.id);
   const sources = findSources(c, help.kind, help.id);
+  const inVillage = atVillage(c, p);
   const close = () => itemHelp.set(null);
   const book = help.kind === "item" ? moveOfBook(help.id) : undefined;
   const mixN = help.kind === "item" ? MIX_BOOKS[help.id] : undefined;
@@ -117,11 +119,17 @@ export default function ItemHelpModal() {
           <ul className="source-list">
             {sources.map((s, i) => {
               const a = ACTION[s.kind];
+              const locked = !!a && s.kind !== "tham-hiem" && !inVillage;
               return (
                 <li key={i}>
                   <span className="source-icon" aria-hidden="true">{ICON[s.kind]}</span>
                   <span className="source-text">{s.text}</span>
-                  {a && <button className="btn btn-sm" onClick={() => { close(); a.go(); }}>{a.label}</button>}
+                  {a && (
+                    <button className="btn btn-sm" disabled={locked} title={locked ? "Cần về sơn trại gia tộc trước" : undefined}
+                      onClick={() => { close(); a.go(); }}>
+                      {locked ? "Về trại" : a.label}
+                    </button>
+                  )}
                 </li>
               );
             })}

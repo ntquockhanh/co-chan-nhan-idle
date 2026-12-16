@@ -14,7 +14,8 @@ import { zonesOf } from "../data/exploreZones";
 import { ITEMS } from "../data/guGame";
 import { ENEMIES } from "../combat/battle";
 import { randInt, weightedPick } from "./rng";
-import type { Progress, Quest, QuestKind, QuestState } from "./types";
+import type { Character, Progress, Quest, QuestKind, QuestState } from "./types";
+import { atVillage } from "./home";
 
 export const BOARD_SIZE = 4;
 export const MAX_ACCEPTED = 2;
@@ -121,7 +122,8 @@ const cloneQ = (p: Progress): Progress => ({
 });
 const log = (p: Progress, msg: string) => { p.log.unshift(msg); if (p.log.length > LOG_MAX) p.log.length = LOG_MAX; };
 
-export function acceptQuest(p: Progress, id: string): Progress {
+export function acceptQuest(p: Progress, id: string, c?: Pick<Character, "regionId" | "factionId">): Progress {
+  if (c && !atVillage(c, p)) return p;
   const active = p.quests.board.filter((q) => q.accepted).length;
   const q = p.quests.board.find((x) => x.uid === id);
   if (!q || q.accepted || active >= MAX_ACCEPTED) return p;
@@ -145,7 +147,8 @@ export function abandonQuest(p: Progress, id: string): Progress {
 /** Cống hiến thưởng thêm của một nhiệm vụ gia tộc */
 export const questContrib = (q: Quest) => Math.round(q.reward * QUEST_CONTRIB_RATIO);
 
-export function turnInQuest(p: Progress, id: string): Progress {
+export function turnInQuest(p: Progress, id: string, c?: Pick<Character, "regionId" | "factionId">): Progress {
+  if (c && !atVillage(c, p)) return p;
   const q = p.quests.board.find((x) => x.uid === id);
   if (!q || !questReady(p, q)) return p;
   const next = cloneQ(p);
@@ -167,7 +170,8 @@ export function turnInQuest(p: Progress, id: string): Progress {
 }
 
 /** Làm mới các nhiệm vụ chưa nhận (tay: tốn nguyên thạch) */
-export function rerollBoard(p: Progress, paid = true, now = Date.now()): Progress {
+export function rerollBoard(p: Progress, paid = true, now = Date.now(), c?: Pick<Character, "regionId" | "factionId">): Progress {
+  if (c && !atVillage(c, p)) return p;
   if (paid && p.nguyenThach < REROLL_COST) return p;
   const next = cloneQ(p);
   if (paid) next.nguyenThach -= REROLL_COST;

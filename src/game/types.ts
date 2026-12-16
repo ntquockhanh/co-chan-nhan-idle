@@ -83,6 +83,7 @@ export interface Progress {
   lastDeath: DeathReport | null;  // báo cáo lần tử vong gần nhất (hiện thông báo khi chưa xem)
   stamina: number;                // thể lực: tiêu khi thám hiểm
   autoExplore: boolean;           // hết thể lực thì nghỉ, hồi đầy tự đi tiếp
+  autoFight?: boolean;            // tự động chiến đấu ngay khi gặp dã thú
   resumeExplore: boolean;         // đang nghỉ vì cạn thể lực (chờ đi tiếp)
   pendingEvent: PendingEvent | null; // sự kiện thám hiểm đang chờ người chơi chọn
   exploreForks: { zone: string; steps: string[][] } | null; // ngã rẽ rút trước: steps[0] là bước sắp tới, mỗi lối một id sự kiện

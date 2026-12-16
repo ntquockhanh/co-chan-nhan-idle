@@ -22,11 +22,11 @@ export interface RarityMeta {
 }
 
 export const RARITY_TIERS: Record<Rarity, RarityMeta> = {
-  1: { tier: 1, essence: ESSENCE_NAMES[0], label: "Thông dụng", color: "#2b8a80", ink: "#216961" },
-  2: { tier: 2, essence: ESSENCE_NAMES[1], label: "Khá",        color: "#b23a2c", ink: "#8f2a1f" },
-  3: { tier: 3, essence: ESSENCE_NAMES[2], label: "Hiếm",       color: "#6b869e", ink: "#3d5870" },
-  4: { tier: 4, essence: ESSENCE_NAMES[3], label: "Rất hiếm",   color: "#c9921a", ink: "#8c6106" },
-  5: { tier: 5, essence: ESSENCE_NAMES[4], label: "Cực hiếm",   color: "#8244cc", ink: "#5f28a3" },
+  1: { tier: 1, essence: ESSENCE_NAMES[0], label: "Thông dụng", color: "#2d6a5e", ink: "#24544a" },
+  2: { tier: 2, essence: ESSENCE_NAMES[1], label: "Khá",        color: "#9a3b2c", ink: "#7c2c20" },
+  3: { tier: 3, essence: ESSENCE_NAMES[2], label: "Hiếm",       color: "#7b8794", ink: "#4a5662" },
+  4: { tier: 4, essence: ESSENCE_NAMES[3], label: "Rất hiếm",   color: "#b8871e", ink: "#7f5a0a" },
+  5: { tier: 5, essence: ESSENCE_NAMES[4], label: "Cực hiếm",   color: "#6d3fa0", ink: "#51297d" },
 };
 
 const clampTier = (n: number): Rarity => (n <= 1 ? 1 : n >= 5 ? 5 : (Math.round(n) as Rarity));

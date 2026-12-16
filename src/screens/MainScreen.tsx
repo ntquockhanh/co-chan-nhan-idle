@@ -37,6 +37,7 @@ import { defOf, hasVital } from "../game/guSystem";
 import { areaKeyOf, defaultZoneId } from "../data/exploreZones";
 import GuRefinedModal from "./main/GuRefinedModal";
 import { DEATH_GU_LOSS, DEATH_STONE_LOSS, markDeathSeen, maxHpOf, maxStaminaOf, staminaRegenOf } from "../game/vitality";
+import { atVillage } from "../game/home";
 import { zoneStamina } from "../game/explore";
 import { findItemNameSpan } from "../data/itemRarity";
 import { UiIcon } from "../art/uiIcons";
@@ -146,7 +147,14 @@ export default function MainScreen() {
     }
   }, [p]);
   useEffect(() => { setLastTab((m) => ({ ...m, [spotOf(tab).id]: tab })); }, [tab]);
-  useEffect(() => { if (go) { setTab(go.tab as Tab); setOnMap(false); setSub(null); window.scrollTo({ top: 0 }); } }, [go]);
+  useEffect(() => {
+    if (!go) return;
+    if (go.tab !== "tham-hiem" && c && p && !atVillage(c, p)) {
+      pushToast("Cần về sơn trại gia tộc mới mở được mục này.", "warn");
+      return;
+    }
+    setTab(go.tab as Tab); setOnMap(false); setSub(null); window.scrollTo({ top: 0 });
+  }, [go]);
   // đi bộ tới sơn trại (kể cả lúc đang mở màn khác hoặc tắt máy): mở màn trại
   useEffect(() => {
     if (!p?.villageArrived) return;

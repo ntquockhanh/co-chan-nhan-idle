@@ -29,9 +29,9 @@ function Pic({ kind, id }: { kind: "vat" | "thu"; id: string }) {
   return <span className="xpick-beast">{art ? <img src={art.src} alt="" draggable={false} /> : <b>{beast(id)?.name.split(" ")[0]}</b>}</span>;
 }
 
-interface Props { p: Progress; onGoal: (g: OutingGoal | null) => void; onTrap: (target: string) => void; onToggleAuto: (on: boolean) => void; onClose: () => void }
+interface Props { p: Progress; onGoal: (g: OutingGoal | null) => void; onTrap: (target: string) => void; onToggleAuto: (on: boolean) => void; onToggleAutoFight: (on: boolean) => void; onClose: () => void }
 
-export default function OutingPicker({ p, onGoal, onTrap, onToggleAuto, onClose }: Props) {
+export default function OutingPicker({ p, onGoal, onTrap, onToggleAuto, onToggleAutoFight, onClose }: Props) {
   const goals = goalsOf(p);
   const count = (t: Tab) => (t === "bay" ? trapTargets(p).length : goals.filter((g) => g.kind === t).length);
   const [tab, setTab] = useState<Tab>(TABS.find((t) => count(t.id) > 0)?.id ?? "bay");
@@ -78,12 +78,20 @@ export default function OutingPicker({ p, onGoal, onTrap, onToggleAuto, onClose 
             }))}
         </div>
         <footer className="xpick-foot">
-          <label className="xctl-tog xctl-auto" title="Tự đi: tự chọn lối ở ngã rẽ; hết thể lực thì nghỉ, hồi đầy đi tiếp">
-            <input type="checkbox" checked={p.autoExplore} onChange={(e) => onToggleAuto(e.target.checked)} />
-            <UiIcon name="auto" />
-            <span>Tự đi</span>
-            <i className="xctl-led" aria-hidden="true" />
-          </label>
+          <div className="row-gap">
+            <label className="xctl-tog xctl-auto" title="Tự đi: tự chọn lối ở ngã rẽ; hết thể lực thì nghỉ, hồi đầy đi tiếp">
+              <input type="checkbox" checked={p.autoExplore} onChange={(e) => onToggleAuto(e.target.checked)} />
+              <UiIcon name="auto" />
+              <span>Tự đi</span>
+              <i className="xctl-led" aria-hidden="true" />
+            </label>
+            <label className="xctl-tog xctl-auto" title="Tự chiến: gặp dã thú thì tự động giao chiến luôn, thắng tự nhặt đồ đi tiếp">
+              <input type="checkbox" checked={!!p.autoFight} onChange={(e) => onToggleAutoFight(e.target.checked)} />
+              <UiIcon name="fight" />
+              <span>Tự chiến</span>
+              <i className="xctl-led" aria-hidden="true" />
+            </label>
+          </div>
           <button type="button" className="btn btn-sm" onClick={() => onGoal(null)}>Dạo tự do (không mục tiêu)</button>
         </footer>
       </div>

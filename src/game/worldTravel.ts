@@ -173,6 +173,9 @@ export function travelBlock(c: Character, p: Progress, to: string): string | nul
   if (p.travel) return "Đang đi đường."; // dừng chân trước đã
   if (to === hereId(p)) return "Đang ở đây rồi.";
   if (p.pendingEvent) return "Giải quyết sự kiện đang chờ trước đã.";
+  if (p.activity === "tham-hiem" || p.resumeExplore) return "Đang lên đường thám hiểm — dừng đi trước đã.";
+  if (p.activity === "tu-luyen") return "Đang bế quan tu luyện — xuất quan trước đã.";
+  if (p.activity === "luyen-hoa") return "Đang luyện hóa Cổ trùng — dừng lại trước đã.";
   if (p.activity === "suy-dien") return "Đang suy diễn sát chiêu — dừng lại trước đã.";
   if (p.injured) return "Đang trọng thương.";
   return nodeLock(c, p.rank, n);
@@ -273,6 +276,9 @@ export function villageLegCost(c: Who): number {
 export function villageEnterBlock(c: Character, p: Progress): string | null {
   if (p.travel) return "Đang đi đường.";
   if (p.pendingEvent) return "Giải quyết sự kiện đang chờ trước đã.";
+  if (p.activity === "tham-hiem" || p.resumeExplore) return "Đang lên đường thám hiểm — dừng đi trước đã.";
+  if (p.activity === "tu-luyen") return "Đang bế quan tu luyện — xuất quan trước đã.";
+  if (p.activity === "luyen-hoa") return "Đang luyện hóa Cổ trùng — dừng lại trước đã.";
   if (p.activity === "suy-dien") return "Đang suy diễn sát chiêu — dừng lại trước đã.";
   if (p.injured) return "Đang trọng thương.";
   const cost = villageLegCost(c);

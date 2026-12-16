@@ -84,6 +84,10 @@ export function walkBlock(p: Progress, to: string): string | null {
   if (p.travel) return "Đang đi đường.";
   if (to === from) return "Đang ở đây.";
   if (p.pendingEvent) return "Giải quyết sự kiện đang chờ trước đã.";
+  if (p.activity === "tham-hiem" || p.resumeExplore) return "Đang lên đường thám hiểm — dừng đi trước đã.";
+  if (p.activity === "tu-luyen") return "Đang bế quan tu luyện — xuất quan trước đã.";
+  if (p.activity === "luyen-hoa") return "Đang luyện hóa Cổ trùng — dừng lại trước đã.";
+  if (p.activity === "suy-dien") return "Đang suy diễn sát chiêu — dừng lại trước đã.";
   if (p.injured) return "Đang trọng thương.";
   const z = ZONE_BY_ID[to];
   if (!z || !zonesOf(p.areaKey).includes(z)) return "Không có đường tới nơi này.";

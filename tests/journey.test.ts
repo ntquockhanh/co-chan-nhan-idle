@@ -55,8 +55,8 @@ ok(!s3.travel && s3.exploreZone === pl.path[2], "đi nốt đủ giờ: đứng 
 const last = run(t1, journeySec(t1.travel!) - 2);
 ok(stopJourney(c, last) === last, "quá nửa đoạn cuối: chặng gần nhất là đích, cứ đi tiếp");
 ok(travelBlock(c, t1, far[0]) === "Đang đi đường.", "đang đi: không lên kế hoạch chuyến khác");
-const ex = startTravel(c, { ...b0, activity: "tham-hiem" }, pl);
-ok(!run(ex, journeySec(ex.travel!)).travel && run(ex, journeySec(ex.travel!)).activity === "tham-hiem", "đang thám hiểm mà đi: tới nơi thám hiểm tiếp");
+ok(travelBlock(c, { ...b0, activity: "tham-hiem" }, far[0]) === "Đang lên đường thám hiểm — dừng đi trước đã.", "đang thám hiểm: chặn di chuyển sang nơi khác");
+ok(startTravel(c, { ...b0, activity: "tham-hiem" }, pl).travel === null, "đang thám hiểm: không thể khởi hành sang nơi khác");
 
 // ── bay: nhanh hơn đi bộ theo chuyển của Cổ cánh ──
 const wing = (r: number) => ({ ...b0, rank: r, chanNguyen: 1e9, gu: [{ uid: "w", defId: r === 3 ? "eagle-wings-gu" : "thunderwings-gu", refined: true }] } as any);
