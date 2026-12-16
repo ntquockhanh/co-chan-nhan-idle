@@ -9925,6 +9925,28 @@ span.good-thumb {
   }
 }
 
+/* đang đi đường: thanh thể lực thành thời gian còn lại; tên nơi đến dài thì rút gọn, thời gian luôn hiện đủ */
+.xctl-sta.is-trip .xsta-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.xctl-sta.is-trip .xsta-num {
+  flex: none;
+  margin-left: auto;
+}
+
+/* chưa ở nơi xuất phát: nút vào sơn trại mờ đi (bấm thì báo phải về tới cổng) */
+.xact-village.is-away .xact-seal {
+  filter: grayscale(1);
+  opacity: .55;
+}
+
+.xact-village.is-away small {
+  opacity: .6;
+}
+
 /* màn hẹp: thanh dưới chật → ấn tròn thay chữ "Thể lực", rút gọn số lượt */
 @media (max-width: 520px) {
 
@@ -10588,7 +10610,16 @@ span.good-thumb {
 @media (max-width: 640px) {
   .wmap-zoom {
     right: 8px;
-    bottom: 126px;
+    bottom: 176px; /* nằm trên thanh đáy (cao ~164px ở màn hẹp), không đè nút Lên đường / Dừng chân */
+  }
+}
+
+/* khổ vừa: thanh đáy có thể xuống hai hàng (cao ~112px) → cụm nút phóng đặt trên thanh, góc trái (bên phải đã có cột nút) */
+@media (min-width: 641px) and (max-width: 1279px) {
+  .wmap-zoom {
+    right: auto;
+    left: 12px;
+    bottom: 120px;
   }
 }
 
@@ -10928,7 +10959,7 @@ span.good-thumb {
 .wmap-hover {
   position: absolute;
   z-index: 5;
-  right: 64px;
+  right: 96px; /* chừa cột nút bên phải (rộng ~82px), không đè */
   top: calc(var(--chrome-h, 0px) + 90px);
   display: grid;
   gap: 8px;
@@ -12113,9 +12144,10 @@ span.good-thumb {
     max-width: min(920px, calc(100% - 210px));
   }
 
+  /* khung bản đồ hẹp (~760px ở màn 900px): cho xuống hàng thay vì tràn khỏi thanh; màn rộng vẫn một hàng */
   .zov-bar .xctl {
-    flex-wrap: nowrap;
-    gap: 10px;
+    flex-wrap: wrap;
+    gap: 8px 10px;
   }
 
   .zov-bar .zov-here {
@@ -12132,15 +12164,15 @@ span.good-thumb {
   }
 
   .zov-bar .xctl-sta {
-    flex: 0 0 220px;
+    flex: 0 1 220px;
     width: 220px;
-    min-width: 220px;
+    min-width: 150px;
     max-width: 220px;
   }
 
   .zov-utils {
     flex-shrink: 0;
-    margin-left: 0;
+    margin-left: auto; /* xuống hàng thì dạt phải; một hàng thì thanh vừa khít nên không đổi */
     gap: 6px;
   }
 

@@ -38,10 +38,10 @@ const log = (p: Progress, msg: string) => {
 export const STAMINA_BASE = 100;
 export const STAMINA_PER_RANK = 25;
 export const STAMINA_REST_FULL_SECONDS = 300; // nghỉ ngơi: hồi đầy ~5 phút
-export const STAMINA_BUSY_RATIO = 0.5;        // tu luyện / luyện hóa: hồi một nửa; thám hiểm: không hồi
+export const STAMINA_BUSY_RATIO = 0.5;        // tu luyện / luyện hóa: hồi một nửa; thám hiểm, đi đường: không hồi
 export const maxStaminaOf = (p: Progress) => STAMINA_BASE + STAMINA_PER_RANK * (p.rank - 1);
 export function staminaRegenOf(p: Progress) {
-  const act = p.activity === "nghi" ? 1 : p.activity === "tham-hiem" ? 0 : STAMINA_BUSY_RATIO;
+  const act = p.activity === "nghi" ? 1 : p.activity === "tham-hiem" || p.activity === "di-duong" ? 0 : STAMINA_BUSY_RATIO;
   return (maxStaminaOf(p) / STAMINA_REST_FULL_SECONDS) * act * (p.injured ? INJURED_REGEN_MULT : 1) * staminaRentMult(p) * staminaPenalty(p);
 }
 export function tickStamina(p: Progress, dt: number, doLog = true) {

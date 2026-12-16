@@ -2,23 +2,19 @@
  * Đi trên bản đồ khu vực: chạm vùng nào cũng được, nhân vật tự đi qua các điểm lớn ở giữa theo đường ngắn nhất.
  * Tuyến (người chơi chốt 2026-12-15): gặp đường farm thì dừng lại trong đường đó; phải đi đủ `cross` lượt
  * mới ra được đầu bên kia (lần nào cũng phải đi). Quay lại đầu vừa đi tới thì không cần.
- * Hai bước để giao diện chạy hoạt ảnh trước:
+ * Hai bước:
  *  - `planWalk` (thuần): chọn đường đi và đoạn gặp biến cố (nếu có, dừng ở vùng cuối đoạn đó);
- *  - `commitWalk` (bất biến): khi hoạt ảnh tới nơi thì trừ thể lực, đổi vùng, ghi vùng đã tới, chạy biến cố.
+ *  - `startWalk` (worldTravel.ts) khởi hành; đi tốn thời gian thật, tới nơi do vòng tick lo (journey.ts).
  */
-import { EXPLORE_EVENTS } from "../data/exploreEvents";
 import { ZONE_BY_ID, zonesOf, type ExploreZone } from "../data/exploreZones";
 import { MAP_ASPECT, ROAD_EVENT_CHANCE, WALK_STAMINA_PER, zoneLinks } from "../data/zoneLinks";
-import { currentZone, exploreTurn, log, zoneEventWeight } from "./explore";
-import { clone, resourceWeights } from "./progression";
-import { weightedPick } from "./rng";
-import type { Character, Progress } from "./types";
+import { currentZone } from "./explore";
+import type { Progress } from "./types";
 
 /** Độ dài đường giữa hai vùng (đơn vị: chiều cao tranh khu vực) */
 export const zoneDist = (a: ExploreZone, b: ExploreZone) => Math.hypot((a.pos[0] - b.pos[0]) * MAP_ASPECT, a.pos[1] - b.pos[1]);
 /** Thể lực tốn cho một đoạn đường */
 export const legStamina = (a: ExploreZone, b: ExploreZone) => Math.max(1, Math.round(zoneDist(a, b) * WALK_STAMINA_PER));
-/** Số giây hoạt ảnh cho một đoạn đường */
 
 /** Đường ngắn nhất (Dijkstra) từ `from` tới `to`, chỉ qua vùng đủ cảnh giới; null nếu không có đường */
 export function zonePath(areaKey: string, from: string, to: string, rank: number): string[] | null {
@@ -85,6 +81,7 @@ export function walkPath(p: Progress, to: string): string[] | null {
 /** Lý do không đi được tới vùng `to` (null = đi được) */
 export function walkBlock(p: Progress, to: string): string | null {
   const from = currentZone(p).id;
+  if (p.travel) return "Đang đi đường.";
   if (to === from) return "Đang ở đây.";
   if (p.pendingEvent) return "Giải quyết sự kiện đang chờ trước đã.";
   if (p.injured) return "Đang trọng thương.";
@@ -113,25 +110,4 @@ export function planWalk(p: Progress, to: string, rand: () => number = Math.rand
     if (rand() < ROAD_EVENT_CHANCE[ZONE_BY_ID[path[i]].danger - 1]) return { path, stop: i, event: true };
   }
   return { path, stop: path.length - 1, event: false };
-}
-
-/** Tới nơi (bất biến): trạng thái đã đổi trong lúc đi (sự kiện mới, thiếu thể lực…) thì huỷ chuyến */
-export function commitWalk(c: Character, p: Progress, plan: WalkPlan, rand: () => number = Math.random): Progress {
-  if (currentZone(p).id !== plan.path[0] || walkBlock(p, plan.path[plan.stop])) return p;
-  const walked = plan.path.slice(0, plan.stop + 1);
-  const next = clone(p);
-  next.exploreZone = walked[walked.length - 1];
-  next.exploreTimer = 0;
-  next.stamina -= pathStamina(walked);
-  next.visitedZones = [...new Set([...p.visitedZones, ...walked])];
-  next.zoneTurns = 0;
-  next.zoneFrom = walked[walked.length - 2];
-  const zone = currentZone(next);
-  const route = zone.kind === "duong" ? ` Phải đi ${zone.cross} lượt mới ra đầu bên kia.` : "";
-  if (!plan.event) { log(next, `Đi tới ${zone.name}.${route}`); return next; }
-  // biến cố dọc đường: một lượt thám hiểm ở vùng vừa tới, không tính thêm thể lực của lượt (trả trước khi lượt trừ)
-  const ev = weightedPick(EXPLORE_EVENTS.filter((e) => (e.minRank ?? 1) <= next.rank && e.id !== "yen-binh"), (e) => zoneEventWeight(zone, e), rand);
-  next.stamina += zone.stamina;
-  exploreTurn(c, next, null, resourceWeights(c), true, ev.id);
-  return next;
 }

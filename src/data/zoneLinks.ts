@@ -102,3 +102,5 @@ export const MAP_ASPECT = 1.5;
 export const WALK_STAMINA_PER = 10;
 /** Game: tỉ lệ gặp biến cố trên mỗi đoạn đường, theo độ hiểm vùng đến [An toàn, Nguy hiểm, Hiểm địa] */
 export const ROAD_EVENT_CHANCE: [number, number, number] = [0.08, 0.15, 0.22];
+/** Game (người chơi chốt 2026-12-16): đi đường tốn thời gian thật, 1 thể lực đi bộ = 1 phút */
+export const TRAVEL_SEC_PER_STAMINA = 60;

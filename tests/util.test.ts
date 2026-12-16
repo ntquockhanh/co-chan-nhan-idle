@@ -1,4 +1,5 @@
-import { newProgress } from "../src/game/progression";
+import { newProgress, resourceWeights } from "../src/game/progression";
+import { journeySec, tickJourney } from "../src/game/journey";
 import { GU_GAME, ITEMS } from "../src/data/guGame";
 import { guUtil } from "../src/game/guUtil";
 import { dieAndRevive, hpRegenOf } from "../src/game/vitality";
@@ -58,6 +59,7 @@ ok(p.items["tieu-loi-tho-dau"] === 1, "G: 12 giờ kết 1 quả");
 // chợ thành + đi lại
 p = base(); ok(travelBlock(c, p, "thuong-doi") === null, "đi được khi tam chuyển");
 p = travelTo(c, p, "thuong-doi");
+tickJourney(c, p, journeySec(p.travel!), resourceWeights(c)); // đi đường tốn thời gian thật (2026-12-16): tua đủ giờ
 const goods = marketFixed(c, Date.now(), p.areaKey);
 ok(goods.filter((g) => g.kind === "gu" && GU_GAME[g.id].rank === 3).length === 12 && goods.some((g) => g.id === "heart-sound-gu"), "chợ thành 12 Cổ tam chuyển + Tâm Âm Cổ");
 for (const g of goods.filter((g) => g.kind === "gu")) ok(sellPrice("gu", g.id) < g.price * 0.8, "không mua rẻ bán đắt: " + g.id);

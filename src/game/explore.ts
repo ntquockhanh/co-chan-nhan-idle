@@ -33,7 +33,7 @@ import { rollWildGu } from "./wildGuHost";
 import { KING_WILD_GU, WILD_GU_CAPTURE } from "../data/wildGuHost";
 import { guUtil } from "./guUtil";
 import { OBSTACLE_BY_ID, OBSTACLE_CHANCE, OBSTACLE_STR, obstaclesOf, type ObstacleChoice, type ObstacleDef, type ObstacleEffect, type ObstacleNeed } from "../data/obstacles";
-import { ZONE_ICON } from "../data/zoneLinks";
+import { TRAVEL_SEC_PER_STAMINA, ZONE_ICON } from "../data/zoneLinks";
 import { permaStrength } from "./strength";
 import { bodyOf } from "./vitality";
 import { BOON_LOOT_MULT, BOON_WILD_MULT, NEST_WILD_MULT, boonHere, lootBoonLeft, nestHere } from "./siteBoons";
@@ -535,6 +535,17 @@ export { lootName, maxStaminaOf };
 /** Đang ở vùng đi xa (theo thương đội) hay vùng nhà */
 export const awayFromHome = (c: Character, p: Progress) => p.areaKey !== areaKeyOf(c);
 
+/**
+ * Vào sơn trại nhà mình (gia tộc, nhà, chợ…): người chơi chốt 2026-12-16 — không về nhà từ bất cứ đâu,
+ * chỉ khi đang đứng ở nơi xuất phát (vùng đầu của khu nhà, vd. Cổng sơn trại) và không đang đi đường. null = vào được
+ */
+export function villageBlock(c: Character, p: Progress): string | null {
+  const home = areaKeyOf(c), start = defaultZoneId(home);
+  if (p.travel) return "Đang đi đường.";
+  if (p.areaKey === home && p.exploreZone === start) return null;
+  return `Phải về tới ${zoneOf(home, start).name} mới vào được sơn trại.`;
+}
+
 /** Lý do chưa đi / về được (null = được) */
 export function travelBlock(c: Character, p: Progress, dest: string): string | null {
   const home = areaKeyOf(c);
@@ -546,6 +557,7 @@ export function travelBlock(c: Character, p: Progress, dest: string): string | n
     return `Vực bích ngăn đường sang ${REGIONS[destRegion].name}: cần đạt ${REGION_GATE_RANK} chuyển.`;
   }
   if (dest !== home && ROUTE_AREAS[dest] && p.rank < ROUTE_AREAS[dest].minRank) return `Cần đạt ${ROUTE_AREAS[dest].minRank} chuyển.`;
+  if (p.travel) return "Đang đi đường.";
   if (p.activity === "tham-hiem" || p.pendingEvent) return "Đang thám hiểm — dừng lại trước đã.";
   if (p.injured) return "Đang trọng thương.";
   if (p.stamina < TRAVEL_STAMINA) return `Cần ${TRAVEL_STAMINA} thể lực.`;
@@ -556,7 +568,14 @@ export function travelBlock(c: Character, p: Progress, dest: string): string | n
 export function travelTo(c: Character, p: Progress, dest: string): Progress {
   if (travelBlock(c, p, dest)) return p;
   const destName = ROUTE_AREAS[dest]?.name ?? LOCAL_AREAS.find((a) => a.id === dest)?.name ?? REGIONS[dest as keyof typeof REGIONS]?.name ?? dest;
-  const next = { ...p, areaKey: dest, exploreZone: defaultZoneId(dest), exploreTimer: 0, stamina: p.stamina - TRAVEL_STAMINA, log: [...p.log] };
+  // đi đường tốn thời gian thật (2026-12-16): TRAVEL_STAMINA phút, tới nơi do vòng tick lo (journey.ts)
+  const next: Progress = {
+    ...p, activity: "di-duong", refiningUid: null, exploreTimer: 0, resumeExplore: false, stamina: p.stamina - TRAVEL_STAMINA, log: [...p.log],
+    travel: {
+      mode: "bo", path: [p.exploreZone, defaultZoneId(dest)], areas: [p.areaKey, dest], legSec: [TRAVEL_STAMINA * TRAVEL_SEC_PER_STAMINA], legCost: [TRAVEL_STAMINA],
+      partial: false, event: false, t: 0, back: "nghi",
+    },
+  };
   log(next, dest === areaKeyOf(c) ? "Theo thương đội trở về núi nhà." : `Theo thương đội lên đường: ${destName}.`);
   return next;
 }

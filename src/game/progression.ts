@@ -33,6 +33,7 @@ import { grantVitalRecipe, guBonus, tickGu } from "./guSystem";
 import { EXPLORE_INTERVAL, EXPLORE_STAMINA, zoneStamina, type ExploreSummary } from "./explore";
 import { atFork, autoForkIndex, ensureForks, scoutSight, takeFork } from "./exploreForks";
 import { settleOuting } from "./outing";
+import { tickJourney } from "./journey";
 import { GOAL_EVENT, outingHere } from "./outingRules";
 import { areaKeyOf, defaultZoneId } from "../data/exploreZones";
 import { newQuestState, questTick } from "./questBoard";
@@ -60,6 +61,7 @@ export const ACTIVITY_LABEL: Record<Activity, string> = {
   "luyen-hoa": "Luyện hóa Cổ",
   "suy-dien": "Suy diễn sát chiêu",
   "nghe-giang": "Nghe giảng ở học đường",
+  "di-duong": "Đi đường",
 };
 
 export const capacityOf = (c: Character, p: Progress) => essenceCapacity(c.aptitude.percent, p.rank);
@@ -85,7 +87,7 @@ export function newProgress(c: Character): Progress {
     hp: 0, injured: false, healTimer: 0, deathCount: 0, lastDeath: null,
     stamina: 0, autoExplore: true, resumeExplore: false, pendingEvent: null, exploreForks: null, exploreMode: "tranh", quests: newQuestState(1, areaKeyOf(c)),
     trade: { bought: {}, bids: {}, auctionSession: null, sold: {}, listings: [] }, knownRecipes: [...DEFAULT_RECIPES],
-    areaKey: areaKeyOf(c), exploreZone: defaultZoneId(areaKeyOf(c)), visitedZones: [defaultZoneId(areaKeyOf(c))], zoneTurns: 0, zoneFrom: null, track: null, outing: null, traps: [], beastLore: {}, boonTurns: { key: "", n: 0 },
+    areaKey: areaKeyOf(c), exploreZone: defaultZoneId(areaKeyOf(c)), visitedZones: [defaultZoneId(areaKeyOf(c))], zoneTurns: 0, zoneFrom: null, track: null, travel: null, outing: null, traps: [], beastLore: {}, boonTurns: { key: "", n: 0 },
     mainQuest: { step: 0, counts: [], seen: false }, seenHelp: [], rocks: [], denOffer: null,
     moves: newMoveState(),
     paths: newPathState(),
@@ -227,6 +229,9 @@ export function tickMut(c: Character, p: Progress, dt: number, sum: TickSummary,
     if (p.crack > 0) p.crack = Math.max(0, p.crack - crackHealOf(c, p) * dt);
   }
 
+  // đi đường: đủ giờ thì tới nơi (có thể gặp biến cố ở chặng cuối)
+  if (p.travel) tickJourney(c, p, dt, resourceWeights(c), log);
+
   // chuyến đi có mục tiêu: đổi chỗ thì bỏ; xong sự kiện ở chặng cuối thì kết thúc chuyến
   if (p.outing && !outingHere(p)) p.outing = null;
   settleOuting(p);
@@ -329,7 +334,7 @@ export function simulateOffline(c: Character, p: Progress, seconds: number) {
 }
 
 export function setActivity(p: Progress, a: Activity): Progress {
-  if (p.activity === a) return p;
+  if (p.activity === a || p.travel) return p; // đang đi đường: dừng chân trước đã
   if (a === "tham-hiem" && (p.injured || p.stamina < zoneStamina(p))) return p; // trọng thương / kiệt sức
   const next = clone(p);
   next.activity = a;

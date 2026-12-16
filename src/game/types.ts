@@ -28,7 +28,20 @@ export interface Outing { zone: string; goal: OutingGoal; step: number; got: num
 export interface Trap { area: string; zone: string; kind: "thu"; target: string; setAt: number; readyAt: number }
 
 /** Hoạt động hiện tại — chỉ làm được MỘT việc một lúc */
-export type Activity = "tu-luyen" | "tham-hiem" | "nghi" | "luyen-hoa" | "suy-dien" | "nghe-giang";
+export type Activity = "tu-luyen" | "tham-hiem" | "nghi" | "luyen-hoa" | "suy-dien" | "nghe-giang" | "di-duong";
+
+/** Đang đi đường (người chơi chốt 2026-12-16: đi lại tốn thời gian thật, 1 thể lực = 1 phút). Thể lực / chân nguyên trừ lúc khởi hành */
+export interface Journey {
+  mode: "bo" | "bay";
+  path: string[];    // các chặng từ chỗ xuất phát tới chỗ sẽ dừng
+  areas: string[];   // khu của từng chặng
+  legSec: number[];  // số giây mỗi đoạn (dài path.length − 1)
+  legCost: number[]; // thể lực (đi bộ) / chân nguyên (bay) mỗi đoạn, đã trừ lúc đi
+  partial: boolean;  // dừng giữa tuyến vì hết sức
+  event: boolean;    // gặp biến cố khi tới chặng cuối
+  t: number;         // số giây đã đi
+  back: Activity;    // hoạt động trước khi đi (thám hiểm thì tới nơi đi tiếp)
+}
 
 /** Một con Cổ người chơi sở hữu */
 export interface GuInstance {
@@ -80,6 +93,7 @@ export interface Progress {
   zoneTurns: number;              // số lượt đã đi trong vùng hiện tại lần này (đường farm: đủ `cross` mới sang đầu bên kia)
   zoneFrom: string | null;        // vùng vừa đi từ đó tới (quay lại đầu này không cần vượt); null = không rõ (save cũ)
   track: { zone: string; enemyId: string; left: number } | null; // đang lần dấu thú vương ở vùng `zone` ("areaKey:zoneId"), còn `left` bước
+  travel: Journey | null;         // đang đi đường (null = đang đứng một chỗ)
   outing: Outing | null;          // chuyến đi có mục tiêu đang dở ở một nơi (null = dạo tự do)
   traps: Trap[];                  // bẫy đang đặt (tối đa TRAP_MAX)
   beastLore: Record<string, number>; // hiểu biết loài: số lần thắng mỗi loài dã thú

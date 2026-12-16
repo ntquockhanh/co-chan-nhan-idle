@@ -1,11 +1,17 @@
 const LS: Record<string, string> = {}; (globalThis as any).localStorage = { getItem: (k: string) => LS[k] ?? null, setItem: (k: string, v: string) => { LS[k] = v; }, removeItem: (k: string) => { delete LS[k]; } };
 import { newProgress } from "../src/game/progression";
 import { loadSave } from "../src/game/save";
-import { commitWalk, crossLeft, pathStamina, planWalk, walkBlock, walkPath, zonePath } from "../src/game/zoneWalk";
+import { crossLeft, pathStamina, planWalk, walkBlock, walkPath, zonePath } from "../src/game/zoneWalk";
 import { exploreTurn } from "../src/game/explore";
 import { clone } from "../src/game/progression";
 import { zoneLinks } from "../src/data/zoneLinks";
 import { EXPLORE_ZONES, SITE_AREA, ZONE_BY_ID } from "../src/data/exploreZones";
+// đi đường tốn thời gian thật (2026-12-16): khởi hành rồi tua đủ giờ cho tới nơi
+import { journeySec as __js, tickJourney as __tj } from "../src/game/journey";
+import { clone as __cl, resourceWeights as __rw } from "../src/game/progression";
+function __arrive(c: any, s: any, rand: () => number = Math.random) { if (!s.travel) return s; const q: any = __cl(s); __tj(c, q, __js(s.travel), __rw(c), true, rand); return q; }
+import { startWalk } from "../src/game/worldTravel";
+const commitWalk = (c: any, p: any, plan: any, rand: () => number = Math.random) => { const s = startWalk(p, plan); return s === p ? p : __arrive(c, s, rand); };
 let fail = 0; const ok = (cnd: unknown, m: string) => { if (!cnd) { fail++; console.log("FAIL", m); } else console.log("ok", m); };
 const c: any = { name: "Giáp", gender: "nam", regionId: "nam-cuong", factionId: "co-nguyet", aptitude: { percent: 50 } };
 const never = () => 0.999, always = () => 0;

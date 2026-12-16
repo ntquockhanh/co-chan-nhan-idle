@@ -1,0 +1,79 @@
+// Đi đường tốn thời gian thật (người chơi chốt 2026-12-16): 1 thể lực = 1 phút, bay nhanh ×3/5/8, Dừng chân, chạy cả khi offline
+const LS: Record<string, string> = {}; (globalThis as any).localStorage = { getItem: (k: string) => LS[k] ?? null, setItem: (k: string, v: string) => { LS[k] = v; }, removeItem: (k: string) => { delete LS[k]; } };
+import { newProgress, setActivity, simulateOffline, tick } from "../src/game/progression";
+import { loadSave } from "../src/game/save";
+import { travelTo } from "../src/game/explore";
+import { SITE_AREA, TRAVEL_STAMINA } from "../src/data/exploreZones";
+import { TRAVEL_SEC_PER_STAMINA } from "../src/data/zoneLinks";
+import { FLY_SPEED, planSec, planTravel, roadGraph, roadPath, startTravel, startWalk, travelBlock, type TravelPlan } from "../src/game/worldTravel";
+import { journeyLeft, journeyLeg, journeySec, stopJourney } from "../src/game/journey";
+import { pathStamina, planWalk, walkBlock } from "../src/game/zoneWalk";
+let fail = 0; const ok = (cnd: unknown, m: string) => { if (!cnd) { fail++; console.log("FAIL", m); } else console.log("ok", m); };
+const c: any = { name: "Giáp", gender: "nam", regionId: "nam-cuong", factionId: "co-nguyet", aptitude: { percent: 50 }, createdAt: 0 };
+const never = () => 0.999;
+const base = (): any => ({ ...newProgress(c), rank: 5, stamina: 200, activity: "nghi" });
+/** chạy vòng tick online từng giây */
+const run = (p: any, sec: number) => { for (let i = 0; i < sec; i++) p = tick(c, p, 1); return p; };
+
+// ── đi trong khu nhà: mỗi thể lực một phút ──
+const p0 = { ...newProgress(c), rank: 2, stamina: 100, activity: "nghi" } as any;
+const wp = planWalk(p0, "tms-vach-hau", never)!;
+const w1 = startWalk(p0, wp);
+const cost = pathStamina(wp.path);
+ok(w1.travel && w1.activity === "di-duong" && w1.stamina === 100 - cost && w1.exploreZone === p0.exploreZone, "khởi hành: trừ thể lực, chuyển sang Đi đường, chưa tới nơi");
+ok(journeySec(w1.travel!) === cost * TRAVEL_SEC_PER_STAMINA, "thời gian = số thể lực × 60 giây");
+ok(p0.travel === null && p0.stamina === 100, "bất biến: bản cũ không đổi");
+ok(walkBlock(w1, "tms-dinh-nui") === "Đang đi đường." && setActivity(w1, "tu-luyen") === w1, "đang đi: không đi chỗ khác, không đổi hoạt động");
+const w2 = run(w1, journeySec(w1.travel!) - 1);
+ok(w2.travel && w2.exploreZone === p0.exploreZone && w2.stamina === w1.stamina, "chưa đủ giờ: vẫn trên đường, thể lực không hồi");
+const w3 = run(w2, 1);
+ok(!w3.travel && w3.exploreZone === wp.path[wp.stop] && w3.activity === "nghi" && w3.visitedZones.includes(wp.path[wp.stop]), "đủ giờ: tới nơi, về nghỉ ngơi");
+
+// ── bản đồ lớn: nhiều chặng, Dừng chân ──
+const b0 = base();
+const sites = [...roadGraph(c).nodes.values()].filter((n) => n.area === SITE_AREA && n.region === "nam-cuong").map((n) => n.id);
+const far = sites.map((id) => [id, roadPath(c, b0, id)] as const).filter(([, r]) => r && r.length >= 4)[0];
+const pl = planTravel(c, b0, far[0], "bo", never) as TravelPlan;
+const t1 = startTravel(c, b0, pl);
+ok(journeySec(t1.travel!) === planSec(c, b0, pl) && planSec(c, b0, pl) === pl.cost * TRAVEL_SEC_PER_STAMINA, "đi bộ bản đồ lớn: thời gian = tổng thể lực × 60 giây, khớp xem trước");
+const leg0 = t1.travel!.legSec[0];
+const t2 = run(t1, leg0 + 5);
+ok(journeyLeg(t2.travel!).i === 1 && t2.exploreZone === b0.exploreZone, "qua đoạn đầu: đang ở đoạn thứ hai, chưa đổi chỗ đứng");
+ok(journeyLeft(t2.travel!) === journeySec(t1.travel!) - leg0 - 5, "thời gian còn lại đúng");
+const s1 = stopJourney(c, t2);
+const refund = t1.travel!.legCost.slice(2).reduce((a, b) => a + b, 0);
+ok(!s1.travel && s1.exploreZone === pl.path[1] && s1.stamina === t2.stamina + refund && s1.activity === "nghi", "Dừng chân: đứng ở chặng vừa qua, trả thể lực các đoạn chưa bước vào");
+const s0 = stopJourney(c, run(t1, 10));
+ok(!s0.travel && s0.exploreZone === b0.exploreZone && s0.zoneTurns === b0.zoneTurns, "Dừng chân ở đoạn đầu: quay lại chỗ xuất phát, giữ số lượt đã vượt");
+ok(travelBlock(c, t1, far[0]) === "Đang đi đường.", "đang đi: không lên kế hoạch chuyến khác");
+const ex = startTravel(c, { ...b0, activity: "tham-hiem" }, pl);
+ok(!run(ex, journeySec(ex.travel!)).travel && run(ex, journeySec(ex.travel!)).activity === "tham-hiem", "đang thám hiểm mà đi: tới nơi thám hiểm tiếp");
+
+// ── bay: nhanh hơn đi bộ theo chuyển của Cổ cánh ──
+const wing = (r: number) => ({ ...b0, rank: r, chanNguyen: 1e9, gu: [{ uid: "w", defId: r === 3 ? "eagle-wings-gu" : "thunderwings-gu", refined: true }] } as any);
+const f3 = planTravel(c, wing(3), far[0], "bay") as TravelPlan;
+ok(!("why" in f3), "có Cổ cánh tam chuyển: bay được");
+const fly3 = startTravel(c, wing(3), f3);
+ok(fly3.travel!.mode === "bay" && fly3.travel!.path.length === 2 && fly3.stamina === b0.stamina, "bay: một đoạn thẳng, không tốn thể lực");
+ok(journeySec(fly3.travel!) < planSec(c, b0, pl) && journeySec(fly3.travel!) >= TRAVEL_SEC_PER_STAMINA, "bay nhanh hơn đi bộ, tối thiểu 1 phút");
+ok(FLY_SPEED[3] === 3 && FLY_SPEED[4] === 5 && FLY_SPEED[5] === 8, "hệ số bay đã chốt 3 / 5 / 8");
+
+// ── theo thương đội: TRAVEL_STAMINA phút ──
+const car = travelTo(c, { ...base(), rank: 3 }, "thuong-doi");
+ok(car.travel && journeySec(car.travel) === TRAVEL_STAMINA * TRAVEL_SEC_PER_STAMINA && car.areaKey !== "thuong-doi", "theo thương đội: mất 30 phút, chưa tới ngay");
+const car2 = run(car, journeySec(car.travel!));
+ok(!car2.travel && car2.areaKey === "thuong-doi", "đủ giờ: tới khu thương đội");
+
+// ── offline: vẫn đi tiếp, tới nơi ──
+const off = simulateOffline(c, t1, journeySec(t1.travel!) + 60).progress;
+ok(!off.travel && off.exploreZone === pl.path[pl.stop], "tắt máy: chuyến vẫn đi, mở lại đã tới nơi");
+
+// ── save cũ: chưa có trường travel → không đang đi ──
+const old: any = { ...newProgress(c) }; delete old.travel;
+LS["ccn-save-v1"] = JSON.stringify({ version: 1, character: c, progress: old, lastSaved: Date.now() });
+ok(loadSave()?.progress.travel === null, "save cũ: travel = null");
+LS["ccn-save-v1"] = JSON.stringify({ version: 1, character: c, progress: t2, lastSaved: Date.now() });
+ok(loadSave()?.progress.travel?.t === t2.travel!.t, "đang đi mà lưu: nạp lại vẫn đang đi");
+
+console.log(fail ? `${fail} LỖI` : "journey: qua hết");
+if (fail) process.exit(1);

@@ -1,19 +1,17 @@
 // Đi đường trên bản đồ lớn (hàm thuần): các địa danh nối nhau bằng đường mòn; bấm địa danh → xem trước tuyến → đi bộ (thể lực)
-// hoặc bay bằng Cổ cánh (chân nguyên). Tới nơi ngay sau hoạt cảnh, không chờ thời gian thật. Khoá theo chuyển và vực bích.
+// hoặc bay bằng Cổ cánh (chân nguyên). Đi đường tốn thời gian thật (2026-12-16, xem journey.ts). Khoá theo chuyển và vực bích.
 // Người chơi chốt hướng 2026-12-15 (đường mòn + xem trước tuyến; Cổ di chuyển thay "cước lực"; bỏ kiểu bấm đâu đi đó).
-import { EXPLORE_EVENTS } from "../data/exploreEvents";
 import { EXPLORE_ZONES, SITE_AREA, SITE_AT, SITE_REGION, ZONE_BY_ID, areaKeyOf, zonesOf } from "../data/exploreZones";
 import { REGIONS, type RegionId } from "../data/regions";
 import { REGION_GATE_RANK, areaRegion, inRect } from "../data/worldMap";
 export { REGION_GATE_RANK };
-import { ROAD_EVENT_CHANCE, zoneLinks } from "../data/zoneLinks";
+import { ROAD_EVENT_CHANCE, TRAVEL_SEC_PER_STAMINA, zoneLinks } from "../data/zoneLinks";
 import { GU_GAME } from "../data/guGame";
-import { currentZone, exploreTurn, log, zoneEventWeight } from "./explore";
-import { capacityOf, clone, resourceWeights } from "./progression";
-import { weightedPick } from "./rng";
+import { currentZone } from "./explore";
+import { capacityOf, setActivity } from "./progression";
 import { areaBox } from "./worldFog";
-import { exitBlock } from "./zoneWalk";
-import type { Character, Progress } from "./types";
+import { exitBlock, legStamina as walkLeg, walkBlock, type WalkPlan } from "./zoneWalk";
+import type { Character, Journey, Progress } from "./types";
 
 /** Số chuyển tối thiểu để qua vực bích (xem data/worldMap.ts) */
 
@@ -34,6 +32,8 @@ export const FLY_GU = ["thunderwings-gu", "eagle-wings-gu", "arm-bone-wings-gu",
 export const RUN_GU = ["blood-steps-gu", "rainbow-light-gu", "wolf-sprint-gu", "chasing-wind-gu"] as const;
 export const FLY_RANGE_PX: Record<number, number> = { 3: 600, 4: 1000, 5: 1500 };
 export const RUN_STAMINA_MULT = 0.5;
+/** Game (người chơi chốt 2026-12-16): bay nhanh gấp mấy lần đi bộ, theo chuyển của Cổ cánh */
+export const FLY_SPEED: Record<number, number> = { 3: 3, 4: 5, 5: 8 };
 
 type Who = Pick<Character, "regionId" | "factionId">;
 /** Một chặng trên mạng đường: địa danh, hoặc vùng của khu nhà */
@@ -165,6 +165,7 @@ export interface TravelPlan {
 export function travelBlock(c: Character, p: Progress, to: string): string | null {
   const n = roadGraph(c).nodes.get(to);
   if (!n) return "Không có đường tới nơi này.";
+  if (p.travel) return "Đang đi đường."; // dừng chân trước đã
   if (to === hereId(p)) return "Đang ở đây rồi.";
   if (p.pendingEvent) return "Giải quyết sự kiện đang chờ trước đã.";
   if (p.activity === "suy-dien") return "Đang suy diễn sát chiêu — dừng lại trước đã.";
@@ -206,24 +207,51 @@ export function planTravel(c: Character, p: Progress, to: string, mode: TravelPl
   return { mode, path, stop, cost, event: false };
 }
 
-/** Tới nơi (bất biến): trạng thái đã đổi giữa lúc xem trước và lúc đi thì huỷ */
-export function commitTravel(c: Character, p: Progress, plan: TravelPlan, rand: () => number = Math.random): Progress {
+/** Giây bay một quãng thẳng: thời gian đi bộ cùng quãng (không tính độ hiểm) chia cho FLY_SPEED theo chuyển của Cổ cánh */
+function flySec(c: Character, p: Progress, to: string) {
+  const { nodes } = roadGraph(c), walkMin = dist(nodes.get(hereId(p))!, nodes.get(to)!) / ROAD_PX_PER_STAMINA;
+  return Math.max(TRAVEL_SEC_PER_STAMINA, Math.round((walkMin * TRAVEL_SEC_PER_STAMINA) / FLY_SPEED[Math.min(5, flyRank(p))]));
+}
+
+/** Thời gian (giây) của một kế hoạch, để xem trước */
+export function planSec(c: Character, p: Progress, plan: TravelPlan) {
+  if (plan.mode === "bay") return flySec(c, p, plan.path[1]);
+  let s = 0;
+  for (let i = 1; i <= plan.stop; i++) s += legStamina(c, p, plan.path[i - 1], plan.path[i]) * TRAVEL_SEC_PER_STAMINA;
+  return s;
+}
+
+/** Khởi hành (bất biến): trừ thể lực / chân nguyên, chuyển sang "Đi đường"; tới nơi do vòng tick lo (journey.ts) */
+function depart(p: Progress, j: Omit<Journey, "t" | "back">): Progress {
+  const cost = j.legCost.reduce((a, b) => a + b, 0);
+  const next = setActivity(p, "di-duong");
+  return {
+    ...next, travel: { ...j, t: 0, back: p.activity },
+    stamina: j.mode === "bo" ? next.stamina - cost : next.stamina,
+    chanNguyen: j.mode === "bay" ? next.chanNguyen - cost : next.chanNguyen,
+  };
+}
+
+/** Lên đường trên bản đồ lớn theo kế hoạch (bất biến): trạng thái đã đổi giữa lúc xem trước và lúc đi thì huỷ */
+export function startTravel(c: Character, p: Progress, plan: TravelPlan): Progress {
   if (hereId(p) !== plan.path[0] || travelBlock(c, p, plan.path[plan.stop])) return p;
   if (plan.mode === "bo" ? p.stamina < plan.cost : p.chanNguyen < plan.cost) return p;
-  const walked = plan.path.slice(0, plan.stop + 1), end = roadGraph(c).nodes.get(walked[walked.length - 1])!;
-  const next = clone(p);
-  if (plan.mode === "bo") next.stamina -= plan.cost; else next.chanNguyen -= plan.cost;
-  Object.assign(next, {
-    areaKey: end.area, exploreZone: end.id, exploreTimer: 0, zoneTurns: 0, zoneFrom: walked[walked.length - 2],
-    visitedZones: [...new Set([...p.visitedZones, ...walked])],
+  const { nodes } = roadGraph(c), path = plan.path.slice(0, plan.stop + 1);
+  const legCost = plan.mode === "bay" ? [plan.cost] : path.slice(1).map((id, i) => legStamina(c, p, path[i], id));
+  const legSec = plan.mode === "bay" ? [flySec(c, p, path[1])] : legCost.map((s) => s * TRAVEL_SEC_PER_STAMINA);
+  return depart(p, {
+    mode: plan.mode, path, areas: path.map((id) => nodes.get(id)!.area), legSec, legCost,
+    partial: plan.stop < plan.path.length - 1 && !plan.event, event: plan.event,
   });
-  const zone = currentZone(next);
-  const route = zone.kind === "duong" ? ` Phải đi ${zone.cross} lượt mới ra đầu bên kia.` : "";
-  const partial = plan.stop < plan.path.length - 1 && !plan.event ? " Hết sức, dừng chân nghỉ." : "";
-  if (!plan.event) { log(next, `${plan.mode === "bay" ? "Bay" : "Đi"} tới ${zone.name}.${route}${partial}`); return next; }
-  // biến cố dọc đường: một lượt thám hiểm ở chặng vừa tới (không trừ thêm thể lực của lượt)
-  const ev = weightedPick(EXPLORE_EVENTS.filter((e) => (e.minRank ?? 1) <= next.rank && e.id !== "yen-binh"), (e) => zoneEventWeight(zone, e), rand);
-  next.stamina += zone.stamina;
-  exploreTurn(c, next, null, resourceWeights(c), true, ev.id);
-  return next;
+}
+
+/** Đi trong khu đang ở (bất biến), theo kế hoạch của zoneWalk */
+export function startWalk(p: Progress, plan: WalkPlan): Progress {
+  if (currentZone(p).id !== plan.path[0] || walkBlock(p, plan.path[plan.stop])) return p;
+  const path = plan.path.slice(0, plan.stop + 1);
+  const legCost = path.slice(1).map((id, i) => walkLeg(ZONE_BY_ID[path[i]], ZONE_BY_ID[id]));
+  return depart(p, {
+    mode: "bo", path, areas: path.map(() => p.areaKey), legSec: legCost.map((s) => s * TRAVEL_SEC_PER_STAMINA), legCost,
+    partial: false, event: plan.event,
+  });
 }

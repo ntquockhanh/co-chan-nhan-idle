@@ -6,9 +6,10 @@ import { REGIONS } from "../../data/regions";
 import { factionById } from "../../data/factions";
 import { PATHS } from "../../data/paths";
 import { updateProgress } from "../../game/gameStore";
-import { awayFromHome, currentZone, encounterEnemy, eventBattle, pendingDef, resolveEvent, travelBlock, travelTo, zoneEventWeight, zoneGatherWeights } from "../../game/explore";
+import { awayFromHome, currentZone, villageBlock, encounterEnemy, eventBattle, pendingDef, resolveEvent, travelBlock, travelTo, zoneEventWeight, zoneGatherWeights } from "../../game/explore";
 import { LOOT_BY_ID, lootName } from "../../data/exploreLoot";
-import { ROUTE_AREAS, TRAVEL_STAMINA, areaKeyOf } from "../../data/exploreZones";
+import { ROUTE_AREAS, TRAVEL_STAMINA, ZONE_BY_ID, areaKeyOf } from "../../data/exploreZones";
+import { journeyLeft, journeyLeg, journeySec, stopJourney, tripTime } from "../../game/journey";
 import { LOCAL_AREAS } from "../../data/localAreas";
 import { GU_GAME } from "../../data/guGame";
 import { TRACK_FOLLOW, TRACK_START, atFork, forkKey, scoutSight, trackHere } from "../../game/exploreForks";
@@ -201,6 +202,32 @@ export default function ExploreTab({ c, p, onVillage }: { c: Character; p: Progr
       {exploring && !ev && <div className="xsta-step" title="Nhịp tới bước kế"><i style={{ width: `${(p.exploreTimer / EXPLORE_INTERVAL) * 100}%`, background: region.color }} /></div>}
     </div>
   );
+  /** Đang đi đường: thanh thể lực đổi thành thời gian còn lại tới nơi (ngắn dần); chỗ nút Lên đường thành nút Dừng chân */
+  const trip = p.travel;
+  const tripStop = trip && (() => {
+    const { i } = journeyLeg(trip);
+    const stopAt = i > 0 ? `Dừng chân ở ${ZONE_BY_ID[trip.path[i]]?.name ?? trip.path[i]}` : "Dừng chân, quay lại";
+    return (
+      <button type="button" className="btn xctl-go" title={stopAt} aria-label={stopAt}
+        onClick={() => updateProgress((cc, pp) => stopJourney(cc, pp))}>{i > 0 ? "Dừng chân" : "Dừng chân, quay lại"}</button>
+    );
+  })();
+  const tripBar = trip && (() => {
+    const left = journeyLeft(trip), total = journeySec(trip), dest = trip.path[trip.path.length - 1];
+    return (
+      <div className="xctl-sta is-trip" title={`${trip.mode === "bay" ? "Bay" : "Đi"} tới ${ZONE_BY_ID[dest]?.name ?? dest} · còn ${tripTime(left)}`}>
+        <div className="xsta-head">
+          <span className="xsta-seal" aria-hidden="true"><UiIcon name="clock" /></span>
+          <b className="xsta-name">Tới {ZONE_BY_ID[dest]?.name ?? dest}</b>
+          <span className="xsta-num">còn <b>{tripTime(left)}</b></span>
+        </div>
+        <div className="xsta-track" style={{ "--seg": "100%" } as CSSProperties} role="progressbar" aria-label="Thời gian còn lại"
+          aria-valuemin={0} aria-valuemax={Math.round(total)} aria-valuenow={Math.round(left)}>
+          <div className="xsta-fill" style={{ width: `${(left / total) * 100}%` }} />
+        </div>
+      </div>
+    );
+  })();
   const autoTog = (
     <label className="xctl-tog xctl-auto" title={autoTip}>
       <input type="checkbox" checked={p.autoExplore} aria-label={autoTip}
@@ -364,10 +391,14 @@ export default function ExploreTab({ c, p, onVillage }: { c: Character; p: Progr
       </div>
     </details>
   );
+  /** Chỉ vào được sơn trại khi đứng ở nơi xuất phát (Cổng sơn trại), không về nhà từ bất cứ đâu */
+  const villageWhy = villageBlock(c, p);
   const controls = <>
     <div className="zov-acts">
       <ExploreActs c={c} p={p} />
-      <button type="button" className="xact xact-village" aria-label={`Về ${faction?.name ?? "Sơn trại"}`} onClick={onVillage}>
+      <button type="button" className={`xact xact-village${villageWhy ? " is-away" : ""}`} aria-disabled={!!villageWhy}
+        aria-label={villageWhy ? `${faction?.name ?? "Sơn trại"}: ${villageWhy}` : `Về ${faction?.name ?? "Sơn trại"}`} title={villageWhy ?? undefined}
+        onClick={() => (villageWhy ? setBlock((b) => ({ text: villageWhy, n: (b?.n ?? 0) + 1 })) : onVillage())}>
         <span className="xact-seal has-art">
           {PLACE_ART["st-gia-toc"] ? <img src={PLACE_ART["st-gia-toc"]} alt="" draggable={false} /> : <UiIcon name="home" />}
         </span>
@@ -396,11 +427,11 @@ export default function ExploreTab({ c, p, onVillage }: { c: Character; p: Progr
           </span>
         </span>
         <span className="zov-sep" aria-hidden="true" />
-        <button type="button" className="btn btn-primary xctl-go" disabled={p.injured || p.stamina < zone.stamina}
+        {tripStop || <button type="button" className="btn btn-primary xctl-go" disabled={p.injured || p.stamina < zone.stamina}
           onClick={() => (outing && !outing.done ? updateProgress((_c, pp) => setActivity(pp, "tham-hiem")) : setGoalOpen(!goalOpen))}>
           {outing && !outing.done && startLabel === "Lên đường" ? `Đi tiếp · chặng ${outing.step}/${OUTING_STEPS + outing.extra}` : startLabel}
-        </button>
-        {staBar}
+        </button>}
+        {tripBar || staBar}
         <span className="zov-sep" aria-hidden="true" />
         <div className="zov-utils">
           {autoTog}
@@ -437,6 +468,7 @@ export default function ExploreTab({ c, p, onVillage }: { c: Character; p: Progr
           <div className="zov-cards">
             {/* chỉ giữ cảnh báo vì sao chưa đi được (trọng thương, bận, hết thể lực, khí huyết / chân nguyên thấp) */}
             {warn && <p key={`w${block?.n ?? 0}`} className={`xhint zov-warn${block ? " bump" : ""}`} role="status"><UiIcon name={warn.icon} />{warn.text}</p>}
+            {!warn && block && <p key={`b${block.n}`} className="xhint zov-warn bump" role="status"><UiIcon name="flag" />{block.text}</p>}
           </div>
           {badgePanel}
         </div>

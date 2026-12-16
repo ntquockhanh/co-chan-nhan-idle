@@ -81,6 +81,7 @@ export function loadSave(): SaveData | null {
     p.resumeExplore ??= false;
     p.pendingEvent ??= null;
     p.exploreForks ??= null;
+    p.travel ??= null;
     p.outing ??= null;
     p.traps ??= [];
     // 2026-12-16: bỏ mục tiêu bắt Cổ và bẫy dã Cổ (Cổ chỉ rơi từ thú)

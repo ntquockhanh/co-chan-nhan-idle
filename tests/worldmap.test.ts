@@ -31,7 +31,12 @@ ok(fogPoints(other, newProgress(other) as any).length > 0, "thế lực vực kh
 // địa danh nguyên tác trên bản đồ lớn
 import { WORLD_SITES } from '../src/data/worldSites';
 import { EXPLORE_ZONES, SITE_AREA, SITE_AT, ZONE_BY_ID, chapterRank } from '../src/data/exploreZones';
-import { REGION_GATE_RANK, commitTravel, planTravel, siteLock, travelBlock as roadBlock } from '../src/game/worldTravel';
+import { REGION_GATE_RANK, planTravel, siteLock, startTravel, travelBlock as roadBlock } from '../src/game/worldTravel';
+// đi đường tốn thời gian thật (2026-12-16): khởi hành rồi tua đủ giờ cho tới nơi
+import { journeySec, tickJourney } from '../src/game/journey';
+import { clone, resourceWeights } from '../src/game/progression';
+function arriveAll(c: any, s: any) { if (!s.travel) return s; const q: any = clone(s); tickJourney(c, q, journeySec(s.travel), resourceWeights(c)); return q; }
+const commitTravel = (c: any, p: any, plan: any) => { const s = startTravel(c, p, plan); return s === p ? p : arriveAll(c, s); };
 import { loadSave } from '../src/game/save';
 import { travelTo } from '../src/game/explore';
 const ids = WORLD_SITES.map((s) => s[0]);
@@ -52,7 +57,7 @@ ok(!!roadBlock(c, { ...p3, rank: 1 }, 'vnc-khuong-son'), '1 chuyển chưa vào 
 ok(!!roadBlock(c, { ...p3, pendingEvent: { id: 'x', at: 0 } }, 'vnc-khuong-son') && !!roadBlock(c, { ...p3, injured: true }, 'vnc-khuong-son'), 'đang có sự kiện / trọng thương không đi được');
 ok(/Vực bích/.test(siteLock(c, 4, 'vbn-lang-gia') ?? '') && siteLock(c, REGION_GATE_RANK, 'vbn-lang-gia') === null, 'vực khác: vực bích chặn tới 5 chuyển');
 ok(siteLock({ regionId: 'bac-nguyen' } as any, 4, 'vbn-lang-gia') === null, 'người Bắc Nguyên vào vực nhà không bị vực bích');
-const home = travelTo(c, { ...t, stamina: 100, activity: 'nghi' }, 'thanh-mao-son');
+const home = arriveAll(c, travelTo(c, { ...t, stamina: 100, activity: 'nghi' }, 'thanh-mao-son'));
 ok(home.areaKey === 'thanh-mao-son', 'từ địa danh theo thương đội về núi nhà');
 LS['ccn-save-v1'] = JSON.stringify({ version: 1, character: c, progress: t, lastSaved: Date.now() });
 const back = loadSave();

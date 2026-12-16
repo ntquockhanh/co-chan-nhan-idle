@@ -4,9 +4,14 @@ import { loadSave } from "../src/game/save";
 import { exploreTurn } from "../src/game/explore";
 import { WORLD_SITES } from "../src/data/worldSites";
 import { SITE_AREA, SITE_AT, SITE_REGION, ZONE_BY_ID } from "../src/data/exploreZones";
-import { FLY_RANGE_PX, RUN_STAMINA_MULT, commitTravel, flyCost, legStamina, planTravel, roadGraph, roadPath, travelBlock, type TravelPlan } from "../src/game/worldTravel";
+import { FLY_RANGE_PX, RUN_STAMINA_MULT, flyCost, startTravel, legStamina, planTravel, roadGraph, roadPath, travelBlock, type TravelPlan } from "../src/game/worldTravel";
 import { capacityOf } from "../src/game/progression";
 import { BOON_COUNT, BOON_LOOT_TURNS, BOON_WINDOW_MS, boonHere, lootBoonLeft, regionBoons } from "../src/game/siteBoons";
+// đi đường tốn thời gian thật (2026-12-16): khởi hành rồi tua đủ giờ cho tới nơi
+import { journeySec as __js, tickJourney as __tj } from "../src/game/journey";
+import { clone as __cl, resourceWeights as __rw } from "../src/game/progression";
+function __arrive(c: any, s: any, rand: () => number = Math.random) { if (!s.travel) return s; const q: any = __cl(s); __tj(c, q, __js(s.travel), __rw(c), true, rand); return q; }
+const commitTravel = (c: any, p: any, plan: any, rand: () => number = Math.random) => { const s = startTravel(c, p, plan); return s === p ? p : __arrive(c, s, rand); };
 let fail = 0; const ok = (cnd: unknown, m: string) => { if (!cnd) { fail++; console.log("FAIL", m); } else console.log("ok", m); };
 const c: any = { name: "Giáp", gender: "nam", regionId: "nam-cuong", factionId: "co-nguyet", aptitude: { percent: 50 } };
 const base = (): any => ({ ...newProgress(c), rank: 5, stamina: 200 });// ── save ──
