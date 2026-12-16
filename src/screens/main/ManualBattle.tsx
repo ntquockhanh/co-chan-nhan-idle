@@ -18,7 +18,7 @@ export const describe = (ev: BattleEvent, me: string, enemy: string): string | n
     const tgt = ev.toAlly ? ` vào ${ev.name}` : "";
     return `${who} — ${ev.skill}${tgt}: ${ev.dodged ? "bị né" : `−${ev.damage}`}${ev.crit ? " (bạo kích)" : ""}${ev.status ? ` · ${ev.status}` : ""}`;
   }
-  if (ev.type === "move") return `${ev.who ? `${ev.who} — ` : ""}Sát chiêu ${ev.name}${ev.fail ? " — thất bại, nửa chân nguyên tiêu tan" : ""}${ev.heal ? ` · hồi ${ev.heal}` : ""}${ev.shield ? ` · hộ thể ${ev.shield}` : ""}`;
+  if (ev.type === "move") return `${ev.who ? `${ev.who} — ` : ""}Sát chiêu ${ev.name}${ev.fail ? ` — thất bại, phản phệ${ev.backlash ? ` −${ev.backlash} khí huyết` : ""}${ev.cost ? `, −${ev.cost} chân nguyên` : ", nửa chân nguyên tiêu tan"}` : ""}${ev.heal ? ` · hồi ${ev.heal}` : ""}${ev.shield ? ` · hộ thể ${ev.shield}` : ""}`;
   if (ev.type === "status") return ev.text;
   if (ev.type === "escape") return (ev.who ? `${ev.who}: ` : "") + (ev.success ? `Bỏ chạy thành công (${Math.round(ev.chance * 100)}%)` : `Bỏ chạy thất bại (${Math.round(ev.chance * 100)}%)`);
   return null;
@@ -40,21 +40,30 @@ export type BattleView = ReturnType<BattleSession["view"]>;
 /** Các thẻ chiêu thức thôi động Cổ trùng (dùng chung cho trận một mình và trận tổ đội) */
 const SKILL_PAGE = 5;
 const ITEM_PAGE = 4;
+type SkillCat = "all" | "cong" | "thu" | "phu";
+const SKILL_CATS: [SkillCat, string][] = [["all", "Tất cả"], ["cong", "Công kích"], ["thu", "Thủ"], ["phu", "Phụ trợ"]];
+const normVi = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
 
 export function ActionPanel({ v, disabled, onAct, onEnd }: { v: Omit<BattleView, "events">; disabled?: boolean; onAct: (a: PlayerAction) => void; onEnd: () => void }) {
   const [skillTab, setSkillTab] = useState<"gu" | "move">(() => (v.moves.some((m) => m.ok) ? "move" : "gu"));
+  const [skillCat, setSkillCat] = useState<SkillCat>("all");
+  const [skillQuery, setSkillQuery] = useState("");
   const [skillPage, setSkillPage] = useState(0);
   const [itemPage, setItemPage] = useState(0);
 
-  // Chia riêng 2 mục: Cổ trùng (Cổ dùng được → Quyền cước → Cổ chưa đủ điều kiện) và Sát chiêu (dùng được trước)
+  const nq = normVi(skillQuery.trim());
+  const matchCat = (cat: "cong" | "thu" | "phu") => skillCat === "all" || skillCat === cat;
+  const matchText = (...parts: string[]) => !nq || parts.some((p) => normVi(p).includes(nq));
+
+  // Chia riêng 2 mục: Cổ trùng (Cổ dùng được → Quyền cước → Cổ chưa đủ điều kiện) và Sát chiêu (dùng được trước), lọc theo nhóm + tìm tên
   const guCards = [
-    ...v.gus.filter((g) => g.ok).map((g) => ({ kind: "gu" as const, g })),
-    { kind: "fist" as const },
-    ...v.gus.filter((g) => !g.ok).map((g) => ({ kind: "gu" as const, g })),
+    ...v.gus.filter((g) => g.ok && matchCat(g.cat) && matchText(g.name, g.skill)).map((g) => ({ kind: "gu" as const, g })),
+    ...(matchCat("cong") && matchText("Quyền cước", "Đánh tay") ? [{ kind: "fist" as const }] : []),
+    ...v.gus.filter((g) => !g.ok && matchCat(g.cat) && matchText(g.name, g.skill)).map((g) => ({ kind: "gu" as const, g })),
   ];
   const moveCards = [
-    ...v.moves.filter((m) => m.ok).map((m) => ({ kind: "move" as const, m })),
-    ...v.moves.filter((m) => !m.ok).map((m) => ({ kind: "move" as const, m })),
+    ...v.moves.filter((m) => m.ok && matchCat(m.cat) && matchText(m.name)).map((m) => ({ kind: "move" as const, m })),
+    ...v.moves.filter((m) => !m.ok && matchCat(m.cat) && matchText(m.name)).map((m) => ({ kind: "move" as const, m })),
   ];
   const activeCards = skillTab === "move" ? moveCards : guCards;
   const moveReady = v.moves.some((m) => m.ok);
@@ -107,6 +116,26 @@ export function ActionPanel({ v, disabled, onAct, onEnd }: { v: Omit<BattleView,
         </div>
       </div>
 
+      {/* Bộ lọc Công kích / Thủ / Phụ trợ + tìm kiếm nhanh tên Cổ / Sát chiêu */}
+      <div className="bskill-filter-row">
+        <div className="bskill-cats" role="group" aria-label="Lọc loại chiêu">
+          {SKILL_CATS.map(([id, label]) => (
+            <button key={id} type="button" className={`bskill-cat${skillCat === id ? " on" : ""}`}
+              onClick={() => { setSkillCat(id); setSkillPage(0); }}>
+              {label}
+            </button>
+          ))}
+        </div>
+        <div className="bskill-search">
+          <input type="text" value={skillQuery} placeholder={skillTab === "move" ? "Tìm sát chiêu…" : "Tìm Cổ / chiêu…"}
+            aria-label="Tìm tên Cổ hoặc sát chiêu"
+            onChange={(e) => { setSkillQuery(e.target.value); setSkillPage(0); }} />
+          {skillQuery && (
+            <button type="button" className="bskill-search-x" aria-label="Xóa từ khóa" onClick={() => { setSkillQuery(""); setSkillPage(0); }}>✕</button>
+          )}
+        </div>
+      </div>
+
       {v.fuse && (
         <div className="bskill-extra">
           <span>
@@ -133,7 +162,11 @@ export function ActionPanel({ v, disabled, onAct, onEnd }: { v: Omit<BattleView,
       )}
 
       {shownSkills.length === 0 ? (
-        <div className="bskill-empty">Chưa trang bị sát chiêu nào. Có thể chuyển sang mục Cổ trùng để ra đòn.</div>
+        <div className="bskill-empty">
+          {skillQuery || skillCat !== "all"
+            ? "Không tìm thấy Cổ / sát chiêu khớp bộ lọc."
+            : "Chưa trang bị sát chiêu nào. Có thể chuyển sang mục Cổ trùng để ra đòn."}
+        </div>
       ) : (
         <div className="bskill-grid">
           {shownSkills.map((item) => {
@@ -316,6 +349,16 @@ export default function ManualBattle({ c, p, enemy, onFinish, onCancel, auto = f
                 <span>Tâm lực {Math.round(v.tam)}/{v.tamMax}{v.maxActions > 1 ? ` · ${v.maxActions} việc/lượt` : ""}</span>
                 {v.allies.length > 0 && <span> · Thú hộ vệ {v.screen}</span>}
               </div>
+              {v.player.effects.length > 0 && (
+                <div className="bdark-effects" aria-label="Hiệu ứng hiện tại của nhân vật">
+                  {v.player.effects.map((ef, i) => (
+                    <span key={i} className={`beff is-${ef.kind}`} title={`${ef.kind === "buff" ? "Có lợi" : "Bất lợi"}: ${ef.name} — ${ef.detail}`}>
+                      <b>{ef.kind === "buff" ? "▲" : "▼"} {ef.name}</b>
+                      <small>{ef.detail}</small>
+                    </span>
+                  ))}
+                </div>
+              )}
               {v.passives.length > 0 && (
                 <div className="bdark-passives">
                   {v.passives.slice(0, 2).map((pg) => (
@@ -363,6 +406,16 @@ export default function ManualBattle({ c, p, enemy, onFinish, onCancel, auto = f
                 <span>Chiêu thức:</span>
                 <b>⚔ {v.enemy.skill}</b>
               </div>
+              {v.enemy.effects.length > 0 && (
+                <div className="bdark-effects" aria-label="Hiệu ứng hiện tại của đối thủ">
+                  {v.enemy.effects.map((ef, i) => (
+                    <span key={i} className={`beff is-${ef.kind}`} title={`${ef.kind === "buff" ? "Có lợi" : "Bất lợi"}: ${ef.name} — ${ef.detail}`}>
+                      <b>{ef.kind === "buff" ? "▲" : "▼"} {ef.name}</b>
+                      <small>{ef.detail}</small>
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
 

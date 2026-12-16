@@ -20,7 +20,7 @@ import { beastTrait } from "../data/beastTraits";
 import type { PathId } from "../data/paths";
 import { mainPath, realmMult } from "../game/paths";
 import { PET_ATK_MULT, bypassCount, TAM_LUC_EXTRA_COST, beastStats, extraActions, maxTamLuc, petActCost } from "../game/noDao";
-import { MOVE_BY_ID, MOVE_FAIL_COST, MOVE_SUPPORT_WEAR, TAM_TAM_COST, TAM_TAM_ID, TAM_TAM_LEAVE_TURNS, TAM_TAM_SHOCK_TURNS, type KillerMoveDef } from "../data/killerMoves";
+import { MOVE_BY_ID, MOVE_FAIL_COST, MOVE_FAIL_HP_PCT, MOVE_SUPPORT_WEAR, TAM_TAM_COST, TAM_TAM_ID, TAM_TAM_LEAVE_TURNS, TAM_TAM_SHOCK_TURNS, type KillerMoveDef } from "../data/killerMoves";
 import { failChance, matchMove, mixInfo, moveCostRatio, moveWear, profPower } from "../game/killerMoves";
 import type { GuInstance } from "../game/types";
 
@@ -99,7 +99,7 @@ export type BattleEvent =
   | { type: "attack"; actor: Side; skill: string; damage: number; crit: boolean; dodged?: boolean; targetHp: number; name?: string; toAlly?: boolean; status?: string; who?: string }
   | { type: "escape"; success: boolean; chance: number; who?: string }
   /** thi triển sát chiêu; các đòn đánh của nó theo sau dưới dạng "attack" mang tên chiêu */
-  | { type: "move"; name: string; fail: boolean; heal?: number; shield?: number; playerHp: number; who?: string }
+  | { type: "move"; name: string; fail: boolean; backlash?: number; cost?: number; heal?: number; shield?: number; playerHp: number; who?: string }
   /** trạng thái: choáng mất lượt, sát thương / hồi máu theo lượt (hp = máu sau đó của `target`) */
   | { type: "status"; text: string; target?: Side; hp?: number }
   | { type: "end"; winner: "player" | "enemy"; outcome: BattleOutcome; reward: number; essenceUsed: number };
@@ -432,7 +432,14 @@ export function createBattle(c: Character, p: Progress, enemyDef: EnemyDef, rand
     for (const [k, n] of Object.entries(d.items ?? {})) itemsUsed[k] = (itemsUsed[k] ?? 0) + n;
     mv.cd = d.cooldown;
     const u = (moveUses[d.id] ??= { ok: 0, fail: 0 });
-    if (fail) { u.fail++; addXp(defOf(mv.parts[0]).path, XP_MOVE_FAIL); events.push({ type: "move", name: d.name, fail: true, playerHp: P.hp, who: link ? P.name : undefined }); return; }
+    if (fail) {
+      u.fail++;
+      addXp(defOf(mv.parts[0]).path, XP_MOVE_FAIL);
+      const backlash = Math.max(1, Math.round(P.maxHp * MOVE_FAIL_HP_PCT));
+      P.hp = Math.max(0, P.hp - backlash);
+      events.push({ type: "move", name: d.name, fail: true, backlash, cost: Math.round(cost), playerHp: P.hp, who: link ? P.name : undefined });
+      return;
+    }
     u.ok++;
     const corePath = defOf(mv.parts[0]).path;
     addXp(corePath, XP_MOVE_CORE);
@@ -731,15 +738,48 @@ export function createBattle(c: Character, p: Progress, enemyDef: EnemyDef, rand
         essence -= cost; essenceUsed += cost;
         for (const u of uids) guWear[u] = (guWear[u] ?? 0) + MOVE_SUPPORT_WEAR;
         const mu = (moveUses[moveId] ??= { ok: 0, fail: 0 });
-        if (fail) mu.fail++; else mu.ok++;
+        if (fail) {
+          mu.fail++;
+          const backlash = Math.max(1, Math.round(P.maxHp * MOVE_FAIL_HP_PCT));
+          P.hp = Math.max(0, P.hp - backlash);
+        } else mu.ok++;
       },
       shock(turns: number) { P.st.soulShock = { turns, power: 0, src: 0 }; },
     },
     /** Ảnh chụp trạng thái cho giao diện tự thao tác */
     view() {
+      const playerEffects: { kind: "buff" | "debuff"; name: string; detail: string }[] = [];
+      const enemyEffects: { kind: "buff" | "debuff"; name: string; detail: string }[] = [];
+      const pushStatus = (
+        list: { kind: "buff" | "debuff"; name: string; detail: string }[],
+        st: Partial<Record<StatusId, { turns: number; power: number; src: number }>>,
+        maxHp: number,
+      ) => {
+        for (const [k, s] of Object.entries(st) as [StatusId, { turns: number; power: number; src: number }][]) {
+          if (!s || s.turns <= 0) continue;
+          const lbl = `${STATUS_LABEL[k]} (${s.turns}t)`;
+          if (k === "regen") list.push({ kind: "buff", name: lbl, detail: `Hồi +${Math.max(1, Math.round(maxHp * s.power))} HP/lượt` });
+          else if (k === "shield") list.push({ kind: "buff", name: lbl, detail: "Tạo lớp hộ thể chống đòn" });
+          else if (k === "stun") list.push({ kind: "debuff", name: lbl, detail: "Mất lượt hành động" });
+          else if (k === "slow") list.push({ kind: "debuff", name: lbl, detail: `−${Math.round(s.power * 100)}% sát thương gây ra` });
+          else if (k === "freeze") list.push({ kind: "debuff", name: lbl, detail: `−${Math.round(s.power * 100)}% công & −${Math.round(s.power * 100)}% né` });
+          else if (k === "burn") list.push({ kind: "debuff", name: lbl, detail: `Mất ~${Math.max(1, Math.round(s.src * s.power))} HP/lượt` });
+          else if (k === "poison") list.push({ kind: "debuff", name: lbl, detail: `Mất ~${Math.max(1, Math.round(s.src * s.power))} HP/lượt (xuyên thủ)` });
+          else if (k === "bleed") list.push({ kind: "debuff", name: lbl, detail: `Mất ~${Math.max(1, Math.round(s.src * s.power))} HP/lượt` });
+          else if (k === "defDown") list.push({ kind: "debuff", name: lbl, detail: `−${Math.round(s.power * 100)}% phòng thủ` });
+          else if (k === "soulShock") list.push({ kind: "debuff", name: lbl, detail: "Thú nô dịch mất kiểm soát" });
+        }
+      };
+      if (P.shield > 0) playerEffects.push({ kind: "buff", name: "Hộ thể", detail: `Đỡ ${Math.round(P.shield)} sát thương` });
+      if (dodgeLeft > 0 && dodgeBuff > 0) playerEffects.push({ kind: "buff", name: `Tăng né (${dodgeLeft}t)`, detail: `+${Math.round(dodgeBuff * 100)}% né tránh` });
+      if (cutLeft > 0 && cutRatio > 0) playerEffects.push({ kind: "buff", name: `Tiết nguyên (${cutLeft})`, detail: `−${Math.round(cutRatio * 100)}% chân nguyên chiêu tới` });
+      pushStatus(playerEffects, P.st, P.maxHp);
+      if (E.shield > 0) enemyEffects.push({ kind: "buff", name: "Hộ thể", detail: `Đỡ ${Math.round(E.shield)} sát thương` });
+      pushStatus(enemyEffects, E.st, E.maxHp);
+
       return {
-        player: { hp: P.hp, maxHp: P.maxHp, shield: P.shield, st: { ...P.st } },
-        enemy: { name: E.name, rank: E.rank, king: !!E.king, hp: E.hp, maxHp: E.maxHp, shield: E.shield, st: { ...E.st }, path: E.path, skill: E.skill },
+        player: { hp: P.hp, maxHp: P.maxHp, shield: P.shield, st: { ...P.st }, effects: playerEffects },
+        enemy: { name: E.name, rank: E.rank, king: !!E.king, hp: E.hp, maxHp: E.maxHp, shield: E.shield, st: { ...E.st }, effects: enemyEffects, path: E.path, skill: E.skill },
         allies: allies.map((a) => ({ name: a.name, hp: a.hp, maxHp: a.maxHp, controlled: controlled(a) })),
         tam, tamMax: maxTamLuc(p), bypass: bypassNow(), screen: allies.filter(controlled).length, actions: actionsThisTurn, maxActions, extraCost: TAM_LUC_EXTRA_COST, canExtra: awaiting && actionsThisTurn > 0 && canExtra(),
         essence, cap, events,
@@ -761,7 +801,8 @@ export function createBattle(c: Character, p: Progress, enemyDef: EnemyDef, rand
           if (cb.ctrl?.slow) mods.push({ text: `−${Math.round(cb.ctrl.slow * 100)}% Công địch`, tone: "plus" });
           if (cb.ctrl?.dodge) mods.push({ text: `+${Math.round(cb.ctrl.dodge * 100)}% Né`, tone: "plus" });
           if (eff < 0.99) mods.push({ text: `−${Math.round((1 - eff) * 100)}% Hiệu quả`, tone: "minus" });
-          return { uid: g.uid, defId: g.defId, path: def.path, name: def.name, skill: cb.skill, cost: Math.round(guCost(g)), ok: guUsable(g), wearLeft: Math.max(0, g.durability - (guWear[g.uid] ?? 0)), mods };
+          const cat: "cong" | "thu" | "phu" = cb.ctrl?.dodge ? "thu" : cb.ctrl ? "phu" : "cong";
+          return { uid: g.uid, defId: g.defId, path: def.path, name: def.name, skill: cb.skill, cat, cost: Math.round(guCost(g)), ok: guUsable(g), wearLeft: Math.max(0, g.durability - (guWear[g.uid] ?? 0)), mods };
         }),
         passives: (p.gu ?? []).filter((g) => g.refined && (defOf(g).passive || defOf(g).guard)).map((g) => {
           const def = defOf(g);
@@ -779,7 +820,12 @@ export function createBattle(c: Character, p: Progress, enemyDef: EnemyDef, rand
           if (eff < 0.99) tags.push({ text: `−${Math.round((1 - eff) * 100)}% Đói/Mòn`, tone: "minus" });
           return { uid: g.uid, name: def.name, tags };
         }).filter((x) => x.tags.length > 0),
-        moves: armed.map((m) => ({ id: m.def.id, name: m.def.name, cd: Math.max(0, m.cd), cost: Math.round(cap * m.ratio * (cutLeft > 0 ? 1 - cutRatio : 1)), ok: moveReadyNow(m), guard: isGuard(m.def), fail: Math.round((failChance(m.prof) + m.failAdd) * 100) })),
+        moves: armed.map((m) => {
+          const guard = isGuard(m.def);
+          const e = m.def.effect;
+          const cat: "cong" | "thu" | "phu" = guard || !!e.shield ? "thu" : (e.costCut || !isAttack(m.def)) ? "phu" : "cong";
+          return { id: m.def.id, name: m.def.name, cat, cd: Math.max(0, m.cd), cost: Math.round(cap * m.ratio * (cutLeft > 0 ? 1 - cutRatio : 1)), ok: moveReadyNow(m), guard, fail: Math.round((failChance(m.prof) + m.failAdd) * 100) };
+        }),
         items: BATTLE_HEAL_ITEMS().filter((i) => itemLeft(i.id) > 0).map((i) => ({ id: i.id, name: i.name, left: itemLeft(i.id), heal: Math.round(P.maxHp * (i.heal ?? 0)) })),
         escape: Math.round(escapeChance(P.speed, E.speed) * 100),
         fuse: sh && p.moves?.known?.[TAM_TAM_ID] != null ? {

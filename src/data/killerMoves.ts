@@ -225,6 +225,7 @@ export const TACTIC_LABEL: Record<Tactic, { name: string; desc: string }> = {
 export const MOVE_FAIL_MAX = 0.4;          // thuần thục 0: 40% thất bại
 export const MOVE_FAIL_FREE_AT = 60;       // thuần thục từ 60 không còn thất bại
 export const MOVE_FAIL_COST = 0.5;         // thất bại: tiêu tan một nửa chân nguyên của chiêu
+export const MOVE_FAIL_HP_PCT = 0.08;      // thất bại: phản phệ mất 8% khí huyết tối đa (nguyên tác: sát chiêu hỏng tổn thương thân thể)
 export const MOVE_PROF_COST_CUT = 0.2;     // thuần thục 100: giảm 20% chi phí
 export const MOVE_PROF_POWER = 0.15;       // thuần thục 100: +15% uy lực
 export const MOVE_PROF_GAIN = 3;           // thuần thục mỗi lần thi triển thành công (giảm dần khi đã cao)

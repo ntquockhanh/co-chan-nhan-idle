@@ -467,3 +467,8 @@ Mẫu: `- 2026-12-08 [A] …`
 - Tinh chỉnh bảng màu 5 bậc phẩm cấp theo sắc khoáng thạch nguyên tác trên nền giấy Tuyên (`itemRarity.ts`, `styles.css`).
 - Khóa di chuyển bản đồ & hoạt động xung đột khi đang lên đường/bận (`ExploreTab.tsx`, `worldTravel.ts`, `zoneWalk.ts`, `inheritance.ts`, `lair.ts`, Tam Vương); thêm nút `Tự chiến` khi gặp dã thú (`OutingPicker.tsx`, `ExploreTab.tsx`).
 - Bắt buộc ở sơn trại mới được nhận/trả nhiệm vụ và khóa mọi nút `goTo` đi tắt vào trại khi đang ở ngoài (`home.ts`, `questBoard.ts`, `mainQuest.ts`, `MainScreen.tsx`, `QuestTracker.tsx`, `QuestTab.tsx`, `MainQuestCard.tsx`, `ItemHelpModal.tsx`, `SceneDialog.tsx`).
+
+### 2026-12-16 · [B] Nâng cấp chiến đấu, Khách điếm 6 mỹ nữ và nhạc nền toàn game
+- Chiến đấu (`killerMoves.ts`, `battle.ts`, `ManualBattle.tsx`): sát chiêu hỏng phản phệ 8% khí huyết + 50% chân nguyên; thêm bộ lọc Công/Thủ/Phụ trợ, ô tìm tên Cổ/sát chiêu và chú thích hiệu ứng có lợi/bất lợi cho 2 bên.
+- Khách điếm (`InnCard.tsx`, `src/assets/art/inn/my-nu-1..6.png`, `meduko-healed.mp3`): tạo hình 6 mỹ nữ che mặt (6 khuôn mặt, 6 kiểu tóc, 6 y phục khác nhau) kèm tương tác troll Nhã Gian VIP.
+- Nhạc nền chung (`BgmPlayer.tsx`, `App.tsx`, `src/assets/audio/bgm.mp3`): luôn tự động phát và lặp lại xuyên suốt game kèm nút tắt/mở và chỉnh âm lượng.

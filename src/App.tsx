@@ -8,6 +8,7 @@ import CreateCharacter from "./screens/CreateCharacter";
 import Awakening from "./screens/Awakening";
 import RegionSelect from "./screens/RegionSelect";
 import MainScreen from "./screens/MainScreen";
+import BgmPlayer from "./screens/BgmPlayer";
 import { useVeil } from "./screens/Veil";
 import { DEBUG_ENABLED } from "./debug/debugState";
 import { clearSave } from "./game/save";
@@ -40,7 +41,7 @@ export default function App() {
   // mọi lần chuyển bước đi qua màn loading để không khựng
   const go = (s: Step) => veiled(() => setStep(s));
 
-  return <>{screen()}{veil}{DEBUG_ENABLED && <button className="dbg-fab dbg-reset" onClick={restart}>Xoá save</button>}</>;
+  return <>{screen()}{veil}<BgmPlayer />{DEBUG_ENABLED && <button className="dbg-fab dbg-reset" onClick={restart}>Xoá save</button>}</>;
 
   function screen() {
     if (state.character && state.progress) return <MainScreen />;
