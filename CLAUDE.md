@@ -85,9 +85,9 @@ Phần **B** là quy ước riêng của repo.
 
 ---
 
-## C. Làm việc song song (hai trợ lý Claude)
+## C. Làm việc song song (Claude và Gemini)
 
-Repo có hai trợ lý cùng làm: **[A]** (cơ chế, logic, cân bằng) và **[B]** (prompt ảnh Gemini, nội dung mới, giao diện được giao).
+Repo có hai trợ lý cùng làm: **[A]** = Claude (cơ chế, logic, cân bằng) và **[B]** = Gemini (prompt ảnh Gemini, nội dung mới, giao diện được giao).
 **Trước khi làm bất cứ việc gì, đọc `docs/collab/BAT-DAU.md`.** Tóm tắt:
 - Nhận việc trong `docs/collab/BANG-VIEC.md` (ghi file sẽ sửa); không sửa file bên kia đang nhận.
 - Đọc lại file ngay trước khi ghi; file nóng (`types.ts`, `progression.ts`, `save.ts`, `guGame.ts`, `styles.css`, `battle.ts`) sửa nhỏ và ghi nhật ký.

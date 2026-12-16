@@ -421,3 +421,7 @@ Mẫu: `- 2026-12-08 [A] …`
 ### 2026-12-16 · [A] Nút "Sở hữu tất cả" không bật bảng luyện hóa
 - `debugState.ts`: thêm cờ một lần `debugSkipAwaken`; `DebugPanel.tsx` bật cờ trước khi thêm Cổ; `MainScreen.tsx` gặp cờ thì bỏ qua cả bảng "Luyện hóa thành công" lẫn toast cho lần đổi đó.
 - Đã thử bằng playwright: bấm nút → save có 485 Cổ, không hiện bảng, không lỗi console.
+
+### 2026-12-16 · [A] Dọn art-jobs, sửa tài liệu làm song song
+- Xoá 73 file việc đã `xong` / `bỏ` trong `art-jobs/` (còn trong lịch sử git). Còn lại BD-BAC-NGUYEN-2, BD-DONG-HAI-2 (`đã tạo`, chưa đưa vào game).
+- `BAT-DAU.md`: bỏ đường dẫn cứng `E:\co-chan-nhan` (repo clone nhiều máy, đường dẫn tính từ gốc repo; khác máy thì pull trước, đẩy sau). [A] = Claude, [B] = Gemini (cả mục C `CLAUDE.md`). Chờ người chơi chốt lại việc của [B].

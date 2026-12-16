@@ -1,4 +1,4 @@
-# Bắt đầu — hai trợ lý Claude làm song song
+# Bắt đầu — hai trợ lý (Claude và Gemini) làm song song
 
 Đọc file này trước khi làm bất cứ việc gì trong repo. Đọc xong thì đọc tiếp `QUYET-DINH.md`, `BANG-VIEC.md` và 10 dòng cuối `NHAT-KY.md`.
 
@@ -6,8 +6,8 @@
 
 | Ký hiệu | Ai | Phụ trách chính | Được sửa |
 |---|---|---|---|
-| **[A]** | Claude tài khoản cũ (đang nối thư mục `E:\co-chan-nhan`) | Cơ chế, logic `src/game/`, cân bằng, save, chiến đấu, các màn phức tạp | Mọi nơi, nhưng phải nhận việc trong `BANG-VIEC.md` |
-| **[B]** | Claude tài khoản mới | Prompt ảnh cho Gemini và đưa ảnh vào game; tạo nội dung mới (Cổ, cổ phương, vật liệu, bản đồ, vùng, thú, sự kiện); giao diện được giao | `src/data/`, `src/assets/art/`, `public/art/`, file map ảnh, `src/screens/` khi đã nhận việc, `docs/` |
+| **[A]** | Claude | Cơ chế, logic `src/game/`, cân bằng, save, chiến đấu, các màn phức tạp | Mọi nơi, nhưng phải nhận việc trong `BANG-VIEC.md` |
+| **[B]** | Gemini | Prompt ảnh cho Gemini và đưa ảnh vào game; tạo nội dung mới (Cổ, cổ phương, vật liệu, bản đồ, vùng, thú, sự kiện); giao diện được giao | `src/data/`, `src/assets/art/`, `public/art/`, file map ảnh, `src/screens/` khi đã nhận việc, `docs/` |
 
 Vai chỉ là mặc định. Người chơi có thể giao việc khác cho bất kỳ bên nào — giao thế nào làm thế ấy.
 
@@ -21,7 +21,8 @@ Vai chỉ là mặc định. Người chơi có thể giao việc khác cho bấ
 
 ## Cách làm song song
 
-- **Cùng một thư mục** `E:\co-chan-nhan`, cùng nhánh `main`. Người chơi tự đẩy lên GitHub bằng `push.bat`.
+- **Cùng một repo**, cùng nhánh `main`. Repo có thể clone ở nhiều máy nên thư mục gốc mỗi máy một khác: mọi đường dẫn trong tài liệu tính từ gốc repo, không ghi ổ đĩa / đường dẫn tuyệt đối. Người chơi tự đẩy lên GitHub bằng `push.bat`.
+- **Hai bên ở hai máy khác nhau:** kéo bản mới (`git pull`) trước khi nhận việc, đẩy lên sau khi xong để bên kia thấy `BANG-VIEC.md` / `NHAT-KY.md` mới nhất.
 - **Nhận việc** bằng một dòng trong `BANG-VIEC.md` trước khi bắt đầu: ai, việc gì, các file sẽ sửa. Xong việc thì chuyển dòng xuống mục "Đã xong".
 - **File nóng** (hai bên hay cùng sửa): `src/game/types.ts`, `src/game/progression.ts`, `src/game/save.ts`, `src/data/guGame.ts`, `src/styles.css`, `src/combat/battle.ts`. Với các file này: sửa nhỏ, đọc lại ngay trước khi ghi, ghi xong báo trong `NHAT-KY.md`. Nếu bên kia đang nhận file đó thì nhắn qua người chơi thay vì sửa.
 - **Thêm, không sửa chéo:** nội dung mới nên thêm thành mục mới hoặc file mới (ví dụ `src/data/recipesNgu.ts`) thay vì viết lại mục cũ của bên kia.
