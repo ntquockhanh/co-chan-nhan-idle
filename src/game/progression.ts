@@ -87,7 +87,7 @@ export function newProgress(c: Character): Progress {
     hp: 0, injured: false, healTimer: 0, deathCount: 0, lastDeath: null,
     stamina: 0, autoExplore: true, autoFight: false, resumeExplore: false, pendingEvent: null, exploreForks: null, exploreMode: "tranh", quests: newQuestState(1, areaKeyOf(c)),
     trade: { bought: {}, bids: {}, auctionSession: null, sold: {}, listings: [] }, knownRecipes: [...DEFAULT_RECIPES],
-    areaKey: areaKeyOf(c), exploreZone: defaultZoneId(areaKeyOf(c)), visitedZones: [defaultZoneId(areaKeyOf(c))], zoneTurns: 0, zoneFrom: null, track: null, travel: null, villageArrived: false, outing: null, traps: [], beastLore: {}, boonTurns: { key: "", n: 0 },
+    areaKey: areaKeyOf(c), exploreZone: defaultZoneId(areaKeyOf(c)), visitedZones: [defaultZoneId(areaKeyOf(c))], zoneTurns: 0, zoneFrom: null, track: null, travel: null, villageArrived: false, outing: null, traps: [], beastLore: {}, spawnClaims: [], soloAt: null, boonTurns: { key: "", n: 0 },
     mainQuest: { step: 0, counts: [], seen: false }, seenHelp: [], rocks: [], denOffer: null,
     moves: newMoveState(),
     paths: newPathState(),

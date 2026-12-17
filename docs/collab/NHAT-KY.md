@@ -487,3 +487,68 @@ Mẫu: `- 2026-12-08 [A] …`
 - Tích hợp 10 cảnh sơn thủy thủy mặc động từ `Leonxlnx/shanshui` (MIT) vào `src/art/shanshui/`, tối ưu `texSubImage2D` và hỗ trợ phát video vòng lặp giải mã phần cứng (`shanshuiMedia.ts`, `ShanshuiCanvas.tsx`); xuất và gắn video `s09.webm` + `s09-poster.jpg` cho Màn hình Tiêu đề (`TitleScreen.tsx`) và nền Bế quan tu luyện (`CultivationTab.tsx`), cùng nền sân đấu theo Ngũ Vực (`BattleStage.tsx`).
 - Nâng cấp chuyển cảnh `Veil.tsx` sang hiệu ứng Mây Phủ (4 tầng mây + 15 câu tu tiên/tu ma nguyên tác), gắn cho chuyển cảnh trong `MainScreen.tsx`, bỏ màn chờ boot trong `index.html`.
 - Thêm âm thanh cổ phong tổng hợp Web Audio (`ancientSfx.ts`: gió mây, cổ tranh, chuông đồng) và mở rộng trang `?fx=1` (`PixelFxShowcase.tsx`, `ShanshuiLibGallery.tsx`) với 4 tab: 10 cảnh sơn thủy (kèm xuất video), chuyển cảnh & âm thanh + 12 module vẽ trực tiếp, 26 FX đang dùng và 244 FX của `pixelfx`.
+
+### 2026-12-18 · [A] Thử nghiệm: người chơi Nam Cương dùng riêng tranh vực làm bản đồ lớn
+- `maps/nam-cuong.jpg`: ảnh 2:1 của người chơi, thu vào khung 1536×1024 (dải mây trên dưới), đã xoá dấu Gemini.
+- `worldMap.ts`: `SOLO_MAP` (tranh, khung nhìn), `SOLO_SITE_AT` + `siteAt()` (18 địa danh đặt lại theo ghi chú người chơi, chỉ cho người chơi vực đó); `areaRect` dùng tranh riêng cho khu của vực nhà. Thanh Mao Sơn chuyển về thác nước góc đông nam; ghim thế lực, khu, nhãn (`regionMaps.ts`, `regionLabels.ts` có `on`) theo ghi chú.
+- `WorldMap.tsx`: bản đồ riêng thay tranh Ngũ Vực / tranh khu, ẩn vực khác, ghi tên chưa có điểm đến; `useWorldCamera` nhận khung `bounds`; la bàn lấy vực nhà.
+- `worldTravel.ts`: cổng khu nối thêm tới địa danh gần nhất có chuyển thấp nhất của vực (không có thì tam / tứ chuyển Nam Cương kẹt hết đường). Test: nâng thể lực mẫu siteTrip 200 → 400, journey chọn nơi tam chuyển.
+- Bỏ lớp "khu" trên bản đồ riêng (người chơi chọn "rải vùng ra bản đồ"): mọi vùng của các khu trong vực vẽ như địa danh, có tên; không còn huy hiệu khu, không còn nút Cổng sơn trại (cổng gộp vào huy hiệu sơn trại, luôn hiện). Vùng rải rộng hơn (`SOLO_AREA_W = 240`); thể lực đi giữa hai vùng cùng khu vẫn tính theo cỡ khu thường (`areaBaseW`), vực khác không đổi.
+- Cổng khu nhà gộp hẳn vào sơn trại: huy hiệu sơn trại đặt đúng chỗ cổng (`villageLocalPos`), thanh đáy ghi tên gia tộc thay "Cổng sơn trại" (`placeName` trong `worldMap.ts`, dùng ở `ExploreTab.tsx`). Đã xem khung 390×844 với save Cổ Nguyệt và Võ gia, không lỗi console.
+- Thú và Cổ trên bản đồ (người chơi chốt: bỏ chấm nhỏ, ai tới trước được trước, giới hạn = khung giờ + thể lực + chuyển, bỏ thám hiểm theo lượt ở bản đồ riêng): `game/spawns.ts` (hàm thuần, hạt giống vực + khung 2 giờ, bản ghi `SpawnClaim`), trường save `spawnClaims`, `reachableNodes` (chỉ hiện chỗ có đường), ảnh dã thú / Cổ / vật liệu trên bản đồ, thẻ Đi tới / Săn / Bắt / Nhặt, HelpTip `thu-co-ban-do`; ẩn nút Lên đường, tắt luật vượt đường farm trên bản đồ riêng. Test `tests/spawns.test.ts`.
+- CLAUDE.md: bỏ chữ "idle" theo yêu cầu người chơi.
+- Chờ người chơi chốt: 27 địa danh nguyên tác chưa ghi chú vẫn ở toạ độ cũ; Cự Vũ Sơn ghép với Tụ Vũ sơn.
+- Bản đồ riêng Nam Cương, đợt sau:
+  - Thú / vật phẩm rải theo lưới khắp tranh, chừa lề viền (`SPAWN_CELL` 55, `SPAWN_REACH` 200, `SPAWN_EDGE` 90, `SPAWN_BEAST_SHARE` 0.5, trong `spawns.ts`). Mỗi con gắn với chỗ gần nhất có vị trí cố định; khu nhà chung nc-* thì bỏ.
+  - Tầm nhìn nhỏ: dùng `soloSight` (`worldTravel.ts`) và `SOLO_SIGHT` / `SOLO_FRONTIER` (`worldMap.ts`). Mỗi chỗ đã tới hé thêm 2 chỗ gần nhất chưa tới nên không bị kẹt.
+  - Bỏ đường nối: đi thẳng một đoạn tới chỗ đã thấy. Chỗ còn sương thì chặn.
+  - Chỉ hiện con nằm ở chỗ đã hết sương và đủ điều kiện, không còn hình khoá.
+  - Phóng to tối đa bằng mức tranh khu vừa khung; thu nhỏ vẫn được.
+  - Bảng dev: "Mở hết vùng" thành nút bật/tắt (tắt thì trả lại số cũ). Khi bật, mở thêm các địa danh trong vực.
+  - Test journey / siteTrip tắt bản đồ riêng để thử luật đường nhiều chặng. Test worldmap coi như đã đi khắp vực.
+  - Sửa lỗi "mới vào xung quanh không có gì":
+    - Vị trí thú / vật phẩm tính theo nhân vật, nên khu nhà chung nằm ở ấn của từng người. Id kèm tên chỗ.
+    - Chỗ nào lưới chưa phủ thì được bù 1 món (`SPAWN_PAD` 24).
+    - Chỗ hé ra chỉ chọn trong chỗ có món.
+    - Hiện con thuộc chỗ đã thấy. `SPAWN_REACH` 200 → 120.
+  - Bảng dev có thêm nút "Về mặc định": `newProgress(c)`, giữ nhân vật, tắt các nút dev đang bật.
+  - Thời gian đi trên bản đồ riêng tính thẳng theo quãng đường: `SOLO_WALK_SEC_PER_PX` 1.5, tối thiểu `SOLO_WALK_MIN_SEC` 10 giây. Thể lực vẫn tính như cũ.
+  - Hình thú / vật phẩm bỏ nền tròn, chỉ để hình với viền trắng ôm theo dáng.
+  - Sửa lag khi mở hết vùng (khoảng 246 hình):
+    - Hình thú / vật phẩm nằm trong lớp `.wmap-spawns`. Lớp chỉ dời theo máy quay; mỗi hình đặt chỗ bằng transform theo `--z`. Danh sách nút được ghi nhớ.
+    - Đo được: kéo 60 khung hình/giây, cuộn phóng khoảng 58 khung hình/giây.
+  - Bày theo bầy và bãi, theo địa hình (người chơi chọn, có tham khảo kiểu bố trí chung của game thế giới mở):
+    - Lưới cụm `SPAWN_CELL` 100.
+    - Bầy thú `SPAWN_PACK` 2–4 con cùng loài; bãi `SPAWN_PATCH` 2–3 món cùng loại; dã Cổ đi lẻ.
+    - Bán kính cụm `SPAWN_CLUSTER_R` 16.
+    - Cả cụm lấy từ bảng của chỗ nó nằm.
+  - Đi tới đúng hình:
+    - Thêm trường save `soloAt` (types / newProgress / save `??= null`). Journey có thêm `from` / `to`, TravelPlan có `to`.
+    - Thể lực và thời gian tính từ chỗ đứng tới hình. Tới nơi thì đứng tại hình. Săn / nhặt được trong vòng `SPAWN_NEAR` 40.
+    - Đường chỉ và dấu nhân vật vẽ theo đúng các điểm đó.
+  - Sửa lỗi không bấm được hình: lớp `.wmap-ov` tắt chạm, nút món phải bật lại `pointer-events`.
+  - Không đặt thú / vật phẩm trong thành, trại (`SPAWN_TOWN_R` 45 quanh ấn thế lực và cổng khu). Không đè nhau (`SPAWN_GAP` 16). Lùi vào trong viền tranh (`SPAWN_INSET` 54).
+  - Nhiều thú hơn: `SPAWN_BEAST_SHARE` 0.65, `SPAWN_CELL` 85. Mỗi chỗ được bù một bầy nhỏ và một món.
+  - Đứng tại hình thì thẻ món đặt bên dưới để không che dấu nhân vật.
+  - util.test.ts có test chiến đấu lúc qua lúc lỗi ("bom ném mở màn", "Quang Lan trói chân"); chạy lại thì qua. Chưa sửa.
+  - Tầm nhìn đi theo người: điểm tan sương đặt tại `herePos`, kể cả khi đứng ở hình.
+    - `soloSees` (`worldTravel.ts`): món trong vòng `SOLO_SIGHT.here.r` (100) quanh chỗ đứng thì hiện và đi tới được, dù chỗ gắn với nó chưa được hé.
+    - Đo lưới 60px: 230/253 điểm có món trong vòng 70px. 13 điểm (chủ yếu hàng trên, sát mép) xa mọi chỗ đứng hơn 120px nên trống.
+  - Thẻ thú / vật phẩm: chạm vào chỉ còn nút (Đi bộ tới, hoặc Săn / Bắt / Nhặt); tên, loại, chỗ chuyển sang thẻ nhỏ khi rê chuột (`.wmap-spawn-tip`). Nút "?" của thẻ bị bỏ theo, chờ người chơi chọn chỗ đặt lại (`HELP["thu-co-ban-do"]` vẫn giữ).
+  - Thời gian đi bộ trên bản đồ riêng còn 1/4: `SOLO_WALK_SEC_PER_PX` 1.5 → 0.375, `SOLO_WALK_MIN_SEC` 10 → 3 (3 = 10/4 làm tròn lên, tự đặt).
+  - Bỏ đoạn đi bộ vào trại trên bản đồ riêng: `villageLegCost` trả 0, đứng ở cửa trại bấm "Vào trại" là vào ngay, không tốn thể lực. Test trong `spawns.test.ts`.
+  - Người chơi chốt: `SOLO_WALK_SEC_PER_PX` = 0.175. Nút "?" của `thu-co-ban-do` đặt cạnh la bàn (`.wmap-compass-row`, chỉ hiện trên bản đồ riêng). Đã viết lại chữ hướng dẫn: bầy / bãi, không có trong thành, rê chuột xem tên, vào trại ngay.
+  - Chống kẹt trên bản đồ riêng (người chơi báo: tới Thác độc thì hết chỗ đi). Có hai nguyên nhân:
+    - Ở 1 chuyển chỉ 41–42/466 món lấy được. Vét quanh rồi thì sương không hé món nào.
+    - Món còn lại ở xa hơn 100 thể lực.
+  - Cách sửa:
+    - `soloGuide` (`worldTravel.ts`) luôn hé `SOLO_GUIDE` = 3 cụm gần nhất lấy được (mỗi cụm một món, cách nhau ≥ `SOLO_GUIDE_GAP` = 60px, tự đặt). `travelBlock` / `planTravel` nhận thêm `now`.
+    - Không đủ thể lực thì `planTravel` trả chuyến "đi một đoạn" (`aim` = đích thật, `to` = điểm dừng, tiêu hết thể lực đang có).
+    - `startTravel` trừ đúng `plan.cost`.
+    - Vét sạch mọi món hợp tu vi trong khung giờ thì hiện dòng báo `.wmap-empty` kèm giờ làm mới.
+  - Test `spawns.test.ts`: mô phỏng vét sạch rồi đi tiếp, thể lực tối đa 100. Không có dẫn đường thì kẹt ở bước 1; có thì qua.
+  - Thú yếu ở vùng cao chuyển (người chơi yêu cầu):
+    - Ô lưới thuộc chỗ có `minRank` > 1 có `SPAWN_WEAK_SHARE` = 0.35 (tự đặt) là bầy thú 1 chuyển. Bầy lấy từ bảng của chỗ 1 chuyển gần nhất và gắn vào chỗ đó; mã có dạng `:w…`.
+    - Không đổi khoá chuyển: người 1 chuyển đi tới và săn như ở chỗ 1 chuyển.
+    - Ba gia 1 chuyển đứng ở Thác độc: trước không thấy gì bên phải, giờ thấy 51 món.
+    - Test: nới hai test cụm cho bầy thú yếu (ở xa chỗ gắn) và cho cụm bị đẩy khỏi thành.

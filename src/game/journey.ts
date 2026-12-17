@@ -46,6 +46,8 @@ function arrive(c: Character, p: Progress, j: Journey, k: number, event: boolean
   const targetZone = isVillage ? defaultZoneId(j.areas[k]) : j.path[k];
   p.travel = null;
   p.activity = j.back === "tham-hiem" && !isVillage ? "tham-hiem" : "nghi";
+  // bản đồ riêng: tới chặng cuối của chuyến tới hình thú / vật phẩm thì đứng ngay chỗ hình, còn lại đứng ở chặng
+  if (k > 0) p.soloAt = k === j.path.length - 1 && j.to ? j.to : null;
   if (k > 0) Object.assign(p, { // k = 0: quay lại chỗ xuất phát, giữ nguyên số lượt đã vượt
     areaKey: j.areas[k], exploreZone: targetZone, exploreTimer: 0, zoneTurns: 0, zoneFrom: walked.length > 1 ? walked[walked.length - 2] : p.zoneFrom,
     visitedZones: [...new Set([...p.visitedZones, ...walked])],

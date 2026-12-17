@@ -10297,6 +10297,73 @@ span.good-thumb {
   color: var(--cinnabar);
 }
 
+/* bản đồ riêng: thú / Cổ / vật liệu hiện quanh các chỗ */
+.wmap-spawn {
+  position: absolute;
+  translate: -50% -50%;
+  width: 38px;
+  height: 38px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid #f3ecdb;
+  color: #f3ecdb;
+  background: #5a4a3a;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .45);
+  cursor: pointer;
+  z-index: 2;
+}
+/* lớp thú / vật phẩm: chỉ dời theo máy quay; mỗi hình một lớp riêng, đặt chỗ bằng transform (tranh × --z) nên phóng không vẽ lại */
+.wmap-spawns { position: absolute; left: 0; top: 0; will-change: transform; }
+.wmap-spawns .wmap-spawn {
+  left: 0; top: 0; translate: none; will-change: transform; pointer-events: auto; /* lớp .wmap-ov tắt chạm, nút phải bật lại */
+  transform: translate(calc(var(--x) * var(--z) * 1px - 50%), calc(var(--y) * var(--z) * 1px - 50%));
+}
+.wmap-spawn svg { width: 18px; height: 18px; }
+.wmap-spawn img { width: 100%; height: 100%; object-fit: contain; padding: 3px; }
+/* viền theo loại: thú đỏ son, Cổ lục, vật liệu vàng đất; nền giấy cho ảnh mực */
+.wmap-spawn:has(img) { background: #f3ecdb; }
+.wmap-spawn.k-thu { background: var(--cinnabar); border-color: var(--cinnabar); }
+.wmap-spawn.k-co { background: #3f6b4a; border-color: #3f6b4a; }
+.wmap-spawn.k-vat { background: #8a6a2e; border-color: #8a6a2e; }
+.wmap-spawn.k-thu:has(img), .wmap-spawn.k-co:has(img), .wmap-spawn.k-vat:has(img) { background: #f3ecdb; }
+/* có hình: chỉ để hình, bỏ nền tròn; viền trắng ôm theo dáng hình (người chơi chốt 2026-12-18) */
+.wmap-spawn.k-thu:has(img), .wmap-spawn.k-co:has(img), .wmap-spawn.k-vat:has(img) {
+  background: none; border: 0; border-radius: 0; box-shadow: none; overflow: visible;
+}
+.wmap-spawn:has(img) img {
+  padding: 0;
+  filter: drop-shadow(1.5px 0 0 #fff) drop-shadow(-1.5px 0 0 #fff) drop-shadow(0 1.5px 0 #fff) drop-shadow(0 -1.5px 0 #fff);
+}
+.wmap-spawn.picked { outline: 2px solid var(--cinnabar); outline-offset: 2px; z-index: 3; }
+.wmap-spawn.picked:has(img) { outline: 0; }
+.wmap-spawn.picked:has(img) img {
+  filter: drop-shadow(1.5px 0 0 #fff) drop-shadow(-1.5px 0 0 #fff) drop-shadow(0 1.5px 0 #fff) drop-shadow(0 -1.5px 0 #fff)
+    drop-shadow(0 0 3px var(--cinnabar)) drop-shadow(0 0 3px var(--cinnabar));
+}
+
+/* rê chuột qua thú / vật phẩm: thẻ nhỏ phía trên hình */
+.wmap-spawn-tip {
+  position: absolute; translate: -50% calc(-100% - 24px); z-index: 6; pointer-events: none;
+  display: grid; gap: 2px; padding: 5px 9px; border-radius: 6px; white-space: nowrap; text-align: center;
+  background: rgba(246, 240, 226, .96); color: var(--ink); border: 1px solid rgba(60, 45, 30, .25);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .25); font-size: 13px;
+}
+.wmap-spawn-tip small { opacity: .75; font-size: 11px; }
+
+/* bản đồ riêng một vực: tên sông, núi, thế lực vẽ trên tranh */
+.wmap-place-name {
+  position: absolute;
+  translate: -50% -50%;
+  font: 600 12px/1 var(--serif);
+  white-space: nowrap;
+  color: #3c3428;
+  text-shadow: 0 0 4px rgba(243, 236, 219, .95), 0 0 2px rgba(243, 236, 219, .95);
+  pointer-events: none;
+}
+
 .wmap-area-node,
 .wmap-village {
   position: absolute;
@@ -18148,6 +18215,11 @@ picture {
 }
 
 /* ── La bàn Thiên Cơ cổ phong (thời tiết theo vực trên bản đồ) ── */
+.wmap-empty {
+  position: absolute; top: 120px; left: 50%; translate: -50% 0; z-index: 11; pointer-events: none;
+  max-width: min(320px, 86vw); padding: 6px 12px; border-radius: 6px; text-align: center; font-size: 13px;
+  background: rgba(246, 240, 226, .96); color: var(--ink); box-shadow: 0 2px 8px rgba(0, 0, 0, .25);
+}
 .wmap-compass {
   position: absolute;
   top: 62px;
@@ -18159,6 +18231,8 @@ picture {
   gap: 8px;
 }
 
+.wmap-compass-row { display: flex; align-items: center; gap: 6px; }
+.wmap-compass-row > .help-tip { background: rgba(246, 240, 226, .96); color: var(--ink); box-shadow: 0 1px 4px rgba(0, 0, 0, .3); }
 .wmap-compass-btn {
   display: flex;
   align-items: center;

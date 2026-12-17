@@ -161,6 +161,13 @@ export const HELP = {
     "Thuê phòng: thể lực hồi nhanh gấp đôi trong một giờ. Thuê thêm thì cộng dồn thời gian.",
     "Chỉ để nghỉ, không cất đồ. Ở nhà cũng nghỉ được, hồi chậm hơn nhưng không tốn tiền.",
   ], canon: "Cổ Sư không nhà ở sơn trại thuê khách điếm, 2 viên nguyên thạch một lần." },
+  "thu-co-ban-do": { title: "Thú và Cổ trên bản đồ", body: [
+    "Dã thú đi theo bầy, vật liệu mọc thành bãi, rải khắp vực theo địa hình; trong thành và sơn trại không có. Sương mù che gần hết: chỉ thấy quanh chỗ mình đã tới, quanh chỗ đang đứng, và vài chỗ gần nhất chưa tới (hé mờ).",
+    "Rê chuột lên hình để xem tên và chỗ. Bấm vào hình rồi Đi bộ tới: đi thẳng tới đúng chỗ đó, không cần theo đường. Tốn thể lực và thời gian theo quãng đường; không đủ thể lực thì đi một đoạn về phía đó rồi nghỉ. Tới đâu sương tan tới đó. Lúc nào cũng hé {guide} cụm gần nhất mình lấy được, dù còn trong sương, để luôn có chỗ đi tiếp.",
+    "Tới nơi thì Săn (vào trận như gặp thú) hoặc Bắt / Nhặt, mỗi lần thêm {act} thể lực. Tới cửa sơn trại là vào trại ngay.",
+    "Mỗi {window} giờ thú và Cổ làm mới. Ai tới trước được trước; lấy rồi thì hết, chờ khung sau.",
+    "Chỉ hiện những con mình lấy được: chỗ chưa đủ chuyển, thú mạnh hơn mình quá một chuyển hay dã Cổ cao chuyển hơn mình thì không hiện. Vùng cao chuyển vẫn có bầy thú 1 chuyển lạc sang, người mới săn được.",
+  ] },
 } satisfies Record<string, HelpText>;
 
 export type HelpId = keyof typeof HELP;

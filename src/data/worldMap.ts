@@ -6,7 +6,9 @@
  */
 import worldArt from "../assets/art/ban-do-ngu-vuc.jpg";
 import { REGION_MAPS, REGION_MAP_W, REGION_MAP_H } from "./regionMaps";
-import { EXPLORE_ZONES, SITE_AREA } from "./exploreZones";
+import { EXPLORE_ZONES, SITE_AREA, SITE_AT, ZONE_BY_ID, areaKeyOf, defaultZoneId } from "./exploreZones";
+import { factionById } from "./factions";
+import type { Character } from "../game/types";
 import type { RegionId } from "./regions";
 
 export const WORLD_ART = worldArt;
@@ -34,20 +36,74 @@ export const REGION_RECT = Object.fromEntries(
   }),
 ) as Record<RegionId, Rect>;
 
+/**
+ * Thử nghiệm (người chơi chọn 2026-12-18): người chơi thuộc vực này thấy riêng tranh vực làm bản đồ lớn, không có tranh Ngũ Vực / tranh khu.
+ * `view`: phần có cảnh của tranh (y 128–896 trên 1024, bỏ dải mây), đặt phủ cả 45 địa danh Nam Cương nên toạ độ địa danh giữ nguyên.
+ * `art`: cả tranh 1536×1024 (kèm dải mây). Khu của vực này đặt theo `art` thay cho REGION_RECT.
+ */
+const NC_VIEW: Rect = { x: 0, y: 289.5, w: 1469, h: 734.5 };
+const NC_K = NC_VIEW.w / REGION_MAP_W;
+export const SOLO_MAP: Partial<Record<RegionId, { img: string; view: Rect; art: Rect }>> = {
+  "nam-cuong": { img: REGION_MAPS["nam-cuong"].img, view: NC_VIEW, art: { x: 0, y: NC_VIEW.y - 128 * NC_K, w: NC_VIEW.w, h: REGION_MAP_H * NC_K } },
+};
+
+/**
+ * Địa danh đặt lại trên tranh vực riêng (pixel tranh vực 1536×1024), theo ghi chú của người chơi 2026-12-18.
+ * Chỉ người chơi thuộc vực đó dùng; địa danh không có ở đây giữ toạ độ Ngũ Vực cũ.
+ */
+export const SOLO_SITE_AT: Partial<Record<RegionId, Record<string, [number, number]>>> = {
+  "nam-cuong": {
+    "vnc-nhan-yen": [441, 268],
+    "vnc-van-truc": [179, 361],
+    "vnc-gia-y": [525, 551],
+    "vnc-vu-gia-ngan": [519, 700],
+    "vnc-vu-di": [274, 808],
+    "vnc-suong-phong": [620, 605],
+    "vnc-phuong-chuyen": [960, 504],
+    "vnc-tu-vu": [1008, 429],
+    "vnc-nhat-nguyet": [1014, 241],
+    "vnc-lanh-chien": [936, 367],
+    "vnc-ngoc-ho": [1133, 325],
+    "vnc-hon-moc": [1103, 402],
+    "vnc-tu-u": [1365, 438],
+    "vnc-tieu-nguyet": [1073, 498],
+    "vnc-hu-trach": [1312, 605],
+    "vnc-ne-gia": [1055, 647],
+    "vnc-noan-ngoc": [1282, 748],
+    "vnc-bach-thu-son": [1330, 838],
+  },
+};
+/** Toạ độ Ngũ Vực của một địa danh với người chơi thuộc vực `home` */
+export function siteAt(home: RegionId, id: string): [number, number] {
+  const solo = SOLO_MAP[home], at = SOLO_SITE_AT[home]?.[id];
+  if (!solo || !at) return SITE_AT[id];
+  const k = solo.art.w / REGION_MAP_W;
+  return [solo.art.x + at[0] * k, solo.art.y + at[1] * k];
+}
+
 /** Bề ngang tranh khu, tính bằng pixel tranh vực */
 export const AREA_W = 200;
+/** Tên chỗ đứng hiện trên màn: bản đồ riêng gộp cổng khu nhà vào sơn trại, nên cổng mang tên sơn trại */
+export function placeName(c: Pick<Character, "regionId" | "factionId">, zoneId: string): string {
+  const name = ZONE_BY_ID[zoneId]?.name ?? zoneId;
+  return SOLO_MAP[c.regionId] && zoneId === defaultZoneId(areaKeyOf(c)) ? (factionById(c.factionId)?.name ?? name) : name;
+}
+/** Bản đồ riêng một vực: vùng trong khu rải rộng hơn (pixel tranh vực), không còn lớp "khu" phóng vào */
+export const SOLO_AREA_W = 240;
+/** Bề ngang tranh khu trên bản đồ Ngũ Vực thường (toạ độ Ngũ Vực): mốc tính thể lực đi giữa hai vùng cùng khu */
+export const areaBaseW = (areaKey: string, homeRegion: RegionId) => AREA_W * REGION_RECT[areaRegion(areaKey, homeRegion)].w / REGION_MAP_W;
 /** Chỗ của khu trên tranh vực (tâm tranh khu). Khu theo vực (vd. "nam-cuong") thì đặt ở cờ thế lực của người chơi */
 const AREA_AT: Record<string, { region: RegionId; at: [number, number] }> = {
-  // giữa ba cờ Cổ Nguyệt, Bạch gia, Hùng gia
-  "thanh-mao-son": { region: "nam-cuong", at: [240, 150] },
-  // đường thương đội qua Bạch Cốt sơn, Tuyết Lôi sơn (nhãn trên tranh vực)
-  "thuong-doi": { region: "nam-cuong", at: [540, 200] },
-  "tam-xoa": { region: "nam-cuong", at: [880, 158] },
-  // khu lớn thêm 2026-12-16: đặt đúng chỗ địa danh nhỏ cũ trên tranh Ngũ Vực (worldSites.ts, đổi sang toạ độ tranh vực;
-  // tranh vực Nam Cương / Bắc Nguyên không phủ tới chỗ này thì toạ độ nằm ngoài 0–1536, vẫn đúng chỗ trên Ngũ Vực)
-  "thuong-gia-thanh": { region: "nam-cuong", at: [1226, 288] },
-  "nghia-thien": { region: "nam-cuong", at: [1532, 382] },
-  "thiet-gia-thanh": { region: "nam-cuong", at: [1643, 663] },
+  // Nam Cương: theo ghi chú người chơi trên tranh vực (2026-12-18). Thanh Mao Sơn ở thác nước góc đông nam
+  "thanh-mao-son": { region: "nam-cuong", at: [1365, 683] },
+  // đường thương đội (đường chấm) giữa Tuyết Lôi sơn và Bạch Cốt sơn
+  "thuong-doi": { region: "nam-cuong", at: [1100, 560] },
+  "tam-xoa": { region: "nam-cuong", at: [859, 337] },
+  // khu lớn thêm 2026-12-16. Nam Cương: đặt theo tranh vực mới 2026-12-18 (thành Thương Lương, Thiết gia, núi Ỷ Thiên).
+  // Bắc Nguyên / Trung Châu: theo địa danh cũ trên tranh Ngũ Vực, toạ độ có thể nằm ngoài 0–1536
+  "thuong-gia-thanh": { region: "nam-cuong", at: [763, 539] },
+  "nghia-thien": { region: "nam-cuong", at: [751, 790] },
+  "thiet-gia-thanh": { region: "nam-cuong", at: [1252, 265] },
   "ho-tien": { region: "trung-chau", at: [145, 236] },
   "vuong-dinh": { region: "bac-nguyen", at: [-1050, 430] },
 };
@@ -64,8 +120,9 @@ export function areaRect(areaKey: string, homeRegion: RegionId, factionId: strin
   if (areaKey === SITE_AREA) return { x: 0, y: 0, w: WORLD_W, h: WORLD_H };
   const region = areaRegion(areaKey, homeRegion);
   const at = AREA_AT[areaKey]?.at ?? REGION_MAPS[region]?.pins[factionId]?.at ?? [REGION_MAP_W / 2, REGION_MAP_H / 2];
-  const r = REGION_RECT[region], k = r.w / REGION_MAP_W;
-  const w = AREA_W * k, h = w / 1.5;
+  const solo = region === homeRegion && SOLO_MAP[region];
+  const r = (solo && solo.art) || REGION_RECT[region], k = r.w / REGION_MAP_W;
+  const w = (solo ? SOLO_AREA_W : AREA_W) * k, h = w / 1.5;
   return { x: r.x + at[0] * k - w / 2, y: r.y + at[1] * k - h / 2, w, h };
 }
 
@@ -114,3 +171,21 @@ export const FOG_REVEAL = {
 } as const;
 /** Độ dày sương ở nơi chưa tới (0–1) */
 export const FOG_ALPHA = 0.55;
+/** Game: bản đồ riêng (Nam Cương) nhìn được rất ít: tan sương quanh chỗ đã đặt chân (r theo px tranh),
+ *  chặng kề có đường đi tới được thì hé mờ để luôn thấy lối tiếp */
+export const SOLO_SIGHT = {
+  here: { r: 100, a: 1 },
+  visited: { r: 80, a: 1 },
+  near: { r: 60, a: 0.6 },
+  village: { r: 100, a: 1 },
+};
+/** Game: mỗi chỗ đã tới hé thêm ngần này chỗ gần nhất chưa tới (dù xa), để không bao giờ kẹt trong sương */
+export const SOLO_FRONTIER = 2;
+/** Game: luôn hé ngần này cụm thú / vật phẩm gần nhất lấy được (mỗi cụm một món), dù còn trong sương: không bao giờ hết chỗ đi tiếp */
+export const SOLO_GUIDE = 3;
+/** Hai món dẫn đường cách nhau (và cách chỗ đứng) ít nhất ngần này pixel tranh, để mỗi món là một cụm khác */
+export const SOLO_GUIDE_GAP = 60;
+/** Game: bản đồ riêng đi thẳng, thời gian theo đúng quãng đường: giây đi bộ mỗi pixel tranh (100px ≈ 18 giây, băng ngang vực ≈ 4 phút; người chơi chốt 2026-12-18) */
+export const SOLO_WALK_SEC_PER_PX = 0.175;
+/** Quãng ngắn mấy cũng mất ít nhất ngần này giây */
+export const SOLO_WALK_MIN_SEC = 3;

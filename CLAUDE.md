@@ -1,4 +1,4 @@
-# CLAUDE.md — Quy tắc làm việc với repo Cổ Chân Nhân Idle
+# CLAUDE.md — Quy tắc làm việc với repo Cổ Chân Nhân
 
 Hướng dẫn cho trợ lý AI (và người) khi sửa code repo này. Phần **A** là nguyên tắc chung, viết lại theo
 [andrej-karpathy-skills/CLAUDE.md](https://github.com/multica-ai/andrej-karpathy-skills/blob/main/CLAUDE.md).
@@ -43,7 +43,7 @@ Phần **B** là quy ước riêng của repo.
 ## B. Quy ước riêng của repo
 
 ### Bối cảnh
-- Game idle web (mobile + desktop) dựa trên tiểu thuyết **Cổ Chân Nhân**. Stack: React 19, TypeScript, Vite 7, store tự viết, PWA. Phaser 4 dùng cho màn chiến đấu (đang ẩn).
+- Game web (mobile + desktop), không còn là game idle: người chơi tự đi lấy thú, Cổ trên bản đồ; dựa trên tiểu thuyết **Cổ Chân Nhân**. Stack: React 19, TypeScript, Vite 7, store tự viết, PWA. Phaser 4 dùng cho màn chiến đấu (đang ẩn).
 - **Định hướng nhiều người chơi.** Ý tưởng nào không ảnh hưởng tới nhiều người chơi thì làm luôn. Ý tưởng có ảnh hưởng (kinh tế chung, giao dịch giữa người chơi, xếp hạng…) thì nêu rõ trước khi làm.
   - Logic tính tiền, giá, phần thưởng viết thành hàm thuần (nhận `Progress` / `now` / `rand`, trả kết quả), để sau chuyển lên máy chủ được.
   - Dữ liệu cần máy chủ chốt (đấu giá, đã bán mỗi ngày…) giữ dạng bản ghi rõ ràng: người bán, giá, hạn chót.

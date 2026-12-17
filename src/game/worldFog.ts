@@ -1,5 +1,5 @@
 // Sương trên bản đồ lớn: tới nơi nào thì tan sương quanh nơi đó (hàm thuần, toạ độ Ngũ Vực). Số liệu ở data/worldMap.ts.
-import { AREA_OF_ZONE, FOG_REVEAL, HOME_VILLAGE_AT, VILLAGE_AT, areaRect, inRect, type Rect } from "../data/worldMap";
+import { AREA_OF_ZONE, FOG_REVEAL, HOME_VILLAGE_AT, SOLO_MAP, VILLAGE_AT, areaRect, inRect, type Rect } from "../data/worldMap";
 import { ROUTE_AREAS, ZONE_BY_ID, areaKeyOf, zonesOf } from "../data/exploreZones";
 import { zoneLinks } from "../data/zoneLinks";
 import type { Character, Progress } from "./types";
@@ -14,6 +14,8 @@ export const areaBox = (c: Who, areaKey: string): Rect => areaRect(areaKey, c.re
 /** Chỗ sơn trại nhà mình trong hệ toạ độ 0–1 của tranh khu nhà */
 export function villageLocalPos(c: Who): [number, number] {
   const home = areaKeyOf(c);
+  // bản đồ riêng: không còn nút cổng, sơn trại đứng đúng chỗ cổng khu nhà (đường về trại đi thẳng vào huy hiệu)
+  if (SOLO_MAP[c.regionId]) return zonesOf(home)[0].pos;
   return VILLAGE_AT[c.factionId] ?? HOME_VILLAGE_AT[home] ?? zonesOf(home)[0].pos;
 }
 

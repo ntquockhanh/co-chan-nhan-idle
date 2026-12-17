@@ -6,6 +6,9 @@ import { WORLD_SITES } from "../src/data/worldSites";
 import { SITE_AREA, SITE_AT, SITE_REGION, ZONE_BY_ID } from "../src/data/exploreZones";
 import { FLY_RANGE_PX, RUN_STAMINA_MULT, flyCost, startTravel, legStamina, planTravel, roadGraph, roadPath, travelBlock, type TravelPlan } from "../src/game/worldTravel";
 import { capacityOf } from "../src/game/progression";
+import { SOLO_MAP } from "../src/data/worldMap";
+// thử luật đường nhiều chặng tới địa danh (các vực chưa có bản đồ riêng): tắt bản đồ riêng Nam Cương trong file này
+delete (SOLO_MAP as any)["nam-cuong"];
 import { BOON_COUNT, BOON_LOOT_TURNS, BOON_WINDOW_MS, boonHere, lootBoonLeft, regionBoons } from "../src/game/siteBoons";
 // đi đường tốn thời gian thật (2026-12-16): khởi hành rồi tua đủ giờ cho tới nơi
 import { journeySec as __js, tickJourney as __tj } from "../src/game/journey";
@@ -14,7 +17,7 @@ function __arrive(c: any, s: any, rand: () => number = Math.random) { if (!s.tra
 const commitTravel = (c: any, p: any, plan: any, rand: () => number = Math.random) => { const s = startTravel(c, p, plan); return s === p ? p : __arrive(c, s, rand); };
 let fail = 0; const ok = (cnd: unknown, m: string) => { if (!cnd) { fail++; console.log("FAIL", m); } else console.log("ok", m); };
 const c: any = { name: "Giáp", gender: "nam", regionId: "nam-cuong", factionId: "co-nguyet", aptitude: { percent: 50 } };
-const base = (): any => ({ ...newProgress(c), rank: 5, stamina: 200 });// ── save ──
+const base = (): any => ({ ...newProgress(c), rank: 5, stamina: 400 });// ── save ──
 ok(!("trip" in newProgress(c)) && newProgress(c).boonTurns.n === 0, "save mới: không còn trường trip, chưa hưởng dấu");
 const old: any = { version: 1, character: c, progress: { ...newProgress(c) } }; delete old.progress.boonTurns;
 LS["ccn-save-v1"] = JSON.stringify(old);
@@ -40,7 +43,7 @@ const need = far[1]!.slice(1).reduce((s, id, i) => s + legStamina(c, p0, far[1]!
 ok(!("why" in pl) && pl.stop === pl.path.length - 1 && pl.cost === need && !pl.event, "đủ thể lực: tới đích, tốn đúng tổng các chặng");
 const moved = commitTravel(c, p0, pl);
 ok(moved.exploreZone === far[0] && moved.areaKey === SITE_AREA && moved.stamina === p0.stamina - need && pl.path.every((id) => moved.visitedZones.includes(id)), "tới nơi ngay: trừ thể lực, tan sương dọc đường");
-ok(p0.exploreZone !== far[0] && p0.stamina === 200, "bất biến: bản cũ không đổi");
+ok(p0.exploreZone !== far[0] && p0.stamina === 400, "bất biến: bản cũ không đổi");
 ok(commitTravel(c, moved, pl) === moved, "kế hoạch cũ (đã đổi chỗ đứng): không đi");
 const weak = { ...p0, stamina: legStamina(c, p0, pl.path[0], pl.path[1]) };
 const half = planTravel(c, weak, far[0], "bo", never) as TravelPlan;

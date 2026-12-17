@@ -5,7 +5,7 @@
 import { useState } from "react";
 import { game, persist, resetGame, updateProgress } from "../game/gameStore";
 import { useStore } from "../game/store";
-import { capacityOf, resourceWeights, simulateOffline } from "../game/progression";
+import { capacityOf, newProgress, resourceWeights, simulateOffline } from "../game/progression";
 import { GRADES, type Grade } from "../data/aptitude";
 import { MAX_MORTAL_RANK, STAGES, apertureCapacity, crackRequired, wallRequired } from "../data/realms";
 import { REGIONS, REGION_IDS } from "../data/regions";
@@ -15,8 +15,8 @@ import { MATERIALS } from "../data/materials";
 import { EXPLORE_EVENTS } from "../data/exploreEvents";
 import { exploreTurn, pickEnemy } from "../game/explore";
 import { loadSave } from "../game/save";
-import { CARAVAN_PREVIEW_MS, debugCaravan, debugNoFog, debugSkipAwaken, debugSpeed } from "./debugState";
-import { ROUTE_AREAS, areaKeyOf, zonesOf } from "../data/exploreZones";
+import { CARAVAN_PREVIEW_MS, debugCaravan, debugNoFog, debugOpenAll, debugSkipAwaken, debugSpeed } from "./debugState";
+import { ROUTE_AREAS, SITE_REGION, ZONE_BY_ID, areaKeyOf, zonesOf } from "../data/exploreZones";
 import type { Progress } from "../game/types";
 import { GU_GAME, ITEMS } from "../data/guGame";
 import { newGu } from "../game/guSystem";
@@ -46,6 +46,7 @@ export default function DebugPanel() {
   const { character: c, progress: p } = useStore(game);
   const speed = useStore(debugSpeed);
   const noFog = useStore(debugNoFog);
+  const openBak = useStore(debugOpenAll);
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<DbgTab>("nhanh");
   const [stones, setStones] = useState("1000");
@@ -71,8 +72,16 @@ export default function DebugPanel() {
 
   /** Mở hết bản đồ: đánh dấu đã tới mọi vùng của khu nhà và khu thương đội, nâng chuyển đủ vào mọi vùng, bỏ lượt chặn đường farm, đầy thể lực */
   const openAll = () => {
+    if (openBak) { // đang bật → tắt: trả lại đúng như trước khi mở
+      up((pp) => ({ ...pp, ...openBak }));
+      debugOpenAll.set(null);
+      flash("Đã đóng lại các vùng như cũ");
+      return;
+    }
+    debugOpenAll.set({ visitedZones: p.visitedZones, rank: p.rank, crack: p.crack, chanNguyen: p.chanNguyen, zoneTurns: p.zoneTurns, stamina: p.stamina });
     const areas = [areaKeyOf(c), ...Object.keys(ROUTE_AREAS)];
-    const zones = areas.flatMap((k) => zonesOf(k));
+    const sites = Object.keys(SITE_REGION).filter((id) => SITE_REGION[id] === c.regionId);
+    const zones = [...areas.flatMap((k) => zonesOf(k)), ...sites.map((id) => ({ id, minRank: ZONE_BY_ID[id]?.minRank ?? 1 }))];
     const need = Math.min(MAX_MORTAL_RANK, Math.max(...zones.map((z) => z.minRank), ...Object.values(ROUTE_AREAS).map((r) => r.minRank)));
     up((pp) => {
       const rank = Math.max(pp.rank, need);
@@ -329,7 +338,7 @@ export default function DebugPanel() {
             <section>
               <h5>Bản đồ & Sự kiện</h5>
               <div className="dbg-row">
-                <button onClick={openAll}>Mở hết vùng</button>
+                <button className={openBak ? "on" : ""} onClick={openAll}>{openBak ? "Đóng lại vùng" : "Mở hết vùng"}</button>
                 <button className={noFog ? "on" : ""} onClick={() => debugNoFog.set(!noFog)}>{noFog ? "Bật lại sương" : "Tắt sương"}</button>
                 <button onClick={() => { debugCaravan.set(Date.now()); flash(`Đoàn ngựa chạy thử ${CARAVAN_PREVIEW_MS / 1000} giây — đóng bảng để xem bản đồ`); }}>Thương đoàn</button>
                 <button onClick={() => debugCaravan.set(null)}>Dừng đoàn</button>
@@ -353,6 +362,7 @@ export default function DebugPanel() {
               <div className="dbg-row">
                 <button onClick={copySave}>Sao chép</button>
                 <button onClick={importSave} disabled={!saveText.trim()}>Nạp từ ô dưới</button>
+                <button onClick={() => { up(() => newProgress(c)); debugOpenAll.set(null); debugNoFog.set(false); flash("Đã về mặc định: tiến độ như nhân vật mới tạo"); }}>Về mặc định</button>
                 <button className="danger" onClick={() => { resetGame(); setOpen(false); }}>Xoá, chơi lại</button>
               </div>
               <textarea rows={3} placeholder="Dán bản lưu (JSON) vào đây để nạp" value={saveText} onChange={(e) => setSaveText(e.target.value)} />

@@ -4,6 +4,7 @@
  * Bản build cho người chơi không có #debug → bảng công cụ không hiện.
  */
 import { createStore } from "../game/store";
+import type { Progress } from "../game/types";
 
 function detect(): boolean {
   try {
@@ -25,6 +26,9 @@ export const debugCaravan = createStore<number | null>(null);
 /** DEV: chạy thử cả quãng đường thương đoàn (20 phút thật) gói trong 40 giây, mỗi khúc đi 4 giây */
 export const CARAVAN_PREVIEW_MS = 40_000;
 export const CARAVAN_PREVIEW_MOVE_MS = 4_000;
+
+/** DEV: "Mở hết vùng" đang bật thì giữ số cũ ở đây để tắt là trả lại (chỉ trong phiên) */
+export const debugOpenAll = createStore<Pick<Progress, "visitedZones" | "rank" | "crack" | "chanNguyen" | "zoneTurns" | "stamina"> | null>(null);
 
 /** DEV: bỏ hết sương trên bản đồ lớn (chỉ trong phiên, không vào save) */
 export const debugNoFog = createStore<boolean>(false);

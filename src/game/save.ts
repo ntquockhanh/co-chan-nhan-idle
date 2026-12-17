@@ -114,6 +114,8 @@ export function loadSave(): SaveData | null {
     p.track ??= null;      // lần dấu thú vương (2026-12-15)
     p.beastLore ??= {};
     p.boonTurns ??= { key: "", n: 0 };
+    p.spawnClaims ??= [];
+    p.soloAt ??= null;
     p.seenHelp ??= [];
     p.rocks ??= [];
     p.denOffer ??= null;

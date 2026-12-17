@@ -1,13 +1,15 @@
 const LS: Record<string, string> = {}; (globalThis as any).localStorage = { getItem: (k: string) => LS[k] ?? null, setItem: (k: string, v: string) => { LS[k] = v; }, removeItem: (k: string) => { delete LS[k]; } };
 import { newProgress } from "../src/game/progression";
-import { REGION_RECT, WORLD_W, WORLD_H, areaRect } from "../src/data/worldMap";
+import { REGION_RECT, SOLO_MAP, WORLD_W, WORLD_H, areaRect } from "../src/data/worldMap";
 import { fogPoints, knownZones, villagePos } from "../src/game/worldFog";
 let fail = 0; const ok = (cnd: unknown, m: string) => { if (!cnd) { fail++; console.log("FAIL", m); } else console.log("ok", m); };
 const c: any = { name: "Giáp", gender: "nam", regionId: "nam-cuong", factionId: "co-nguyet", aptitude: { percent: 50 }, createdAt: 0 };
 const inside = (r: any, o: any) => r.x >= o.x - 1e-6 && r.y >= o.y - 1e-6 && r.x + r.w <= o.x + o.w + 1e-6 && r.y + r.h <= o.y + o.h + 1e-6;
 const world = { x: 0, y: 0, w: WORLD_W, h: WORLD_H };
 ok(Object.values(REGION_RECT).every((r) => inside(r, world) && Math.abs(r.w / r.h - 1.5) < 1e-9), "tranh vực nằm trong Ngũ Vực, giữ tỉ lệ 3:2");
-const nc = REGION_RECT["nam-cuong"];
+// người chơi Nam Cương: khu đặt trên phần có cảnh của tranh vực riêng (SOLO_MAP)
+const nc = SOLO_MAP["nam-cuong"]!.view;
+ok(inside(nc, world), "bản đồ riêng Nam Cương nằm trong toạ độ Ngũ Vực (sương, máy quay dùng chung)");
 const tms = areaRect("thanh-mao-son", "nam-cuong", "co-nguyet"), td = areaRect("thuong-doi", "nam-cuong", "co-nguyet"), tx = areaRect("tam-xoa", "nam-cuong", "co-nguyet");
 ok([tms, td, tx].every((r) => inside(r, nc)), "khu Thanh Mao Sơn / thương đội / Tam Xoa nằm trong tranh Nam Cương");
 const apart = (a: any, b: any) => a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y;
@@ -31,7 +33,7 @@ ok(fogPoints(other, newProgress(other) as any).length > 0, "thế lực vực kh
 // địa danh nguyên tác trên bản đồ lớn
 import { WORLD_SITES } from '../src/data/worldSites';
 import { EXPLORE_ZONES, SITE_AREA, SITE_AT, ZONE_BY_ID, chapterRank } from '../src/data/exploreZones';
-import { REGION_GATE_RANK, planTravel, siteLock, startTravel, travelBlock as roadBlock } from '../src/game/worldTravel';
+import { REGION_GATE_RANK, planTravel, roadGraph, siteLock, startTravel, travelBlock as roadBlock } from '../src/game/worldTravel';
 // đi đường tốn thời gian thật (2026-12-16): khởi hành rồi tua đủ giờ cho tới nơi
 import { journeySec, tickJourney } from '../src/game/journey';
 import { clone, resourceWeights } from '../src/game/progression';
@@ -46,7 +48,9 @@ ok(WORLD_SITES.every(([, , , , , [x, y]]) => x > 0 && x < WORLD_W && y > 0 && y 
 const z0 = ZONE_BY_ID['vnc-khuong-son'];
 ok(z0 && z0.src === 'nguyen-tac' && Object.keys(z0.gather).length > 0 && Object.keys(z0.beasts).length > 0, 'địa danh có bảng hái lượm, dã thú');
 ok(chapterRank(1) === 1 && chapterRank(201) === 3 && chapterRank(2000) === 5, 'chuyển theo chương: 1 → 1, 201 → 3, 2000 → 5');
-const p3: any = { ...newProgress(c), rank: 3, stamina: 100 };
+// bản đồ riêng: chỉ đi tới chỗ đã hết sương → coi như đã đi khắp vực, trừ Khương sơn
+const explored = [...roadGraph(c).nodes.values()].filter((n) => n.region === c.regionId && n.id !== 'vnc-khuong-son').map((n) => n.id);
+const p3: any = { ...newProgress(c), rank: 3, stamina: 100, visitedZones: explored };
 ok(roadBlock(c, p3, 'vnc-khuong-son') === null, 'tam chuyển: tới được Khương sơn');
 const plan: any = planTravel(c, { ...p3, stamina: 1000 }, 'vnc-khuong-son', 'bo', () => 1);
 const t: any = commitTravel(c, { ...p3, stamina: 1000 }, plan);

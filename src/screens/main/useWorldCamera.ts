@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent as RPointerEvent, type MouseEvent as RMouseEvent } from "react";
-import { WORLD_H, WORLD_W } from "../../data/worldMap";
+import { WORLD_H, WORLD_W, type Rect } from "../../data/worldMap";
 
 /** Máy quay bản đồ lớn: tâm (toạ độ Ngũ Vực) và độ phóng (pixel màn / pixel tranh Ngũ Vực) */
 export interface Cam { x: number; y: number; z: number }
@@ -15,27 +15,28 @@ const WHEEL_EASE_MS = 90;
 
 /**
  * Kéo để di, cuộn chuột / chụm hai ngón để phóng (giữ điểm dưới tay đứng yên), bay tới một chỗ.
- * `zMaxOf(cỡ khung)`: phóng tối đa; phóng tối thiểu là vừa khít cả Ngũ Vực.
+ * `zMaxOf(cỡ khung)`: phóng tối đa; phóng tối thiểu là vừa khít khung `bounds` (mặc định cả Ngũ Vực).
  */
-export function useWorldCamera(zMaxOf: (s: { w: number; h: number }) => number) {
+export function useWorldCamera(zMaxOf: (s: { w: number; h: number }) => number, bounds: Rect = { x: 0, y: 0, w: WORLD_W, h: WORLD_H }) {
+  const { x: bx, y: by, w: BW, h: BH } = bounds;
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
   const zMax = size.w ? zMaxOf(size) : 1;
-  const [cam, setCamRaw] = useState<Cam>({ x: WORLD_W / 2, y: WORLD_H / 2, z: 0 });
+  const [cam, setCamRaw] = useState<Cam>({ x: bx + BW / 2, y: by + BH / 2, z: 0 });
   const camRef = useRef(cam);
   const fly = useRef(0);
   /** cuộn chuột đang đuổi theo mức đích; t = 0 khi không chạy */
   const wheel = useRef({ z: 0, sx: 0, sy: 0, t: 0 });
-  const zMin = size.w ? Math.min(size.w / WORLD_W, size.h / WORLD_H) : 0;
+  const zMin = size.w ? Math.min(size.w / BW, size.h / BH) : 0;
 
   /** Giữ máy quay trong tranh: phóng trong [zMin, zMax], tâm không trôi khỏi mép */
   const clamp = useCallback((c: Cam): Cam => {
     const z = Math.min(Math.max(c.z, zMin), Math.max(zMin, zMax));
     const hw = size.w / (2 * z), hh = size.h / (2 * z);
-    const x = WORLD_W > 2 * hw ? Math.min(Math.max(c.x, hw), WORLD_W - hw) : WORLD_W / 2;
-    const y = WORLD_H > 2 * hh ? Math.min(Math.max(c.y, hh), WORLD_H - hh) : WORLD_H / 2;
+    const x = BW > 2 * hw ? Math.min(Math.max(c.x, bx + hw), bx + BW - hw) : bx + BW / 2;
+    const y = BH > 2 * hh ? Math.min(Math.max(c.y, by + hh), by + BH - hh) : by + BH / 2;
     return { x, y, z };
-  }, [size.w, size.h, zMin, zMax]);
+  }, [size.w, size.h, zMin, zMax, bx, by, BW, BH]);
 
   const setCam = useCallback((c: Cam) => { const v = clamp(c); camRef.current = v; setCamRaw(v); }, [clamp]);
 

@@ -41,6 +41,8 @@ export interface Journey {
   event: boolean;    // gặp biến cố khi tới chặng cuối
   t: number;         // số giây đã đi
   back: Activity;    // hoạt động trước khi đi (thám hiểm thì tới nơi đi tiếp)
+  from?: [number, number]; // bản đồ riêng: điểm xuất phát trên tranh (đang đứng ở hình thú / vật phẩm)
+  to?: [number, number];   // bản đồ riêng: điểm tới (hình thú / vật phẩm); không có thì đứng ở chặng cuối
 }
 
 /** Một con Cổ người chơi sở hữu */
@@ -99,6 +101,8 @@ export interface Progress {
   outing: Outing | null;          // chuyến đi có mục tiêu đang dở ở một nơi (null = dạo tự do)
   traps: Trap[];                  // bẫy đang đặt (tối đa TRAP_MAX)
   beastLore: Record<string, number>; // hiểu biết loài: số lần thắng mỗi loài dã thú
+  spawnClaims: SpawnClaim[]; // thú / Cổ trên bản đồ đã lấy trong khung giờ hiện tại (game/spawns.ts)
+  soloAt: [number, number] | null; // bản đồ riêng: chỗ đứng trên tranh khi đi tới hình thú / vật phẩm (null = đứng ở chặng)
   boonTurns: { key: string; n: number }; // số lượt đã hưởng "Bầy thú lớn" ở dấu hiện tại (key = khung giờ:địa danh)
   seenHelp: string[];             // hướng dẫn lần đầu đã xem (id trong data/helpTexts.ts) — đi theo tài khoản
   rocks: DenRock[];               // đá mua ở sòng đổ thạch, chưa mở (nội dung chốt lúc mua)
@@ -380,3 +384,6 @@ export interface LastExplore {
 export interface MainQuestState { step: number; counts: number[];
   /** đã xem cảnh của bước này (data/mainScenes.ts); sang bước mới thì về chưa xem */
   seen?: boolean }
+
+/** Một lần lấy thú / Cổ trên bản đồ: ai tới trước được trước, máy chủ sau này chốt theo `at` */
+export interface SpawnClaim { id: string; window: number; at: number }

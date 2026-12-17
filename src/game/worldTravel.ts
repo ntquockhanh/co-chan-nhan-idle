@@ -3,15 +3,16 @@
 // Người chơi chốt hướng 2026-12-15 (đường mòn + xem trước tuyến; Cổ di chuyển thay "cước lực"; bỏ kiểu bấm đâu đi đó).
 import { EXPLORE_ZONES, SITE_AREA, SITE_AT, SITE_REGION, ZONE_BY_ID, areaKeyOf, defaultZoneId, zonesOf } from "../data/exploreZones";
 import { REGIONS, type RegionId } from "../data/regions";
-import { REGION_GATE_RANK, areaRegion, inRect } from "../data/worldMap";
+import { REGION_GATE_RANK, SOLO_FRONTIER, SOLO_GUIDE, SOLO_GUIDE_GAP, SOLO_MAP, SOLO_SIGHT, SOLO_WALK_MIN_SEC, SOLO_WALK_SEC_PER_PX, areaBaseW, areaRegion, inRect, siteAt } from "../data/worldMap";
 export { REGION_GATE_RANK };
 import { MAP_ASPECT, ROAD_EVENT_CHANCE, TRAVEL_SEC_PER_STAMINA, WALK_STAMINA_PER, zoneLinks } from "../data/zoneLinks";
 import { GU_GAME } from "../data/guGame";
 import { currentZone } from "./explore";
 import { VILLAGE_NODE } from "./journey";
 import { capacityOf, setActivity } from "./progression";
-import { areaBox, villageLocalPos } from "./worldFog";
+import { areaBox, villageLocalPos, villagePos, type RevealPt } from "./worldFog";
 import { cutAtRoute, exitBlock, legStamina as walkLeg, walkBlock, type WalkPlan } from "./zoneWalk";
+import { visibleSpawns, type Spawn } from "./spawns";
 import type { Character, Journey, Progress } from "./types";
 
 /** Số chuyển tối thiểu để qua vực bích (xem data/worldMap.ts) */
@@ -53,7 +54,7 @@ export function roadGraph(c: Who): Graph {
   const home = areaKeyOf(c);
   const allAreas = [...new Set([home, ...Object.keys(EXPLORE_ZONES)])].filter((k) => k !== SITE_AREA);
   const nodes = new Map<string, Node>();
-  for (const [id, at] of Object.entries(SITE_AT)) nodes.set(id, { id, area: SITE_AREA, at, region: SITE_REGION[id] });
+  for (const id of Object.keys(SITE_AT)) nodes.set(id, { id, area: SITE_AREA, at: siteAt(c.regionId, id), region: SITE_REGION[id] });
   for (const area of allAreas) {
     const box = areaBox(c, area), reg = areaRegion(area, c.regionId) as RegionId;
     for (const z of zonesOf(area)) nodes.set(z.id, { id: z.id, area, at: inRect(box, z.pos), region: reg });
@@ -89,7 +90,8 @@ export function roadGraph(c: Who): Graph {
     const near = sites.filter((n) => n.region === gate.region).sort((a, b) => dist(gate, a) - dist(gate, b));
     near.slice(0, ROAD_K).forEach((m) => add(gate.id, m.id));
     // thêm đường ra các địa danh gần nhất không đòi chuyển cao hơn cổng khu, để đủ chuyển vào khu là có đường tới
-    const gateRank = ZONE_BY_ID[gate.id]?.minRank ?? 1;
+    // vực mà địa danh thấp nhất vẫn đòi chuyển cao hơn cổng (vd. Nam Cương: thấp nhất tam chuyển): lấy mức thấp nhất đó, kẻo cổng chỉ nối ra nơi ngũ chuyển
+    const gateRank = Math.max(ZONE_BY_ID[gate.id]?.minRank ?? 1, Math.min(...near.map((m) => ZONE_BY_ID[m.id]?.minRank ?? 1)));
     near.filter((m) => (ZONE_BY_ID[m.id]?.minRank ?? 1) <= gateRank).slice(0, ROAD_K).forEach((m) => add(gate.id, m.id));
   }
   const edges = [...set].map((s) => s.split("|") as [string, string]);
@@ -104,7 +106,8 @@ export function roadGraph(c: Who): Graph {
 export const hereId = (p: Pick<Progress, "exploreZone">) => p.exploreZone;
 /** Chỗ nhân vật đang đứng (toạ độ Ngũ Vực) */
 export function herePos(c: Who, p: Progress): [number, number] {
-  return p.areaKey === SITE_AREA ? SITE_AT[p.exploreZone] : inRect(areaBox(c, p.areaKey), currentZone(p).pos);
+  if (SOLO_MAP[c.regionId] && p.soloAt) return p.soloAt;
+  return p.areaKey === SITE_AREA ? siteAt(c.regionId, p.exploreZone) : inRect(areaBox(c, p.areaKey), currentZone(p).pos);
 }
 
 /** Khoá theo chuyển và vực bích (không xét đang bận): null = mở */
@@ -126,7 +129,9 @@ const runs = (p: Progress) => bestGu(p, RUN_GU) > 0;
 /** Thể lực đi bộ một đoạn đường */
 export function legStamina(c: Who, p: Progress, a: string, b: string) {
   const { nodes } = roadGraph(c), na = nodes.get(a)!, nb = nodes.get(b)!;
-  const s = (dist(na, nb) / ROAD_PX_PER_STAMINA) * ROAD_DANGER_COST[Math.max(danger(a), danger(b)) - 1];
+  // hai vùng cùng khu: đo theo cỡ tranh khu thường, khu rải rộng trên bản đồ riêng không làm đường dài thêm
+  const f = na.area === nb.area && na.area !== SITE_AREA ? areaBaseW(na.area, c.regionId) / areaBox(c, na.area).w : 1;
+  const s = (dist(na, nb) * f / ROAD_PX_PER_STAMINA) * ROAD_DANGER_COST[Math.max(danger(a), danger(b)) - 1];
   return Math.max(1, Math.round(s * (runs(p) ? RUN_STAMINA_MULT : 1)));
 }
 
@@ -137,6 +142,8 @@ export function legStamina(c: Who, p: Progress, a: string, b: string) {
 export function roadPath(c: Who, p: Progress, to: string): string[] | null {
   const { nodes, adj } = roadGraph(c), from = hereId(p);
   if (!nodes.has(from) || !nodes.has(to)) return null;
+  // bản đồ riêng không còn đường nối: đi thẳng một mạch tới chỗ đã thấy trong vực
+  if (SOLO_MAP[c.regionId]) return soloNode(c, p.rank, nodes.get(to)!) ? [from, to] : null;
   const cost = new Map([[from, 0]]), prev = new Map<string, string>(), done = new Set<string>();
   for (;;) {
     let cur: string | undefined;
@@ -154,7 +161,69 @@ export function roadPath(c: Who, p: Progress, to: string): string[] | null {
   }
   const path = [to];
   while (path[0] !== from) path.unshift(prev.get(path[0])!);
-  return cutAtRoute(path);
+  // bản đồ riêng không còn thám hiểm theo lượt: đường farm đi xuyên qua như đường thường
+  return SOLO_MAP[c.regionId] ? path : cutAtRoute(path);
+}
+
+/** Chỗ trong vực nhà, đủ chuyển (bản đồ riêng) */
+const soloNode = (c: Who, rank: number, n: Node) => n.region === c.regionId && !nodeLock(c, rank, n);
+
+/** Bản đồ riêng: tầm nhìn nhỏ. Chỗ đã đặt chân tan hẳn; quanh đó trong tầm (SOLO_SIGHT.visited.r) và vài chỗ gần nhất chưa tới
+ *  (SOLO_FRONTIER mỗi chỗ đã tới) thì hé mờ, nên luôn thấy lối đi tiếp tới khi mở hết vực.
+ *  `seen`: các chỗ đang thấy, đi thẳng tới được (thú / vật phẩm trong sương thì không hiện) */
+export function soloSight(c: Who, p: Progress): { points: RevealPt[]; seen: Set<string> } {
+  // chỗ hé ra để đi tiếp: chỉ chỗ có thú / vật phẩm (không phải cổng khu: sơn trại, cửa thành)
+  const { nodes } = roadGraph(c), open = [...nodes.values()].filter((n) => soloNode(c, p.rank, n) && (n.area === SITE_AREA || zonesOf(n.area)[0]?.id !== n.id));
+  const visited = new Set([...p.visitedZones, p.exploreZone].filter((id) => nodes.has(id)));
+  const near = new Set<string>(), d = (a: [number, number], b: Node) => Math.hypot(a[0] - b.at[0], a[1] - b.at[1]);
+  for (const from of [villagePos(c), ...[...visited].map((id) => nodes.get(id)!.at)]) {
+    const left = open.filter((n) => !visited.has(n.id)).sort((a, b) => d(from, a) - d(from, b));
+    left.forEach((n, i) => { if (i < SOLO_FRONTIER || d(from, n) <= SOLO_SIGHT.visited.r) near.add(n.id); });
+  }
+  const pt = (id: string, f: { r: number; a: number }): RevealPt => ({ at: nodes.get(id)!.at, ...f });
+  return {
+    points: [{ at: villagePos(c), ...SOLO_SIGHT.village },
+      ...[...visited].map((id) => pt(id, SOLO_SIGHT.visited)),
+      // tầm nhìn đi theo người: quanh chỗ đang đứng (cả khi đứng ở hình thú / vật phẩm) tan sương
+      { at: herePos(c, p), ...SOLO_SIGHT.here },
+      ...[...near].map((id) => pt(id, SOLO_SIGHT.near))],
+    seen: new Set([...visited, ...near]),
+  };
+}
+
+/** Bản đồ riêng: thấy được chỗ / điểm này chưa: chỗ đã hé, chỗ đang đứng, hoặc điểm nằm trong tầm nhìn quanh mình */
+export function soloSees(c: Who, p: Progress, id: string, at?: [number, number]): boolean {
+  if (id === p.exploreZone || soloSight(c, p).seen.has(id)) return true;
+  const me = herePos(c, p);
+  return !!at && Math.hypot(at[0] - me[0], at[1] - me[1]) <= SOLO_SIGHT.here.r;
+}
+
+/** Món dẫn đường: SOLO_GUIDE cụm gần nhất lấy được và đi tới được, mỗi cụm một món, hiện dù còn sương */
+export function soloGuide(c: Who, p: Progress, now: number): Spawn[] {
+  const [mx, my] = herePos(c, p), reach = reachableNodes(c, p);
+  const d = (s: Spawn) => Math.hypot(s.at[0] - mx, s.at[1] - my);
+  const all = visibleSpawns(p, c, now).filter((s) => reach.has(s.anchor) && d(s) >= SOLO_GUIDE_GAP).sort((a, b) => d(a) - d(b));
+  const out: Spawn[] = [];
+  for (const s of all) {
+    if (out.length >= SOLO_GUIDE) break;
+    if (out.every((o) => Math.hypot(o.at[0] - s.at[0], o.at[1] - s.at[1]) >= SOLO_GUIDE_GAP)) out.push(s);
+  }
+  return out;
+}
+
+/** Các chặng đi tới được từ chỗ đang đứng (đủ chuyển, qua được vực bích; không xét thể lực) */
+export function reachableNodes(c: Who, p: Progress): Set<string> {
+  const { nodes, adj } = roadGraph(c), from = hereId(p), seen = new Set([from]), q = [from];
+  if (SOLO_MAP[c.regionId]) return new Set([from, ...[...nodes.values()].filter((n) => soloNode(c, p.rank, n)).map((n) => n.id)]);
+  while (q.length) {
+    const cur = q.pop()!;
+    for (const n of adj.get(cur) ?? []) {
+      const nn = nodes.get(n)!;
+      if (seen.has(n) || nodeLock(c, p.rank, nn) || (nn.region !== nodes.get(cur)!.region && p.rank < REGION_GATE_RANK)) continue;
+      seen.add(n); q.push(n);
+    }
+  }
+  return seen;
 }
 
 export interface TravelPlan {
@@ -163,20 +232,27 @@ export interface TravelPlan {
   stop: number;     // chỉ số chặng sẽ dừng: đích, chặng xa nhất còn đủ thể lực, hoặc chỗ gặp biến cố
   cost: number;     // thể lực (đi bộ) / chân nguyên (bay) tới path[stop]
   event: boolean;   // gặp biến cố trên đoạn tới path[stop]
+  to?: [number, number]; // bản đồ riêng: điểm tới (hình thú / vật phẩm)
+  aim?: { id: string; at?: [number, number] }; // bản đồ riêng, thể lực không đủ: đích thật, chuyến này chỉ đi một đoạn về phía đó
 }
 
 /** Lý do không đi được (không xét thể lực / chân nguyên): null = được */
-export function travelBlock(c: Character, p: Progress, to: string): string | null {
+export function travelBlock(c: Character, p: Progress, to: string, toAt?: [number, number], now = Date.now()): string | null {
   const n = roadGraph(c).nodes.get(to);
   if (!n) return "Không có đường tới nơi này.";
   if (p.travel) return "Đang đi đường."; // dừng chân trước đã
-  if (to === hereId(p)) return "Đang ở đây rồi.";
+  if (to === hereId(p)) { // bản đồ riêng: cùng chỗ nhưng đang đứng ở hình khác điểm tới thì vẫn đi
+    const at = toAt ?? n.at, me = herePos(c, p);
+    if (Math.hypot(at[0] - me[0], at[1] - me[1]) < 3) return "Đang ở đây rồi.";
+  }
   if (p.pendingEvent) return "Giải quyết sự kiện đang chờ trước đã.";
   if (p.activity === "tham-hiem" || p.resumeExplore) return "Đang lên đường thám hiểm — dừng đi trước đã.";
   if (p.activity === "tu-luyen") return "Đang bế quan tu luyện — xuất quan trước đã.";
   if (p.activity === "luyen-hoa") return "Đang luyện hóa Cổ trùng — dừng lại trước đã.";
   if (p.activity === "suy-dien") return "Đang suy diễn sát chiêu — dừng lại trước đã.";
   if (p.injured) return "Đang trọng thương.";
+  if (SOLO_MAP[c.regionId] && !nodeLock(c, p.rank, n) && !soloSees(c, p, to, toAt)
+    && !(toAt && soloGuide(c, p, now).some((g) => g.at[0] === toAt[0] && g.at[1] === toAt[1]))) return "Còn trong sương mù, chưa thấy đường tới.";
   return nodeLock(c, p.rank, n);
 }
 
@@ -188,10 +264,25 @@ export function flyCost(c: Character, p: Progress, to: string): number | null {
 }
 
 /** Lên kế hoạch (thuần). Đi bộ: tung biến cố từng đoạn theo độ hiểm chặng đến; thiếu thể lực thì dừng ở chặng xa nhất còn tới được */
-export function planTravel(c: Character, p: Progress, to: string, mode: TravelPlan["mode"], rand: () => number = Math.random): TravelPlan | { why: string } {
-  const why = travelBlock(c, p, to);
+export function planTravel(c: Character, p: Progress, to: string, mode: TravelPlan["mode"], rand: () => number = Math.random, toAt?: [number, number], now = Date.now()): TravelPlan | { why: string } {
+  const why = travelBlock(c, p, to, toAt, now);
   if (why) return { why };
   const here = hereId(p), { nodes } = roadGraph(c);
+  if (SOLO_MAP[c.regionId] && mode === "bo") {
+    // bản đồ riêng: một đoạn thẳng từ chỗ đứng tới đúng điểm (hình thú / vật phẩm hoặc chỗ)
+    const cost = soloStamina(c, p, to, toAt), have = Math.floor(p.stamina);
+    if (cost <= have) return { mode, path: [here, to], stop: 1, cost, event: rand() < ROAD_EVENT_CHANCE[danger(to) - 1], to: toAt };
+    if (have < 1) return { why: `Cần ${cost} thể lực.` };
+    // không đủ sức tới đích: đi thẳng về phía đó tới khi hết thể lực, dừng ở chỗ gần nhất của chặng gần đó
+    const a = herePos(c, p), b = toAt ?? nodes.get(to)!.at, f = have / cost;
+    const mid: [number, number] = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+    let near = here, best = Infinity;
+    for (const id of reachableNodes(c, p)) {
+      const n = nodes.get(id)!, d = Math.hypot(n.at[0] - mid[0], n.at[1] - mid[1]);
+      if (d < best && n.id !== VILLAGE_NODE) { best = d; near = id; }
+    }
+    return { mode, path: [here, near], stop: 1, cost: have, event: false, to: mid, aim: { id: to, at: toAt } };
+  }
   if (mode === "bay") {
     const cost = flyCost(c, p, to);
     if (cost === null) return { why: "Chưa có Cổ cánh để bay." };
@@ -201,7 +292,7 @@ export function planTravel(c: Character, p: Progress, to: string, mode: TravelPl
   }
   const path = roadPath(c, p, to);
   if (!path) return { why: "Không có đường tới nơi này." };
-  const stuck = exitBlock(p, path[1]);
+  const stuck = SOLO_MAP[c.regionId] ? null : exitBlock(p, path[1]);
   if (stuck) return { why: stuck };
   let cost = 0, stop = 0;
   for (let i = 1; i < path.length; i++) {
@@ -214,17 +305,31 @@ export function planTravel(c: Character, p: Progress, to: string, mode: TravelPl
   return { mode, path, stop, cost, event: false };
 }
 
+/** Bản đồ riêng: quãng thẳng từ chỗ đứng tới điểm (mặc định là chỗ `to`) */
+function soloDist(c: Who, p: Progress, to: string, toAt?: [number, number]) {
+  const a = herePos(c, p), b = toAt ?? roadGraph(c).nodes.get(to)!.at;
+  return Math.hypot(a[0] - b[0], a[1] - b[1]);
+}
+const soloStamina = (c: Who, p: Progress, to: string, toAt?: [number, number]) =>
+  Math.max(1, Math.round((soloDist(c, p, to, toAt) / ROAD_PX_PER_STAMINA) * ROAD_DANGER_COST[danger(to) - 1] * (runs(p) ? RUN_STAMINA_MULT : 1)));
+const soloSec = (c: Who, p: Progress, to: string, toAt?: [number, number]) =>
+  Math.max(SOLO_WALK_MIN_SEC, Math.round(soloDist(c, p, to, toAt) * SOLO_WALK_SEC_PER_PX));
+
 /** Giây bay một quãng thẳng: thời gian đi bộ cùng quãng (không tính độ hiểm) chia cho FLY_SPEED theo chuyển của Cổ cánh */
 function flySec(c: Character, p: Progress, to: string) {
   const { nodes } = roadGraph(c), walkMin = dist(nodes.get(hereId(p))!, nodes.get(to)!) / ROAD_PX_PER_STAMINA;
   return Math.max(TRAVEL_SEC_PER_STAMINA, Math.round((walkMin * TRAVEL_SEC_PER_STAMINA) / FLY_SPEED[Math.min(5, flyRank(p))]));
 }
 
+/** Giây đi bộ một đoạn theo thể lực của đoạn (bản đồ riêng tính riêng: soloSec) */
+const walkSec = (c: Character, p: Progress, a: string, b: string) => legStamina(c, p, a, b) * TRAVEL_SEC_PER_STAMINA;
+
 /** Thời gian (giây) của một kế hoạch, để xem trước */
 export function planSec(c: Character, p: Progress, plan: TravelPlan) {
   if (plan.mode === "bay") return flySec(c, p, plan.path[1]);
+  if (SOLO_MAP[c.regionId]) return soloSec(c, p, plan.path[1], plan.to);
   let s = 0;
-  for (let i = 1; i <= plan.stop; i++) s += legStamina(c, p, plan.path[i - 1], plan.path[i]) * TRAVEL_SEC_PER_STAMINA;
+  for (let i = 1; i <= plan.stop; i++) s += walkSec(c, p, plan.path[i - 1], plan.path[i]);
   return s;
 }
 
@@ -241,11 +346,18 @@ function depart(p: Progress, j: Omit<Journey, "t" | "back">): Progress {
 
 /** Lên đường trên bản đồ lớn theo kế hoạch (bất biến): trạng thái đã đổi giữa lúc xem trước và lúc đi thì huỷ */
 export function startTravel(c: Character, p: Progress, plan: TravelPlan): Progress {
-  if (hereId(p) !== plan.path[0] || travelBlock(c, p, plan.path[plan.stop])) return p;
+  if (hereId(p) !== plan.path[0] || travelBlock(c, p, plan.aim?.id ?? plan.path[plan.stop], plan.aim ? plan.aim.at : plan.to)) return p;
   if (plan.mode === "bo" ? p.stamina < plan.cost : p.chanNguyen < plan.cost) return p;
   const { nodes } = roadGraph(c), path = plan.path.slice(0, plan.stop + 1);
+  if (SOLO_MAP[c.regionId] && plan.mode === "bo") {
+    const to = path[1];
+    return depart(p, {
+      mode: "bo", path, areas: path.map((id) => nodes.get(id)!.area), legSec: [soloSec(c, p, to, plan.to)], legCost: [plan.cost],
+      partial: false, event: plan.event, ...(p.soloAt ? { from: p.soloAt } : {}), ...(plan.to ? { to: plan.to } : {}),
+    });
+  }
   const legCost = plan.mode === "bay" ? [plan.cost] : path.slice(1).map((id, i) => legStamina(c, p, path[i], id));
-  const legSec = plan.mode === "bay" ? [flySec(c, p, path[1])] : legCost.map((s) => s * TRAVEL_SEC_PER_STAMINA);
+  const legSec = plan.mode === "bay" ? [flySec(c, p, path[1])] : path.slice(1).map((id, i) => walkSec(c, p, path[i], id));
   return depart(p, {
     mode: plan.mode, path, areas: path.map((id) => nodes.get(id)!.area), legSec, legCost,
     partial: plan.stop < plan.path.length - 1 && !plan.event, event: plan.event,
@@ -263,8 +375,9 @@ export function startWalk(p: Progress, plan: WalkPlan): Progress {
   });
 }
 
-/** Thể lực đi bộ đoạn Cổng trại ↔ Sơn trại (tính theo khoảng cách trên tranh khu, tối thiểu 1) */
+/** Thể lực đi bộ đoạn Cổng trại ↔ Sơn trại (tính theo khoảng cách trên tranh khu, tối thiểu 1); bản đồ riêng: tới cửa trại là vào luôn (người chơi chốt 2026-12-18) */
 export function villageLegCost(c: Who): number {
+  if (SOLO_MAP[c.regionId]) return 0;
   const home = areaKeyOf(c), gate = ZONE_BY_ID[defaultZoneId(home)];
   if (!gate) return 1;
   const [vx, vy] = villageLocalPos(c), [gx, gy] = gate.pos;
@@ -301,7 +414,7 @@ export function startVillageTrip(c: Character, p: Progress, plan?: TravelPlan): 
   const { nodes } = roadGraph(c), path = plan.path.slice(0, plan.stop + 1);
   const areas = path.map((id) => nodes.get(id)!.area);
   const legCost = plan.mode === "bay" ? [plan.cost] : path.slice(1).map((id, i) => legStamina(c, p, path[i], id));
-  const legSec = plan.mode === "bay" ? [flySec(c, p, path[1])] : legCost.map((s) => s * TRAVEL_SEC_PER_STAMINA);
+  const legSec = plan.mode === "bay" ? [flySec(c, p, path[1])] : path.slice(1).map((id, i) => walkSec(c, p, path[i], id));
   const reachesGate = plan.stop === plan.path.length - 1 && !plan.event && path[path.length - 1] === gateId;
   const canEnter = reachesGate && plan.mode === "bo" && p.stamina >= plan.cost + vCost;
   if (canEnter) {

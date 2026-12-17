@@ -43,16 +43,17 @@ export const REGION_MAPS: Record<RegionId, RegionMap> = {
   },
   "nam-cuong": {
     img: namCuong,
+    // ảnh người chơi chọn 2026-12-18 (2:1, thu vào khung 1536×1024, dải mây trên dưới); chỗ từng thế lực theo ghi chú người chơi trên tranh
     pins: {
-      "co-nguyet": { at: [240, 108], seat: "Thanh Mao Sơn" },
-      "bach": { at: [165, 165], seat: "Thanh Mao Sơn (sau núi)" },
-      "hung": { at: [310, 160], seat: "Thanh Mao Sơn (tiền sơn)" },
-      "thuong": { at: [1150, 205], seat: "Thương Lương Sơn" },
-      "thiet": { at: [880, 240], seat: "Thiết gia thành" },
-      "vo": { at: [120, 600], seat: "Vũ gia bờ cõi" },
-      "kieu": { at: [500, 330], seat: "Giá Y Hồ" },
-      "ha-nc": { at: [1000, 245], placed: "tam" },
-      "ba": { at: [650, 320], placed: "tam" },
+      "co-nguyet": { at: [1365, 665], seat: "Thanh Mao Sơn" },
+      "bach": { at: [1413, 694], seat: "Thanh Mao Sơn (sau núi)" },
+      "hung": { at: [1318, 694], seat: "Thanh Mao Sơn (tiền sơn)" },
+      "thuong": { at: [763, 539], seat: "Thương Lương Sơn" },
+      "thiet": { at: [1252, 265], seat: "Vạn Thành Sơn (Thiết gia thành)" },
+      "vo": { at: [274, 808], seat: "Wu Yi Sơn (Vũ gia tổng bộ)" },
+      "kieu": { at: [584, 480], seat: "Giá Y Hồ" },
+      "ha-nc": { at: [596, 367], seat: "Hạ gia" },
+      "ba": { at: [322, 516], seat: "Ba gia" },
     },
   },
   "bac-nguyen": {

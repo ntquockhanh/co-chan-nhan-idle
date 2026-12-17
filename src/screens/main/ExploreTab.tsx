@@ -25,6 +25,7 @@ import { endOuting, extendOuting, goalName, placeTrap, startOuting } from "../..
 import OutingPicker from "./OutingPicker";
 import { OUTING_EXTRA, OUTING_STEPS, outingHere } from "../../game/outingRules";
 import WorldMap from "./WorldMap";
+import { SOLO_MAP, placeName } from "../../data/worldMap";
 import ExploreEventCard from "./ExploreEventCard";
 import ExploreActs from "./ExploreActs";
 import InheritanceCard from "./InheritanceCard";
@@ -327,7 +328,7 @@ export default function ExploreTab({ c, p }: { c: Character; p: Progress }) {
         <div className="xfield-ov">
           <div className="xfield-head">
             <div className="xfield-top">
-              <b>{zone.name}</b>
+              <b>{placeName(c, zone.id)}</b>
               {outingChip}
               {sight > 0 && <span className="xfield-sight small" title="Cổ điều tra: thấy trước các lối">Dò trước {sight} bước</span>}
             </div>
@@ -577,18 +578,19 @@ export default function ExploreTab({ c, p }: { c: Character; p: Progress }) {
       {goalCard}
       <div className="xctl">
         <span className="zov-here">
-          <b>{zone.name}</b>
-          <span className="zov-here-meta">
+          <b>{placeName(c, zone.id)}</b>
+          {!SOLO_MAP[c.regionId] && <span className="zov-here-meta">
             <small className={`zone-danger d${zone.danger}`}>{Array.from({ length: zone.danger }, (_, k) => <UiIcon key={k} name="shield" />)}</small>
             <small><UiIcon name="stamina" />−{zone.stamina}</small>
             {crossLeft(p) > 0 && <small className="zone-turns-left" title={`Phải đi đủ ${zone.cross} lượt ở đây mới đi tiếp sang đầu bên kia`}>còn {crossLeft(p)} lượt</small>}
-          </span>
+          </span>}
         </span>
         <span className="zov-sep" aria-hidden="true" />
-        {tripStop || <button type="button" className="btn btn-primary xctl-go" disabled={p.injured || p.stamina < zone.stamina}
+        {/* bản đồ riêng: không còn thám hiểm theo lượt, tự đi tới thú / Cổ trên bản đồ */}
+        {tripStop || (!SOLO_MAP[c.regionId] && <button type="button" className="btn btn-primary xctl-go" disabled={p.injured || p.stamina < zone.stamina}
           onClick={() => (outing && !outing.done ? updateProgress((_c, pp) => setActivity(pp, "tham-hiem")) : setGoalOpen(!goalOpen))}>
           {outing && !outing.done && startLabel === "Lên đường" ? `Đi tiếp · chặng ${outing.step}/${OUTING_STEPS + outing.extra}` : startLabel}
-        </button>}
+        </button>)}
         {tripBar || staBar}
         <span className="zov-sep" aria-hidden="true" />
         <div className="zov-utils">
