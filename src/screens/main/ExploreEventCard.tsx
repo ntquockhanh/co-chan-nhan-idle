@@ -55,7 +55,8 @@ export default function ExploreEventCard({ p, onChoose }: { p: Progress; onChoos
               {trait?.path && counterMult(myPath, trait.path) > 1 && <span className="chip good">Ta khắc nó</span>}
               {trait?.path && counterMult(trait.path, myPath) > 1 && <span className="chip danger">Nó khắc ta</span>}
             </div>
-            {ev.text && <p className="xev-beast-desc">{ev.text}</p>}
+            {/* gặp cả bầy thì tả cả bầy, không phải "một con" */}
+            {ev.text && <p className="xev-beast-desc">{p.pendingEvent?.pack ? "Cả bầy dã thú chắn đường, mắt đỏ ngầu." : ev.text}</p>}
           </div>
         </div>
       ) : ev.obstacle ? <h4 className="xev-title-plain">{ev.name}</h4> : (

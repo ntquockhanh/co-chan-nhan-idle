@@ -11,8 +11,6 @@ import type { StatusId } from "../../data/pathTraits";
 import { beastParts, figureParts, toDataUri } from "../../art/ink";
 import { FX_CATALOG, battleAttackFx, statusFxOf, type FxId } from "../../art/pixelFx";
 import PixelFxCanvas from "../PixelFxCanvas";
-import ShanshuiCanvas, { regionShanshuiScene } from "../ShanshuiCanvas";
-import type { RegionId } from "../../data/regions";
 import { CHAR_ART } from "../../data/charArt";
 import { BEAST_ART } from "../../data/beastArt";
 import { GU_GAME } from "../../data/guGame";
@@ -70,20 +68,27 @@ const skillColor = (name: string) => SKILL_COLOR[name] ?? null;
 
 const BEAT = 920, BEAT_FAST = 640, BEAT_RUSH = 5;
 const HERO_REF_H = 121, BEAST_W_DEFAULT = 130;
+/** Game (tự chế, người chơi chốt 2026-12-18): vệt mực trúng đòn trên nền giấy mờ hết sau ngần này ms; thú bị hạ để lại vũng mực lâu hơn */
+const INK_FADE_MS = 2000, INK_POOL_MS = 3200;
+/** Game (tự chế, người chơi chốt 2026-12-18): bạo kích thì cả cảnh khựng lại ngần này ms đúng lúc chạm */
+const HITSTOP_MS = 80;
 
-type Float = { id: number; side: "p" | "e"; text: string; tone: "dmg" | "crit" | "heal" | "miss" | "info" | "move" };
+type Float = { id: number; side: "p" | "e"; text: string; label?: string; tone: "dmg" | "crit" | "heal" | "miss" | "info" | "move" };
+/** Vệt mực bắn trên nền giấy (vẽ ở canvas nền, nằm sau hình) */
+type InkSplat = { x: number; y: number; blobs: { dx: number; dy: number; r: number; red: boolean }[]; born: number; ttl: number };
 type Act = { id: number; p: string; e: string; color?: string };
 
 type VfxItem =
   | { type: "particle"; x: number; y: number; vx: number; vy: number; size: number; color: string; life: number; decay: number }
   | { type: "ring"; x: number; y: number; r: number; maxR: number; color: string; life: number; decay: number }
-  | { type: "blade"; x: number; y: number; tx: number; ty: number; color: string; progress: number; crescent: boolean };
+  | { type: "blade"; x: number; y: number; tx: number; ty: number; color: string; progress: number; crescent: boolean; hit?: { side: "p" | "e"; crit: boolean } };
 
 function stageEvent(ev: BattleEvent, id: number, enemyPath?: PathId): {
   act: Act;
   floats: Omit<Float, "id">[];
-  shake?: "light" | "heavy";
   vfx?: { kind: "blade" | "claw" | "burst" | "shield" | "heal"; side: "p" | "e"; color: string; crescent?: boolean };
+  /** đòn trúng: mực bắn ở bên bị đánh, bạo kích thì dừng khung */
+  hit?: { side: "p" | "e"; crit: boolean };
   pfx?: { fx: FxId; side: "p" | "e"; flip?: boolean };
   guCast?: { id: string; name: string; src: string; color: string };
 } {
@@ -104,16 +109,16 @@ function stageEvent(ev: BattleEvent, id: number, enemyPath?: PathId): {
     floats.push(
       ev.dodged
         ? { side: tgt, text: "Né!", tone: "miss" }
-        : { side: tgt, text: `${ev.crit ? "Bạo kích " : ""}−${ev.damage}`, tone: ev.crit ? "crit" : "dmg" }
+        : { side: tgt, text: `−${ev.damage}`, label: ev.crit ? "Bạo kích" : undefined, tone: ev.crit ? "crit" : "dmg" }
     );
     if (ev.status && !ev.dodged) floats.push({ side: tgt, text: ev.status, tone: "info" });
     return {
       act: { ...act, color: col },
       floats,
-      shake: ev.dodged ? undefined : ev.crit || ev.damage >= 28 ? "heavy" : "light",
       vfx: mine
         ? { kind: skillColor(ev.skill) ? "blade" : "burst", side: "e", color: col, crescent: isCrescent }
         : { kind: "claw", side: "p", color: "#ef4444" },
+      hit: ev.dodged ? undefined : { side: tgt, crit: !!ev.crit },
       pfx: ev.dodged
         ? undefined
         : {
@@ -134,7 +139,6 @@ function stageEvent(ev: BattleEvent, id: number, enemyPath?: PathId): {
     return {
       act: { ...act, color: col },
       floats,
-      shake: ev.fail ? "light" : undefined,
       vfx: { kind: ev.shield ? "shield" : ev.heal ? "heal" : "burst", side: "p", color: col },
       pfx: ev.fail
         ? undefined
@@ -155,7 +159,7 @@ function stageEvent(ev: BattleEvent, id: number, enemyPath?: PathId): {
     const side = ev.target === "enemy" ? "e" : "p";
     act[side] = "hit";
     floats.push({ side, text: ev.text.length > 24 ? ev.text.slice(0, 22) + "…" : ev.text, tone: "info" });
-    return { act, floats, shake: "light", vfx: { kind: "burst", side, color: "#a855f7" }, pfx: { fx: "cursed", side } };
+    return { act, floats, vfx: { kind: "burst", side, color: "#a855f7" }, pfx: { fx: "cursed", side } };
   }
   return { act, floats };
 }
@@ -170,7 +174,6 @@ export default function BattleStage({
   playerSt,
   enemySt,
   enemyPath,
-  regionId,
   fast = false,
   onBusyChange,
 }: {
@@ -183,7 +186,6 @@ export default function BattleStage({
   playerSt?: Partial<Record<StatusId, { turns: number }>>;
   enemySt?: Partial<Record<StatusId, { turns: number }>>;
   enemyPath?: PathId;
-  regionId?: RegionId;
   /** Bật tốc độ nhanh 2× khi người chơi muốn đánh lẹ */
   fast?: boolean;
   /** Báo cho màn chiến đấu biết sân diễn còn đang chạy hiệu ứng hay đã xong */
@@ -195,7 +197,6 @@ export default function BattleStage({
   const [act, setAct] = useState<Act>({ id: -1, p: "", e: "" });
   const [floats, setFloats] = useState<Float[]>([]);
   const [busy, setBusy] = useState(false);
-  const [shake, setShake] = useState<"" | "light" | "heavy">("");
   const [pfxList, setPfxList] = useState<{ id: number; fx: FxId; side: "p" | "e"; flip?: boolean }[]>([]);
   const [guCasts, setGuCasts] = useState<{ key: number; name: string; src: string; color: string }[]>([]);
 
@@ -203,6 +204,8 @@ export default function BattleStage({
   const bgRef = useRef<HTMLCanvasElement>(null);
   const vfxRef = useRef<HTMLCanvasElement>(null);
   const vfxItems = useRef<VfxItem[]>([]);
+  const inkItems = useRef<InkSplat[]>([]);
+  const freezeUntil = useRef(0);
   const outcomePlayed = useRef(false);
 
   if (events.length > seen.current) {
@@ -253,6 +256,8 @@ export default function BattleStage({
 
     let raf = 0;
     const draw = (time: number) => {
+      // dừng khung (bạo kích): giữ nguyên hình đang có, không cập nhật gì
+      if (performance.now() < freezeUntil.current) { raf = requestAnimationFrame(draw); return; }
       const w = bg.width, h = bg.height;
       // Nền trời tranh thủy mặc giấy tuyên ấm (để cả nhân vật lẫn thú mực tối đều nổi bật tự nhiên)
       const sky = bgCtx.createLinearGradient(0, 0, 0, h);
@@ -321,6 +326,19 @@ export default function BattleStage({
         bgCtx.restore();
       }
 
+      // Vệt mực trúng đòn: loang trên giấy sau lưng hình rồi nhạt dần
+      const now = performance.now(), inks = inkItems.current;
+      for (let i = inks.length - 1; i >= 0; i--) {
+        const k = inks[i], left = 1 - (now - k.born) / k.ttl;
+        if (left <= 0) { inks.splice(i, 1); continue; }
+        for (const b of k.blobs) {
+          bgCtx.fillStyle = b.red ? `rgba(173, 52, 40, ${0.7 * left})` : `rgba(23, 19, 13, ${0.55 * left})`;
+          bgCtx.beginPath();
+          bgCtx.arc(k.x + b.dx, k.y + b.dy, b.r, 0, Math.PI * 2);
+          bgCtx.fill();
+        }
+      }
+
       // Cập nhật & vẽ VFX
       vfxCtx.clearRect(0, 0, vfx.width, vfx.height);
       const list = vfxItems.current;
@@ -380,6 +398,7 @@ export default function BattleStage({
           vfxCtx.fill();
           vfxCtx.restore();
           if (it.progress >= 1) {
+            if (it.hit) landHit(it.hit.side, it.hit.crit);
             for (let k = 0; k < 22; k++) {
               const ang = Math.random() * Math.PI * 2;
               const spd = 1.6 + Math.random() * 5.2;
@@ -396,7 +415,30 @@ export default function BattleStage({
     return () => { cancelAnimationFrame(raf); ro.disconnect(); };
   }, []);
 
-  const spawnVfx = (v: NonNullable<ReturnType<typeof stageEvent>["vfx"]>) => {
+  /** Chỗ đứng giữa thân hai bên trên canvas (toạ độ pixel canvas) */
+  const sideAt = (side: "p" | "e", w: number, h: number): [number, number] => [w * (side === "e" ? 0.76 : 0.24), h * 0.56];
+
+  /** Mực bắn sau lưng bên bị đánh, văng xa khỏi bên ra đòn; `size` > 1 cho vũng mực lúc thú bị hạ */
+  const spawnInk = (side: "p" | "e", crit: boolean, size = 1, ttl = INK_FADE_MS) => {
+    const el = bgRef.current;
+    if (!el) return;
+    const [x, y] = sideAt(side, el.width, el.height), away = side === "e" ? 1 : -1, k = (crit ? 1.4 : 1) * size;
+    const blobs: InkSplat["blobs"] = [{ dx: 0, dy: 0, r: 16 * k, red: false }];
+    for (let i = 0; i < 7; i++) blobs.push({ dx: away * (8 + Math.random() * 22) * k, dy: (Math.random() - 0.5) * 30 * k, r: (5 + Math.random() * 7) * k, red: false });
+    for (let i = 0; i < 9; i++) blobs.push({ dx: away * (24 + Math.random() * 44) * k, dy: (Math.random() - 0.5) * 50 * k, r: 1.5 + Math.random() * 3 * k, red: crit && i % 3 === 0 });
+    inkItems.current.push({ x, y, blobs, born: performance.now(), ttl });
+  };
+
+  /** Đòn chạm: mực bắn; bạo kích thì khựng cả cảnh HITSTOP_MS (canvas thôi vẽ, hoạt ảnh CSS dừng) */
+  const landHit = (side: "p" | "e", crit: boolean) => {
+    spawnInk(side, crit);
+    if (!crit) return;
+    freezeUntil.current = performance.now() + HITSTOP_MS;
+    stageRef.current?.classList.add("is-hitstop");
+    window.setTimeout(() => stageRef.current?.classList.remove("is-hitstop"), HITSTOP_MS);
+  };
+
+  const spawnVfx = (v: NonNullable<ReturnType<typeof stageEvent>["vfx"]>, hit?: ReturnType<typeof stageEvent>["hit"]) => {
     const el = vfxRef.current;
     if (!el) return;
     const w = el.width, h = el.height;
@@ -407,8 +449,12 @@ export default function BattleStage({
     const list = vfxItems.current;
 
     if (v.kind === "blade") {
-      list.push({ type: "blade", x: px + 24, y: py - 8, tx, ty, color: v.color, progress: 0, crescent: !!v.crescent });
-    } else if (v.kind === "claw") {
+      // đường chém bay tới mới chạm: mực bắn / dừng khung lúc tới nơi
+      list.push({ type: "blade", x: px + 24, y: py - 8, tx, ty, color: v.color, progress: 0, crescent: !!v.crescent, hit });
+      return;
+    }
+    if (hit) landHit(hit.side, hit.crit);
+    if (v.kind === "claw") {
       for (let i = 0; i < 18; i++) {
         list.push({ type: "particle", x: ex - Math.random() * 30, y: ey + (Math.random() - 0.5) * 44, vx: -5 - Math.random() * 5, vy: (Math.random() - 0.5) * 2.4, size: 2.5 + Math.random() * 3.5, color: v.color, life: 1, decay: 0.042 });
       }
@@ -439,15 +485,12 @@ export default function BattleStage({
     const res = stageEvent(ev, id, enemyPath);
     setAct(res.act);
     setFloats((f) => [...f.slice(-6), ...res.floats.map((x, i) => ({ ...x, id: id * 10 + i }))]);
-    if (res.vfx) spawnVfx(res.vfx);
+    if (res.vfx) spawnVfx(res.vfx, res.hit);
+    else if (res.hit) landHit(res.hit.side, res.hit.crit);
     if (res.guCast) {
       setGuCasts((list) => [...list.slice(-2), { key: id, name: res.guCast!.name, src: res.guCast!.src, color: res.guCast!.color }]);
     }
     if (res.pfx) setPfxList((list) => [...list.slice(-4), { id: id * 100 + 2, ...res.pfx! }]);
-    if (res.shake) {
-      setShake(res.shake);
-      window.setTimeout(() => setShake(""), 380);
-    }
     setBusy(true);
     const fxSec = res.pfx ? (FX_CATALOG[res.pfx.fx]?.meta?.duration ?? 0.9) : 0.7;
     const baseMs = queue.current.length > BEAT_RUSH
@@ -461,7 +504,7 @@ export default function BattleStage({
   useEffect(() => {
     if (!end || outcomePlayed.current) return;
     outcomePlayed.current = true;
-    if (end === "win") playBattleSfx("victory");
+    if (end === "win") { playBattleSfx("victory"); spawnInk("e", false, 1.8, INK_POOL_MS); } // thú tan thành mực, để lại vũng mực
     else if (end === "death") playBattleSfx("defeat");
   }, [end]);
 
@@ -486,9 +529,8 @@ export default function BattleStage({
   const eStatusFx = statusFxOf(enemySt);
 
   return (
-    <div ref={stageRef} className={`bstage bstage-ink${shake ? ` is-shake-${shake}` : ""}`} aria-hidden="true">
+    <div ref={stageRef} className="bstage bstage-ink" aria-hidden="true">
       <canvas ref={bgRef} className="bstage-bg" />
-      <ShanshuiCanvas sceneId={regionShanshuiScene(regionId ?? c.regionId)} scale={0.34} speed={0.5} className="bstage-shanshui" />
       <canvas ref={vfxRef} className="bstage-vfx" />
       <div className="bstage-mist" />
       {!end && <div className="bstage-vs">ĐẤU</div>}
@@ -548,6 +590,7 @@ export default function BattleStage({
           style={{ ["--i" as string]: String(f.id % 10) }}
           onAnimationEnd={() => setFloats((all) => all.filter((x) => x.id !== f.id))}
         >
+          {f.label && <small>{f.label}</small>}
           {f.text}
         </span>
       ))}

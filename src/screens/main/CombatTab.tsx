@@ -1,8 +1,7 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { Character, Progress } from "../../game/types";
 import { ENEMIES, simulateBattle, playerFighter, type BattleResult, type EnemyDef } from "../../combat/battle";
-import PhaserStage from "../../combat/PhaserStage";
-import { combatAnimating, updateProgress } from "../../game/gameStore";
+import { updateProgress } from "../../game/gameStore";
 import { capacityOf, setActivity } from "../../game/progression";
 import { applyWear, combatGu, defOf } from "../../game/guSystem";
 import { applyMoveUses } from "../../game/killerMoves";
@@ -19,11 +18,6 @@ const ENTRY_COST_RATIO = 0.2; // mỗi trận tốn 20% chân nguyên (chống f
 
 export default function CombatTab({ c, p }: { c: Character; p: Progress }) {
   const [battle, setBattle] = useState<BattleResult | null>(null);
-  const [battleId, setBattleId] = useState(0);
-  const [animDone, setAnimDone] = useState(false);
-  const [useAnim, setUseAnim] = useState(true);
-  const [phaserOk, setPhaserOk] = useState(true);
-  const [speed, setSpeed] = useState(1);
   const me = playerFighter(c, p);
 
   const entryCost = capacityOf(c, p) * ENTRY_COST_RATIO;
@@ -32,19 +26,15 @@ export default function CombatTab({ c, p }: { c: Character; p: Progress }) {
 
   const [manualFoe, setManualFoe] = useState<EnemyDef | null>(null);
   const [manualMode, setManualMode] = useState(false);
-  const [fromManual, setFromManual] = useState(false);
   const fight = (e: EnemyDef) => {
     if (!canFight) return;
     if (manualMode) { setManualFoe(e); return; }
-    setFromManual(false);
     // 1. Tính kết quả ngay bằng logic thuần
     const r = simulateBattle(c, { ...p, chanNguyen: p.chanNguyen - entryCost }, e);
     applyResult(e, r);
-    setAnimDone(false);
-    setBattleId((n) => n + 1);
     setBattle(r);
   };
-  // 2. Áp dụng phần thưởng / tiêu hao (animation chỉ để xem)
+  // 2. Áp dụng phần thưởng / tiêu hao
   const applyResult = (e: EnemyDef, r: BattleResult) => {
     updateProgress((_c, pp0) => {
       const pp = applyPathXp(applyMoveUses(applyWear(pp0, r.guWear), r.moveUses, r.itemsUsed), r.pathXp); // độ bền Cổ, thuần thục sát chiêu, lĩnh ngộ lưu phái
@@ -67,25 +57,11 @@ export default function CombatTab({ c, p }: { c: Character; p: Progress }) {
     });
   };
 
-  const showAnim = battle && useAnim && phaserOk && !fromManual;
-  const finished = battle && (!showAnim || animDone);
-  const animating = !!(showAnim && !animDone);
-  useEffect(() => { combatAnimating.set(animating); }, [animating]);
-  useEffect(() => () => combatAnimating.set(false), []);
-
   return (
     <div className="tab-content">
       <div className="card">
         <div className="row-between">
           <h4>Chiến đấu</h4>
-          <div className="row-gap">
-            <button className={`toggle ${useAnim ? "on" : ""}`} onClick={() => setUseAnim((v) => !v)}>
-              {useAnim ? "Hoạt ảnh: bật" : "Hoạt ảnh: tắt"}
-            </button>
-            {useAnim && (
-              <button className="toggle on" onClick={() => setSpeed((s) => (s === 1 ? 2 : 1))}>×{speed}</button>
-            )}
-          </div>
         </div>
         <p className="muted small">
           Khí huyết {Math.floor(Math.min(p.hp, me.hp))}/{me.hp} · Sức {me.atk} · Thủ {me.def} · Tốc độ {me.speed}. Cổ phòng ngự đỡ đòn tốn chân nguyên, bị Cổ / thú cao chuyển hơn xuyên thủng. Mỗi trận tốn {Math.round(entryCost)} chân nguyên; Cổ chiến đấu tiêu thêm chân nguyên và mất độ bền mỗi lần dùng, hết thì dùng quyền cước.
@@ -98,26 +74,11 @@ export default function CombatTab({ c, p }: { c: Character; p: Progress }) {
           </div>
         )}
         {p.injured && <p className="small error">Đang trọng thương — dưỡng thương xong mới chiến đấu được.</p>}
-        {!phaserOk && <p className="small error">Chưa tải được Phaser ở bản này — hiển thị trận đấu bằng nhật ký.</p>}
       </div>
 
       <VitalityCard p={p} compact />
 
-      {showAnim && (
-        <PhaserStage
-          key={battleId}
-          result={battle}
-          speed={speed}
-          onDone={() => setAnimDone(true)}
-          onUnavailable={() => setPhaserOk(false)}
-        />
-      )}
-
-      {showAnim && !animDone && (
-        <button className="btn btn-block" onClick={() => setAnimDone(true)}>Bỏ qua ›</button>
-      )}
-
-      {battle && finished && (
+      {battle && (
         <div className={`card result ${battle.winner}`}>
           <h4>{{
             win: `Thắng ${battle.enemy.name}!`,
@@ -151,7 +112,7 @@ export default function CombatTab({ c, p }: { c: Character; p: Progress }) {
 
       {manualFoe && (
         <ManualBattle c={c} p={{ ...p, chanNguyen: p.chanNguyen - entryCost }} enemy={manualFoe} onCancel={() => setManualFoe(null)}
-          onFinish={(r) => { applyResult(manualFoe, r); setManualFoe(null); setFromManual(true); setBattle(r); }} />
+          onFinish={(r) => { applyResult(manualFoe, r); setManualFoe(null); setBattle(r); }} />
       )}
       <h4 className="section-title">Yêu thú quanh vùng</h4>
       <label className="switch-row"><input type="checkbox" checked={manualMode} onChange={(e) => setManualMode(e.target.checked)} />
@@ -165,7 +126,7 @@ export default function CombatTab({ c, p }: { c: Character; p: Progress }) {
                 {e.rank > p.rank && <span className="danger-tag"> · Nguy hiểm · bị áp chế, sát thương ta ×{suppressMult(p.rank, e.rank).toFixed(2)}, của nó ×{suppressMult(e.rank, p.rank).toFixed(2)}</span>}
                 {e.rank < p.rank && <span> · Ta áp chế ×{suppressMult(p.rank, e.rank).toFixed(2)}</span>}</p>
             </div>
-            <button className="btn btn-primary" disabled={(!!battle && !finished) || !canFight} onClick={() => fight(e)}>
+            <button className="btn btn-primary" disabled={!canFight} onClick={() => fight(e)}>
               {inSeclusion ? "Đang bế quan" : p.injured ? "Trọng thương" : canFight ? "Khiêu chiến" : "Hồi chân nguyên"}
             </button>
           </div>

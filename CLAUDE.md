@@ -43,7 +43,7 @@ Phần **B** là quy ước riêng của repo.
 ## B. Quy ước riêng của repo
 
 ### Bối cảnh
-- Game web (mobile + desktop), không còn là game idle: người chơi tự đi lấy thú, Cổ trên bản đồ; dựa trên tiểu thuyết **Cổ Chân Nhân**. Stack: React 19, TypeScript, Vite 7, store tự viết, PWA. Phaser 4 dùng cho màn chiến đấu (đang ẩn).
+- Game web (mobile + desktop), không còn là game idle: người chơi tự đi lấy thú, Cổ trên bản đồ; dựa trên tiểu thuyết **Cổ Chân Nhân**. Stack: React 19, TypeScript, Vite 7, store tự viết, PWA. Màn chiến đấu (đang ẩn) hiện trận bằng nhật ký chữ.
 - **Định hướng nhiều người chơi.** Ý tưởng nào không ảnh hưởng tới nhiều người chơi thì làm luôn. Ý tưởng có ảnh hưởng (kinh tế chung, giao dịch giữa người chơi, xếp hạng…) thì nêu rõ trước khi làm.
   - Logic tính tiền, giá, phần thưởng viết thành hàm thuần (nhận `Progress` / `now` / `rand`, trả kết quả), để sau chuyển lên máy chủ được.
   - Dữ liệu cần máy chủ chốt (đấu giá, đã bán mỗi ngày…) giữ dạng bản ghi rõ ràng: người bán, giá, hạn chót.
@@ -54,7 +54,7 @@ Phần **B** là quy ước riêng của repo.
 | `src/data/` | Dữ liệu tĩnh: Cổ, vật liệu, vùng, sự kiện, nhiệm vụ. Không chứa logic trạng thái. |
 | `src/game/` | Logic thuần: tiến trình, Cổ, thám hiểm, giao dịch, nhiệm vụ, save. `types.ts` là nguồn kiểu chung. |
 | `src/screens/` | Giao diện React. Tab chính nằm trong `screens/main/`. |
-| `src/combat/` | Mô phỏng trận và Phaser. |
+| `src/combat/` | Mô phỏng trận. |
 | `src/art/` | Hình vẽ bằng code (SVG mực). |
 | `src/assets/art/` | Ảnh: `char/`, `beasts/`, `events/`, `strips/` (webp), `maps/`, `zones/` (jpg). |
 | `src/debug/` | Bảng debug (bật bằng `localStorage["ccn-debug"]`). |

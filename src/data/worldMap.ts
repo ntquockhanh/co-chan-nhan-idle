@@ -170,7 +170,7 @@ export const FOG_REVEAL = {
   route: { r: 0.25, a: 0.35 },
 } as const;
 /** Độ dày sương ở nơi chưa tới (0–1) */
-export const FOG_ALPHA = 0.55;
+export const FOG_ALPHA = 0.85; // người chơi chốt 2026-12-18: sương trắng hơn
 /** Game: bản đồ riêng (Nam Cương) nhìn được rất ít: tan sương quanh chỗ đã đặt chân (r theo px tranh),
  *  chặng kề có đường đi tới được thì hé mờ để luôn thấy lối tiếp */
 export const SOLO_SIGHT = {
@@ -181,10 +181,14 @@ export const SOLO_SIGHT = {
 };
 /** Game: mỗi chỗ đã tới hé thêm ngần này chỗ gần nhất chưa tới (dù xa), để không bao giờ kẹt trong sương */
 export const SOLO_FRONTIER = 2;
-/** Game: luôn hé ngần này cụm thú / vật phẩm gần nhất lấy được (mỗi cụm một món), dù còn trong sương: không bao giờ hết chỗ đi tiếp */
+/** Game: hé tối đa ngần này cụm vật phẩm gần nhất lấy được (mỗi cụm một món) thành dấu vết trong sương, chỉ trong SOLO_GUIDE_MAX */
 export const SOLO_GUIDE = 3;
+/** Game: dã thú tự sinh trong phần này của bán kính vòng tầm nhìn (để cả bầy nằm hẳn trong chỗ tan sương) */
+export const SOLO_RING_FILL = 0.85;
 /** Hai món dẫn đường cách nhau (và cách chỗ đứng) ít nhất ngần này pixel tranh, để mỗi món là một cụm khác */
 export const SOLO_GUIDE_GAP = 60;
+/** Game: dấu vết trong sương chỉ hiện gần người, cách chỗ đứng không quá ngần này pixel tranh (người chơi chốt 2026-12-18) */
+export const SOLO_GUIDE_MAX = 200;
 /** Game: bản đồ riêng đi thẳng, thời gian theo đúng quãng đường: giây đi bộ mỗi pixel tranh (100px ≈ 18 giây, băng ngang vực ≈ 4 phút; người chơi chốt 2026-12-18) */
 export const SOLO_WALK_SEC_PER_PX = 0.175;
 /** Quãng ngắn mấy cũng mất ít nhất ngần này giây */

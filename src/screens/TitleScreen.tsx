@@ -1,15 +1,11 @@
-import { useState } from "react";
-import ShanshuiCanvas, { preloadShanshuiScene } from "./ShanshuiCanvas";
-
-// Bắt đầu tải sẵn cảnh s09 nếu chưa có file video
-preloadShanshuiScene("s09");
+import s09Video from "../assets/art/s09.webm";
+import s09Poster from "../assets/art/s09-poster.jpg";
 
 export default function TitleScreen({ onStart }: { onStart: () => void }) {
-  const [sceneReady, setSceneReady] = useState(false);
   return (
-    <div className={`screen title-screen${sceneReady ? " is-scene-ready" : ""}`}>
-      {/* Cảnh đỉnh núi giữa biển mây thủy mặc động (s09) */}
-      <ShanshuiCanvas sceneId="s09" scale={0.32} speed={0.35} onReady={() => setSceneReady(true)} className="scene-bg shanshui-title" />
+    <div className="screen title-screen">
+      {/* Cảnh đỉnh núi giữa biển mây thủy mặc động (s09, video xuất sẵn từ Leonxlnx/shanshui) */}
+      <video className="scene-bg s09-bg s09-title" src={s09Video} poster={s09Poster} autoPlay muted playsInline preload="auto" aria-hidden="true" />
       <div className="title-block">
         <span className="title-hanzi" aria-hidden="true">蠱真人</span>
         <h1 className="game-title">Cổ Chân Nhân</h1>

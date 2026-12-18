@@ -99,7 +99,7 @@ export function landscape(w = 800, h = 420, variant = 1, sun = true) {
 
 /* ───────── nhân vật Cổ Sư (nhìn sang phải) ───────── */
 
-export const FIGURE_FRAME = { w: 160, h: 220 };
+const FIGURE_FRAME = { w: 160, h: 220 };
 
 const robeGrad = (id: string, top: string, bottom: string) =>
   `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${top}"/><stop offset="1" stop-color="${bottom}"/></linearGradient>`;
@@ -141,7 +141,7 @@ export function figureParts(gender: "nam" | "nu", accent: string) {
 /* ───────── yêu thú (nhìn sang trái) ───────── */
 
 export type BeastKind = "wolf" | "boar" | "thunder-wolf";
-export const BEAST_FRAME = { w: 240, h: 150 };
+const BEAST_FRAME = { w: 240, h: 150 };
 
 export function beastParts(kind: BeastKind, tone = "#3a3631", accent = "#5b5fc7") {
   const { w, h } = BEAST_FRAME;

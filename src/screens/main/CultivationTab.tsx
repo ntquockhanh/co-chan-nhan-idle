@@ -9,7 +9,8 @@ import {
 import { updateProgress } from "../../game/gameStore";
 import { HelpTip } from "./Help";
 import MeditationView from "./MeditationView";
-import ShanshuiCanvas from "../ShanshuiCanvas";
+import s09Video from "../../assets/art/s09.webm";
+import s09Poster from "../../assets/art/s09-poster.jpg";
 import { factionById } from "../../data/factions";
 import { PATHS } from "../../data/paths";
 
@@ -46,7 +47,7 @@ export default function CultivationTab({ c, p }: { c: Character; p: Progress }) 
 
   return (
     <div className={`tab-content cult-layout${cultivating ? " is-cultivating" : ""}`}>
-      {cultivating && <ShanshuiCanvas sceneId="s09" scale={0.32} speed={0.35} className="cult-shanshui-bg" />}
+      {cultivating && <video className="s09-bg cult-s09-bg" src={s09Video} poster={s09Poster} autoPlay muted playsInline preload="auto" aria-hidden="true" />}
       <div className="meditation-wrap cult-hero">
         <MeditationView
           gender={c.gender}

@@ -1,10 +1,13 @@
 const LS: Record<string, string> = {}; (globalThis as any).localStorage = { getItem: (k: string) => LS[k] ?? null, setItem: (k: string, v: string) => { LS[k] = v; }, removeItem: (k: string) => { delete LS[k]; } };
 import { newProgress, tick } from "../src/game/progression";
 import { loadSave } from "../src/game/save";
-import { SPAWN_ACT_STAMINA, SPAWN_CELL, SPAWN_CLUSTER_R, SPAWN_PACK, SPAWN_PATCH, SPAWN_REACH, SPAWN_WINDOW_MS, claimSpawn, regionSpawns, spawnAnchors, spawnRankOk, towns, SPAWN_TOWN_R, SPAWN_GAP, SPAWN_INSET, spawnBlock, visibleSpawns } from "../src/game/spawns";
+import { SPAWN_ACT_STAMINA, SPAWN_CELL, SPAWN_CLUSTER_R, SPAWN_PATCH, BEAST_SLOT_MS, RING_CELL, SPAWN_NEAR, BEAST_PACK, ringBeasts, beastIntel, INTEL_SIMS, INTEL_WIN_EASY, itemIntel, regrows, REGROW_DIST, REGROW_LIMIT_TIER, SPAWN_REACH, SPAWN_WINDOW_MS, claimSpawn, regionSpawns, spawnAnchors, spawnRankOk, towns, SPAWN_TOWN_R, SPAWN_GAP, SPAWN_INSET, spawnBlock, visibleSpawns } from "../src/game/spawns";
 import { ZONE_BY_ID, defaultZoneId } from "../src/data/exploreZones";
-import { herePos, reachableNodes, roadGraph, soloGuide, soloSees, soloSight, planSec, planTravel, startTravel, startVillageTrip, travelBlock, villageLegCost } from "../src/game/worldTravel";
-import { SOLO_MAP, SOLO_WALK_MIN_SEC, SOLO_WALK_SEC_PER_PX } from "../src/data/worldMap";
+import { ENEMIES } from "../src/combat/battle";
+import { encounterEnemy, eventBattle, resolveEvent } from "../src/game/explore";
+import { goodRarity } from "../src/data/itemRarity";
+import { SPOT_MIN, spotTarget, herePos, reachableNodes, roadGraph, soloClear, soloSees, soloSight, soloView, planSec, planTravel, startTravel, startVillageTrip, travelBlock, villageLegCost } from "../src/game/worldTravel";
+import { SOLO_GUIDE_MAX, SOLO_MAP, SOLO_RING_FILL, SOLO_SIGHT, SOLO_WALK_MIN_SEC, SOLO_WALK_SEC_PER_PX } from "../src/data/worldMap";
 let fail = 0; const ok = (cnd: unknown, m: string) => { if (!cnd) { fail++; console.log("FAIL", m); } else console.log("ok", m); };
 const c: any = { name: "Giáp", gender: "nam", regionId: "nam-cuong", factionId: "co-nguyet", aptitude: { percent: 50 } };
 const T = 10 * SPAWN_WINDOW_MS + 1000;
@@ -14,11 +17,11 @@ const a = regionSpawns(c, T), b = regionSpawns(c, T + 60_000);
 ok(a.length > 20 && JSON.stringify(a) === JSON.stringify(b), "cùng khung giờ: mọi người thấy cùng một bộ");
 ok(JSON.stringify(regionSpawns(c, T + SPAWN_WINDOW_MS)) !== JSON.stringify(a), "khung mới: bộ mới");
 ok(!spawnAnchors("nam-cuong").includes(defaultZoneId("thanh-mao-son")), "cổng khu (sơn trại) không có thú / Cổ");
-ok(a.every((s) => ZONE_BY_ID[s.anchor] && (s.kind !== "thu" || ZONE_BY_ID[s.anchor].beasts[s.def])), "thú lấy từ bảng của chỗ đó");
+ok(a.every((s) => ZONE_BY_ID[s.anchor] && s.kind !== "thu"), "dã thú không còn rải sẵn trên bản đồ");
 ok(new Set(a.map((s) => s.id)).size === a.length, "id không trùng");
 {
   const v = SOLO_MAP["nam-cuong"]!.view, g = roadGraph(c);
-  ok(spawnAnchors("nam-cuong").every((id) => a.some((s) => s.anchor === id)), "chỗ nào cũng có ít nhất một món");
+  ok(spawnAnchors("nam-cuong").filter((id) => Object.keys(ZONE_BY_ID[id].gather).length).every((id) => a.some((s) => s.anchor === id)), "chỗ có vật liệu nào cũng có ít nhất một món");
   for (const f of ["co-nguyet", "vo", "ba"]) {
     const all = regionSpawns({ ...c, factionId: f } as any, T);
     let g2 = Infinity;
@@ -26,13 +29,6 @@ ok(new Set(a.map((s) => s.id)).size === a.length, "id không trùng");
     ok(g2 >= SPAWN_GAP - 0.5, `${f}: thú / vật phẩm không đè nhau (gần nhất cách ${g2.toFixed(1)}px)`);
     const vw = SOLO_MAP["nam-cuong"]!.view, edge = Math.min(...all.map((x) => Math.min(x.at[0] - vw.x, vw.x + vw.w - x.at[0], x.at[1] - vw.y, vw.y + vw.h - x.at[1])));
     ok(edge >= SPAWN_INSET - 0.5, `${f}: mọi món lùi vào trong viền (gần mép nhất ${edge.toFixed(0)}px)`);
-    // lấp đầy: mọi điểm trong vạch lùi vào (trừ trong thành) đều có món trong vòng 70px
-    const tf = towns({ ...c, factionId: f } as any); let gaps = 0;
-    for (let y = vw.y + SPAWN_INSET; y < vw.y + vw.h - SPAWN_INSET; y += 60) for (let x = vw.x + SPAWN_INSET; x < vw.x + vw.w - SPAWN_INSET; x += 60) {
-      if (tf.some(([tx, ty]) => Math.hypot(x - tx, y - ty) < SPAWN_TOWN_R)) continue;
-      if (Math.min(...all.map((s) => Math.hypot(s.at[0] - x, s.at[1] - y))) > 70) gaps++;
-    }
-    ok(gaps === 0, `${f}: không còn chỗ trống trên bản đồ (${gaps} điểm trống)`);
   }
   for (const f of ["co-nguyet", "vo", "thiet"]) {
     const cf: any = { ...c, factionId: f }, t = towns(cf), bs = regionSpawns(cf, T);
@@ -44,24 +40,20 @@ ok(new Set(a.map((s) => s.id)).size === a.length, "id không trùng");
   for (const x of a.filter((s) => !/:o\d*:/.test(s.id))) { const key = x.id.split(":")[1].split("-").slice(0, 2).join("-"); groups.set(key, [...(groups.get(key) ?? []), x]); }
   const gs = [...groups.values()], ctr = (g: typeof a) => [g.reduce((t, x) => t + x.at[0], 0) / g.length, g.reduce((t, x) => t + x.at[1], 0) / g.length];
   ok(gs.every((g) => new Set(g.map((x) => x.def + x.kind + x.anchor)).size === 1), "mỗi cụm cùng một loài / một món, cùng một chỗ (theo bảng của chỗ đó)");
-  ok(gs.every((g) => g[0].kind === "thu" ? g.length >= SPAWN_PACK[0] && g.length <= SPAWN_PACK[1] : g[0].kind === "co" ? g.length === 1 : g.length >= SPAWN_PATCH[0] && g.length <= SPAWN_PATCH[1]), "bầy 2–4 con, bãi 2–3 món, dã Cổ đi lẻ");
+  ok(gs.every((g) => g[0].kind === "co" ? g.length === 1 : g.length >= SPAWN_PATCH[0] && g.length <= SPAWN_PATCH[1]), "bãi 2–3 món, dã Cổ đi lẻ");
   const tw = towns(c), farTown = (g: typeof a) => g.every((x) => tw.every(([tx, ty]) => Math.hypot(x.at[0] - tx, x.at[1] - ty) > SPAWN_TOWN_R + 3));
   ok(gs.filter(farTown).every((g) => g.every((x) => Math.hypot(x.at[0] - ctr(g)[0], x.at[1] - ctr(g)[1]) <= SPAWN_CLUSTER_R + SPAWN_GAP)), "các con trong cụm quây quanh ổ (cụm sát thành bị đẩy ra rìa, nới cho khỏi đè)");
   const gf = gs.filter(farTown), cg = Math.min(...gf.flatMap((g, i) => gf.slice(i + 1).map((h) => Math.hypot(ctr(g)[0] - ctr(h)[0], ctr(g)[1] - ctr(h)[1]))));
   ok(cg >= SPAWN_CELL * 0.5 - 0.01, `giữa các cụm có khoảng trống (trừ cụm bị đẩy khỏi thành): hai cụm gần nhất cách ${cg.toFixed(0)}px`);
-  { // vùng cao chuyển có bầy thú 1 chuyển, gắn vào chỗ 1 chuyển nên người mới đi tới và săn được
-    const q1: any = { ...newProgress(c), rank: 1 }, weak = a.filter((s) => /:w/.test(s.id));
-    ok(weak.length > 20 && weak.every((s) => s.kind === "thu" && spawnRankOk(q1, s) && reachableNodes(c, q1).has(s.anchor)), `vùng cao chuyển có thú 1 chuyển (${weak.length} con), người 1 chuyển săn được`);
-  }
-  ok(gs.length > 30 && gs.some((g) => g[0].kind === "thu") && gs.some((g) => g[0].kind === "vat"), `rải khắp vực: ${gs.length} cụm`);
-  ok(a.filter((s) => !/:w/.test(s.id)).every((s) => { const n = g.nodes.get(s.anchor)!.at; return Math.hypot(n[0] - s.at[0], n[1] - s.at[1]) <= SPAWN_REACH + SPAWN_CLUSTER_R + 0.01; }), "con nào cũng gắn với chỗ đứng săn / nhặt trong tầm (tính cả bán kính cụm)");
+  ok(gs.length > 30 && gs.some((g) => g[0].kind === "vat"), `rải khắp vực: ${gs.length} cụm`);
+  ok(a.every((s) => { const n = g.nodes.get(s.anchor)!.at; return Math.hypot(n[0] - s.at[0], n[1] - s.at[1]) <= SPAWN_REACH + SPAWN_CLUSTER_R + 0.01; }), "con nào cũng gắn với chỗ đứng săn / nhặt trong tầm (tính cả bán kính cụm)");
   // quanh nhà người mới (mọi thế lực) phải có thú / vật phẩm lấy được ngay, trong chỗ đã hết sương
 for (const f of ["vo", "co-nguyet", "ba", "thiet"]) {
   const cf: any = { ...c, factionId: f }, q: any = { ...newProgress(cf), rank: 1 }, sv = soloSight(cf, q), rq = reachableNodes(cf, q);
-  const n = regionSpawns(cf, T).filter((s) => spawnRankOk(q, s) && rq.has(s.anchor) && (sv.seen.has(s.anchor) || s.anchor === q.exploreZone)).length;
-  ok(n >= 2, `${f}: mới vào đã có ${n} con quanh nhà`);
+  const n = soloView(cf, q, T).shown.filter((s) => s.kind === "thu" && rq.has(s.anchor) && spawnRankOk(q, s)).length;
+  ok(n >= 1 && sv.points.length > 0, `${f}: mới vào đã có ${n} con thú quanh mình`);
 }
-ok(new Set(a.map((s) => s.anchor)).size > 30 && a.some((s) => s.kind === "thu") && a.some((s) => s.kind !== "thu"), "rải khắp nhiều chỗ, có cả thú lẫn vật phẩm");
+ok(new Set(a.map((s) => s.anchor)).size > 30 && a.some((s) => s.kind === "vat"), "vật phẩm rải khắp nhiều chỗ");
 }
 
 // ── khoá theo chuyển ──
@@ -85,7 +77,7 @@ ok(here.spawnClaims.length === 0 && here.stamina === 100, "bất biến: bản c
 ok(claimSpawn(r.progress, s, T).progress === r.progress && !visibleSpawns(r.progress, c, T).some((x) => x.id === s.id), "lấy rồi: không lấy lại, hết hiện");
 ok(/thể lực/.test(spawnBlock({ ...here, stamina: SPAWN_ACT_STAMINA - 1 }, s, T) ?? ""), "thiếu thể lực: không lấy");
 ok(/khung giờ mới/.test(spawnBlock(here, s, T + SPAWN_WINDOW_MS) ?? ""), "qua khung: tan mất");
-const beast = visibleSpawns(p5, c, T).find((x) => x.kind === "thu")!;
+const beast = soloView(c, p5, T).shown.find((x) => x.kind === "thu")!;
 const rb = claimSpawn({ ...p5, stamina: 100, exploreZone: beast.anchor } as any, beast, T);
 ok(rb.progress.pendingEvent?.id === "da-thu" && rb.progress.pendingEvent?.enemyId === beast.def, "thú: mở trận như khi thám hiểm gặp");
 const later = claimSpawn({ ...r.progress, exploreZone: beast.anchor } as any, { ...beast }, T).progress;
@@ -154,15 +146,23 @@ for (const f of ["vo", "co-nguyet"]) {
   const cc: any = { ...c, factionId: f };
   let q: any = { ...newProgress(cc), rank: 1, stamina: 100, activity: "nghi" }, stuck = -1, steps = 0, parts = 0;
   const shown = (q: any) => {
-    const reach = reachableNodes(cc, q), guide = new Set(soloGuide(cc, q, T).map((s) => s.id));
-    return visibleSpawns(q, cc, T).filter((s) => reach.has(s.anchor) && (guide.has(s.id) || soloSees(cc, q, s.anchor, s.at)));
+    const v = soloView(cc, q, T);
+    return [...v.shown, ...v.hidden];
   };
-  for (; steps < 400; steps++) {
+  for (; steps < 1200; steps++) {
     const left = visibleSpawns(q, cc, T).filter((s) => reachableNodes(cc, q).has(s.anchor));
     if (!left.length) break;
-    const v = shown(q);
-    if (!v.length) { stuck = steps; break; }
-    const me = herePos(cc, q), s = v.sort((a, b) => Math.hypot(a.at[0] - me[0], a.at[1] - me[1]) - Math.hypot(b.at[0] - me[0], b.at[1] - me[1]))[0];
+    const v = shown(q), me = herePos(cc, q);
+    if (!v.length) {
+      // không có món / dấu vết gần: chạm chỗ trống trong vòng tầm nhìn, đi về phía món còn lại gần nhất
+      const tg = left.sort((a, b) => Math.hypot(a.at[0] - me[0], a.at[1] - me[1]) - Math.hypot(b.at[0] - me[0], b.at[1] - me[1]))[0];
+      const dd = Math.hypot(tg.at[0] - me[0], tg.at[1] - me[1]), k = Math.min(1, 90 / dd), at: [number, number] = [me[0] + (tg.at[0] - me[0]) * k, me[1] + (tg.at[1] - me[1]) * k];
+      const to = spotTarget(cc, q, at), sp: any = to && planTravel(cc, { ...q, stamina: 100 }, to, "bo", () => 1, at, T);
+      if (!sp || "why" in sp) { stuck = steps; break; }
+      q = { ...q, exploreZone: sp.path[sp.path.length - 1], soloAt: sp.to, visitedZones: [...new Set([...q.visitedZones, sp.path[sp.path.length - 1]])] };
+      continue;
+    }
+    const s = v.sort((a, b) => Math.hypot(a.at[0] - me[0], a.at[1] - me[1]) - Math.hypot(b.at[0] - me[0], b.at[1] - me[1]))[0];
     if (/sương/.test(travelBlock(cc, q, s.anchor, s.at, T) ?? "")) { stuck = steps; break; }
     const pl: any = planTravel(cc, { ...q, stamina: 100 }, s.anchor, "bo", () => 1, s.at, T); // nghỉ đầy thể lực rồi đi (tối đa 100)
     if ("why" in pl) { stuck = steps; break; }
@@ -174,6 +174,162 @@ for (const f of ["vo", "co-nguyet"]) {
     q.spawnClaims = [...q.spawnClaims, ...clear.map((x) => ({ id: x.id, window: x.window, at: T }))];
   }
   ok(stuck < 0, `${f}: đi ${steps} chuyến (${parts} chuyến đi một đoạn), không lần nào hết chỗ đi${stuck >= 0 ? ` (kẹt ở bước ${stuck})` : ""}`);
+}
+
+// ── chỗ chưa tới không lộ thú / vật phẩm; vòng tầm nhìn luôn có chỗ đi (người chơi chốt 2026-12-18) ──
+for (const f of ["vo", "co-nguyet"]) {
+  const cc: any = { ...c, factionId: f };
+  let q: any = { ...newProgress(cc), rank: 1, stamina: 100, activity: "nghi" }, bad = 0, noGoal = 0, steps = 0;
+  for (; steps < 60; steps++) {
+    // mỗi lần săn / nhặt tốn ít nhất một phút: thú bỏ đi, ra bầy mới theo lượt như khi chơi thật
+    const tt = T + steps * 60_000;
+    const v = soloView(cc, q, tt), me = herePos(cc, q);
+    if (v.shown.some((s) => !soloClear(cc, q, s.at))) bad++;
+    if (v.hidden.some((s) => soloClear(cc, q, s.at))) bad++;
+    // có chỗ để đi: món / thú cách 40–100px, hoặc (góc đã săn hết trong lượt) chạm chỗ trống theo một trong bốn hướng
+    const spot = ([[0, -90], [90, 0], [-90, 0], [0, 90]] as const).some(([dx, dy]) => spotTarget(cc, q, [me[0] + dx, me[1] + dy]));
+    if (!v.shown.some((s) => { const d = Math.hypot(s.at[0] - me[0], s.at[1] - me[1]); return d > 40 && d <= 100; }) && !spot) noGoal++;
+    // đi tới món gần nhất đang hiện (không phải dấu "?"), lấy nó
+    const goal = v.shown.filter((s) => Math.hypot(s.at[0] - me[0], s.at[1] - me[1]) >= 3).sort((a, b) => Math.hypot(a.at[0] - me[0], a.at[1] - me[1]) - Math.hypot(b.at[0] - me[0], b.at[1] - me[1]))[0];
+    if (!goal) break;
+    const pl: any = planTravel(cc, { ...q, stamina: 100 }, goal.anchor, "bo", () => 1, goal.at, tt);
+    if ("why" in pl) { bad++; break; }
+    q = { ...q, exploreZone: pl.path[1], soloAt: pl.to, visitedZones: [...new Set([...q.visitedZones, pl.path[1]])] };
+    if (pl.aim) continue;
+    const there = soloView(cc, q, tt).shown.find((s) => s.id === goal.id);
+    if (!there) { bad++; break; }
+    const r: any = claimSpawn({ ...q, stamina: 100 }, there, tt);
+    if (r.progress === q || /Phải tới/.test(r.message)) { bad++; break; }
+    q = { ...q, spawnClaims: r.progress.spawnClaims };
+  }
+  ok(bad === 0, `${f}: món hiện đều ở chỗ tan sương, dấu "?" đều ngoài sương, tới món lẻ lấy được (${steps} bước)`);
+  ok(noGoal === 0, `${f}: bước nào vòng tầm nhìn cũng có chỗ để đi tới`);
+}
+
+// ── dã thú tự sinh trong vòng tầm nhìn, mạnh yếu theo chuyển (người chơi chốt 2026-12-18) ──
+{
+  const vw = SOLO_MAP["nam-cuong"]!.view, R = SOLO_SIGHT.here.r * SOLO_RING_FILL, rankOf = (e: string) => ENEMIES.find((x) => x.id === e)!.rank;
+  for (const rk of [1, 2, 3]) {
+    const q: any = { ...newProgress(c), rank: rk }, anc = spawnAnchors("nam-cuong").filter((id) => reachableNodes(c, q).has(id));
+    let n = 0, same = 0, over = 0, out = 0, noGoal = 0, centers = 0;
+    for (let y = vw.y + 120; y < vw.y + vw.h - 120; y += 97) for (let x = vw.x + 120; x < vw.x + vw.w - 120; x += 97) {
+      const bs = ringBeasts(c, q, T, [x, y], R, anc);
+      centers++;
+      if (!bs.some((b) => Math.hypot(b.at[0] - x, b.at[1] - y) > SPAWN_NEAR)) noGoal++;
+      for (const b of bs) {
+        n++;
+        if (Math.hypot(b.at[0] - x, b.at[1] - y) > R + 0.01) out++;
+        if (rankOf(b.def) > rk + 1 || !spawnRankOk(q, b)) over++;
+        if (rankOf(b.def) === rk) same++;
+      }
+    }
+    ok(n >= centers && out === 0 && over === 0, `${rk} chuyển: ${n} con ở ${centers} chỗ đứng, đều trong vòng, không con nào quá chuyển+1`);
+    ok(noGoal === 0, `${rk} chuyển: chỗ nào vòng tầm nhìn cũng có thú để đi tới`);
+    ok(same / n > 0.4, `${rk} chuyển: phần lớn thú ngang chuyển (${Math.round((100 * same) / n)}%)`);
+  }
+  const q: any = { ...newProgress(c), rank: 2 }, anc = spawnAnchors("nam-cuong").filter((id) => reachableNodes(c, q).has(id)), at: [number, number] = [vw.x + vw.w / 2, vw.y + vw.h / 2];
+  const b0 = ringBeasts(c, q, T, at, R, anc), b1 = ringBeasts(c, q, T + 60_000, at, R, anc), b2 = ringBeasts(c, q, T + BEAST_SLOT_MS, at, R, anc);
+  ok(JSON.stringify(b0) === JSON.stringify(b1) && JSON.stringify(b0) !== JSON.stringify(b2), "cùng lượt: thú đứng yên chỗ; qua lượt: ra thú mới");
+  const stay: any = { ...q, stamina: 100, exploreZone: b0[0].anchor, soloAt: b0[0].at };
+  ok(spawnBlock(stay, b0[0], T) === null && /bỏ đi/.test(spawnBlock(stay, b0[0], b0[0].until!) ?? ""), "tới kịp thì săn được; hết lượt thú bỏ đi");
+  const taken: any = { ...q, spawnClaims: [{ id: b0[0].id, window: b0[0].window, at: T }] };
+  ok(!ringBeasts(c, taken, T, at, R, anc).some((b) => b.id === b0[0].id), "săn rồi: không hiện lại trong lượt");
+  ok(RING_CELL > 0 && b0.every((b) => b.until === (Math.floor(T / BEAST_SLOT_MS) + 1) * BEAST_SLOT_MS), "hạn bỏ đi đúng cuối lượt");
+}
+
+// ── nhặt xong vật liệu thường thì mọc lại gần đó; vật phẩm giới hạn thì không (người chơi chốt 2026-12-18) ──
+{
+  const q: any = { ...newProgress(c), rank: 5, stamina: 100 }, all = visibleSpawns(q, c, T);
+  const com = all.find((s) => regrows(s))!, lim = all.find((s) => s.kind === "co" || (s.kind === "vat" && goodRarity("mat", s.def) >= REGROW_LIMIT_TIER));
+  const r1: any = claimSpawn({ ...q, exploreZone: com.anchor }, com, T, () => 0);
+  const kid = visibleSpawns(r1.progress, c, T).find((s) => s.id === `${com.id}+`);
+  const d = kid && Math.hypot(kid.at[0] - com.at[0], kid.at[1] - com.at[1]);
+  ok(!!kid && kid.def === com.def && d! >= REGROW_DIST[0] - 0.01 && d! <= REGROW_DIST[1] + 0.01, `vật liệu thường: nhặt xong mọc lại cách ${d?.toFixed(0)}px`);
+  ok(/mọc thêm/.test(r1.message) && JSON.stringify(visibleSpawns(r1.progress, c, T + 60_000).find((s) => s.id === kid!.id)) === JSON.stringify(kid), "báo mọc thêm; chỗ mọc cố định, mọi máy như nhau");
+  const r2: any = claimSpawn({ ...r1.progress, exploreZone: kid!.anchor, soloAt: kid!.at }, kid!, T, () => 0);
+  ok(r2.progress.spawnClaims.length === 2 && visibleSpawns(r2.progress, c, T).some((s) => s.id === `${com.id}++`), "món mọc lại nhặt xong lại mọc tiếp");
+  ok(!visibleSpawns(r1.progress, c, T + SPAWN_WINDOW_MS).some((s) => s.id.startsWith(com.id)), "qua khung giờ: món mọc lại cũng tan");
+  if (lim) {
+    const r3: any = claimSpawn({ ...q, exploreZone: lim.anchor }, lim, T, () => 0);
+    ok(!visibleSpawns(r3.progress, c, T).some((s) => s.id === `${lim.id}+`) && !/mọc thêm/.test(r3.message), `vật phẩm giới hạn (${lim.kind}) không mọc lại`);
+  } else ok(false, "có vật phẩm giới hạn để thử");
+}
+
+// ── con lẻ hoặc cả bầy; săn bầy là đánh cả bầy (người chơi chốt 2026-12-18) ──
+{
+  const vw = SOLO_MAP["nam-cuong"]!.view, R = SOLO_SIGHT.here.r * SOLO_RING_FILL, q: any = { ...newProgress(c), rank: 1, stamina: 100 };
+  const anc = spawnAnchors("nam-cuong").filter((id) => reachableNodes(c, q).has(id)), all: any[] = [];
+  for (let y = vw.y + 120; y < vw.y + vw.h - 120; y += 97) for (let x = vw.x + 120; x < vw.x + vw.w - 120; x += 97) all.push(...ringBeasts(c, q, T, [x, y], R, anc));
+  const packs = all.filter((b) => b.pack), lone = all.filter((b) => !b.pack);
+  ok(packs.length > 0 && lone.length > 0 && packs.every((b) => b.pack + 1 >= BEAST_PACK[0] && b.pack + 1 <= BEAST_PACK[1]), `có cả con lẻ (${lone.length}) lẫn bầy (${packs.length}), bầy 2–4 con`);
+  const pk = packs[0], r: any = claimSpawn({ ...q, exploreZone: pk.anchor, soloAt: pk.at }, pk, T);
+  ok(r.progress.pendingEvent?.enemyId === pk.def && r.progress.pendingEvent?.pack === pk.pack && /Bầy/.test(r.message), "săn bầy: mở một trận với cả bầy");
+  const one = ENEMIES.find((e) => e.id === pk.def)!, grp = encounterEnemy({ enemyId: pk.def, pack: pk.pack });
+  ok(grp.rank === one.rank && grp.hp > one.hp && grp.pack?.size === pk.pack, `bầy giữ chuyển của loài, máu gộp (${one.hp} → ${grp.hp})`);
+  ok(eventBattle(r.progress, "danh")?.pack?.size === pk.pack && eventBattle(r.progress, "thu-phuc") === null, "đánh được cả bầy; không nô dịch giữa bầy");
+  const ln = lone[0], r2: any = claimSpawn({ ...q, exploreZone: ln.anchor, soloAt: ln.at }, ln, T);
+  ok(r2.progress.pendingEvent?.pack === undefined, "con lẻ: đánh một con");
+  ok(beastIntel(c, q, pk.def, pk.pack)!.enemy.hp === grp.hp && /^Bầy/.test(beastIntel(c, q, pk.def, pk.pack)!.enemy.name), "thẻ rê chuột: chỉ số cả bầy");
+}
+
+// ── hạ cả bầy: mỗi con đều tính vào nhiệm vụ, đếm thú (người chơi chốt 2026-12-18) ──
+{
+  const q0: any = { ...newProgress(c), rank: 1, stamina: 100, pendingEvent: { id: "da-thu", at: T, enemyId: "tho-nui", pack: 2 } };
+  q0.quests = { ...q0.quests, board: [{ uid: "q1", kind: "san-thu", target: "tho-nui", n: 10, progress: 0, accepted: true }] };
+  const r: any = resolveEvent(c, q0, "danh", () => 0.5);
+  ok(r.progress.beastLore["tho-nui"] === 3 && r.progress.quests.board[0].progress === 3, `bầy 3 thỏ núi: nhiệm vụ +3, đếm thú +3 (${r.progress.quests.board[0].progress}, ${r.message.slice(0, 40)})`);
+  const one: any = resolveEvent(c, { ...q0, pendingEvent: { id: "da-thu", at: T, enemyId: "tho-nui" } }, "danh", () => 0.5);
+  ok(one.progress.quests.board[0].progress === 1, "con lẻ: +1");
+}
+
+// ── chết khi thám hiểm: hồn phách bị kéo về sơn trại (người chơi chốt 2026-12-18) ──
+{
+  const far = [...reachableNodes(c, { ...newProgress(c), rank: 1 } as any)].find((id) => id !== defaultZoneId(newProgress(c).areaKey))!;
+  const q0: any = { ...newProgress(c), rank: 1, hp: 1, exploreZone: far, soloAt: [123, 456], pendingEvent: { id: "da-thu", at: T, enemyId: "gau-nui", pack: 3 } };
+  const r: any = resolveEvent(c, q0, "danh", () => 0.5);
+  const home = newProgress(c);
+  ok(r.progress.lastDeath && r.progress.areaKey === home.areaKey && r.progress.exploreZone === defaultZoneId(home.areaKey)
+    && r.progress.soloAt === null && r.progress.villageArrived === true && !r.progress.pendingEvent, `chết: về sơn trại, đứng ở cổng trại (${r.progress.exploreZone}, ${r.message.slice(0, 30)})`);
+}
+
+// ── rê chuột lên thú: mạnh / yếu so với mình, gợi ý đối phó ──
+{
+  const q: any = { ...newProgress(c), rank: 2 };
+  const lo = beastIntel(c, q, "tho-nui")!, eq = beastIntel(c, q, "gau-nui")!, hi = ENEMIES.find((e) => e.rank === 3) && beastIntel(c, q, ENEMIES.find((e) => e.rank === 3)!.id)!;
+  ok(lo.tier === "yeu" && lo.wins >= INTEL_SIMS * INTEL_WIN_EASY && (!hi || hi.tier === "manh"), "xếp theo trận đánh thử: thỏ núi yếu hơn, thú 3 chuyển mạnh hơn tân thủ");
+  ok(eq.tier === "manh" && eq.label.includes(`0/${INTEL_SIMS}`), "gấu núi cùng chuyển nhưng tay không đánh thua: nhãn mạnh hơn, không chỉ so chuyển");
+  ok(beastIntel(c, q, "da-lang", 3)!.wins <= beastIntel(c, q, "da-lang")!.wins && beastIntel(c, q, "da-lang", 3)!.tier === "manh", "cả bầy khó hơn một con");
+  ok(beastIntel(c, q, "huou-nui")!.wins === beastIntel(c, q, "huou-nui")!.wins, "nhãn ổn định (seed cố định), không nhảy mỗi lần vẽ");
+  ok(lo.tips.some((t) => /Nhanh hơn/.test(t)) && eq.tips.some((t) => /Chậm hơn/.test(t)), "gợi ý theo tốc độ (thỏ núi nhanh, gấu núi chậm)");
+  ok(beastIntel(c, q, "khong-co") === null, "thú lạ: không đoán");
+}
+
+// ── rê chuột lên vật liệu / dã Cổ: bậc hiếm, đang có, mọc lại không ──
+{
+  const q: any = { ...newProgress(c), rank: 5 }, all = visibleSpawns(q, c, T), m = all.find((x) => regrows(x))!, co = all.find((x) => x.kind === "co");
+  const im = itemIntel({ ...q, materials: { [m.def]: 3 } }, m)!;
+  ok(im.have === 3 && im.regrow && im.tier < REGROW_LIMIT_TIER && im.tierLabel.length > 0 && im.uses.length <= im.useCount, "vật liệu thường: đang có 3, mọc lại");
+  ok(!co || (itemIntel(q, co)!.regrow === false && /chuyển/.test(itemIntel(q, co)!.note ?? "")), "dã Cổ: giới hạn, ghi chuyển");
+  ok(itemIntel(q, { ...m, kind: "thu" }) === null, "thú: không dùng thẻ vật liệu");
+}
+
+// ── chạm chỗ trống trong vòng tầm nhìn để đi tới: hướng nào cũng đi được, không bao giờ bí (người chơi chốt 2026-12-18) ──
+{
+  let q: any = { ...newProgress(c), rank: 1, stamina: 100, activity: "nghi" }, bad = 0;
+  // cứ đi thẳng lên phía trên (bắc) từng đoạn trong vòng tầm nhìn, mỗi đoạn đều đi được tới khi chạm viền tranh
+  const top = SOLO_MAP["nam-cuong"]!.view.y + 60;
+  for (let i = 0; i < 30 && herePos(c, q)[1] - 90 > top; i++) {
+    const me = herePos(c, q), at: [number, number] = [me[0], me[1] - 90], to = spotTarget(c, q, at);
+    if (!to) { bad++; break; }
+    const pl: any = planTravel(c, { ...q, stamina: 100 }, to, "bo", () => 1, at);
+    if ("why" in pl || pl.aim) { bad++; break; }
+    q = { ...q, exploreZone: pl.path[pl.path.length - 1], soloAt: pl.to, visitedZones: [...new Set([...q.visitedZones, pl.path[pl.path.length - 1]])] };
+  }
+  ok(bad === 0 && herePos(c, q)[1] - 90 <= top, "chạm chỗ trống: đi thẳng lên bắc từng đoạn tới sát viền, không lần nào bí");
+  const me = herePos(c, q);
+  ok(spotTarget(c, q, [me[0] + 200, me[1]]) === null && spotTarget(c, q, [me[0] + SPOT_MIN / 2, me[1]]) === null, "ngoài vòng tầm nhìn hoặc sát chỗ đứng: không đi");
+  const hid = soloView(c, q, T).hidden;
+  ok(hid.every((s) => Math.hypot(s.at[0] - me[0], s.at[1] - me[1]) <= SOLO_GUIDE_MAX), "dấu vết trong sương chỉ ở gần người");
 }
 
 // ── thể lực không đủ tới đích: đi một đoạn về phía đó ──
@@ -193,8 +349,8 @@ for (const f of ["vo", "co-nguyet"]) {
 { // bản đồ riêng: đứng ở cửa trại thì vào trại ngay, không tốn thể lực
   const p0 = { ...newProgress(c), areaKey: "thanh-mao-son", exploreZone: defaultZoneId("thanh-mao-son") };
   ok(villageLegCost(c) === 0, "vào trại không tốn thể lực");
-  const v = tick(c, startVillageTrip(c, p0), 1);
-  ok(v.villageArrived && v.stamina === p0.stamina, "vào trại ngay sau một nhịp");
+  const v = startVillageTrip(c, { ...p0, soloAt: [1, 2] } as any);
+  ok(v.villageArrived && !v.travel && v.soloAt === null && v.stamina === p0.stamina, "vào trại ngay, không đếm thời gian");
 }
 const old: any = { version: 1, character: c, progress: { ...newProgress(c) } }; delete old.progress.spawnClaims; delete old.progress.soloAt;
 LS["ccn-save-v1"] = JSON.stringify(old);

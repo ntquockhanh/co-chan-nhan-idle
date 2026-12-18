@@ -552,3 +552,77 @@ Mẫu: `- 2026-12-08 [A] …`
     - Không đổi khoá chuyển: người 1 chuyển đi tới và săn như ở chỗ 1 chuyển.
     - Ba gia 1 chuyển đứng ở Thác độc: trước không thấy gì bên phải, giờ thấy 51 món.
     - Test: nới hai test cụm cho bầy thú yếu (ở xa chỗ gắn) và cho cụm bị đẩy khỏi thành.
+
+## 2026-12-18 · [A] Sương trắng hơn, chỗ chưa tới không lộ thú / vật phẩm, thông báo ra giữa màn hình
+- `FOG_ALPHA` 0.55 → 0.85 (người chơi chốt).
+- Bản đồ riêng: `soloView` (`worldTravel.ts`) chỉ hiện món nằm ở chỗ đã tan hẳn sương (`soloClear`: vòng tầm nhìn quanh mình, quanh chỗ đã đặt chân, quanh sơn trại). Ba món dẫn đường ngoài sương thành dấu "?" (`.wmap-spawn.is-fog`), bấm đi tới được.
+- Vòng tầm nhìn luôn có chỗ để đi: không còn món nào cách 40–100px thì `ringSpawns` (`spawns.ts`) sinh một dã thú / vật phẩm lẻ trong vòng. Lưới ô `RING_CELL` = 40px, sinh trong `SOLO_RING_FILL` = 0.85 bán kính vòng (tự đặt). Cố định theo khung giờ + ô nên đi tới vẫn là món đó.
+- Bỏ thanh cảnh báo `zov-warn` ở tab Thám hiểm: lý do không đi được, bắt / nhặt được, cảnh báo trạng thái (báo một lần khi vừa xuất hiện) đều đi qua `pushToast`. CSS `.zov-cards` giờ không còn dùng (để nguyên).
+- Chưa xem trên khung 390×844 (Chrome chưa kết nối).
+
+## 2026-12-18 · [A] Bỏ gói phaser
+- Gỡ `phaser` khỏi package.json. Xoá phần diễn trận bằng Phaser và file chỉ nó dùng: `combat/PhaserStage.tsx`, `combat/CombatScene.ts`, `combat/rig.ts`, `assets/loader.ts`, `assets/manifest.ts`, 4 ảnh `assets/sprites/` (cultivator-nam/nu, wolf, thunder-wolf), CSS `.phaser-host`.
+- `CombatTab.tsx` (đang ẩn) chỉ còn hiện trận bằng nhật ký chữ: bỏ nút Hoạt ảnh / tốc độ, nút Bỏ qua. README, CLAUDE.md bỏ phần Phaser.
+- Dọn thêm: `FIGURE_FRAME`, `BEAST_FRAME` trong `art/ink.ts` thôi export (chỉ dùng nội bộ); xoá store `combatAnimating` (`gameStore.ts`) và hai điều kiện `!animating` trong `MainScreen.tsx`.
+
+## 2026-12-18 · [A] Bỏ mã shanshui, chỉ giữ cảnh s09
+- Xoá `src/art/shanshui/` (engine WebGL2 + 10 cảnh + lib), `ShanshuiCanvas.tsx`, `ShanshuiLibGallery.tsx`, `data/shanshuiMedia.ts`, thư mục `assets/art/shanshui/`; tab "Sơn thủy Shanshui" và mục "12 module thủy mặc" trong `PixelFxShowcase.tsx`; CSS shanshui.
+- Giữ s09 (người chơi yêu cầu): video xuất sẵn `assets/art/s09.webm` + `s09-poster.jpg`, phát bằng `<video>` ở màn tiêu đề và nền lúc bế quan (`TitleScreen.tsx`, `CultivationTab.tsx`, CSS `.s09-bg`, `.cult-s09-bg`). Ghi công trong CREDITS.md.
+- Màn chiến đấu bỏ nền sơn thủy động theo vực; gỡ prop `regionId` của `BattleStage` (chỉ dùng cho cảnh đó).
+
+## 2026-12-18 · [A] Quái thú đứng yên khi chiến đấu
+- Bỏ `animation: bIdleBob` trên `.bstage-ink .bfig-e img` (styles.css). Vẫn giữ chuyển động lúc ra đòn / trúng đòn / né / ngã; nhân vật mình vẫn nhấp nhô.
+- Bổ sung: quái thú cũng không lao tới / giật / né / phóng to khi ra đòn, trúng đòn (rule `.bstage.bstage-ink .bfig.bfig-e.a-*` → `animation: none; transform: none`). Giữ loé sáng khi trúng đòn, ngã khi chết, rung cả sân khi đòn nặng.
+- Bỏ rung sân đấu (cả nhẹ lẫn nặng): gỡ `shake` khỏi `stageEvent` / state trong `BattleStage.tsx`, xoá CSS `.bstage.is-shake-*` và keyframes `bShakeLight`, `bShakeHeavy`.
+
+## 2026-12-18 · [A] Hiệu ứng chiến đấu thủy mặc (người chơi chọn 1 2 4 9 10)
+- `BattleStage.tsx`: mực bắn sau lưng bên trúng đòn (vẽ trên canvas nền, `INK_FADE_MS` = 2000); bạo kích dừng khung `HITSTOP_MS` = 80 (canvas thôi vẽ + lớp `.is-hitstop` dừng hoạt ảnh CSS); đòn chém bay thì mực / dừng khung lúc chạm; thú bị hạ để lại vũng mực `INK_POOL_MS` = 3200. Số tự chế.
+- Số sát thương nét cọ (`--brush`): thường mực đen 30px, bạo kích son 40px kèm nhãn "Bạo kích" chữ thường (phông Ma Shan Zheng thiếu dấu tiếng Việt).
+- `ManualBattle.tsx`: thanh khí huyết hai bên có `.bdark-trail` (vệt mực, trượt sau 0,45s trong 0,6s).
+- Thú bị hạ tan thành mực (`bInkDissolve` 1,4s) thay cho ngã xoay. Chưa xem trên trình duyệt (Chrome chưa kết nối).
+
+## 2026-12-18 — [A] Dã thú tự sinh quanh người, vật liệu mọc lại, thẻ rê chuột
+- Bỏ bầy thú rải khắp bản đồ (`buildSpawns` chỉ còn vật liệu / dã Cổ, giữ mật độ cũ bằng `SPAWN_ITEM_SHARE` = 0.35). Bỏ `SPAWN_PACK`, `SPAWN_BEAST_SHARE`, `SPAWN_WEAK_SHARE`, `ringSpawns`.
+- `ringBeasts` (`spawns.ts`): dã thú tự sinh trong vòng tầm nhìn (bán kính `SOLO_SIGHT.here.r × SOLO_RING_FILL`). Lưới `RING_CELL` 40px, mỗi ô `BEAST_CELL_CHANCE` = 0.3; lượt `BEAST_SLOT_MS` = 10 phút (qua lượt con chưa săn bỏ đi, `Spawn.until`, `spawnBlock` báo "bỏ đi"). Chuyển thú theo chuyển nhân vật `BEAST_TIER_WEIGHT` = yếu hơn 1 chuyển 25% / ngang 60% / mạnh hơn 1 chuyển 15%. Vòng luôn có ≥1 con cách > SPAWN_NEAR; con dưới chân luôn giữ.
+- Vật liệu mọc lại: nhặt xong vật liệu dưới bậc `REGROW_LIMIT_TIER` = 3 (Hiếm) thì món cùng loại mọc cách `REGROW_DIST` = 40–90px. Suy từ `spawnClaims` (id `<id>+`), không thêm trường save. Dã Cổ, vật liệu Hiếm trở lên không mọc lại.
+- Thẻ rê chuột (`WorldMap.tsx`): thú → chuyển, mạnh / ngang / yếu, chỉ số, gợi ý đối phó (`beastIntel`, ngưỡng `INTEL_HEAVY_HIT` 0.2, `INTEL_TOUGH` 0.5). Vật liệu / dã Cổ → bậc hiếm, đang có, mọc lại không, cổ phương dùng (`itemIntel`). Thẻ chạm thú cũng hiện dòng mạnh / yếu.
+- Help `thu-co-ban-do` cập nhật. Tất cả số trên tự chế, chờ người chơi chốt.
+- (tiếp) Dã thú vẫn đi theo bầy: mỗi ổ trong vòng ra `BEAST_PACK` = 2–4 con cùng loài quanh ổ bán kính `BEAST_PACK_R` = 12px; lưới `RING_CELL` đổi 60px, ổ lệch `BEAST_DEN_SPREAD` = 0.3 ô để hai bầy kề nhau không đè. Săn từng con.
+- Sương phủ lại chỗ đã đi qua: `soloSight` / `soloClear` chỉ còn tan quanh chỗ đang đứng và sơn trại; chỗ hé mờ (frontier) tính từ sơn trại + chỗ đang đứng. `seen` vẫn giữ chỗ đã tới (nhớ đường, đi lại được).
+- Dấu vết "?" chỉ hiện gần người: `SOLO_GUIDE_MAX` = 200px (`worldMap.ts`).
+- Không bao giờ bí: chạm chỗ trống trong vòng tầm nhìn (`spotTarget`, `worldTravel.ts`; bỏ chạm < `SPOT_MIN` = 8px) mở thẻ "Đi tới đây", đi thẳng tới điểm đó (chặng = chỗ đi tới được gần nhất). Dấu `.wmap-spot`.
+- Bỏ dòng "Nhặt xong gần đó lại mọc thêm" trong thẻ rê chuột (vẫn giữ dòng "Vật phẩm giới hạn" và câu trong thông báo khi nhặt).
+- Test: thêm đi thẳng lên bắc bằng chạm chỗ trống; phép thử "không kẹt" dùng chạm chỗ trống khi không có món / dấu vết gần.
+- Gợi ý chạm chỗ trống (`WorldMap.tsx`): vòng son nét đứt nhấp nháy cách chỗ đứng `SPOT_HINT_DIST` = 60px (thử bắc / đông / tây / nam) kèm chữ "Chạm chỗ trống trong vùng sáng để đi tới đó"; tắt hẳn sau lần đầu đi bằng chạm chỗ trống (`seenHelp` id `cham-cho-trong`, không thêm trường save). CSS `.wmap-spot-hint`, `.wmap-spot-ghost`.
+- Đổi gợi ý chạm chỗ trống (người chơi chọn): bỏ vòng son nhấp nháy + `SPOT_HINT_*`; thêm cảnh thoại lần đầu `FIRST_SCENES["cham-cho-trong"]` (hiện khi vào bản đồ riêng) và viền mực nét đứt `.wmap-reach` quanh nhân vật đúng bán kính chạm được (`SOLO_SIGHT.here.r`), chữ "Chạm trong vòng để đi" trên mép, đổi màu nhẹ (tắt khi giảm chuyển động), ẩn khi đang đi đường. Chạm trong `dialog` không mở thẻ đi tới.
+- Thử gợi ý khác (người chơi chọn "bàn tay chỉ chạm"): bỏ viền `.wmap-reach`; thêm bàn tay mực SVG gõ xuống chỗ trống cách chỗ đứng `SPOT_HAND_DIST` = 60px (thử bắc / đông / tây / nam), gợn mực loang từ đầu ngón tay, chữ "Chạm chỗ trống để đi". Tắt hẳn sau lần đầu đi bằng chạm chỗ trống (`seenHelp` id `tay-cham-cho-trong`). Giữ cảnh thoại lần đầu `cham-cho-trong`.
+- Đường chỉ đỏ → dấu chân mực (`WorldMap.tsx`: `routeSteps`, `InkSteps`; CSS `.ink-steps`, `.route-seal`). Lấy mẫu dọc đúng đường cong cũ, mỗi `STEP_GAP` = 24px một dấu, so le `STEP_SIDE` = 5.5px, cỡ `STEP_SCALE` = 1.6. Xem trước: dấu hiện lần lượt (45ms/dấu), đoạn thiếu thể lực mờ, đích là ấn son. Đang đi: dấu đã qua đậm rồi nhạt hết sau `STEP_TRAIL` = 10 dấu, phía trước mờ. Chạm chỗ trống giờ cũng có dấu chân xem trước. Bỏ CSS halo / base / flow / arrow cũ.
+- Bỏ ấn son ở đích (người chơi yêu cầu): dấu chân kết thúc trơn, không chấm đỏ cuối.
+- Con trỏ trên bản đồ: `cursor: pointer` thay `grab` / `grabbing` (người chơi yêu cầu).
+- Dấu chân xem trước luôn bắt đầu ngay dưới hình nhân vật (đầu đuôi nhọn: `ME_LIFT` 34 / `ME_LIFT_SITE` 14 / `ME_TAIL` 6, khớp CSS `.wmap-me`), không từ viền huy hiệu chỗ đứng; dấu đầu đặt ngay điểm đầu tuyến. Đổi translate của `.wmap-me` thì sửa theo.
+- Dã thú: mỗi ổ là một con lẻ hoặc một bầy (`BEAST_PACK_CHANCE` = 0.5, bầy `BEAST_PACK` = 2–4 con kể cả đầu đàn), một hình trên bản đồ (`Spawn.pack` = số con theo). Bỏ `BEAST_PACK_R`. Săn bầy → `pendingEvent.pack`; `encounterEnemy` (`explore.ts`) gộp bầy cùng loài bằng `groupEnemy(one, one, n, one.rank)` (giữ chuyển loài, không nâng lên PACK_RANK; luật thủ lĩnh ngã, không nô dịch). Rơi đồ bầy cùng loài lấy theo chính loài. Nhiệm vụ / đếm hạ vẫn tính 1 lần mỗi trận như bầy Lôi Quan Lang cũ.
+- Loài / chuyển / số con gieo bằng hạt riêng `beast-kind:` (trước dùng chung hạt với số chọn ổ, làm ổ được chọn lệch chuyển: 31% mạnh hơn thay vì 15%).
+- Ổ sát vật phẩm đang hiện thì đẩy ra (không bỏ); `soloView` thử cả vòng `SOLO_SIGHT.here.r` khi vòng nhỏ không có ổ để đi (góc / mép tranh).
+- Bản đồ: bầy vẽ hai bóng cùng loài phía sau + số con (`.is-pack`, `.pack-ghost`, `.pack-count`). Thẻ rê chuột / thẻ chạm: tên "Bầy N …", chỉ số cả bầy.
+- Hạ bầy: mỗi con đều tính (người chơi chốt) — `resolveEvent` (`explore.ts`) lặp đầu đàn + `pe.pack` con theo (loài `packMember` hoặc chính loài): `questOnKill`, `beastLore`, `addGoal`, `mainQuestEvent` mỗi con một lần. Áp cho mọi bầy, kể cả bầy Lôi Quan Lang khi thám hiểm (con theo tính là Điện Lang). Test trong `spawns.test.ts`.
+- Thẻ đang đi đường: bỏ thanh tiến trình, giữ tên đích và "Còn … giây".
+- Xoá La bàn Thiên Cơ trên bản đồ (người chơi yêu cầu): bỏ nút, bảng Thiên Khí Lục, `compassOpen`, `compassRegion`, CSS `.wmap-compass*`. Nút "?" và cảnh thoại lần đầu chuyển sang `.wmap-help` (cùng chỗ góc trên phải). `REGION_WEATHER_INFO` / `regionWeatherFx` (`art/pixelFx.ts`) giờ không còn ai dùng — để lại, chờ người chơi quyết xoá.
+- Chạy thử e2e (Chrome headless 390×844) bản đồ Nam Cương: thoại lần đầu, bàn tay gợi ý, rê chuột vật liệu / thú, chạm bầy → đi → săn → đánh cả bầy → tử vong → hồi sinh, chạm chỗ trống → đi. Không lỗi console. Sửa:
+  - `ExploreEventCard.tsx`: gặp bầy thì mô tả "Cả bầy dã thú chắn đường…" thay vì "Một con dã thú…".
+  - Thẻ đi tới (chỗ trống / thú ở xa) đặt phía xa nhân vật (`CARD_EDGE_ROOM` = 110px sát mép trên thì đặt dưới), không che dấu nhân vật. `.wmap-site-card` `width: max-content` để sát mép phải không bị co làm nút xuống dòng.
+  - Thẻ rê chuột thú / vật phẩm (`.wmap-spawn-tip`): kẹp trong khung, mẹo dài xuống dòng (max 260px).
+  - Ghi nhận, chưa sửa (chờ người chơi): nhãn mạnh/yếu chỉ so chuyển (bầy 391 máu vẫn "Ngang sức" với tân thủ 77 máu); chết khi thám hiểm vẫn đứng tại chỗ dù lời kể ghi "kéo về sơn trại", trọng thương không đi được. `util.test.ts` thỉnh thoảng lỗi ngẫu nhiên (bom ném / Quang Lan), chạy lại thì qua.
+- Người chơi chốt 2026-12-18:
+  - Nhãn mạnh/yếu của thú (`beastIntel`, `spawns.ts`) theo `INTEL_SIMS` = 6 trận đánh thử ngầm (`simulateBattle`, seed cố định `intel:<loài>:<số con>`): thắng ≥ `INTEL_WIN_EASY` 0.8 → yếu hơn, < `INTEL_WIN_RISKY` 0.4 → mạnh hơn, còn lại ngang sức. Nhãn kèm "đánh thử thắng N/6". Thêm trường `wins`. Chữ `thu-co-ban-do` cập nhật (vars sims/easy/risky).
+  - Chết khi thám hiểm → về sơn trại: `deathHome(c, p)` (`explore.ts`) đặt `areaKey` nhà, `exploreZone` cổng trại, `soloAt`/`travel` null, `villageArrived` true (mở màn trại). Áp cho trận thú và mọi `settleHp` trong `exploreTurn`/`resolveEvent`. Hang ổ (`lair.ts`) và truyền thừa (`inheritance.ts`) chưa đổi vì không có `c`.
+  - Xoá `REGION_WEATHER_INFO`, `regionWeatherFx` (`art/pixelFx.ts`); hiệu ứng thời tiết trong `FX_CATALOG` vẫn còn (trang PixelFxShowcase dùng).
+- Sửa viền đen mờ ở đáy bản đồ Nam Cương (màn rộng, thu nhỏ): tranh có dải mây tối trên/dưới ngoài `view`, sương (`WorldFog`) chỉ phủ tới `WORLD_H` nên dải đáy lộ ra. Ảnh vực riêng giờ có mask bỏ phần ngoài `view`, mép mờ `SOLO_EDGE_FADE` = 40px.
+- Bản đồ vực riêng: tranh + sương gói trong `.wmap-solo` đúng khung `view` (bỏ dải mây tranh và dải sương phủ giấy phía trên), bốn cạnh mờ dần (`SOLO_EDGE_FADE` = 60px tranh, mask hai chiều `mask-composite: intersect`). Thu nhỏ hết thì tranh nằm giữa khung, không còn mép cứng. Thay cho mask `soloMask` trước đó.
+- Thanh đi đường (`ExploreTab.tsx`) về trại hiện "Tới <tên gia tộc>" thay vì "Tới __village__".
+- Giật khi phóng / thu bản đồ vực riêng: bỏ `mask-image` trên `.wmap-solo` (mask bắt vẽ lại cả tranh sang lớp riêng mỗi khung hình khi đổi độ phóng). Thay bằng `overflow: hidden` + `::after` phủ gradient màu nền `.wmap` (#efe7d6) ở bốn cạnh, nhìn như cũ. Đo CDP lúc cuộn phóng: script ~85ms / 277 khung, không có tác vụ dài; phần vẽ GPU không đo được ở headless.
+- Hai mép trái / phải khung bản đồ mờ dần vào nền giấy (người chơi không muốn thấy viền): `<div className="wmap-edge">` ngay sau `.wmap-world` (trên tranh, dưới nút / hình thú), gradient cong màu --paper, rộng `min(140px, 12%)` mỗi bên. Lớp phẳng, không phóng theo tranh.
+- Bản đồ riêng: đứng ở cổng trại thì vào trại ngay, không đếm thời gian (người chơi chốt). `startVillageTrip` khi `villageLegCost` = 0 trả thẳng `villageArrived` (không tạo chuyến 0 giây hiện "Còn 1 giây"); chạm huy hiệu trại lúc ở cổng là vào luôn, không mở thẻ. Vực chưa có bản đồ riêng giữ nguyên (vào trại vẫn tốn thể lực + thời gian). Test sửa trong `spawns.test.ts`.
+- Chuyển cảnh lag / khựng (đo CDP 1914×1030, trại ↔ bản đồ): khung tệ nhất 400–520ms → 250–320ms (khung còn lại là lúc đổi màn, nằm dưới mây đã phủ kín), hết các tác vụ dài lặp ~61ms.
+  - `sharedRun` (`inheritance.ts`) dựng lại cả đợt bí cảnh mỗi lần gọi; `actStatus`/`actAlerts` gọi 4 lần mỗi lần vẽ (cả `WorldMap` mỗi khung hình khi kéo / phóng). Giờ nhớ theo id đợt (`RUN_CACHE`, 16 đợt), trả bản sao nông.
+  - `Veil.tsx`: `VEIL_IN_MS` 220 → 360 (khớp mây dâng 0.36s) để đổi màn sau khi mây phủ xong; chờ thêm 3 khung hình sau khi ảnh giải mã rồi mới rẽ mây.
+  - `styles.css`: bỏ `filter: blur` trên 4 lớp `.vcloud` (to hơn màn, làm mờ lại mỗi khung hình); mây dâng 0.42/0.46s → 0.36s.

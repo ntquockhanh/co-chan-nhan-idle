@@ -18,6 +18,7 @@ Mẫu: `- [A] <việc> — file: src/game/x.ts, src/data/y.ts — từ 2026-12-0
 - Còn mở từ trước: Kim Hồng Nhất Kích dùng Cổ thật; sát chiêu tứ chuyển; đấu giá tỉ lệ cực thấp; nguồn Hợp Hồn Cổ.
 
 ## Đã xong
+- [A] Sương trắng hơn; bản đồ riêng chỉ hiện thú / vật phẩm ở chỗ đã tan sương, dẫn đường thành dấu "?", vòng tầm nhìn luôn có điểm đi (src/data/worldMap.ts, src/game/spawns.ts, src/game/worldTravel.ts, src/screens/main/WorldMap.tsx, src/styles.css, tests/spawns.test.ts) — 2026-12-18
 - [A] Đi đường tốn thời gian thật: 1 thể lực = 1 phút, bay ×3/5/8, hoạt động "Đi đường", Dừng chân (`game/journey.ts`, `worldTravel.ts`, `zoneWalk.ts`, `explore.ts`, `types.ts`, `progression.ts`, `save.ts`, `vitality.ts`, `data/zoneLinks.ts`, `WorldMap.tsx`, `tests/journey.test.ts` + sửa 4 test cũ) — 2026-12-16
 - [A] Săn ở đây + đi xa mất giờ thật + dấu biến cố trên bản đồ; sương trắng, phóng mượt, bớt chồng tranh (`game/worldTravel.ts`, `game/siteBoons.ts`, `explore.ts`, `progression.ts`, `types.ts`, `save.ts`, `WorldMap.tsx`, `WorldFog.tsx`, `useWorldCamera.ts`, `ExploreTab.tsx`, `styles.css`, `tests/siteTrip.test.ts`) — 2026-12-15
 - [A] Bản đồ lớn: 164 địa danh nguyên tác đều thám hiểm được, khoá theo chuyển / vực bích; DEV mở hết vùng, tắt sương (`data/worldSites.ts`, `exploreZones.ts`, `zoneLinks.ts`, `worldMap.ts`, `game/worldTravel.ts`, `WorldMap.tsx`, `debug/DebugPanel.tsx`, `debug/debugState.ts`, `styles.css`, `tests/worldmap.test.ts`, `tests/walk.test.ts`) — 2026-12-15

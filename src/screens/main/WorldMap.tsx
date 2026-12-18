@@ -13,8 +13,9 @@ import { WORLD_SITES } from "../../data/worldSites";
 import { REGION_LABELS } from "../../data/regionLabels";
 import { REGION_MAP_W } from "../../data/regionMaps";
 import { ZONE_MAPS } from "../../data/zoneMaps";
-import { flyCost, herePos, reachableNodes, soloGuide, soloSees, soloSight, planSec, planTravel, roadGraph, siteLock, startTravel, startVillageTrip, startWalk, travelBlock as roadBlock, villageEnterBlock, villageLegCost, type TravelPlan } from "../../game/worldTravel";
-import { HelpTip } from "./Help";
+import { flyCost, herePos, spotTarget, reachableNodes, soloSight, soloView, planSec, planTravel, roadGraph, siteLock, startTravel, startVillageTrip, startWalk, travelBlock as roadBlock, villageEnterBlock, villageLegCost, type TravelPlan } from "../../game/worldTravel";
+import { FirstScene, HelpTip } from "./Help";
+import { hasSeenHelp, markHelpSeen } from "../../game/help";
 import { VILLAGE_NODE, journeyLeg, journeySec, tripTime } from "../../game/journey";
 import { TRAVEL_SEC_PER_STAMINA } from "../../data/zoneLinks";
 import { BOON_LOOT_MULT, BOON_LOOT_TURNS, BOON_NAME, BOON_WILD_MULT, NEST_WILD_MULT, lootBoonLeft, regionBoons, regionNests, type SiteBoon, type SiteNest } from "../../game/siteBoons";
@@ -32,7 +33,7 @@ import { currentZone, villageBlock } from "../../game/explore";
 import { crossLeft, pathStamina, planWalk, walkBlock, walkPath } from "../../game/zoneWalk";
 import { areaBox, fogPoints, knownZones, villageLocalPos, villagePos } from "../../game/worldFog";
 import { updateProgress } from "../../game/gameStore";
-import { SPAWN_ACT_STAMINA, SPAWN_WINDOW_MS, claimSpawn, regionSpawns, spawnBlock, spawnHere, spawnName, spawnPlace, spawnRankOk, spawnWindow, type Spawn } from "../../game/spawns";
+import { BEAST_SLOT_MS, INTEL_SIMS, INTEL_WIN_EASY, INTEL_WIN_RISKY, SPAWN_ACT_STAMINA, beastIntel, itemIntel, SPAWN_WINDOW_MS, claimSpawn, spawnBlock, spawnHere, spawnName, spawnPlace, spawnWindow, visibleSpawns, type Spawn } from "../../game/spawns";
 import { BEAST_ART } from "../../data/beastArt";
 import { guArtOf } from "../../data/guArt";
 import { materialArtOf } from "../../data/itemArt";
@@ -40,8 +41,6 @@ import { UiIcon } from "../../art/uiIcons";
 import QuestMarker from "./QuestMarker";
 import WorldFog from "./WorldFog";
 import WorldTiles from "./WorldTiles";
-import PixelFxCanvas from "../PixelFxCanvas";
-import { REGION_WEATHER_INFO } from "../../art/pixelFx";
 import { useWorldCamera } from "./useWorldCamera";
 import { useStore } from "../../game/store";
 import { debugNoFog, debugSpeed } from "../../debug/debugState";
@@ -104,6 +103,50 @@ function routePathGeom(pts: Pt[], i0 = 0, f0 = 0): { d: string; tip: Pt; angle: 
   const last = pts[n];
   return { d, tip: last, angle: (Math.atan2(last[1] - prev[1], last[0] - prev[0]) * 180) / Math.PI };
 }
+/** Dấu chân mực (người chơi chốt 2026-12-18 thay đường chỉ đỏ): cách nhau ngần này px màn hình, lệch trái / phải ngần này */
+const STEP_GAP = 24, STEP_SIDE = 5.5;
+/** Cỡ dấu chân (người chơi chốt 2026-12-18: to hơn) */
+const STEP_SCALE = 1.6;
+/** Vệt dấu chân sau lưng khi đang đi: nhạt hết sau ngần này dấu */
+const STEP_TRAIL = 10;
+/** Dấu chân trên tuyến: lấy mẫu dọc đường cong (từ đoạn i0, phần f0), mỗi STEP_GAP px một dấu, kèm góc hướng đi */
+function routeSteps(pts: Pt[], i0 = 0, f0 = 0): { at: Pt; ang: number }[] {
+  if (pts.length < 2) return [];
+  const out: { at: Pt; ang: number }[] = [], bez = ([a, b, c, d]: [Pt, Pt, Pt, Pt], t: number): Pt => {
+    const u = 1 - t;
+    return [u * u * u * a[0] + 3 * u * u * t * b[0] + 3 * u * t * t * c[0] + t * t * t * d[0], u * u * u * a[1] + 3 * u * u * t * b[1] + 3 * u * t * t * c[1] + t * t * t * d[1]];
+  };
+  // dấu đầu tiên đặt ngay điểm đầu tuyến
+  let prev: Pt | null = null, run = STEP_GAP;
+  for (let i = i0; i < pts.length - 1; i++) {
+    const seg = i === i0 && f0 > 0 ? segTail(routeSeg(pts, i), f0) : routeSeg(pts, i);
+    for (let k = 0; k <= 24; k++) {
+      const q = bez(seg, k / 24);
+      if (prev) {
+        const dx = q[0] - prev[0], dy = q[1] - prev[1], len = Math.hypot(dx, dy);
+        run += len;
+        if (run >= STEP_GAP && len > 0) { run = 0; out.push({ at: q, ang: Math.atan2(dy, dx) }); }
+      }
+      prev = q;
+    }
+  }
+  return out;
+}
+/** Vẽ dấu chân mực (bàn chân hướng theo đường, so le trái / phải); `cls` theo kiểu (xem trước, thiếu thể lực, đã đi, sắp đi), `fade` cho từng dấu */
+function InkSteps({ steps, cls, from = 0, fade }: { steps: { at: Pt; ang: number }[]; cls: string; from?: number; fade?: (k: number) => number }) {
+  return <g className={`ink-steps ${cls}`}>
+    {steps.map(({ at, ang }, k) => {
+      const side = (from + k) % 2 ? STEP_SIDE : -STEP_SIDE, deg = (ang * 180) / Math.PI;
+      const x = at[0] - Math.sin(ang) * side, y = at[1] + Math.cos(ang) * side;
+      return (
+        <g key={from + k} transform={`translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${deg.toFixed(1)}) scale(${STEP_SCALE})`} style={{ "--k": k, opacity: fade?.(k) } as CSSProperties}>
+          <ellipse className="step-sole" cx={0.6} cy={0} rx={3.6} ry={1.9} />
+          <ellipse className="step-heel" cx={-3.9} cy={0} rx={1.5} ry={1.4} />
+        </g>
+      );
+    })}
+  </g>;
+}
 /** Tên ngắn của khu trên bản đồ (tên đầy đủ ở thẻ hỏi đường) */
 const AREA_SHORT: Record<string, string> = { "thuong-doi": "Đường thương đội", "tam-xoa": "Tam Xoa sơn", "ho-tien": "Hồ Tiên" };
 /** Huy hiệu tranh thủy mặc tròn đại diện cho từng khu vực lớn (dùng ảnh có sẵn trong PLACE_ART) */
@@ -131,6 +174,16 @@ const AREA_ART_FADE = [0.5, 0.8] as const;
 const ZOOM_STEP = 1.6;
 /** Thẻ thú / vật phẩm khi đang đứng tại hình mà phải đặt phía trên: nhấc lên ngần này px cho khỏi che dấu nhân vật */
 const ME_CARD_LIFT = 56;
+/** Bốn cạnh tranh vực riêng mờ dần vào nền giấy ngần này px (toạ độ tranh, không phải màn hình) */
+const SOLO_EDGE_FADE = 60;
+/** Thẻ đi tới (chỗ trống / thú ở xa): đặt phía xa nhân vật cho khỏi che; điểm chạm sát mép trên hơn ngần này px thì buộc đặt dưới */
+const CARD_EDGE_ROOM = 110;
+/** Hình nhân vật nổi trên chỗ đứng ngần này px (khớp translate của .wmap-me / .wmap-me.is-at-site), đuôi nhọn dài ngần này */
+const ME_LIFT = 34, ME_LIFT_SITE = 14, ME_TAIL = 6;
+/** Bàn tay chỉ chạm (gợi ý đi bằng chạm chỗ trống): tắt hẳn sau lần đầu đi bằng cách này (lưu seenHelp) */
+const SPOT_HAND_ID = "tay-cham-cho-trong";
+/** Bàn tay gõ cách chỗ đứng ngần này pixel tranh, thử lần lượt bắc / đông / tây / nam tới hướng đi được */
+const SPOT_HAND_DIST = 60;
 /** Mức phóng khi đứng ở một địa danh (pixel màn / pixel tranh Ngũ Vực) */
 const SITE_ZOOM = 2.5;
 /** Từ mức phóng này mới hiện tên địa danh (dưới mức này chỉ hiện dấu cho đỡ chen chữ) */
@@ -139,7 +192,7 @@ const SITE_LABEL_Z = 1.5;
 type ActKey = "tide" | "lair";
 const ACT_MARKS: { id: ActKey; name: string }[] = [{ id: "tide", name: "Thú triều" }, { id: "lair", name: "Sào huyệt" }];
 
-interface Props { c: Character; p: Progress; onMsg: (m: string) => void }
+interface Props { c: Character; p: Progress; onMsg: (m: string, tone?: "buy" | "warn") => void }
 
 export default function WorldMap({ c, p, onMsg }: Props) {
   const home = areaKeyOf(c);
@@ -175,9 +228,9 @@ export default function WorldMap({ c, p, onMsg }: Props) {
   const [villageHover, setVillageHover] = useState(false); // rê chuột vào huy hiệu sơn trại
   const [areaHover, setAreaHover] = useState<string | null>(null); // rê chuột vào huy hiệu khu lớn (khu khác)
   const [act, setAct] = useState<ActKey | null>(null); // dấu hoạt động (thú triều, sào huyệt) vừa chạm
-  const [compassOpen, setCompassOpen] = useState(false); // mở chi tiết La bàn Thiên Khí
   const [spawnPick, setSpawnPick] = useState<Spawn | null>(null); // thú / Cổ trên bản đồ vừa chạm
   const [spawnHover, setSpawnHover] = useState<Spawn | null>(null); // rê chuột qua: hiện tên, loại, chỗ
+  const [spotPick, setSpotPick] = useState<{ at: [number, number]; to: string } | null>(null); // bản đồ riêng: chỗ trống vừa chạm trong vòng tầm nhìn
   const now = Date.now();
   /** dấu biến cố đang có ở mọi vực (bốc theo khung giờ; tính lại mỗi phút) */
   const boons = useMemo(() => new Map<string, SiteBoon>(REGION_IDS.flatMap((r) => regionBoons(r, now)).map((b) => [b.site, b])), [Math.floor(now / 60_000)]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -189,23 +242,35 @@ export default function WorldMap({ c, p, onMsg }: Props) {
   const spawnArt = (s: Spawn) => s.kind === "thu" ? BEAST_ART[s.def]?.src : s.kind === "co" ? guArtOf(s.def, GU_GAME[s.def]?.path) : materialArtOf(s.def);
   /** thú / vật phẩm chưa lấy trong khung, chỉ ở chỗ đã hết sương và đủ điều kiện (người chơi chốt 2026-12-18: chưa tới / chưa đủ thì không hiện) */
   const sight = useMemo(() => (solo ? soloSight(c, p) : null), [solo, c, p.visitedZones, p.exploreZone, p.rank, p.soloAt]); // eslint-disable-line react-hooks/exhaustive-deps
-  const spawns = useMemo(() => {
-    if (!solo) return [];
-    const reach = reachableNodes(c, p), taken = new Set(p.spawnClaims.map((k) => k.id));
-    const guide = new Set(soloGuide(c, p, now).map((s) => s.id));
-    // chỉ hiện con thuộc chỗ đã thấy (tầm nhìn nhỏ), cộng vài cụm dẫn đường gần nhất: lúc nào cũng có cái để chạm mà đi tiếp
-    return regionSpawns(c, now).filter((s) => !taken.has(s.id) && spawnRankOk(p, s) && reach.has(s.anchor)
-      && (noFog || guide.has(s.id) || soloSees(c, p, s.anchor, s.at)));
-  }, [solo, sight, noFog, spawnWindow(now), p.rank, p.spawnClaims, p.exploreZone, p.soloAt, c.regionId]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** thú / vật phẩm đang hiện; `fogged`: món dẫn đường còn trong sương, vẽ thành dấu "?" (người chơi chốt 2026-12-18) */
+  const { spawns, fogged } = useMemo(() => {
+    if (!solo) return { spawns: [] as Spawn[], fogged: new Set<string>() };
+    if (noFog) {
+      const reach = reachableNodes(c, p);
+      // dã thú chỉ tự sinh quanh người nên vẫn lấy theo vòng tầm nhìn
+      const items = visibleSpawns(p, c, now).filter((s) => reach.has(s.anchor));
+      return { spawns: [...items, ...soloView(c, p, now).shown.filter((s) => s.kind === "thu")], fogged: new Set<string>() };
+    }
+    const v = soloView(c, p, now);
+    return { spawns: [...v.shown, ...v.hidden], fogged: new Set(v.hidden.map((s) => s.id)) };
+  }, [solo, sight, noFog, spawnWindow(now), Math.floor(now / BEAST_SLOT_MS), p.rank, p.spawnClaims, p.exploreZone, p.soloAt, c.regionId]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** tên đọc cho máy đọc màn hình: món còn trong sương thì chưa lộ */
+  const spawnLabel = (s: Spawn) => fogged.has(s.id) ? "Dấu vết trong sương" : `${spawnName(s)} ở ${spawnPlace(s)}`;
   /** các nút hình, chỉ dựng lại khi bộ thú / vật phẩm hay món đang chọn đổi (không theo máy quay) */
   const spawnEls = useMemo(() => spawns.map((s) => (
-    <button key={s.id} type="button" className={`wmap-spawn k-${s.kind}${spawnPick?.id === s.id ? " picked" : ""}`}
-      style={{ "--x": s.at[0], "--y": s.at[1] } as CSSProperties} aria-label={`${spawnName(s)} ở ${spawnPlace(s)}`}
+    <button key={s.id} type="button" className={`wmap-spawn ${fogged.has(s.id) ? "is-fog" : `k-${s.kind}${s.pack ? " is-pack" : ""}`}${spawnPick?.id === s.id ? " picked" : ""}`}
+      style={{ "--x": s.at[0], "--y": s.at[1] } as CSSProperties} aria-label={spawnLabel(s)}
       onMouseEnter={() => setSpawnHover(s)} onMouseLeave={() => setSpawnHover((cur) => (cur?.id === s.id ? null : cur))}
       onClick={() => { setSpawnPick((cur) => (cur?.id === s.id ? null : s)); setSite(null); setPick(null); setVillagePick(false); setAct(null); }}>
-      {spawnArt(s) ? <img src={spawnArt(s)} alt="" draggable={false} /> : <UiIcon name={s.kind === "thu" ? "fight" : s.kind === "co" ? "herb" : "take"} />}
+      {fogged.has(s.id) ? <span aria-hidden="true">?</span>
+        : spawnArt(s) ? <>
+          {/* bầy: hai bóng cùng loài phía sau và số con (người chơi chốt 2026-12-18) */}
+          {s.pack ? <><img className="pack-ghost g1" src={spawnArt(s)} alt="" draggable={false} /><img className="pack-ghost g2" src={spawnArt(s)} alt="" draggable={false} /></> : null}
+          <img src={spawnArt(s)} alt="" draggable={false} />
+          {s.pack ? <b className="pack-count">{s.pack + 1}</b> : null}
+        </> : <UiIcon name={s.kind === "thu" ? "fight" : s.kind === "co" ? "herb" : "take"} />}
     </button>
-  )), [spawns, spawnPick?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  )), [spawns, fogged, spawnPick?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const graph = roadGraph(c);
   const homeRegion = areaRegion(home, c.regionId);
@@ -277,8 +342,15 @@ export default function WorldMap({ c, p, onMsg }: Props) {
   }
   /** Bấm chỗ trống: đóng thẻ đang mở (không đi đâu cả) */
   function closeCards(e: React.MouseEvent<HTMLDivElement>) {
-    if ((e.target as HTMLElement).closest("button, .wmap-pick, .wmap-hover, .wmap-zoom, .wmap-compass")) return;
-    setSite(null); setPick(null); setAct(null); setVillagePick(false); setCompassOpen(false); setSpawnPick(null);
+    if ((e.target as HTMLElement).closest("button, dialog, .wmap-pick, .wmap-hover, .wmap-zoom, .wmap-help")) return;
+    const hadCard = !!(site || pick || act || villagePick || spawnPick || spotPick);
+    setSite(null); setPick(null); setAct(null); setVillagePick(false); setSpawnPick(null); setSpotPick(null);
+    // bản đồ riêng: chạm chỗ trống trong vòng tầm nhìn thì mở thẻ đi tới đó (chạm lần đầu khi đang mở thẻ khác chỉ để đóng thẻ)
+    if (!solo || hadCard || p.travel) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const at: [number, number] = [cam.x + (e.clientX - r.left - w / 2) / cam.z, cam.y + (e.clientY - r.top - h / 2) / cam.z];
+    const to = spotTarget(c, p, at);
+    if (to) setSpotPick({ at, to });
   }
   /** Đi theo kế hoạch: khung nhìn ôm cả tuyến, rồi khởi hành (tới nơi theo thời gian thật) */
   function travel(to: string, mode: TravelPlan["mode"], toAt?: [number, number]) {
@@ -432,6 +504,8 @@ export default function WorldMap({ c, p, onMsg }: Props) {
       onPointerLeave={() => setVillageHover(false)}
       onClick={() => {
         setSite(null); setPick(null); setAct(null);
+        // bản đồ riêng, đang ở cổng trại: chạm là vào trại luôn, không mở thẻ (người chơi chốt 2026-12-18)
+        if (solo && !villageWhy && !villageEnterBlock(c, p)) { setVillagePick(false); updateProgress((cc, pp) => startVillageTrip(cc, pp)); return; }
         setVillagePick((v) => !v);
       }}>
       {PLACE_ART["st-gia-toc"] ? <img className="zmap-place" src={PLACE_ART["st-gia-toc"]} alt="" draggable={false} /> : <UiIcon name="home" />}
@@ -440,22 +514,6 @@ export default function WorldMap({ c, p, onMsg }: Props) {
   );
   const meSrc = CHAR_ART[c.gender]?.stand.src;
   const [vx, vy0] = S(...villagePos(c));
-  // Xác định vực tại tâm khung nhìn (hoặc vực hiện tại nếu nhìn toàn Ngũ Vực) để hiển thị trên La bàn Thiên Khí
-  const compassRegion: RegionId = (() => {
-    const fallback = (SITE_REGION[here.id] ?? areaRegion(p.areaKey, c.regionId)) as RegionId;
-    if (solo || cam.z <= zMin * 1.15) return solo ? c.regionId : fallback;
-    let best: RegionId = fallback;
-    let bestDist = Infinity;
-    for (const r of REGION_IDS) {
-      const b = REGION_RECT[r];
-      const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
-      const inside = cam.x >= b.x && cam.x <= b.x + b.w && cam.y >= b.y && cam.y <= b.y + b.h;
-      const d = Math.hypot(cam.x - cx, cam.y - cy) * (inside ? 0.35 : 1);
-      if (d < bestDist) { bestDist = d; best = r; }
-    }
-    return best;
-  })();
-  const weatherInfo = REGION_WEATHER_INFO[compassRegion];
 
   return (
     <div ref={box} className="wmap" {...bind} onClick={closeCards} onPointerLeave={() => { setHover(null); setVillageHover(false); setAreaHover(null); }}>
@@ -463,7 +521,12 @@ export default function WorldMap({ c, p, onMsg }: Props) {
         <div className="wmap-world" style={{ transform: `translate(${w / 2 - cam.x * cam.z}px, ${h / 2 - cam.y * cam.z}px) scale(${cam.z})` }}>
           {/* một tranh Ngũ Vực duy nhất (BD-NV-HD), không ghép tranh ô / tranh khu */}
           {solo ? (
-            <img className="wmap-img" src={solo.img} alt="" draggable={false} style={{ left: solo.art.x, top: solo.art.y, width: solo.art.w, height: solo.art.h }} />
+            // tranh vực riêng + sương gói trong khung `view` (bỏ dải mây tối trên / dưới tranh), bốn cạnh mờ dần vào nền giấy
+            <div className="wmap-solo" style={{ left: solo.view.x, top: solo.view.y, width: solo.view.w, height: solo.view.h, "--fade": `${SOLO_EDGE_FADE}px` } as CSSProperties}>
+              <img className="wmap-img" src={solo.img} alt="" draggable={false}
+                style={{ left: solo.art.x - solo.view.x, top: solo.art.y - solo.view.y, width: solo.art.w, height: solo.art.h }} />
+              {!noFog && <div className="wmap-solo-fog" style={{ left: -solo.view.x, top: -solo.view.y }}><WorldFog points={points} /></div>}
+            </div>
           ) : <>
             <img className="wmap-img" src={WORLD_ART} alt="" draggable={false} style={{ width: WORLD_W, height: WORLD_H }} />
             {/* phóng sát: ô tranh phóng nét (cùng bức tranh) tải dần theo khung nhìn */}
@@ -474,7 +537,7 @@ export default function WorldMap({ c, p, onMsg }: Props) {
             <img className="wmap-img wmap-soft" src={ZONE_MAPS[p.areaKey]} alt="" draggable={false}
               style={{ left: box0.x, top: box0.y, width: box0.w, height: box0.h, opacity: aAreaArt }} />
           )}
-          {!noFog && <WorldFog points={points} />}
+          {!solo && !noFog && <WorldFog points={points} />}
         </div>
 
         <div className="wmap-ov">
@@ -581,13 +644,63 @@ export default function WorldMap({ c, p, onMsg }: Props) {
           )}
           {/* rê chuột qua thú / vật phẩm: thông tin (chạm thì chỉ còn nút đi / săn, người chơi chốt 2026-12-18) */}
           {spawnHover && spawnHover.id !== spawnPick?.id && (() => {
-            const s = spawnHover, [x, y] = S(...s.at);
+            const s = spawnHover, [x, y] = S(...s.at), intel = !fogged.has(s.id) && s.kind === "thu" ? beastIntel(c, p, s.def, s.pack) : null;
+            const item = !fogged.has(s.id) ? itemIntel(p, s) : null, tipHalf = Math.min(260, w * 0.86) / 2 + 8; // giữ thẻ trong khung khi hình sát mép
             return (
-              <div className="wmap-spawn-tip" style={{ left: x, top: y }} aria-hidden="true">
-                <b>{spawnName(s)}</b>
-                <small>{s.kind === "thu" ? "Dã thú" : s.kind === "co" ? "Dã Cổ" : "Vật liệu"} · {spawnPlace(s)}</small>
+              <div className="wmap-spawn-tip" style={{ left: Math.min(Math.max(x, tipHalf), w - tipHalf), top: y }} aria-hidden="true">
+                {fogged.has(s.id) ? <>
+                  <b>Dấu vết trong sương</b>
+                  <small>Tới gần mới rõ là gì</small>
+                </> : <>
+                  <b>{spawnName(s)}</b>
+                  <small>{s.kind === "thu" ? "Dã thú" : s.kind === "co" ? "Dã Cổ" : "Vật liệu"} · {spawnPlace(s)}</small>
+                  {/* mạnh / yếu so với mình và cách đối phó (người chơi chốt 2026-12-18) */}
+                  {intel && <>
+                    <span className={`wmap-tip-danger t-${intel.tier}`}>{intel.rank} chuyển · {intel.label}</span>
+                    <small className="wmap-tip-stats">Khí huyết {intel.enemy.hp} · Công {intel.enemy.atk} · Thủ {intel.enemy.def} · Tốc {intel.enemy.speed}</small>
+                    {intel.tips.map((t) => <small key={t} className="wmap-tip-hint">{t}</small>)}
+                  </>}
+                  {/* vật liệu / dã Cổ: bậc hiếm, đang có, mọc lại không, dùng vào đâu */}
+                  {item && <>
+                    <span className={`wmap-tip-danger r-${item.tier}`}>{item.note ? `${item.note} · ` : ""}{item.tierLabel} · đang có {item.have}</span>
+                    {!item.regrow && <small className="wmap-tip-hint">Vật phẩm giới hạn: lấy rồi không mọc lại</small>}
+                    {item.useCount > 0 && <small className="wmap-tip-stats">Dùng luyện: {item.uses.join(", ")}{item.useCount > item.uses.length ? ` và ${item.useCount - item.uses.length} cổ phương khác` : ""}</small>}
+                  </>}
+                </>}
               </div>
             );
+          })()}
+          {/* bàn tay mực gõ xuống một chỗ trống trong vùng sáng, gợn mực loang: chỉ cách đi (tắt sau lần đầu đi bằng chạm chỗ trống) */}
+          {solo && !noFog && !p.travel && !runAt && !spotPick && !spawnPick && !site && !pick && !villagePick && !act && !hasSeenHelp(p, SPOT_HAND_ID) && (() => {
+            const me = herePos(c, p);
+            const at = ([[0, -1], [1, 0], [-1, 0], [0, 1]] as const).map(([dx, dy]): [number, number] => [me[0] + dx * SPOT_HAND_DIST, me[1] + dy * SPOT_HAND_DIST]).find((q) => spotTarget(c, p, q));
+            if (!at) return null;
+            const [x, y] = S(...at);
+            return (
+              <div className="wmap-hand" style={{ left: x, top: y }} aria-hidden="true">
+                <i className="wmap-hand-ripple" />
+                <svg className="wmap-hand-svg" viewBox="0 0 32 40" width="30" height="38">
+                  <path d="M9 18V5a3 3 0 0 1 6 0v11a3 3 0 0 1 5 .5a3 3 0 0 1 5 1a3 3 0 0 1 4.5 1.5V28c0 6-4 10-10 10h-3c-4 0-6-2-8-5L3 24a2.6 2.6 0 0 1 4-3z" />
+                </svg>
+                <small>Chạm chỗ trống để đi</small>
+              </div>
+            );
+          })()}
+          {/* chỗ trống vừa chạm trong vòng tầm nhìn: dấu chân và thẻ đi tới (không bao giờ bí vì hết điểm để đi) */}
+          {spotPick && !spawnPick && !site && !pick && !villagePick && !act && (() => {
+            const [x, y] = S(...spotPick.at), pl = previewRes(spotPick.to, spotPick.at), cardHalf = Math.min(270, w * 0.86) / 2 + 8;
+            const below = y >= S(...herePos(c, p))[1] || y < CARD_EDGE_ROOM;
+            return <>
+              <span className="wmap-spot" style={{ left: x, top: y }} aria-hidden="true" />
+              <div className={`wmap-pick wmap-site-card${below ? " below" : ""}`} role="dialog" aria-label="Đi tới chỗ này"
+                style={{ left: Math.min(Math.max(x, cardHalf), w - cardHalf), top: y }}>
+                {!("why" in pl) ? (
+                  <button type="button" className="btn btn-sm btn-primary" disabled={!!runAt} onClick={() => { travel(spotPick.to, "bo", spotPick.at); setSpotPick(null); updateProgress((_cc, pp) => markHelpSeen(pp, SPOT_HAND_ID)); }}>
+                    {pl.aim ? "Đi một đoạn (hết thể lực)" : "Đi tới đây"} · <UiIcon name="stamina" />−{pl.cost} · {tripTime(planSec(c, p, pl))}
+                  </button>
+                ) : <small>{pl.why}</small>}
+              </div>
+            </>;
           })()}
           {spawnPick && (() => {
             const s = spawnPick, at = s.at;
@@ -595,16 +708,20 @@ export default function WorldMap({ c, p, onMsg }: Props) {
             const [x, y] = S(...at), there = spawnHere(p, s), why = spawnBlock(p, s, Date.now());
             const pl = there ? null : previewRes(s.anchor, s.at);
             const cardHalf = Math.min(270, w * 0.86) / 2 + 8;
+            const below = there ? y < h * 0.7 : y >= S(...herePos(c, p))[1] || y < CARD_EDGE_ROOM;
             const act = s.kind === "thu" ? "Săn" : s.kind === "co" ? "Bắt" : "Nhặt";
+            const intel = s.kind === "thu" && !fogged.has(s.id) ? beastIntel(c, p, s.def, s.pack) : null;
             return (
               // đang đứng tại hình: dấu nhân vật nằm ngay trên hình, thẻ đặt bên dưới (sát đáy thì đặt trên, cao hơn dấu nhân vật)
-              <div className={`wmap-pick wmap-site-card${(there ? y < h * 0.7 : y < h / 2) ? " below" : ""}`} role="dialog" aria-label={spawnName(s)}
+              <div className={`wmap-pick wmap-site-card${below ? " below" : ""}`} role="dialog" aria-label={spawnLabel(s)}
                 style={{ left: Math.min(Math.max(x, cardHalf), w - cardHalf), top: there && y >= h * 0.7 ? y - ME_CARD_LIFT : y }}>
+                {/* máy cảm ứng không rê chuột được: thẻ cũng báo thú mạnh / yếu */}
+                {intel && <span className={`wmap-tip-danger t-${intel.tier}`}>{spawnName(s)} · {intel.rank} chuyển · {intel.label}</span>}
                 {there ? <>
                   <button type="button" className="btn btn-sm btn-primary" disabled={!!why} onClick={() => {
-                    let msg = "";
-                    updateProgress((_cc, pp) => { const r = claimSpawn(pp, s, Date.now()); msg = r.message; return r.progress; });
-                    if (msg) onMsg(msg);
+                    let msg = "", got = false;
+                    updateProgress((_cc, pp) => { const r = claimSpawn(pp, s, Date.now()); msg = r.message; got = r.progress !== pp; return r.progress; });
+                    if (msg) onMsg(msg, got ? "buy" : "warn");
                     setSpawnPick(null);
                   }}>
                     {act} · <UiIcon name="stamina" />−{SPAWN_ACT_STAMINA}
@@ -619,17 +736,19 @@ export default function WorldMap({ c, p, onMsg }: Props) {
             );
           })()}
           {/* tuyến xem trước (rê chuột vào địa danh / sơn trại, hoặc thẻ đang mở): bắt đầu và kết thúc ngay viền ngoài huy hiệu */}
-          {(hover ?? site ?? spawnPick?.anchor ?? areaHover ?? pick ?? (villageHover || villagePick ? "__village__" : null)) && !runAt && (() => {
+          {(hover ?? site ?? spawnPick?.anchor ?? spotPick?.to ?? areaHover ?? pick ?? (villageHover || villagePick ? "__village__" : null)) && !runAt && (() => {
             // khu lớn: đi bộ theo đường mòn qua các địa danh tới cổng khu; điểm cuối vẽ ở huy hiệu khu (vùng trong khu đang ẩn)
             const toArea = !hover && !site && !spawnPick ? (areaHover ?? (pick !== p.areaKey ? pick : null)) : null;
             const toVillage = !hover && !site && !spawnPick && !toArea && (villageHover || villagePick);
-            if (!hover && !site && !spawnPick && !toArea && !toVillage) return null;
+            if (!hover && !site && !spawnPick && !spotPick && !toArea && !toVillage) return null;
             const areaW = box0.w * cam.z;
             const cl = (lo: number, v: number, hi: number) => Math.min(hi, Math.max(lo, v));
             const radiusOf = (id: string) => {
               if (id === "__village__") return cl(46, areaW * 0.076, 68) / 2 + 5;
               if (id === "__area__") return AREA_SEAL_R;
               if (id === "__spawn__") return 18;
+              if (id === "__spot__") return 4;
+              if (id === "__me__") return -2;
               if (dotLike(id)) return 10;
               return (ZONE_BY_ID[id]?.kind === "duong" ? cl(32, areaW * 0.054, 50) : cl(40, areaW * 0.07, 64)) / 2 + 4;
             };
@@ -654,6 +773,13 @@ export default function WorldMap({ c, p, onMsg }: Props) {
               if (spawnHere(p, spawnPick) || "why" in previewRes(spawnPick.anchor, spawnPick.at)) return null;
               okPts = [S(...herePos(c, p)), S(...spawnPick.at)];
               endOkId = "__spawn__";
+            } else if (spotPick && !hover && !site && !toArea && !toVillage) {
+              // chỗ trống vừa chạm: dấu chân thẳng tới điểm đó (thiếu thể lực thì đoạn sau mờ)
+              const pl = previewRes(spotPick.to, spotPick.at);
+              if ("why" in pl) return null;
+              okPts = [S(...herePos(c, p)), S(...(pl.to ?? spotPick.at))];
+              if (pl.aim) shortPts = [S(...(pl.to ?? spotPick.at)), S(...spotPick.at)];
+              endOkId = "__spot__";
             } else {
               const targetId = toVillage ? homeGateId : toArea ? zonesOf(toArea)[0].id : (hover ?? site ?? spawnPick!.anchor)!;
               const pl = preview(targetId);
@@ -685,29 +811,24 @@ export default function WorldMap({ c, p, onMsg }: Props) {
                 }
               }
             }
+            // dấu chân luôn bắt đầu ngay dưới hình nhân vật (đầu đuôi nhọn), không từ viền huy hiệu chỗ đứng
+            if (okPts.length >= 2) {
+              const [mx, my] = S(...herePos(c, p));
+              okPts[0] = [mx, my - (atSite ? ME_LIFT_SITE : ME_LIFT) + ME_TAIL];
+              startId = "__me__";
+            }
             const trimmedOk = trimRouteEnds(okPts, radiusOf(startId) + 2, radiusOf(endOkId) + 6);
             const trimmedShort = shortPts.length >= 2 ? trimRouteEnds(shortPts, 4, radiusOf(endShortId) + 4) : [];
-            const okG = routePathGeom(trimmedOk);
-            const shortG = routePathGeom(trimmedShort);
+            // đổi đích thì vẽ lại từ đầu (key theo đích trên tranh, không theo máy quay)
+            const okSteps = routeSteps(trimmedOk), shortSteps = routeSteps(trimmedShort);
             return (
-              <svg className="wmap-route" width={w} height={h} aria-hidden="true">
-                {shortG && <>
-                  <path className="route-halo is-short" d={shortG.d} />
-                  <path className="route-short" d={shortG.d} />
-                </>}
-                {okG && <>
-                  <path className="route-halo" d={okG.d} />
-                  <path className="route-base" d={okG.d} />
-                  <path className="route-flow" d={okG.d} />
-                </>}
+              // dấu chân mực hiện dần từ chỗ đứng tới đích; đoạn thiếu thể lực mờ
+              <svg key={hover ?? site ?? spawnPick?.id ?? spotPick?.at.join(",") ?? toArea ?? "trai"} className="wmap-route" width={w} height={h} aria-hidden="true">
+                <InkSteps steps={shortSteps} cls="is-short" />
+                <InkSteps steps={okSteps} cls="is-preview" />
                 {trimmedOk.slice(1, -1).map(([px, py], idx) => (
-                  <circle key={idx} className="route-dot" cx={px} cy={py} r={3.5} />
+                  <circle key={idx} className="route-dot" cx={px} cy={py} r={3} />
                 ))}
-                {okG && (
-                  <g className="route-arrow" transform={`translate(${okG.tip[0].toFixed(1)},${okG.tip[1].toFixed(1)}) rotate(${okG.angle.toFixed(1)})`}>
-                    <path className="route-arrow-head" d="M-9,-5 L3,0 L-9,5 L-6,0 Z" />
-                  </g>
-                )}
               </svg>
             );
           })()}
@@ -750,19 +871,17 @@ export default function WorldMap({ c, p, onMsg }: Props) {
             return <>
               {activeTrip && (
                 <svg className="wmap-route is-active" width={w} height={h} aria-hidden="true">
-                  {activeTrip.g && <>
-                    <path className="route-halo" d={activeTrip.g.d} />
-                    <path className="route-base" d={activeTrip.g.d} />
-                    <path className="route-flow" d={activeTrip.g.d} />
-                  </>}
+                  {(() => {
+                    // dấu chân đặt cố định theo cả tuyến; đã đi qua thì đậm, nhạt dần về phía sau; phía trước mờ
+                    const all = routeSteps(activeTrip.pts), ahead = routeSteps(activeTrip.pts, activeTrip.i, activeTrip.f).length, done = Math.max(0, all.length - ahead);
+                    return <>
+                      <InkSteps steps={all.slice(0, done)} cls="is-walked" fade={(k) => Math.max(0, 1 - (done - 1 - k) / STEP_TRAIL)} />
+                      <InkSteps steps={all.slice(done)} cls="is-ahead" from={done} />
+                    </>;
+                  })()}
                   {activeTrip.pts.slice(activeTrip.i + 1, -1).map(([px, py], idx) => (
-                    <circle key={idx} className="route-dot" cx={px} cy={py} r={3.5} />
+                    <circle key={idx} className="route-dot" cx={px} cy={py} r={3} />
                   ))}
-                  {activeTrip.g && (
-                    <g className="route-arrow" transform={`translate(${activeTrip.g.tip[0].toFixed(1)},${activeTrip.g.tip[1].toFixed(1)}) rotate(${activeTrip.g.angle.toFixed(1)})`}>
-                      <path className="route-arrow-head" d="M-9,-5 L3,0 L-9,5 L-6,0 Z" />
-                    </g>
-                  )}
                 </svg>
               )}
               {meSrc && (
@@ -774,7 +893,6 @@ export default function WorldMap({ c, p, onMsg }: Props) {
                 <div className="wmap-pick wmap-trip" style={{ left: Math.min(Math.max(activeTrip.pos[0], 110), w - 110), top: activeTrip.pos[1] - 40 }} role="status" aria-label="Đang đi đường">
                   <b>{activeTrip.j.mode === "bay" ? "Bay" : "Đi"} tới {activeTrip.endName}</b>
                   <small><UiIcon name="clock" />Còn {tripTime(Math.max(0, activeTrip.total - activeTrip.tNow))}</small>
-                  <div className="bar thin" style={{ width: "100%" }}><div className="bar-fill" style={{ width: `${Math.min(100, (activeTrip.tNow / activeTrip.total) * 100)}%` }} /></div>
                 </div>
               )}
             </>;
@@ -1063,111 +1181,10 @@ export default function WorldMap({ c, p, onMsg }: Props) {
             Đã vét sạch thú và vật phẩm hợp tu vi. Khung mới sau {tripTime((SPAWN_WINDOW_MS - (now % SPAWN_WINDOW_MS)) / 1000)}.
           </div>
         )}
-        {/* La bàn Thiên Cơ cổ phong: vòng Bát Quái + mặt kính thời tiết pixelfx + kim kiếm chỉ phương */}
-        <div className="wmap-compass" onPointerDown={(e) => e.stopPropagation()}>
-          <div className="wmap-compass-row">
-          {solo && <HelpTip id="thu-co-ban-do" vars={{ act: SPAWN_ACT_STAMINA, window: SPAWN_WINDOW_MS / 3600_000, guide: SOLO_GUIDE }} />}
-          <button
-            type="button"
-            className={`wmap-compass-btn${compassOpen ? " is-open" : ""}`}
-            onClick={() => setCompassOpen((o) => !o)}
-            aria-expanded={compassOpen}
-            aria-label={`La bàn thiên cơ: ${REGIONS[compassRegion].name} — ${weatherInfo.label}`}
-            title={`${REGIONS[compassRegion].name} · ${weatherInfo.label} (bấm để xem Thiên Khí Lục)`}
-          >
-            <span className="wmap-compass-dial" aria-hidden="true">
-              {/* Vòng đồng cổ khắc Bát Quái & vạch chia thiên bàn */}
-              <svg className="wmap-compass-ring" viewBox="0 0 100 100">
-                <circle cx="50" cy="50" r="48" fill="#2b2017" stroke="#c8a258" strokeWidth="2.4" />
-                <circle cx="50" cy="50" r="43.5" fill="none" stroke="rgba(218,184,116,0.45)" strokeWidth="0.9" strokeDasharray="2 2.4" />
-                <circle cx="50" cy="50" r="32.5" fill="#171b22" stroke="#c8a258" strokeWidth="1.4" />
-                {/* 8 vạch phương vị */}
-                {[0, 45, 90, 135, 180, 225, 270, 315].map((a) => (
-                  <line
-                    key={a}
-                    x1="50" y1="6.5" x2="50" y2={a % 90 === 0 ? "11.5" : "9.5"}
-                    stroke={a % 90 === 0 ? "#e8c47a" : "rgba(218,184,116,0.55)"}
-                    strokeWidth={a % 90 === 0 ? "1.4" : "0.9"}
-                    transform={`rotate(${a} 50 50)`}
-                  />
-                ))}
-                {/* 8 quẻ Bát Quái quanh vành la bàn */}
-                {["☰", "☱", "☲", "☳", "☴", "☵", "☶", "☷"].map((q, i) => {
-                  const deg = i * 45 + 22.5;
-                  return (
-                    <text
-                      key={q}
-                      x="50" y="15.5"
-                      textAnchor="middle"
-                      fontSize="7.5"
-                      fill="#d8b56c"
-                      opacity="0.88"
-                      transform={`rotate(${deg} 50 50)`}
-                    >
-                      {q}
-                    </text>
-                  );
-                })}
-                {/* 4 phương chính */}
-                <text x="50" y="15.2" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#f5dfb0">B</text>
-                <text x="86.5" y="53" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#f5dfb0">Đ</text>
-                <text x="50" y="91" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#f5dfb0">N</text>
-                <text x="13.5" y="53" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#f5dfb0">T</text>
-              </svg>
-
-              {/* Mặt kính ở giữa chạy hiệu ứng thời tiết pixelfx */}
-              <span className="wmap-compass-core">
-                <PixelFxCanvas fx={weatherInfo.fx} loop className="wmap-compass-fx" fps={20} lightK={0.95} />
-              </span>
-
-              {/* Kim chỉ Thiên Cơ hình thanh kiếm cổ */}
-              <svg
-                className="wmap-compass-needle"
-                viewBox="0 0 28 56"
-                style={{ transform: `rotate(${weatherInfo.deg}deg)` }}
-              >
-                {/* Mũi kiếm chỉ hướng (đỏ chu sa viền vàng đồng) */}
-                <polygon points="14,2 19,26 14,22 9,26" fill="#c9362b" stroke="#f7e2b2" strokeWidth="1.2" strokeLinejoin="round" />
-                <line x1="14" y1="6" x2="14" y2="21" stroke="#ffd98a" strokeWidth="0.9" opacity="0.8" />
-                {/* Chuôi kiếm (trắng ngà viền mực) */}
-                <polygon points="14,54 18,30 14,33 10,30" fill="#efe4c8" stroke="#2c2017" strokeWidth="1.2" strokeLinejoin="round" />
-                {/* Chắn kiếm ngang */}
-                <rect x="8.5" y="26.5" width="11" height="3" rx="1.2" fill="#d4aa5a" stroke="#2c2017" strokeWidth="1" />
-                {/* Chốt ngọc ở tâm */}
-                <circle cx="14" cy="28" r="3.4" fill="#f5d487" stroke="#2c2017" strokeWidth="1.2" />
-                <circle cx="14" cy="28" r="1.3" fill="#ad3329" />
-              </svg>
-            </span>
-
-            <span className="wmap-compass-tag">
-              <span className="wmap-compass-seal" aria-hidden="true">{weatherInfo.seal}</span>
-              <span className="wmap-compass-info">
-                <b>{REGIONS[compassRegion].name}</b>
-                <small>{weatherInfo.label}</small>
-              </span>
-            </span>
-          </button>
-          </div>
-          {compassOpen && (
-            <div className="wmap-compass-pop" role="region" aria-label="Thiên Khí Lục Ngũ Vực">
-              <div className="wmap-compass-pop-head">
-                <b>Thiên Khí Lục · {REGIONS[compassRegion].name}</b>
-                <span>{weatherInfo.label}</span>
-              </div>
-              <p>{weatherInfo.desc}</p>
-              <div className="wmap-compass-list">
-                {REGION_IDS.map((r) => {
-                  const info = REGION_WEATHER_INFO[r];
-                  return (
-                    <div key={r} className={`wmap-compass-row${r === compassRegion ? " is-cur" : ""}`}>
-                      <b>{REGIONS[r].name}</b>
-                      <span>{info.label}</span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
+        {/* nút hướng dẫn bản đồ và cảnh thoại lần đầu (góc trên phải) */}
+        <div className="wmap-help" onPointerDown={(e) => e.stopPropagation()}>
+          {solo && !noFog && <FirstScene c={c} p={p} id="cham-cho-trong" />}
+          {solo && <HelpTip id="thu-co-ban-do" vars={{ act: SPAWN_ACT_STAMINA, window: SPAWN_WINDOW_MS / 3600_000, slot: BEAST_SLOT_MS / 60_000, guide: SOLO_GUIDE, sims: INTEL_SIMS, easy: Math.ceil(INTEL_SIMS * INTEL_WIN_EASY), risky: Math.ceil(INTEL_SIMS * INTEL_WIN_RISKY) }} />}
         </div>
 
         <div className="wmap-zoom" role="group" aria-label="Phóng bản đồ">

@@ -3,7 +3,6 @@ import { createPortal } from "react-dom";
 import type { Character, Progress } from "../../game/types";
 import { createBattle, type BattleEvent, type BattleResult, type BattleSession, type EnemyDef, type PlayerAction } from "../../combat/battle";
 import { PATHS } from "../../data/paths";
-import { areaRegion } from "../../data/worldMap";
 import { RANK_NAMES } from "../../data/gu";
 import { STATUS_LABEL, type StatusId } from "../../data/pathTraits";
 import { MOVE_BY_ID, TAM_TAM_COST, TAM_TAM_LEAVE_TURNS } from "../../data/killerMoves";
@@ -24,6 +23,9 @@ export const describe = (ev: BattleEvent, me: string, enemy: string): string | n
   if (ev.type === "escape") return (ev.who ? `${ev.who}: ` : "") + (ev.success ? `Bỏ chạy thành công (${Math.round(ev.chance * 100)}%)` : `Bỏ chạy thất bại (${Math.round(ev.chance * 100)}%)`);
   return null;
 };
+
+/** Phần trăm thanh (0–100) */
+const barPct = (v: number, max: number) => Math.max(0, Math.min(100, (v / Math.max(max, 1)) * 100));
 
 export function HpBar({ hp, max, shield, color }: { hp: number; max: number; shield?: number; color: string }) {
   return (
@@ -348,7 +350,7 @@ export default function ManualBattle({ c, p, enemy, onFinish, onCancel, auto = f
               </div>
               <div className="bdark-bar-row">
                 <div className="bdark-bar-label"><span className="c-hp">Khí Huyết</span><b>{Math.max(0, Math.round(v.player.hp))} / {v.player.maxHp}</b></div>
-                <div className="bdark-bar"><i className="fill-hp" style={{ width: `${Math.max(0, Math.min(100, (v.player.hp / Math.max(v.player.maxHp, 1)) * 100))}%` }} /></div>
+                <div className="bdark-bar"><i className="bdark-trail" style={{ width: `${barPct(v.player.hp, v.player.maxHp)}%` }} /><i className="fill-hp" style={{ width: `${barPct(v.player.hp, v.player.maxHp)}%` }} /></div>
               </div>
               <div className="bdark-bar-row">
                 <div className="bdark-bar-label"><span className="c-mp">Chân Nguyên</span><b>{Math.round(v.essence)} / {Math.round(v.cap)}</b></div>
@@ -409,7 +411,7 @@ export default function ManualBattle({ c, p, enemy, onFinish, onCancel, auto = f
               </div>
               <div className="bdark-bar-row">
                 <div className="bdark-bar-label"><span className="c-hp">Khí Huyết</span><b>{Math.max(0, Math.round(v.enemy.hp))} / {v.enemy.maxHp}</b></div>
-                <div className="bdark-bar"><i className="fill-enemy" style={{ width: `${Math.max(0, Math.min(100, (v.enemy.hp / Math.max(v.enemy.maxHp, 1)) * 100))}%` }} /></div>
+                <div className="bdark-bar"><i className="bdark-trail" style={{ width: `${barPct(v.enemy.hp, v.enemy.maxHp)}%` }} /><i className="fill-enemy" style={{ width: `${barPct(v.enemy.hp, v.enemy.maxHp)}%` }} /></div>
               </div>
               <div className="bdark-intent">
                 <span>Chiêu thức:</span>
@@ -438,7 +440,6 @@ export default function ManualBattle({ c, p, enemy, onFinish, onCancel, auto = f
             playerSt={v.player.st}
             enemySt={v.enemy.st}
             enemyPath={v.enemy.path ?? undefined}
-            regionId={areaRegion(p.areaKey, c.regionId)}
             fast={fast}
             onBusyChange={setStageBusy}
           />

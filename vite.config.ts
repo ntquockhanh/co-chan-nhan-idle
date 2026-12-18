@@ -6,7 +6,6 @@ export default defineConfig(({ command }) => ({
   base: command === "build" ? "/co-chan-nhan-idle/" : "/",
   plugins: [react()],
   build: {
-    // Phaser được tách thành chunk riêng, chỉ tải khi vào màn combat
     chunkSizeWarningLimit: 1500,
   },
 }));

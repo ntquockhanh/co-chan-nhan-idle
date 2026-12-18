@@ -8,9 +8,6 @@ import { useEffect, useMemo, useState } from "react";
 import type { PixelFxModule } from "pixelfx";
 import { FX_CATALOG, type FxId } from "../art/pixelFx";
 import PixelFxCanvas from "./PixelFxCanvas";
-import ShanshuiCanvas, { SHANSHUI_SCENES, exportShanshuiLoop, type ShanshuiSceneKey } from "./ShanshuiCanvas";
-import ShanshuiLibGallery from "./ShanshuiLibGallery";
-import { shanshuiMediaOf } from "../data/shanshuiMedia";
 import { playAncientSfx, type AncientSfxKind } from "../game/ancientSfx";
 import { playBattleSfx, type SfxKind } from "../combat/battleSfx";
 
@@ -102,9 +99,7 @@ const BATTLE_SFX_ITEMS: { id: SfxKind; label: string; desc: string }[] = [
 type VeilDemoKind = "cloud" | "ink" | "scroll";
 
 export default function PixelFxShowcase({ onBack }: { onBack: () => void }) {
-  const [tab, setTab] = useState<"game" | "all" | "shanshui" | "extra">("shanshui");
-  const [shanshuiId, setShanshuiId] = useState<ShanshuiSceneKey>("s07");
-  const [exportState, setExportState] = useState<{ busy: boolean; pct: number; msg: string }>({ busy: false, pct: 0, msg: "" });
+  const [tab, setTab] = useState<"game" | "all" | "extra">("extra");
   const [veilDemo, setVeilDemo] = useState<{ kind: VeilDemoKind; phase: "in" | "out" } | null>(null);
   const [darkBg, setDarkBg] = useState(true);
   const [loopAll, setLoopAll] = useState(true);
@@ -168,11 +163,9 @@ export default function PixelFxShowcase({ onBack }: { onBack: () => void }) {
           <p className="muted small">
             {tab === "game"
               ? "26 hiệu ứng đang dùng trong game · Bấm vào từng ô để chạy lại ngay."
-              : tab === "shanshui"
-                ? "10 cảnh sơn thủy thủy mặc động WebGL2 (Leonxlnx/shanshui) — hỗ trợ xuất video 1440×810 không lag."
-                : tab === "extra"
-                  ? "Thử trực tiếp 3 kiểu chuyển cảnh, toàn bộ âm thanh cổ phong + chiến đấu, và 13 module thủy mặc."
-                  : `Toàn bộ kho repo pixelfx (${catalog ? Object.keys(catalog.effects).length : 244} hiệu ứng) · Tự dừng khi cuộn ngoài màn hình.`}
+              : tab === "extra"
+                ? "Thử trực tiếp 3 kiểu chuyển cảnh, toàn bộ âm thanh cổ phong + chiến đấu."
+                : `Toàn bộ kho repo pixelfx (${catalog ? Object.keys(catalog.effects).length : 244} hiệu ứng) · Tự dừng khi cuộn ngoài màn hình.`}
           </p>
         </div>
         <div className="fx-controls">
@@ -192,9 +185,6 @@ export default function PixelFxShowcase({ onBack }: { onBack: () => void }) {
         </div>
 
         <nav className="fx-tabs" role="tablist" aria-label="Chọn nguồn hiệu ứng">
-          <button type="button" role="tab" aria-selected={tab === "shanshui"} className={tab === "shanshui" ? "is-on" : ""} onClick={() => setTab("shanshui")}>
-            Sơn thủy Shanshui (10)
-          </button>
           <button type="button" role="tab" aria-selected={tab === "extra"} className={tab === "extra" ? "is-on" : ""} onClick={() => setTab("extra")}>
             Chuyển cảnh & Âm thanh
           </button>
@@ -208,66 +198,7 @@ export default function PixelFxShowcase({ onBack }: { onBack: () => void }) {
       </header>
 
       <main className="fx-main">
-        {tab === "shanshui" ? (
-          <section className="fx-group">
-            <div className="shanshui-viewer">
-              <ShanshuiCanvas sceneId={shanshuiId} scale={0.44} speed={0.6} className="shanshui-viewer-canvas" />
-              <div className="shanshui-viewer-caption">
-                <b>{SHANSHUI_SCENES.find((s) => s.id === shanshuiId)?.name}</b>
-                <span>
-                  {shanshuiId} · {SHANSHUI_SCENES.find((s) => s.id === shanshuiId)?.fit}
-                  {" · "}
-                  {shanshuiMediaOf(shanshuiId).video ? "Đang phát video lưu sẵn (0% lag)" : "Đang chạy WebGL2 trực tiếp"}
-                </span>
-              </div>
-              <div className="shanshui-export-bar">
-                <button
-                  type="button"
-                  className="btn btn-sm btn-primary"
-                  disabled={exportState.busy}
-                  onClick={async () => {
-                    setExportState({ busy: true, pct: 2, msg: "Đang chuẩn bị…" });
-                    try {
-                      const out = await exportShanshuiLoop(shanshuiId, (pct, msg) => setExportState({ busy: true, pct, msg }));
-                      setExportState({
-                        busy: false,
-                        pct: 100,
-                        msg: `Đã tải ${out.videoName} & ${out.posterName} — chép 2 file này vào src/assets/art/shanshui/ để game tự phát video 60fps không lag!`,
-                      });
-                    } catch (err) {
-                      setExportState({ busy: false, pct: 0, msg: `Lỗi xuất video: ${err instanceof Error ? err.message : String(err)}` });
-                    }
-                  }}
-                >
-                  {exportState.busy ? `Đang xuất ${exportState.pct}%…` : `Xuất video ${shanshuiId} (1080p chậm, 1 chiều) + poster`}
-                </button>
-              </div>
-            </div>
-            {exportState.msg && (
-              <p className="shanshui-export-msg" role="status">{exportState.msg}</p>
-            )}
-            <div className="shanshui-picker" role="group" aria-label="Chọn cảnh sơn thủy">
-              {SHANSHUI_SCENES.map((s) => {
-                const hasVid = !!shanshuiMediaOf(s.id).video;
-                return (
-                  <button
-                    key={s.id}
-                    type="button"
-                    className={`shanshui-pick-btn${shanshuiId === s.id ? " is-on" : ""}`}
-                    onClick={() => setShanshuiId(s.id)}
-                  >
-                    <div className="shanshui-pick-top">
-                      <code>{s.id}</code>
-                      {hasVid && <span className="shanshui-vid-badge">Video 60fps</span>}
-                    </div>
-                    <b>{s.name}</b>
-                    <small>{s.fit}</small>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-        ) : tab === "extra" ? (
+        {tab === "extra" ? (
           <>
             <section className="fx-group">
               <div className="fx-group-head">
@@ -325,13 +256,6 @@ export default function PixelFxShowcase({ onBack }: { onBack: () => void }) {
               </div>
             </section>
 
-            <section className="fx-group">
-              <div className="fx-group-head">
-                <h2>4. 12 Module vẽ Thủy Mặc trực tiếp (Shanshui Lib)</h2>
-                <p className="muted small">Vẽ thật bằng Canvas2D (đàn hạc & lá phong có chuyển động) · Bấm vào từng ô để vẽ lại biến thể mới.</p>
-              </div>
-              <ShanshuiLibGallery />
-            </section>
           </>
         ) : tab === "game" ? (
           GROUPS.map((g) => (

@@ -20,7 +20,6 @@ npm run preview    # chạy thử bản build (có PWA)
 | Giao diện, logic idle | React 19 + TypeScript + Vite |
 | Trạng thái | store tự viết (`src/game/store.ts`, cùng ý tưởng Zustand, không cần thư viện) |
 | Lưu game | localStorage (`src/game/save.ts`) |
-| Combat 2D | Phaser 4 — chỉ tải khi vào tab Chiến đấu; art thủy mặc SVG, nhân vật cắt bộ phận |
 | PWA | `public/manifest.webmanifest` + `public/sw.js` |
 
 ## Cấu trúc
@@ -39,14 +38,12 @@ src/
     gameStore.ts     trạng thái game, lưu/tải, tính offline khi mở lại
   combat/
     battle.ts        logic chiến đấu thuần TS → danh sách sự kiện
-    CombatScene.ts   scene Phaser diễn lại sự kiện (hình khối tạm, thay bằng sprite sau)
-    PhaserStage.tsx  nhúng canvas Phaser vào React
   screens/         ← các màn hình
 ```
 
 ## Nguyên tắc kiến trúc
 
-- **Logic tách khỏi hình ảnh.** `progression.ts` và `battle.ts` không biết React hay Phaser. Online và offline dùng chung một hàm `tickMut`, combat tính xong kết quả rồi Phaser chỉ diễn lại. Sau này làm war hoặc phó bản có server thì đưa nguyên các file này lên server để kiểm tra chống hack.
+- **Logic tách khỏi hình ảnh.** `progression.ts` và `battle.ts` không biết React. Online và offline dùng chung một hàm `tickMut`, combat tính xong kết quả thành danh sách sự kiện. Sau này làm war hoặc phó bản có server thì đưa nguyên các file này lên server để kiểm tra chống hack.
 - **Số liệu nằm trong `src/data/`.** Chỉnh tỉ lệ, bonus, chi phí ở đây mà không động vào logic.
 - **Phe phái có `canon: false`** nghĩa là lưu phái mới tạm gán, cần đối chiếu nguyên tác.
 
@@ -57,25 +54,7 @@ Toàn bộ art hiện tại là **art tạm vẽ bằng code SVG** (`src/art/ink
 ```
 src/art/ink.ts        tranh sơn thủy, nhân vật & yêu thú TÁCH BỘ PHẬN, hiệu ứng
 src/art/ui.ts         nền giấy Tuyên, vòng ensō, tranh nền cho giao diện
-src/assets/manifest.ts danh mục asset + "rig" (bộ phận, khớp, thứ tự vẽ)
-src/assets/loader.ts   nạp asset vào Phaser (svg / image / atlas; spine để dành)
-src/combat/rig.ts      ghép bộ phận + chuyển động idle (thở, tay áo, đuôi)
-src/combat/CombatScene.ts diễn trận: lướt đánh, Nguyệt Nhận, vồ cắn, ấn thắng/bại
 ```
-
-### Thay art tạm bằng art thật
-
-1. **Vẽ từng bộ phận** (PNG nền trong suốt) theo đúng khung trong `manifest.ts`, ví dụ Cổ Sư: `armBack`, `body`, `head`, `armFront`, khung 160×220, khớp vai/cổ như toạ độ `pivot`.
-2. Gộp thành atlas bằng **Free Texture Packer** (free-tex-packer.com, xuất "Phaser 3 / JSON hash"), đặt vào `public/assets/`.
-3. Đổi mục tương ứng trong `manifest.ts` từ `kind: "svg"` sang `kind: "atlas"` (hoặc `image`). Combat không cần sửa.
-
-### Nâng lên Spine (khi có license)
-
-1. Dựng nhân vật trong Spine, xuất `.skel` + `.atlas` vào `public/assets/spine/`.
-2. `npm install @esotericsoftware/spine-phaser-v4` (cần Phaser ≥ 4.2.1 — dự án đang dùng 4.2.1).
-3. Thêm plugin vào cấu hình game trong `PhaserStage.tsx`:
-   `plugins: { scene: [{ key: "spine.SpinePlugin", plugin: spine.SpinePlugin, mapping: "spine" }] }`
-4. Bỏ comment dòng `spine` trong `loader.ts`, viết `createSpineActor` trả về cùng kiểu `Actor` như `createRigActor` — CombatScene giữ nguyên.
 
 Ghi công tài nguyên: xem `CREDITS.md`.
 

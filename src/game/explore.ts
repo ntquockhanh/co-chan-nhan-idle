@@ -27,8 +27,8 @@ import type { Character, Progress } from "./types";
 import { dangerPenalty } from "./tidePenalty";
 import { tideClock } from "./tide";
 import { EYE_BOLD_ITEM, EYE_ITEM, TIDE_WOLF_CHANCE, villageOf } from "../data/tide";
-import { PACK_LEADER, PACK_RANK, ROUTE_BEAST_MULT, ROUTE_KING_CHANCE } from "../data/packs";
-import { packEnemy, packMember, rollPackSize, routeScale } from "./packs";
+import { PACKS, PACK_LEADER, PACK_RANK, ROUTE_BEAST_MULT, ROUTE_KING_CHANCE } from "../data/packs";
+import { groupEnemy, packEnemy, packMember, rollPackSize, routeScale } from "./packs";
 import { rollWildGu } from "./wildGuHost";
 import { KING_WILD_GU, WILD_GU_CAPTURE } from "../data/wildGuHost";
 import { guUtil } from "./guUtil";
@@ -241,7 +241,7 @@ export function exploreTurn(c: Character, p: Progress, sum: ExploreSummary | nul
           p.lastExplore = { id: ev.id, at: Date.now(), text: `${ch.label.replace(/ \(.*\)$/, "")} — ${r.msg}`, tone: r.bad ? "bad" : "neutral" };
           keepLog(p, obs.name);
         }
-        settleHp(p, `gặp nạn khi vượt ${obs.name.toLowerCase()}`);
+        settleHp(c, p, `gặp nạn khi vượt ${obs.name.toLowerCase()}`);
         return;
       }
       // sự kiện lựa chọn
@@ -276,15 +276,22 @@ export function exploreTurn(c: Character, p: Progress, sum: ExploreSummary | nul
     }
   }
   // sự kiện gây thương: kiểm tra tử vong / trọng thương
-  settleHp(p, `ngã xuống khi thám hiểm (${ev.name.toLowerCase()})`);
+  settleHp(c, p, `ngã xuống khi thám hiểm (${ev.name.toLowerCase()})`);
 }
 
-/** Sau khi mất khí huyết ngoài trận: về 0 → tử vong (hồi sinh), thấp → trọng thương */
-function settleHp(p: Progress, cause: string): Progress {
+/** Chết khi thám hiểm (đột biến p): hồn phách bị kéo về sơn trại, hồi sinh trong trại như vừa đi bộ về (người chơi chốt 2026-12-18) */
+export function deathHome(c: Pick<Character, "factionId" | "regionId">, p: Progress): Progress {
+  const home = areaKeyOf(c);
+  return Object.assign(p, { areaKey: home, exploreZone: defaultZoneId(home), soloAt: null, travel: null, zoneTurns: 0, zoneFrom: null,
+    exploreTimer: 0, resumeExplore: false, villageArrived: true });
+}
+
+/** Sau khi mất khí huyết ngoài trận: về 0 → tử vong (hồi sinh ở sơn trại), thấp → trọng thương */
+function settleHp(c: Character, p: Progress, cause: string): Progress {
   if (p.hp <= 0) {
     const r = dieAndRevive(p, cause, Math.random, true);
     Object.assign(p, r);
-    return p;
+    return deathHome(c, p);
   }
   applyBattleHp(p, p.hp);
   return p;
@@ -323,7 +330,7 @@ export function resolveEvent(c: Character, p0: Progress, choiceId: string, rand:
   if (obs && och) {
     const r = applyObstacle(p, obs, och, rand, {} as Record<PathId, number>);
     if (!r) { msg = canUseObstacle(p, och.need) ? "Không có đồ ăn để nộp." : "Không đủ điều kiện cho cách này."; p.pendingEvent = pe; }
-    else { msg = r.msg; settleHp(p, `gặp nạn khi vượt ${obs.name.toLowerCase()}`); }
+    else { msg = r.msg; settleHp(c, p, `gặp nạn khi vượt ${obs.name.toLowerCase()}`); }
   } else switch (`${pe.id}:${choiceId}`) {
     case "da-thu:danh":
     case "da-thu:danh-tay":
@@ -338,10 +345,14 @@ export function resolveEvent(c: Character, p0: Progress, choiceId: string, rand:
       p.chanNguyen = Math.max(0, p.chanNguyen - r.essenceUsed);
       if (r.outcome === "win") {
         applyBattleHp(p, r.hpAfter);
-        questOnKill(p, enemy.id);
-        p.beastLore = { ...p.beastLore, [enemy.id]: (p.beastLore[enemy.id] ?? 0) + 1 };
-        addGoal(p, "thu", enemy.id, 1);
-        mainQuestEvent(p, { type: "kill", enemyId: enemy.id, rank: enemy.rank });
+        // bầy: mỗi con đều tính (người chơi chốt 2026-12-18): đầu đàn theo loài của nó, con theo theo loài con theo
+        const member = packMember(enemy.id) ?? enemy.id;
+        for (const [id, rank] of [[enemy.id, enemy.rank], ...Array.from({ length: pe.pack ?? 0 }, () => [member, enemyDefOf(member).rank])] as [string, number][]) {
+          questOnKill(p, id);
+          p.beastLore = { ...p.beastLore, [id]: (p.beastLore[id] ?? 0) + 1 };
+          addGoal(p, "thu", id, 1);
+          mainQuestEvent(p, { type: "kill", enemyId: id, rank });
+        }
         if (tame?.gu && rand() < enslaveChance(tame.gu, enemy, !!pe.king)) {
           addPet(p, enemyDefOf(enemy.id), !!pe.king, tame.gu, `pet-${Date.now().toString(36)}-${Math.floor(rand() * 1e6)}`);
           msg = `Đánh gục rồi nô dịch được ${enemy.name} bằng ${GU_GAME[tame.gu.defId].name}!${movesText(r)}`;
@@ -359,7 +370,7 @@ export function resolveEvent(c: Character, p0: Progress, choiceId: string, rand:
         if (pe.king && enemy.rank >= 3 && rand() < KING_EYE_CHANCE) { addMat(p, null, "mat-bach-thu-vuong", 1); got.push("Mắt Bách Thú Vương ×1"); }
         // bầy sói: nhặt thêm từ những con Điện Lang bị hạ
         const fromPack: Record<string, number> = {};
-        for (let i = 0; i < (pe.pack ?? 0); i++) for (const d of BEAST_LOOT[packMember(enemy.id) ?? ""] ?? []) if (rand() < d.chance * 0.5) fromPack[d.id] = (fromPack[d.id] ?? 0) + 1;
+        for (let i = 0; i < (pe.pack ?? 0); i++) for (const d of BEAST_LOOT[packMember(enemy.id) ?? enemy.id] ?? []) if (rand() < d.chance * 0.5) fromPack[d.id] = (fromPack[d.id] ?? 0) + 1;
         for (const [id, n] of Object.entries(fromPack)) { addMat(p, null, id, n); got.push(`${lootName(id)} ×${n}`); }
         // thú chết, dã Cổ ký sinh bay tán loạn — nhanh tay thì bắt được một con (chưa luyện hóa)
         if (pe.wildGu?.length && rand() < WILD_GU_CAPTURE) {
@@ -372,7 +383,7 @@ export function resolveEvent(c: Character, p0: Progress, choiceId: string, rand:
         msg = `${tame ? "Thu phục thất bại, đành hạ" : "Hạ"} ${enemy.name} (khí huyết ${r.startHp} → ${r.hpAfter}). Thu: ${got.join(", ")}.${movesText(r)}`;
         outcome = "win";
       } else if (r.outcome === "death") {
-        p = dieAndRevive(p, `bị ${enemy.name} giết`, rand, true);
+        p = deathHome(c, dieAndRevive(p, `bị ${enemy.name} giết`, rand, true));
         msg = `Bị ${enemy.name} giết chết.`;
         outcome = "death";
       } else {
@@ -393,13 +404,13 @@ export function resolveEvent(c: Character, p0: Progress, choiceId: string, rand:
         p.hp = Math.max(0, p.hp - dmg);
         tire(p, 10);
         msg = `Bỏ chạy thất bại, trúng một đòn −${dmg} khí huyết, −10 thể lực.`;
-        settleHp(p, `bị ${enemy.name} đuổi kịp`);
+        settleHp(c, p, `bị ${enemy.name} đuổi kịp`);
       }
       break;
     }
     case "to-ong:lay":
       addMat(p, null, BEE_HIVE.id, 1);
-      if (rand() < 0.5) { hurt(p, 0.2); msg = `Lấy được ${BEE_HIVE.name} nhưng bị ong đốt −20% khí huyết.`; settleHp(p, "bị bầy ong Cuồng Châm đốt"); }
+      if (rand() < 0.5) { hurt(p, 0.2); msg = `Lấy được ${BEE_HIVE.name} nhưng bị ong đốt −20% khí huyết.`; settleHp(c, p, "bị bầy ong Cuồng Châm đốt"); }
       else msg = `Lấy được ${BEE_HIVE.name}.`;
       break;
     case "hang-toi:vao": {
@@ -411,7 +422,7 @@ export function resolveEvent(c: Character, p0: Progress, choiceId: string, rand:
         const book = rollBook(p, BOOK_CHANCE_CAVE, rand);
         msg = `Trong hang có di vật: +${n} nguyên thạch, ${gather(p, null, w, rand)}, ${gather(p, null, w, rand)}${book ? `, và ${ITEMS[book].name}` : ""}.`;
       } else if (r < 0.85) { tire(p, 20); msg = "Lạc đường trong hang, −20 thể lực."; }
-      else { hurt(p, 0.3); msg = "Dính bẫy đá, −30% khí huyết."; settleHp(p, "dính bẫy trong hang tối"); }
+      else { hurt(p, 0.3); msg = "Dính bẫy đá, −30% khí huyết."; settleHp(c, p, "dính bẫy trong hang tối"); }
       break;
     }
     case "thuong-nhan:mua": {
@@ -433,7 +444,7 @@ export function resolveEvent(c: Character, p0: Progress, choiceId: string, rand:
     }
     case "ruou-khi:trom":
       if (rand() < 0.6) { const n = randInt(1, 2, rand); addItem(p, null, "hau-nhi-tuu", n); msg = `Trộm được Hầu nhi tửu ×${n}.`; }
-      else { hurt(p, 0.15); msg = "Bị bầy khỉ phát hiện, −15% khí huyết."; settleHp(p, "bị bầy khỉ đánh"); }
+      else { hurt(p, 0.15); msg = "Bị bầy khỉ phát hiện, −15% khí huyết."; settleHp(c, p, "bị bầy khỉ đánh"); }
       break;
     case "tan-tu:nop": {
       const n = Math.min(Math.floor(p.nguyenThach * 0.2), 30 * p.rank);
@@ -443,7 +454,7 @@ export function resolveEvent(c: Character, p0: Progress, choiceId: string, rand:
     }
     case "tan-tu:chay":
       if (rand() < 0.5) msg = "Chạy thoát khỏi tán tu.";
-      else { hurt(p, 0.4); msg = "Trúng đòn của tán tu khi bỏ chạy, −40% khí huyết."; settleHp(p, "bị tán tu đánh lén"); }
+      else { hurt(p, 0.4); msg = "Trúng đòn của tán tu khi bỏ chạy, −40% khí huyết."; settleHp(c, p, "bị tán tu đánh lén"); }
       break;
     default:
       msg = "Rời đi.";
@@ -524,7 +535,9 @@ function rollBook(p: Progress, chance: number, rand: () => number = Math.random)
 const enemyDefOf = (id?: string) => ENEMIES.find((e) => e.id === id) ?? ENEMIES[0];
 /** Dã thú đang gặp (có tính thú vương) */
 export function encounterEnemy(pe: { enemyId?: string; king?: boolean; pack?: number; wildGu?: string[]; mult?: number; trapped?: boolean }): EnemyDef {
-  const e = routeScale(pe.pack ? packEnemy(pe.pack, pe.enemyId) : beastStats(enemyDefOf(pe.enemyId), !!pe.king), pe.mult ?? 1);
+  // bầy: loài có thủ lĩnh riêng (data/packs) theo bảng đó; loài khác là bầy cùng loài, giữ chuyển của loài (bầy trên bản đồ riêng)
+  const one = enemyDefOf(pe.enemyId);
+  const e = routeScale(pe.pack ? (PACKS[one.id] ? packEnemy(pe.pack, pe.enemyId) : groupEnemy(one, one, pe.pack, one.rank)) : beastStats(one, !!pe.king), pe.mult ?? 1);
   return { ...e, hp: pe.trapped ? Math.round(e.hp * (1 - TRAP_HP_CUT)) : e.hp, wildGu: pe.wildGu };
 }
 

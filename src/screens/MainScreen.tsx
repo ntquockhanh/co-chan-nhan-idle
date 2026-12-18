@@ -1,7 +1,7 @@
 import { maxTamLuc } from "../game/noDao";
 import { useEffect, useState, useRef } from "react";
 import { stepReady } from "../game/mainQuest";
-import { combatAnimating, dismissOffline, dismissToast, game, nav, persist, pushToast, toasts, updateProgress } from "../game/gameStore";
+import { dismissOffline, dismissToast, game, nav, persist, pushToast, toasts, updateProgress } from "../game/gameStore";
 import { useStore } from "../game/store";
 import { ACTIVITY_LABEL, capacityOf, formatDuration, isMaxed, tick } from "../game/progression";
 import { DEBUG_ENABLED, debugSkipAwaken, debugSpeed } from "../debug/debugState";
@@ -89,7 +89,6 @@ function useGameLoop() {
 export default function MainScreen() {
   useGameLoop();
   const { character: c, progress: p, offline } = useStore(game);
-  const animating = useStore(combatAnimating);
   const toastList = useStore(toasts);
   // vào sơn trại phải đứng ở Cổng sơn trại: F5 ở nơi khác thì mở bản đồ lớn, không tự đưa vào trại / nhà
   const atHomeGate = !!p && !!c && p.areaKey === areaKeyOf(c) && p.exploreZone === defaultZoneId(areaKeyOf(c));
@@ -372,7 +371,7 @@ export default function MainScreen() {
 
       <ItemHelpModal />
 
-      {awakened.length > 0 && !animating && (
+      {awakened.length > 0 && (
         <GuRefinedModal
           def={awakened[0]}
           left={awakened.length - 1}
@@ -435,7 +434,7 @@ export default function MainScreen() {
         </div>
       )}
 
-      {p.lastDeath && !p.lastDeath.seen && !animating && (
+      {p.lastDeath && !p.lastDeath.seen && (
         <div className="modal-backdrop">
           <div className="modal death-modal" role="alertdialog" aria-label="Tử vong">
             <h3>Tử vong</h3>

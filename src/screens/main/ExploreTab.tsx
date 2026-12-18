@@ -9,7 +9,7 @@ import { pushToast, updateProgress } from "../../game/gameStore";
 import { currentZone, encounterEnemy, eventBattle, pendingDef, resolveEvent, zoneEventWeight, zoneGatherWeights } from "../../game/explore";
 import { LOOT_BY_ID, lootName } from "../../data/exploreLoot";
 import { ZONE_BY_ID } from "../../data/exploreZones";
-import { journeyLeft, journeyLeg, journeySec, stopJourney, tripTime } from "../../game/journey";
+import { VILLAGE_NODE, journeyLeft, journeyLeg, journeySec, stopJourney, tripTime } from "../../game/journey";
 import { GU_GAME } from "../../data/guGame";
 import { TRACK_FOLLOW, TRACK_START, atFork, forkKey, scoutSight, trackHere } from "../../game/exploreForks";
 import { chooseFork } from "../../game/progression";
@@ -49,8 +49,6 @@ import { actAlerts, exploreHint } from "../../game/exploreHints";
 import { crossLeft } from "../../game/zoneWalk";
 
 /** Gợi ý dạng cảnh báo (vì sao chưa đi / chưa nên đi) vẫn hiện trên bản đồ; gợi ý hướng dẫn thì ẩn */
-/** Lý do chạm vùng không đi được hiện bao lâu (ms) */
-const BLOCK_MS = 3500;
 /** Thông báo kết quả lối vừa chọn hiện bao lâu (ms) */
 /** Thể lực còn dưới số lượt này thì thanh chuyển son, nhấp nháy báo sắp cạn */
 const STA_LOW_TURNS = 2;
@@ -60,8 +58,6 @@ const WARN_HINTS = new Set(["injured", "busy", "stamina", "low-hp", "low-essence
 export default function ExploreTab({ c, p }: { c: Character; p: Progress }) {
   const region = REGIONS[c.regionId];
   const faction = factionById(c.factionId);
-  const [block, setBlock] = useState<{ text: string; n: number } | null>(null); // lý do vừa chạm vùng không đi được
-  useEffect(() => { if (!block) return; const t = setTimeout(() => setBlock(null), BLOCK_MS); return () => clearTimeout(t); }, [block]);
   const [more, setMore] = useState(false);
   const [goalOpen, setGoalOpen] = useState(false); // thẻ chọn mục tiêu chuyến đi / đặt bẫy
   const [bagOpen, setBagOpen] = useState(false); // ngăn kéo túi trượt từ phải sang
@@ -248,9 +244,11 @@ export default function ExploreTab({ c, p }: { c: Character; p: Progress }) {
 
   const sight = scoutSight(p);
   // bản đồ lớn nằm dưới mọi thứ; nhân vật chỉ là dấu ấn, không còn cảnh đi bộ
-  const map = <WorldMap c={c} p={p} onMsg={(text) => setBlock((b) => ({ text, n: (b?.n ?? 0) + 1 }))} />;
+  // thông báo từ bản đồ (bắt / nhặt được, lý do chưa đi được) hiện ở hộp giữa màn hình (người chơi chốt 2026-12-18)
+  const map = <WorldMap c={c} p={p} onMsg={(text, tone) => pushToast(text, tone ?? "warn")} />;
   const warn = hint && WARN_HINTS.has(hint.id) ? hint : null;
-  // lý do chặn trùng với cảnh báo đang hiện (trọng thương / thiếu thể lực) thì chỉ rung cảnh báo, không thêm dòng
+  // cảnh báo vì sao chưa đi được (trọng thương, bận, hết thể lực…): báo một lần ở hộp giữa màn hình khi vừa xuất hiện
+  useEffect(() => { if (warn) pushToast(warn.text, "warn"); }, [warn?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const autoTip = "Tự đi: tự chọn lối ở ngã rẽ; hết thể lực thì nghỉ, hồi đầy đi tiếp";
   const staBar = (
     <div className={`xctl-sta ${p.stamina < zone.stamina * STA_LOW_TURNS ? "is-low" : ""}`} title={`Thể lực ${Math.floor(p.stamina)}/${maxSta} · −${zone.stamina} mỗi lượt`}>
@@ -281,11 +279,13 @@ export default function ExploreTab({ c, p }: { c: Character; p: Progress }) {
   })();
   const tripBar = trip && (() => {
     const left = journeyLeft(trip), total = journeySec(trip), dest = trip.path[trip.path.length - 1];
+    // đi về trại: chặng cuối là nút sơn trại (không phải địa danh), hiện tên trại
+    const destName = dest === VILLAGE_NODE ? faction?.name ?? "Sơn trại" : ZONE_BY_ID[dest]?.name ?? dest;
     return (
-      <div className="xctl-sta is-trip" title={`${trip.mode === "bay" ? "Bay" : "Đi"} tới ${ZONE_BY_ID[dest]?.name ?? dest} · còn ${tripTime(left)}`}>
+      <div className="xctl-sta is-trip" title={`${trip.mode === "bay" ? "Bay" : "Đi"} tới ${destName} · còn ${tripTime(left)}`}>
         <div className="xsta-head">
           <span className="xsta-seal" aria-hidden="true"><UiIcon name="clock" /></span>
-          <b className="xsta-name">Tới {ZONE_BY_ID[dest]?.name ?? dest}</b>
+          <b className="xsta-name">Tới {destName}</b>
           <span className="xsta-num">còn <b>{tripTime(left)}</b></span>
         </div>
         <div className="xsta-track" style={{ "--seg": "100%" } as CSSProperties} role="progressbar" aria-label="Thời gian còn lại"
@@ -612,11 +612,6 @@ export default function ExploreTab({ c, p }: { c: Character; p: Progress }) {
         {map}
         <div className="zov">
           {controls}
-          <div className="zov-cards">
-            {/* chỉ giữ cảnh báo vì sao chưa đi được (trọng thương, bận, hết thể lực, khí huyết / chân nguyên thấp) */}
-            {warn && <p key={`w${block?.n ?? 0}`} className={`xhint zov-warn${block ? " bump" : ""}`} role="status"><UiIcon name={warn.icon} />{warn.text}</p>}
-            {!warn && block && <p key={`b${block.n}`} className="xhint zov-warn bump" role="status"><UiIcon name="flag" />{block.text}</p>}
-          </div>
           {badgePanel}
         </div>
       </div>

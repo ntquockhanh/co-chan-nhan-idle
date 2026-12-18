@@ -9,7 +9,6 @@
 import type { PixelFxModule } from "pixelfx";
 import type { PathId } from "../data/paths";
 import type { StatusId } from "../data/pathTraits";
-import type { RegionId } from "../data/regions";
 
 import * as doubleSlash from "pixelfx/fx/melee/double-slash";
 import * as clawSwipe from "pixelfx/fx/melee/claw-swipe";
@@ -130,18 +129,4 @@ export function statusFxOf(st: Partial<Record<StatusId, { turns: number }>> | un
   if ((st.bleed?.turns ?? 0) > 0) return "bleeding";
   if ((st.poison?.turns ?? 0) > 0 || (st.soulShock?.turns ?? 0) > 0 || (st.defDown?.turns ?? 0) > 0 || (st.slow?.turns ?? 0) > 0) return "cursed";
   return null;
-}
-
-/** Thông tin thời tiết từng vực cho La bàn Thiên Cơ trên bản đồ */
-export const REGION_WEATHER_INFO: Record<RegionId, { fx: FxId; seal: string; label: string; desc: string; deg: number }> = {
-  "nam-cuong": { fx: "falling-leaves", seal: "Phong", label: "Lá rừng rơi", desc: "Thập vạn đại sơn u trầm, lá rừng bay theo gió núi.", deg: 180 },
-  "bac-nguyen": { fx: "snow", seal: "Tuyết", label: "Tuyết bay", desc: "Thảo nguyên băng giá, gió bắc cuốn bông tuyết trắng.", deg: 0 },
-  "trung-chau": { fx: "cherry-blossoms", seal: "Hoa", label: "Hoa đào bay", desc: "Linh khí ôn hòa, cánh hoa theo gió xuân phất phơ.", deg: 45 },
-  "dong-hai": { fx: "rain", seal: "Vũ", label: "Mưa biển", desc: "Hải vực mây giăng, mưa xiên theo triều gió Đông Hải.", deg: 90 },
-  "tay-mac": { fx: "fireflies", seal: "Tinh", label: "Đom đóm cát", desc: "Đêm sa mạc tĩnh lặng, tinh điểm linh quang lập lòe.", deg: 270 },
-};
-
-/** Chọn thời tiết bản đồ theo Ngũ Vực */
-export function regionWeatherFx(region: RegionId): FxId {
-  return REGION_WEATHER_INFO[region]?.fx ?? "falling-leaves";
 }

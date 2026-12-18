@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { playAncientSfx } from "../game/ancientSfx";
 
 /** Màn chờ mây phủ giữa các cảnh: mây dâng lên (IN), đổi màn bên dưới, chờ ảnh sẵn sàng rồi rẽ mây sang hai bên (OUT) */
-const VEIL_IN_MS = 220;
+const VEIL_IN_MS = 360; // khớp hoạt ảnh mây dâng 0.36s: phủ xong mới đổi màn, khỏi dựng màn mới giữa lúc mây đang chạy
 const VEIL_MIN_MS = 480;
 const VEIL_MAX_MS = 2200;
 const VEIL_OUT_MS = 420; // khớp animation rẽ mây 0.42s trong styles.css
@@ -58,6 +58,8 @@ export function useVeil() {
     fn();
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); // chờ màn mới vẽ ra
     await Promise.race([artReady(), sleep(VEIL_MAX_MS)]);
+    // ảnh giải mã xong vẫn còn bước vẽ lên GPU: chờ thêm vài khung hình rồi mới rẽ mây cho mượt
+    for (let i = 0; i < 3; i++) await new Promise((r) => requestAnimationFrame(r));
     await sleep(VEIL_MIN_MS - (performance.now() - t0));
     setVeil("out");
     await sleep(VEIL_OUT_MS);

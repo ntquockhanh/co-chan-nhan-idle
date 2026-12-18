@@ -29,9 +29,6 @@ export const itemHelp = createStore<{ kind: "item" | "mat" | "gu" | "recipe"; id
 export const nav = createStore<{ tab: string; at: number } | null>(null);
 export const goTo = (tab: string) => nav.set({ tab, at: Date.now() });
 
-/** Trận đấu đang diễn hoạt ảnh — hoãn thông báo tử vong tới khi xem xong */
-export const combatAnimating = createStore(false);
-
 /** Thông báo nhanh (toast) xác nhận giao dịch mua / bán / đổi / đặt giá */
 export interface ToastItem {
   id: number;

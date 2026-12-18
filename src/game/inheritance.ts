@@ -276,12 +276,23 @@ export function sharedRun(tier: SharedTier, now = Date.now(), test = testMode())
     openAt = slots.find((s) => now < s + SHARED_OPEN_MS) ?? slots[slots.length - 1];
   }
   const id = `run-${tier.id}-${openAt}`;
-  const rand = seeded(id);
-  const path = pick(inheritPaths(tier.ownerRank), rand);
-  const demonic = rand() < DEMONIC_CHANCE;
-  const inh: Inheritance = { id, ownerRank: tier.ownerRank, path, demonic, stages: makeStages(SHARED_STAGES, tier.ownerRank, path, demonic, rand), cleared: 0, nextAt: 0 };
+  // đợt cố định theo hạt giống: dựng một lần rồi nhớ (bảng Hoạt động / bản đồ gọi mỗi lần vẽ, dựng lại mỗi lần gây giật)
+  let base = RUN_CACHE.get(id);
+  if (!base) {
+    const rand = seeded(id);
+    const path = pick(inheritPaths(tier.ownerRank), rand);
+    const demonic = rand() < DEMONIC_CHANCE;
+    base = { id, ownerRank: tier.ownerRank, path, demonic, stages: makeStages(SHARED_STAGES, tier.ownerRank, path, demonic, rand), cleared: 0, nextAt: 0 };
+    if (RUN_CACHE.size >= RUN_CACHE_MAX) RUN_CACHE.delete(RUN_CACHE.keys().next().value!);
+    RUN_CACHE.set(id, base);
+  }
+  // bản sao nông: nơi gọi có sửa đợt cũng không làm bẩn bản nhớ
+  const inh: Inheritance = { ...base, stages: base.stages.map((s) => ({ ...s })) };
   return { inh, tier, openAt, closeAt: openAt + SHARED_OPEN_MS };
 }
+/** Bộ nhớ đợt bí cảnh chung theo id (ít đợt, giữ vài cái gần nhất) */
+const RUN_CACHE = new Map<string, Inheritance>();
+const RUN_CACHE_MAX = 16;
 export const sharedTiers = () => SHARED_TIERS;
 
 export interface Claim { stage: number; who: string; at: number; rival?: boolean }

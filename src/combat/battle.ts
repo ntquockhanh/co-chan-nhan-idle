@@ -1,6 +1,6 @@
 /**
- * Logic chiến đấu thuần TypeScript — KHÔNG phụ thuộc Phaser.
- * Kết quả là danh sách sự kiện; Phaser (hoặc nhật ký chữ) chỉ "diễn lại".
+ * Logic chiến đấu thuần TypeScript — không phụ thuộc giao diện.
+ * Kết quả là danh sách sự kiện; nhật ký chữ chỉ "diễn lại".
  * Nhờ vậy: tính được combat offline, bỏ qua animation, và sau này server kiểm tra chống hack.
  */
 import { factionById } from "../data/factions";
