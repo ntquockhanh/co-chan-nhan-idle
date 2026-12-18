@@ -15,6 +15,7 @@ import {
   FS_PURITY_RAW, FS_PURITY_BURNT, type FireMode,
 } from "../data/fusionSim";
 import { cloneGuState, defOf, newGu, recipeParts } from "./guSystem";
+import { fieldBonus } from "./killerMoves";
 import { gainPathXp } from "./paths";
 import { maxHpOf } from "./vitality";
 
@@ -86,6 +87,9 @@ export const throwCost = (r: RecipeDef) => Math.max(1, Math.ceil(r.stones / (FS_
 export type FsStatus = "run" | "done" | "fail" | "abort";
 export interface FsState {
   recipeId: string;
+  /** sát chiêu ngoài trận: hệ số thời gian tan vật liệu, cộng tỉ lệ thành công */
+  meltMult?: number;
+  rateAdd?: number;
   rank: number;
   realm: number;
   drift: number;          // tốc độ tụt ý niệm mỗi giây (đã nhân bậc, chênh chuyển, hồn thương)
@@ -143,6 +147,8 @@ export function fsStart(p: Progress, r: RecipeDef, cap: number, seed: number, no
     purity: Object.fromEntries(recipeSteps(r).flatMap((st) => (st.mat ? [[st.mat, purity[st.mat] ?? FS_PURITY_RAW]] : []))),
     thrown: 0, stonesLeft: Math.floor(p.nguyenThach / throwCost(r)),
     status: "run", reason: "", events: [],
+    // sát chiêu ngoài trận: Toàn Kim Chung (tan nhanh), Tiểu Như Ý Thủ (+ tỉ lệ)
+    meltMult: fieldBonus(p).meltMult, rateAdd: fieldBonus(p).fuseRate,
   };
 }
 
@@ -151,8 +157,8 @@ export const fsQuality = (s: FsState) => Math.max(0, 1 - s.loss / Math.max(1, s.
 /** Tích phẩm vật liệu (mỗi vật liệu nhân thẳng vào tỉ lệ) */
 export const fsPurity = (s: FsState) => Object.values(s.purity).reduce((a, b) => a * b, 1);
 /** Tỉ lệ thành công nếu dung hợp xong với độ hoàn thiện hiện tại */
-export const fsRate = (s: FsState) => (s.sure ? 1 : fsTarget(s.rank, s.realm) * fsQuality(s) ** FS_QUALITY_POW * fsPurity(s));
-export const fsMeltTime = (s: FsState) => FS_MELT_TIME[s.rank] ?? 2;
+export const fsRate = (s: FsState) => (s.sure ? 1 : Math.min(1, fsTarget(s.rank, s.realm) * fsQuality(s) ** FS_QUALITY_POW * fsPurity(s) + (s.rateAdd ?? 0)));
+export const fsMeltTime = (s: FsState) => (FS_MELT_TIME[s.rank] ?? 2) * (s.meltMult ?? 1);
 export const fsFireStable = (s: FsState) => s.t - s.fireSince >= FS_FIRE_SWITCH;
 
 const say = (s: FsState, m: string) => { s.events = [m, ...s.events].slice(0, 4); };

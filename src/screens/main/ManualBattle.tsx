@@ -157,6 +157,18 @@ export function ActionPanel({ v, disabled, onAct, onEnd }: { v: Omit<BattleView,
         </div>
       )}
 
+      {v.combos?.map((cb) => (
+        <div key={cb.id} className="bskill-extra">
+          <span>
+            <b>{cb.name}</b>:{" "}
+            {cb.mine ? "đã ra chiêu — chờ đồng đội"
+              : cb.waiting.length ? `${cb.waiting.join(", ")} đã ra chiêu!`
+              : cb.why ?? `${cb.size} người cùng ra chiêu trong một lượt`}
+          </span>
+          <button type="button" className="bskill-mini-btn is-primary" disabled={disabled || cb.mine || !!cb.why} onClick={() => onAct({ type: "combo", id: cb.id })}>Hợp kích</button>
+        </div>
+      ))}
+
       {v.canExtra && (
         <div className="bskill-extra">
           <span>Tâm lực đủ: làm thêm việc {v.actions + 1}/{v.maxActions} (−{v.extraCost} tâm lực)</span>

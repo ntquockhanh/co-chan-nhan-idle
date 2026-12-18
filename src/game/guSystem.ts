@@ -11,6 +11,7 @@
  * bản mệnh Cổ chết → phản phệ.
  */
 import { gainPathXp } from "./paths";
+import { fieldBonus } from "./killerMoves";
 import { takeForUse } from "./home";
 import { XP_FEED, XP_REFINE } from "../data/pathTraits";
 import { GU_GAME, ITEMS, RECIPES, VITAL_START_FOOD, VITAL_UPGRADE, type GuGameDef, type RecipeDef } from "../data/guGame";
@@ -111,7 +112,8 @@ export function tickGu(p: Progress, dt: number, ctx: GuTickCtx) {
       p.refiningUid = null;
     } else {
       ctx.useStone();
-      const use = Math.min(ctx.nurtureMax * dt, p.chanNguyen, target.will);
+      // sát chiêu ngoài trận (Huyết Ngân Hành): luyện hóa nhanh hơn
+      const use = Math.min(ctx.nurtureMax * dt * (1 + fieldBonus(p).refineSpeed), p.chanNguyen, target.will);
       p.chanNguyen -= use;
       target.will -= use;
       if (target.will <= 0.0001) {

@@ -5,6 +5,7 @@
  * Game: ngã rẽ, số lối, tầm nhìn theo chuyển và bảng điểm tự chọn là tự chế.
  */
 import { GU_GAME } from "../data/guGame";
+import { fieldBonus } from "./killerMoves";
 import { OBSTACLE_BY_ID, OBSTACLE_FORK_SCORE } from "../data/obstacles";
 import { EXPLORE_INTERVAL, currentZone, exploreTurn, log, pickEnemy, rollEventId, type ExploreSummary } from "./explore";
 import { ENEMIES } from "../combat/battle";
@@ -32,7 +33,7 @@ export function scoutSight(p: Progress): number {
     const d = g.refined ? GU_GAME[g.defId] : undefined;
     if (d?.util?.scout) best = Math.max(best, d.rank >= 3 ? 2 : 1);
   }
-  return best;
+  return best + fieldBonus(p).forkPeek; // sát chiêu ngoài trận (Bách Lý Nhãn): thêm bước nhìn
 }
 
 /**

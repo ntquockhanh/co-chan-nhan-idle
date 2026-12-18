@@ -42,9 +42,33 @@ export const TU = {
 } as const;
 /** Giá gốc (bán lại, đấu giá) — Cổ tứ chuyển không bán ở chợ */
 export const TU_PRICE = { combat: 6000, guard: 6400, boost: 5600, speed: 5600, heal: 6800, nurture: 8000, scout: 4800, enslave: 6000, util: 6000, reserved: 3200 } as const;
-const TPL = { 3: TAM, 4: TU } as const;
-const PRICE = { 3: TAM_PRICE, 4: TU_PRICE } as const;
-const RANK_WORD: Record<number, string> = { 3: "tam", 4: "tứ" };
+
+// ── Khuôn nhất, nhị, ngũ chuyển (game, người chơi duyệt 2026-12-17): chỉ dùng cho Cổ thành phần sát chiêu ──
+// (Cổ tam, tứ chuyển sinh hết theo khuôn; Cổ nhất, nhị, ngũ chuyển chỉ sinh khi là Cổ thành phần một sát chiêu)
+export const NHAT = {
+  will: W1, combat: { power: [1.4, 2], cost: [0.06, 0.1], wear: [1.5, 2] }, guard: { block: [4, 6], cost: 0.04, wear: 0.8 },
+  boost: { atk: 2, hp: 10 }, speed: 1, heal: 0.1, nurture: 0.1, scout: { find: 0.05, avoid: 0.05 },
+  food: { amount: 1, restores: 50, drainPerDay: 100 },
+} as const;
+export const NHI = {
+  will: W1 * 4, combat: { power: [2.4, 3.2], cost: [0.08, 0.12], wear: [1.2, 1.6] }, guard: { block: [9, 12], cost: 0.04, wear: 0.6 },
+  boost: { atk: 4, hp: 20 }, speed: 1, heal: 0.15, nurture: 0.2, scout: { find: 0.08, avoid: 0.08 },
+  food: { amount: 2, restores: 50, drainPerDay: 60 },
+} as const;
+export const NGU = {
+  will: W1 * 120, combat: { power: [18, 22], cost: [0.16, 0.2], wear: [0.6, 1] }, guard: { block: [95, 110], cost: 0.07, wear: 0.25 },
+  boost: { atk: 32, hp: 200 }, speed: 4, heal: 0.6, nurture: 0.8, scout: { find: 0.2, avoid: 0.2 },
+  food: { amount: 4, restores: 100, drainPerDay: 34 },
+} as const;
+const priceTable = (k: number) => ({ combat: 6 * k, guard: 6.4 * k, boost: 5.6 * k, speed: 5.6 * k, heal: 6.8 * k, nurture: 8 * k, scout: 4.8 * k, enslave: 6 * k, util: 6 * k, reserved: 3.2 * k }) as const;
+export const NHAT_PRICE = priceTable(15);    // ~90 nguyên thạch
+export const NHI_PRICE = priceTable(70);     // ~420
+export const NGU_PRICE = priceTable(4000);   // ~24.000 (chỉ ở đấu giá)
+const TPL = { 1: NHAT, 2: NHI, 3: TAM, 4: TU, 5: NGU } as const;
+const PRICE = { 1: NHAT_PRICE, 2: NHI_PRICE, 3: TAM_PRICE, 4: TU_PRICE, 5: NGU_PRICE } as const;
+const RANK_WORD: Record<number, string> = { 1: "nhất", 2: "nhị", 3: "tam", 4: "tứ", 5: "ngũ" };
+/** Cổ thành phần sát chiêu: id → tên các sát chiêu dùng nó (guGame truyền vào) */
+type MoveParts = Map<string, string[]>;
 
 // ── Cơ chế nhóm A–K (game, đã duyệt) ──
 export const VAULT: Record<string, number> = { "Nguyên Lão Cổ": 500, "Đâu Suất Hoa": 300, "Đâu Suất Đăng Cổ": 1500 };            // A: giữ an toàn N nguyên thạch khi chết
@@ -152,17 +176,21 @@ const UTIL_DESC = (n: string): string => {
   return "";
 };
 
-function build(g: GuDef): GuGameDef | null {
-  if ((g.rank !== 3 && g.rank !== 4) || SAME_AS_SOG.has(g.name)) return null;
-  const T = TPL[g.rank as 3 | 4];
-  const k = kindOf(g);
+function build(g: GuDef, parts: MoveParts): GuGameDef | null {
+  const usedIn = parts.get(g.id);
+  if (((g.rank !== 3 && g.rank !== 4) && !usedIn) || SAME_AS_SOG.has(g.name)) return null;
+  const T = TPL[g.rank];
+  let k = kindOf(g);
+  // Cổ thành phần sát chiêu chưa có công dụng riêng: vẫn chơi được, làm Cổ phụ cho sát chiêu
+  const partOnly = usedIn && (k === "reserved") && !RESERVED[g.name];
+  if (partOnly) k = "util";
   const t = hash01(g.id);
   const self = g.src === "ctl" ? " (Cổ chỉ có ở wiki Cổ Tiên Lộ — vai trò game xếp theo tên)" : "";
   const base = g.desc || `Cổ ${RANK_WORD[g.rank]} chuyển${g.path && PATHS[g.path] ? " " + PATHS[g.path].name : ""}.`;
   const def: GuGameDef = {
     id: g.id, name: g.name, rank: g.rank, path: g.path, role: "passive", desc: base + self, will: T.will,
     food: { item: (g.path && FOOD_BY_PATH[g.path]) || "thit-thu", ...T.food },
-    price: PRICE[g.rank as 3 | 4][k] + Math.round(t * 4) * 50 * (g.rank - 2),
+    price: Math.round(PRICE[g.rank][k] + Math.round(t * 4) * 50 * Math.max(0, g.rank - 2)),
   };
   const skill = g.name.replace(/ Cổ.*$/, "");
   switch (k) {
@@ -201,15 +229,17 @@ function build(g: GuDef): GuGameDef | null {
       ? `${base}${self} (Một trong bốn Cổ của sát chiêu hợp kích ba người Tam Tâm Hợp Hồn — chỉ dùng khi đánh tổ đội.)`
       : `${base}${self} (Chưa dùng được: ${RESERVED[g.name] || "cơ chế sẽ mở sau"}.)`; break;
   }
+  if (usedIn) def.desc += ` Cổ thành phần sát chiêu: ${usedIn.join(", ")}.`;
   return def;
 }
 
-/** Cổ tam chuyển sinh theo khuôn (bỏ những Cổ đã có định nghĩa riêng trong guGame) */
-export function buildTam(existing: Set<string>, existingNames: Set<string>): Record<string, GuGameDef> {
+/** Cổ tam, tứ chuyển sinh theo khuôn, thêm Cổ nhất / nhị / ngũ chuyển là Cổ thành phần sát chiêu
+ *  (bỏ những Cổ đã có định nghĩa riêng trong guGame) */
+export function buildTam(existing: Set<string>, existingNames: Set<string>, parts: MoveParts = new Map()): Record<string, GuGameDef> {
   const out: Record<string, GuGameDef> = {};
   for (const g of GU) {
     if (existing.has(g.id) || existingNames.has(g.name)) continue;
-    const d = build(g);
+    const d = build(g, parts);
     if (d) out[d.id] = d;
   }
   return out;

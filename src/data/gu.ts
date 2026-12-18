@@ -481,6 +481,32 @@ const ROWS: Row[] = [
   ["Spirit Peach Gu", "Linh Đào Cổ", 5, "phu", "moc", 0, "Cổ của Đào Tử."],
   ["Stargate Gu", "Tinh Môn Cổ", 5, "dong", "tinh", 0, "Mở cổng sao dịch chuyển; địa linh Lang Gia mời Phương Nguyên luyện."],
   ["White Form Immortal Snake", "Bạch Tướng Tiên Xà", 5, "tang", "", 0, "Rắn trắng được gọi là Đại Tiên trong truyền thừa, gắn với huyết mạch Bạch Ngưng Băng."],
+  // ───────── Cổ thành phần sát chiêu nguyên tác (thêm 2026-12-17) ─────────
+  // Tên tiếng Anh theo Saga of Gu; trang không ghi chuyển / tên Việt → tên Hán Việt và chuyển do game đặt (người chơi duyệt 2026-12-17).
+  ["Clear Water Gu", "Thanh Thủy Cổ", 1, "phu", "thuy", 0, "Một trong ba Cổ nhất chuyển của Hôi Mông Nhãn. Game: chuyển do game đặt."],
+  ["Revolving Gu", "Hồi Chuyển Cổ", 2, "dong", "phong", 0, "Cổ phụ của Băng Nhận Phong Bạo (Bạch Ngưng Băng). Game: chuyển do game đặt."],
+  ["Swirl Gu", "Toàn Qua Cổ", 2, "dong", "phong", 0, "Cổ di chuyển, xoay người nhanh hơn; một trong các Cổ của Băng Nhận Phong Bạo. Game: chuyển do game đặt."],
+  ["Accumulate Virtue Gu", "Tích Đức Cổ", 2, "phu", "nhan", 0, "Tích đức; tiêu hết để thi triển Dĩ Đức Phục Nhân."],
+  ["Star Thought Gu", "Tinh Niệm Cổ", 3, "cong", "tri", 1, "Niệm như sao kết thành mây tinh niệm đánh vào tâm trí; lõi Thất Tinh Quang (Đông Phương Dư Lượng). Game: chuyển do game đặt."],
+  ["Lightning Spear Gu", "Lôi Thương Cổ", 3, "cong", "loi", 0, "Phóng thương sét; Cổ Sư Trịnh bộ cùng dùng để hợp thành Kim Ngân Lôi Long. Game: chuyển do game đặt."],
+  ["Eagle Claw Gu", "Ưng Trảo Cổ", 3, "tang", "bien", 0, "Móng ưng; thành phần Kim Ngân Lôi Long. Game: chuyển do game đặt."],
+  ["Rhino Horn Gu", "Tê Giác Cổ", 3, "tang", "bien", 0, "Sừng tê; thành phần Kim Ngân Lôi Long. Game: chuyển do game đặt."],
+  ["Silver Scales Gu", "Ngân Lân Cổ", 3, "thu", "", 0, "Vảy bạc; thành phần Kim Ngân Lôi Long. Game: chuyển do game đặt."],
+  ["Rolling Meat Gu", "Cổn Nhục Cổ", 3, "cong", "luc", 0, "Cuộn thân thành khối thịt lăn nghiền địch (Chu Bá). Game: chuyển do game đặt."],
+  ["Blade Aura Gu", "Đao Mang Cổ", 3, "cong", "dao", 0, "Bọc thân bằng đao mang; ghép với Cổn Nhục Cổ thành Cổn Đao Nhục. Game: chuyển do game đặt."],
+  ["Fuel Oil Gu", "Nhiên Du Cổ", 3, "phu", "viem", 0, "Tạo biển dầu cháy; thành phần Hỏa Hải Song Long Sát (Viêm Đồ). Game: chuyển do game đặt."],
+  ["Fixed Star Gu", "Định Tinh Cổ", 3, "tham", "tinh", 0, "Cổ định vị cài lên người bị truy; ghép với Sưu Tỏa Cổ. Game: chuyển do game đặt."],
+  ["Swift Shadow Gu", "Tật Ảnh Cổ", 3, "dong", "anh", 0, "Thân ảnh lướt nhanh; thành phần Tốc Chiến Phong (Thiết Đao Khổ). Game: chuyển do game đặt."],
+  ["Consecutive Slash Gu", "Liên Trảm Cổ", 3, "cong", "dao", 0, "Chém liên tiếp; thành phần Tốc Chiến Phong. Game: chuyển do game đặt."],
+  ["Starlight Gu", "Tinh Quang Cổ", 3, "thu", "tinh", 0, "Ánh sao; dùng số lượng lớn kết Huyễn Tinh Giáp. Game: chuyển do game đặt."],
+  ["Bane Star Gu", "Tai Tinh Cổ", 3, "thu", "tinh", 0, "Sao tai họa; đi cùng Huyễn Tinh Giáp. Game: chuyển do game đặt."],
+  ["Star Shield Gu", "Tinh Thuẫn Cổ", 3, "thu", "tinh", 0, "Khiên sao; đi cùng Huyễn Tinh Giáp. Game: chuyển do game đặt."],
+  ["Empty Fist Gu", "Không Quyền Cổ", 4, "cong", "luc", 0, "Quyền không; thành phần Thái Cổ Quang Quyền (Tiêu Mang). Game: chuyển do game đặt."],
+  ["My Will Gu", "Ngã Ý Cổ", 4, "phu", "quang", 0, "Ý chí của ta; thành phần Ngã Vinh Thương (Tiêu Mang). Game: chuyển do game đặt."],
+  ["Bright Spear Gu", "Minh Thương Cổ", 4, "cong", "quang", 0, "Giáo ánh sáng; thành phần Ngã Vinh Thương. Game: chuyển do game đặt."],
+  ["Dark Toss Gu", "Ám Đầu Cổ", 4, "phu", "am", 0, "Bọc vật vào bóng tối, giấu khí tức; ghép với Minh Châu Cổ. Game: chuyển do game đặt."],
+  ["Heaven's Will Gu", "Thiên Ý Cổ", 5, "phu", "quang", 0, "Thuận thiên ý; thành phần Thái Cổ Quang Quyền. Game: chuyển do game đặt."],
+  ["Wind Overlord Gu", "Phong Bá Cổ", 5, "tang", "phong", 0, "Bá chủ gió; ghép với Bá Lực Cổ thành Tứ Tý Phong Vương. Game: chuyển đặt bằng Địa Bá Cổ."],
 ];
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");

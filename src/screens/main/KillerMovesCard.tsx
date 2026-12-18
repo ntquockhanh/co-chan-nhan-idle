@@ -6,7 +6,7 @@ import { GU_GAME, ITEMS } from "../../data/guGame";
 import { RANK_NAMES } from "../../data/gu";
 import {
   DEDUCE_MAX_SUPPORTS, MOVE_BY_ID, TACTIC_LABEL, moveSlots, type KillerMoveDef, type MoveEffect, type Tactic,
-  TAM_TAM_COST,
+  TAM_TAM_COST, TAM_TAM_ID, COMBO_COST,
 } from "../../data/killerMoves";
 import {
   cancelDeduce, deduceSeconds, deduceStones, failChance, matchMove, moveCostRatio, reqStatus, setTactic, startDeduce, toggleEquip,
@@ -26,6 +26,11 @@ export function effectText(e: MoveEffect) {
   if (e.shield) out.push(`hộ thể ${Math.round(e.shield * 100)}% khí huyết`);
   if (e.heal) out.push(`hồi ${Math.round(e.heal * 100)}% khí huyết`);
   if (e.costCut) out.push(`${e.costCut.casts} sát chiêu sau −${Math.round(e.costCut.ratio * 100)}% chi phí`);
+  if (e.evade) out.push(`né hẳn ${e.evade} đòn kế tiếp`);
+  if (e.flee) out.push("bỏ chạy chắc chắn thoát");
+  if (e.petBuff) out.push(`thú nô dịch +${Math.round((e.petBuff.mult - 1) * 100)}% sát thương ${e.petBuff.turns} lượt`);
+  if (e.teamBuff) out.push(`người ra chiêu +${Math.round((e.teamBuff.mult - 1) * 100)}% sát thương ${e.teamBuff.turns} lượt`);
+  if (e.overuseHp) out.push(`dùng lần hai trong trận mất ${Math.round(e.overuseHp * 100)}% khí huyết`);
   return out.join(" · ");
 }
 
@@ -46,8 +51,10 @@ function MoveRow({ p, def }: { p: Progress; def: KillerMoveDef }) {
           <span className="chip muted">{CANON_TAG[def.canon]}</span>
         </div>
         <small className="muted">{def.desc}</small>
-        {def.party
-          ? <small className="move-effect">Hợp kích {def.party.size} người · mỗi người tốn {Math.round(TAM_TAM_COST * 100)}% chân nguyên · bốn Cổ dưới đây do cả nhóm cùng giữ (dấu ✓ là Cổ ta đang giữ)</small>
+        {def.field
+          ? <small className="move-effect">Ngoài trận: {def.field.text} · có tác dụng khi giữ đủ Cổ thành phần đã luyện hóa</small>
+          : def.party
+          ? <small className="move-effect">Hợp kích {def.party.size} người · mỗi người tốn {Math.round((def.id === TAM_TAM_ID ? TAM_TAM_COST : COMBO_COST * def.costMult) * 100)}% chân nguyên · Cổ dưới đây do cả nhóm cùng giữ (dấu ✓ là Cổ ta đang giữ){def.effect.hits || def.effect.teamBuff || def.effect.stun ? ` · ${effectText(def.effect)}` : ""}</small>
           : <small className="move-effect">{effectText(def.effect)} · hồi {def.cooldown} lượt{cost != null ? ` · tốn ${cost}% chân nguyên` : ""}</small>}
         <ul className="small req-list">
           <li className={st.core ? "ok" : ""}>Hạch tâm: <ItemLink kind="gu" id={def.core} short={!st.core} /></li>
@@ -63,10 +70,10 @@ function MoveRow({ p, def }: { p: Progress; def: KillerMoveDef }) {
           <div className="bar thin"><div className="bar-fill" style={{ width: `${prof}%`, background: "#7a1f12" }} /></div>
           <b>{Math.floor(prof)}</b>
         </div>
-        {!def.party && <small className="muted">{failChance(prof) > 0 ? `Tỉ lệ thất bại ${Math.round(failChance(prof) * 100)}% (hết thất bại từ thuần thục 60)` : "Đã thuần thục, không còn thất bại"}</small>}
+        {!def.party && !def.field && <small className="muted">{failChance(prof) > 0 ? `Tỉ lệ thất bại ${Math.round(failChance(prof) * 100)}% (hết thất bại từ thuần thục 60)` : "Đã thuần thục, không còn thất bại"}</small>}
         {def.note && <small className="muted move-note">{def.note}</small>}
       </div>
-      {!def.party && <button className="btn btn-sm" disabled={!on && full} onClick={() => updateProgress((_c, pp) => toggleEquip(pp, def.id))}>
+      {!def.party && !def.field && <button className="btn btn-sm" disabled={!on && full} onClick={() => updateProgress((_c, pp) => toggleEquip(pp, def.id))}>
         {on ? "Cất" : full ? "Hết ô" : "Mang theo"}
       </button>}
     </div>

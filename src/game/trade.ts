@@ -127,6 +127,8 @@ const CARAVAN_POOL: [GoodKind, string, Rarity][] = [
   ["gu", "jade-skin-gu", 2], ["gu", "white-jade-gu", 4], ["gu", "sky-canopy-gu", 4],
   // chiêu thư nhập môn
   ...KILLER_MOVES.filter((m) => m.bookPrice && m.minRank === 1).map((m): [GoodKind, string, Rarity] => ["item", bookId(m.id), 3]),
+  // Cổ thành phần sát chiêu nhất, nhị chuyển (sinh theo khuôn, 2026-12-17)
+  ...movePartGu([1, 2]).map((id): [GoodKind, string, Rarity] => ["gu", id, 3]),
 ];
 const RARITY_WEIGHT: Record<Rarity, number> = { 1: 6, 2: 5, 3: 3, 4: 1, 5: 0.3 };
 export const caravanSlot = (now = Date.now()) => Math.floor(now / CARAVAN_EVERY_MS);
@@ -151,6 +153,11 @@ export function caravanGoods(now = Date.now()): { name: string; goods: Good[] } 
   return { name, goods };
 }
 
+/** Cổ thành phần sát chiêu thuộc các chuyển `ranks` mà chưa có nguồn riêng (Cổ sinh theo khuôn, mô tả có ghi "Cổ thành phần sát chiêu") */
+export function movePartGu(ranks: number[]): string[] {
+  return Object.values(GU_GAME).filter((g) => ranks.includes(g.rank) && g.desc.includes("Cổ thành phần sát chiêu") && !GU_PRICE[g.id]).map((g) => g.id).sort();
+}
+
 // ── Đấu giá ──
 const AUCTION_POOL: [GoodKind, string, number, Rarity][] = [
   ["mat", "jade-rock", 3, 3], ["mat", "eagle-egg", 2, 3], ["mat", "thunder-crown-wolf-blood", 2, 4], ["mat", "beast-soul", 1, 4],
@@ -167,7 +174,10 @@ const AUCTION_POOL: [GoodKind, string, number, Rarity][] = [
 export const auctionSession = (now = Date.now()) => Math.floor(now / AUCTION_SESSION_MS);
 export interface Lot extends Good { start: number; npcMax: number; endsAt: number }
 export function auctionLots(session: number): Lot[] {
-  const r = seeded(`auc:${session}`); const pool = [...AUCTION_POOL]; const lots: Lot[] = [];
+  const r = seeded(`auc:${session}`); const lots: Lot[] = [];
+  // Cổ ngũ chuyển thành phần sát chiêu: mỗi phiên chỉ một con có thể lên sàn (luân phiên), cực hiếm
+  const ngu = movePartGu([5]);
+  const pool: typeof AUCTION_POOL = [...AUCTION_POOL, ...(ngu.length ? [["gu", ngu[session % ngu.length], 1, 5] as (typeof AUCTION_POOL)[number]] : [])];
   for (let i = 0; i < 3 && pool.length; i++) {
     const g = pickWeighted(r, pool, (x) => RARITY_WEIGHT[x[3]] + 0.5);
     pool.splice(pool.indexOf(g), 1);

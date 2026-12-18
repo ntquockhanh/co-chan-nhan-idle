@@ -20,6 +20,8 @@ import { ROUTE_AREAS, SITE_REGION, ZONE_BY_ID, areaKeyOf, zonesOf } from "../dat
 import type { Progress } from "../game/types";
 import { GU_GAME, ITEMS } from "../data/guGame";
 import { newGu } from "../game/guSystem";
+import { KILLER_MOVES } from "../data/killerMoves";
+import { cloneMoves } from "../game/killerMoves";
 import { dieAndRevive, maxHpOf, maxStaminaOf } from "../game/vitality";
 
 /** mọi vật liệu thêm được: vật liệu rơi khi thám hiểm + vật liệu phổ (cẩm nang); trùng id thì lấy tên vật liệu rơi */
@@ -283,6 +285,18 @@ export default function DebugPanel() {
                 <button onClick={() => up((pp) => ({ ...pp, gu: pp.gu.map((g) => ({ ...g, satiety: 5 })) }))}>Độ no → 5</button>
                 <button onClick={() => up((pp) => ({ ...pp, gu: pp.gu.map((g) => ({ ...g, durability: 5 })) }))}>Độ bền → 5</button>
                 <button onClick={() => up((pp) => ({ ...pp, gu: pp.gu.map((g) => ({ ...g, will: Math.min(g.will, 50) })) }))}>Ý chí → 50</button>
+                <button onClick={() => {
+                  up((pp) => {
+                    const moves = cloneMoves(pp.moves);
+                    for (const m of KILLER_MOVES) moves.known[m.id] ??= 0;
+                    return { ...pp, moves };
+                  });
+                  flash(`Đã học hết ${KILLER_MOVES.length} sát chiêu`);
+                }}>Học hết sát chiêu</button>
+                <button onClick={() => {
+                  up((pp) => ({ ...pp, moves: { ...cloneMoves(pp.moves), known: Object.fromEntries(KILLER_MOVES.map((m) => [m.id, 100])) } }));
+                  flash("Học hết sát chiêu, thuần thục 100");
+                }}>Sát chiêu thuần thục 100</button>
               </div>
               <div className="dbg-row">
                 <select defaultValue="" onChange={(e) => { const id = e.target.value; if (id) { up((pp) => ({ ...pp, gu: [...pp.gu, newGu(id, "hoang", pp.rank)] })); flash(`Đã thêm ${GU_GAME[id].name} (chưa luyện hóa)`); } e.target.value = ""; }}>

@@ -183,10 +183,27 @@ export const deduceStones = (p: Progress) => DEDUCE_STONES_PER_RANK * p.rank;
 export const deduceSeconds = (supports: number) => DEDUCE_SECONDS + DEDUCE_SECONDS_PER_GU * supports;
 
 /** Tỉ lệ thành công khi tổ hợp đã khớp sát chiêu `def` */
+/** Tác dụng ngoài trận cộng dồn của các sát chiêu ngoài trận đã học và đủ Cổ thành phần (đã luyện hóa) */
+export interface FieldBonus { forkPeek: number; scoutFind: number; refineSpeed: number; meltMult: number; fuseRate: number; deduce: number }
+export function fieldBonus(p: Progress): FieldBonus {
+  const b: FieldBonus = { forkPeek: 0, scoutFind: 0, refineSpeed: 0, meltMult: 1, fuseRate: 0, deduce: 0 };
+  for (const d of KILLER_MOVES) {
+    const f = d.field;
+    if (!f || p.moves?.known?.[d.id] == null || p.rank < d.minRank || !matchMove(d, p.gu ?? [])) continue;
+    b.forkPeek = Math.max(b.forkPeek, f.forkPeek ?? 0);
+    b.scoutFind = Math.max(b.scoutFind, f.scoutFind ?? 0);
+    b.refineSpeed = Math.max(b.refineSpeed, f.refineSpeed ?? 0);
+    b.meltMult = Math.min(b.meltMult, f.meltMult ?? 1);
+    b.fuseRate = Math.max(b.fuseRate, f.fuseRate ?? 0);
+    b.deduce = Math.max(b.deduce, f.deduce ?? 0);
+  }
+  return b;
+}
+
 export function deduceChance(c: Character, p: Progress, def: KillerMoveDef, supportsChosen: number) {
   const exact = supportsChosen === def.supports.length ? 0.1 : 0;
   const r = (DEDUCE_BASE[def.minRank] ?? 0.05) + 0.1 * (p.rank - def.minRank) + 0.2 * (c.aptitude.percent / 100) + exact + (p.moves.insight[def.id] ?? 0)
-    + (p.moves.deduce?.bonus ?? 0);
+    + (p.moves.deduce?.bonus ?? 0) + fieldBonus(p).deduce;
   return Math.max(0, Math.min(DEDUCE_MAX, r));
 }
 

@@ -16,7 +16,7 @@ import { rollClue } from "./inheritance";
 import { applyPathXp } from "./paths";
 import { addPet, applyPetHp, beastStats, enslaveChance, enslaveCheck } from "./noDao";
 import { applyWear, cloneGuState, newGu } from "./guSystem";
-import { applyMoveUses } from "./killerMoves";
+import { applyMoveUses, fieldBonus } from "./killerMoves";
 import { KILLER_MOVES, MOVE_BY_ID, bookId } from "../data/killerMoves";
 import { questOnExplore, questOnKill } from "./questBoard";
 import { mainQuestEvent } from "./mainQuestEvents";
@@ -155,7 +155,8 @@ export function rollEventId(p: Progress, rand: () => number = Math.random): stri
   if (obs.length && rand() < OBSTACLE_CHANCE[zone.kind]) return obs[Math.floor(rand() * obs.length)].id;
   const util = guUtil(p);
   // Cổ trinh sát: dễ gặp vật liệu, tránh tai nạn
-  const scoutMult = (e: ExploreEventDef) => (e.id === "nhat-vat-lieu" || e.id === "hai-luom" ? 1 + util.scoutFind : BAD.has(e.id) ? 1 - util.scoutAvoid : 1);
+  const findAdd = util.scoutFind + fieldBonus(p).scoutFind; // + sát chiêu ngoài trận (Bách Lý Nhãn)
+  const scoutMult = (e: ExploreEventDef) => (e.id === "nhat-vat-lieu" || e.id === "hai-luom" ? 1 + findAdd : BAD.has(e.id) ? 1 - util.scoutAvoid : 1);
   // dấu "Dã Cổ lộ diện" ở địa danh: dễ gặp dã Cổ hơn
   const wildMult = (boonHere(p, Date.now())?.kind === "da-co" ? BOON_WILD_MULT : 1) * (nestHere(p, Date.now()) ? NEST_WILD_MULT : 1);
   return weightedPick(EXPLORE_EVENTS.filter((e) => (e.minRank ?? 1) <= p.rank), (e) => zoneEventWeight(zone, e) * scoutMult(e) * (e.id === "co-hoang" ? wildMult : 1) * outingEventMult(p, e.id), rand).id;

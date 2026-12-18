@@ -1,0 +1,176 @@
+# Tra cứu 173 sát chiêu phàm/không ghi bậc của Saga of Gu (đọc từng trang, 2026-12-16). Công dụng viết lại bằng lời mình.
+# Cổ thành phần: tên Hán Việt nếu có trong src/data/gu.ts, (n) = chuyển theo Saga of Gu, * = Cổ đã chơi được (GU_GAME). nhom: da-co = đã có trong game; ung-vien = ứng viên (có Cổ thành phần); thieu-co = thiếu Cổ thành phần; phu-tro = phàm, không chiến đấu; thieu-tin = trang không mô tả; tien = cấp tiên / ngoài phạm vi
+id	en	ten_viet	chuong	bac	luu_phai	co_thanh_phan	nguoi_dung	cong_dung	ghi_chu	nhom	playable
+gold-and-silver-lightning-dragon	Gold and Silver Lightning Dragon	Kim Ngân Lôi Long	480	Mortal	Lightning	Lightning Spear Gu; Eagle Claw Gu; Rhino Horn Gu; Silver Scales Gu	hàng trăm Cổ sư Trịnh bộ + 3 trưởng lão	Lôi thương hợp thành rồng có vuốt thép, sừng vàng, giáp vảy bạc (chiêu hợp kích).		da-co	kim-ngan-loi-long
+golden-rainbow-strike	Golden Rainbow Strike	Kim Hồng Nhất Kích	482	Mortal		Kim Y Cổ (4); Yến Dực Cổ (4); Hồng Hóa Cổ (4)	Pei Yan Fei	Hóa sao băng vàng xuyên mai thú.		da-co	kim-hong-nhat-kich
+seven-star-light	Seven Star Light	Thất Tinh Quang	513	Mortal	Wisdom/Star	Star Thought Gu	Dong Fang Yu Liang (5)	Mây tinh niệm tấn công tâm trí địch từ mọi hướng.		da-co	that-tinh-quang
+four-arm-earth-king	Four Arm Earth King	Tứ Tý Địa Vương	539	Mortal	Strength	Tăng Hiệu Cổ (5); Địa Bá Cổ (5)	Fang Yuan	Mọc thêm hai tay, sức và thủ tăng mạnh khi chạm đất, sau dùng bị nội thương nặng.	còn 12 Cổ phụ không nêu tên	da-co	tu-ty-dia-vuong
+four-arm-wind-king	Four Arm Wind King	Tứ Tý Phong Vương	548	Mortal	Strength	Wind Overlord Gu; Bá Lực Cổ (4)	Fang Yuan	Bản phái sinh của Tứ Tý Địa Vương, mạnh khi có gió.		da-co	tu-ty-phong-vuong
+spiral-drill-star-spear	Spiral Drill Star Spear	Toàn Toản Tinh Thương	667	Mortal	Star	Loa Toàn Cốt Thương Cổ (2) *; Star River Gu; Tinh Phiêu Cổ (1) *; Shooting Star Gu	Star Lord Wan Xiang	Sát chiêu tấn công tinh đạo; trang không tả hiệu quả.		da-co	toan-toan-tinh-thuong
+hair-armor	Hair Armor	Mao Giáp	675	Mortal		Bất Hoại Cương Tông Cổ (5); Kim Sư Mao Cổ (5)	Fang Yuan (thời kỳ tiên)	Hàng trăm Cổ phụ mọc lông thành giáp toàn thân, bổ sung nhanh.		da-co	mao-giap
+lion-fur-armor	Lion Fur Armor	Sư Mao Giáp	712	Mortal		Kim Sư Mao Cổ (5)	Fang Yuan	Nhập Kim Sư Mao vào giáp lông thành giáp đầu sư tử, thủ +150% (+200% với kim đạo).		da-co	su-mao-giap
+blurred-grey-eyes	Blurred Grey Eyes	Hôi Mông Nhãn	1496	Mortal		Sa Khanh Cổ (1); Xuy Yên Cổ (1); Clear Water Gu	Fang Yuan, Thieving Heaven	Khói trắng phủ tro lên mắt địch làm mù.		da-co	hoi-mong-nhan
+ice-blade-storm	Ice Blade Storm	Băng Nhận Phong Bạo	134	Mortal		Revolving Gu; Whirlwind Gu; Băng Nhận Cổ (2); Swirl Gu; Long Quyển Phong Cổ (3); Băng Phong Cổ (3); Băng Tinh Cổ (3); Sương Tức Cổ (3)	Bai Ning Bing	Xoáy lốc băng nhận cuốn địch, cắt và đóng băng tức thì.		ung-vien	
+rolling-blade-meat	Rolling Blade Meat	Cổn Đao Nhục	300	unknown		Rolling Meat Gu; Blade Aura Gu	Zhu Ba	Cuộn thành quả cầu bọc đao khí lăn nghiền địch, càng nhanh càng mạnh.	chương 300, Phương Nguyên tam chuyển	ung-vien	
+twin-snake-attack	Twin Snake Attack	Song Xà Kích	313	unknown	Fire	Hỏa Xà Cổ (4)	Yan Tu	Thả hai rắn lửa từ mũi điều khiển kẹp địch.	chương 313, đấu Bạch Ngưng Băng	ung-vien	
+fire-sea-twin-dragon-kill	Fire Sea Twin Dragon Kill	Hỏa Hải Song Long Sát	314	unknown	Fire	Fuel Oil Gu; Hỏa Xà Cổ (4); Hỏa Trảo Cổ (3)	Yan Tu	Biển dầu cháy, hai rắn lửa mọc vuốt hóa rồng lửa, lui vào lửa để hồi.	chương 314, đấu Bạch Ngưng Băng (tam chuyển)	ung-vien	
+eight-beast-phantoms	Eight Beast Phantoms	Bát Thú Ảnh	317	unknown	Strength	Toàn Lực Dĩ Phó Cổ (3); Lực Khí Cổ (3)	Fang Yuan	Thả tới tám hư ảnh thú, hóa thực nhờ lực khí, cùng tấn công.	chương 317 (Phương Nguyên phàm nhân)	ung-vien	
+djinn-transformation	Djinn Transformation	Thần Đăng Biến	319	unknown		Thần Đăng Tâm Cổ (4) *; Ma Thần Thể Cổ (4); Ma Thần Tâm Cổ (4)	Ju Kai Bei	Thân to lên, sức và niệm tăng gấp ba trong chốc lát, tốn nhiều chân nguyên và niệm.		ung-vien	
+infinite-search-and-lock	Infinite Search and Lock	Vô Cực Sưu Tỏa	362	unknown	Space/Seal	Sưu Tỏa Cổ (5); Fixed Star Gu	bốn lão Thiết gia	Xích kéo mục tiêu đã cài Cổ định vị vào hư không, phong ấn Cổ và chân nguyên (hợp kích).	chương 362	ung-vien	
+quick-battle-gale	Quick Battle Gale	Tốc Chiến Phong	362	unknown	Blade	Swift Shadow Gu; Thủ Đao Cổ (3); Thiết Thủ Cổ (3); Consecutive Slash Gu; Blade Qi Gu	Tie Dao Ku (3)	Chồng nhiều Cổ thành loạt chém như đao phá khiên vàng, xé da đồng; tốn nhiều chân nguyên.		ung-vien	
+immemorial-light-fist	Immemorial Light Fist	Thái Cổ Quang Quyền	389	Mortal	Light	Cực Quang Cổ (5); Heaven's Will Gu; Empty Fist Gu	Xiao Mang	Ba Cổ hợp thành quyền ánh sáng to như núi phá kết giới.		ung-vien	
+my-glorious-spear	My Glorious Spear	Ngã Vinh Thương	393	unknown	Light	Cực Quang Cổ (5); My Will Gu; Bright Spear Gu	Xiao Mang	Giáo ánh sáng đặc xuyên sương, thiêu rụi địch, tốn 60% chân nguyên tử tinh (tứ chuyển).		ung-vien	
+torrential-light-stream	Torrential Light Stream	Bôn Quang Lưu	397	unknown	Light	Tụ Quang Cổ (4); Cực Quang Cổ (5); Nhật Hạ Trường Hà Cổ (5)	Xiao Mang	Gom ánh mặt trời thành dòng lũ sáng phá kết giới.		ung-vien	
+three-hearts-combination-soul	Three Hearts Combination Soul	Tam Tâm Hợp Hồn	506	Mortal		Hợp Hồn Cổ (4) *; Hồn Tỏa Cổ (3); Phi Hồn Cổ (3); Tâm Âm Cổ (2) *	Jiang Wan Shan, Wan Xin, E Xuan Ming	Ba Cổ sư tạm hợp hồn, hành động như một (hợp kích).		ung-vien	
+six-arm-heavenly-zombie-king	Six Arm Heavenly Zombie King	Lục Tý Thiên Cương Vương	569	Mortal	Strength/Transformation	Tá Lực Cổ (5); Six Great Flying Zombie Gu; +36 Cổ phụ	Mo Yao, Fang Yuan	Tạm hóa thiên cương thi: hồi phục và sức tăng, bớt đau mỏi.		ung-vien	
+myriad-self	Myriad Self	Vạn Ngã	649	Mortal	Strength	Toàn Lực Dĩ Phó Cổ (3); Khổ Lực Cổ (4); Cleanse Soul (6); Pulling Mountain (6)	Fang Yuan	Lực đạo + nô đạo gọi đại quân hư ảnh lực đạo.		ung-vien	
+dazzling-star-armor	Dazzling Star Armor	Huyễn Tinh Giáp	667	Mortal	Star	Starlight Gu	Star Lord Wan Xiang, Fang Yuan	Giáp sao phủ toàn thân, phòng ngự.	còn cần Bane Star Gu, Star Shield Gu… không ghi là thành phần	ung-vien	
+beast-phantom-retract	Beast Phantom Retract	Thú Ảnh Hồi Thu	361	unknown			Fang Yuan	Áp sát túm địch, sức lực dồn lên xé toạc đối thủ (Tie Mu).	Cổ dùng trước đó: All-out Effort, Strength Qi — trang không ghi là thành phần	thieu-co	
+nether-ghost-claw	Nether Ghost Claw	U Quỷ Trảo	446	unknown			Gui Wang	Bóng vuốt xanh chộp lấy dã Cổ, để lại hố.	chương 446	thieu-co	
+dragon-head-drill	Dragon Head Drill	Long Đầu Toản	457	Mortal		3 Cổ không nêu tên	thủ lĩnh bộ tộc Cát	Kích ba Cổ cùng lúc, mũi giáo rồng gỗ xoắn phá khiên.		thieu-co	
+thunder-bird	Thunder Bird	Lôi Điểu	480	unknown	Lightning?		thủ lĩnh Trịnh bộ	Gọi chim sấm khổng lồ chặn, đè thú vương.	chương 480, cùng trận với Kim Ngân Lôi Long	thieu-co	
+cloud-whirlpool	Cloud Whirlpool	Vân Toàn Qua	511	Mortal	Cloud?		Dong Fang Yu Liang (5)	Xoáy mây nuốt xoáy ám của địch rồi nổ tung.		thieu-co	
+dark-vortex	Dark Vortex	Ám Toàn Qua	511	Mortal	Dark?		Hei Lou Lan (5), Hei Cheng	Gom dòng tối thành cầu đen nở to bằng đồi, nghiền vật bên dưới.	trang nói 4 Cổ + 1 Cổ không gian, không nêu tên	thieu-co	
+leopard-dash	Leopard Dash	Báo Xung	523	Mortal	Enslavement?		Nu Er Tu (5)	Tăng mạnh sức và tốc của đàn báo nô dịch.		thieu-co	
+rat-epidemic	Rat Epidemic	Thử Ôn	523	Mortal	Enslavement		Jiang Bao Ya (5)	Hàng vạn chuột tự nổ, tỏa khí độc vàng làm suy yếu thú địch.		thieu-co	
+asura-transformation	Asura Transformation	Tu La Biến	526	unknown			Ouyang Bi Sang	Hóa người khổng lồ nhiều tay, sức tăng mạnh, mọc mắt thứ ba.		thieu-co	
+world-devouring-qi	World Devouring Qi	Thôn Thế Khí	533	Mortal	Qi?		Mo Shi Kuang (4)	Nén khí thành vách ép nghiền mục tiêu từ mọi phía.		thieu-co	
+three-head-six-arms	Three Head Six Arms	Tam Đầu Lục Tý	534	Mortal			Liu Wen Wu, Ouyang Bi Sang, Mo Shi Kuang	Ba anh em hợp thể thành người ba đầu sáu tay, tăng sức và tốc, tốn chân nguyên (hợp kích).		thieu-co	
+dragon-horse-spirit	Dragon Horse Spirit	Long Mã Tinh Hồn	542	Mortal			Xue Song Zi, Ma Ying Jie, Ma Zun	Tế ngựa thành hồn ngựa biến dị chiến đấu, tự nổ được.		thieu-co	
+water-spirit-transformation	Water Spirit Transformation	Thủy Linh Biến	566	unknown	Water?		Fang Yuan	Kết hợp vài Cổ hóa thành thủy linh.		thieu-co	
+flame-demon	Flame Demon	Viêm Ma	604	unknown	Fire		Ye Lui Sang (5)	Lửa trên thân hóa vượn lửa mười mét, nhân tới sáu con.		thieu-co	
+thirty-eight-sealing-arts	Thirty-Eight Sealing Arts	Tam Thập Bát Phong Thuật	642	unknown	Seal?		Giant Sun, Hei Lou Lan, Ye Lui Sang	Phong ấn Cổ của địch, lần ngược theo Cổ tấn công; không phong được tiên Cổ.	chương 642, dùng bởi ngũ chuyển	thieu-co	
+icy-stardust	Icy Stardust	Băng Tinh Trần	667	Mortal	Star		Little Immortal Xing Luo, Fang Yuan	Rải bụi sao rộng: xuyên giáp hoặc bám làm chậm bằng sương giá.	nền: Icy Yarn + Six-Nine Stardust	thieu-co	
+icy-yarn	Icy Yarn	Băng Ti	668	unknown	Ice		Little Immortal Xing Luo, Fang Yuan	Phòng ngự diện rộng, cần nhiều Cổ ngũ chuyển.		thieu-co	
+six-nine-stardust	Six-Nine Stardust	Lục Cửu Tinh Trần	668	unknown	Star	6 Cổ tam chuyển + 9 Cổ tứ chuyển	Little Immortal Xing Luo, Fang Yuan	Sáu Cổ tam chuyển + chín Cổ tứ chuyển phát ra uy lực ngang Cổ ngũ chuyển.		thieu-co	
+icy-drill-stardust	Icy Drill Stardust	Băng Toản Tinh Trần	670	Mortal	Star		Fang Yuan	Ném khối sáng sao nổ thành bụi sao lạnh; khối to bay chậm.		thieu-co	
+nine-cloud-ring	Nine Cloud Ring	Cửu Vân Hoàn	670	Mortal	Cloud		Tai Bai Yun Sheng (5), Fang Yuan	Tới chín vòng mây hấp thu, tự hồi và phản lại đòn đánh.		thieu-co	
+light-illusion-bat-wings	Light Illusion Bat Wings	Quang Huyễn Bức Dực	675	Mortal			Fang Yuan (tiên)	Mọc cánh dơi ảo phóng người đi rất nhanh.		thieu-co	
+kong-sheng-tian	Kong Sheng Tian	Không Thăng Thiên	678	Mortal	Qi			Mở lỗ chân lông phun khí để di chuyển nhanh, đổi hướng linh hoạt.		thieu-co	
+blade-wind-strong-slash	Blade Wind Strong Slash	Đao Phong Cường Trảm	864	Mortal			Dan Yu	Giơ hai tay phóng hai lưỡi gió trong suốt chém địch.		thieu-co	
+coiling-tree-vines	Coiling Tree Vines	Bàn Thụ Đằng	864	unknown			Yu Fei	Chân mềm như dây leo quấn eo địch, không thoát được.		thieu-co	
+crane-crossing-neck	Crane Crossing Neck	Hạc Giao Cảnh	864	Mortal			Yu Fei	Đầu hóa hạc, cổ quấn cổ địch rồi mổ.		thieu-co	
+inflated-balloon	Inflated Balloon	Khí Cầu Trướng	864	unknown			Yu Fei	Nuốt khí bay lên, phụt khí tăng tốc, co người lách lưỡi gió.		thieu-co	
+six-nine-great-windmill	Six-nine Great Windmill	Lục Cửu Đại Phong Xa	864	Mortal			Yu Fei	Lùi rồi xoay người quật đầu địch cắm xuống đất.		thieu-co	
+divine-flick	Divine Flick	Thần Đạn Chỉ	1040	Mortal			Qi Zai, Fang Yuan	Búng viên khí bằng ngón cái, nhanh không né kịp.		thieu-co	
+qi-lockdown	Qi Lockdown	Khí Phong Tỏa	1041	Mortal	Qi		Qi Zai	Phong tỏa xung quanh, đông không khí thành chiến trường tạm.		thieu-co	
+aurora-bird	Aurora Bird	Cực Quang Điểu	1409	Mortal			Ye Fan	Ánh cực quang từ tay hóa chim lao cực nhanh, bao trùm đối thủ.		thieu-co	
+iron-mask-equipment	Iron Mask Equipment	Thiết Diện Trang	1533	Mortal			Tie Ruo Nan (3), Tie Mian Shen	Mặt nạ sắt đen mỏng phủ mặt; lấy tiên Cổ làm hạch thì thành tiên chiêu.		thieu-co	
+golden-red-armor	Golden-Red Armor	Kim Xích Giáp	2129	Mortal			Mo Li	Mảnh giáp bay ghép thành giáp toàn thân, tốn nhiều; kèm tên điện bắn từ lòng bàn tay.		thieu-co	
+cracked-soil-shattering-life	Cracked Soil Shattering Life	Liệt Thổ Toái Sinh	2148	unknown			trưởng lão Đồ gia (tứ chuyển)	Đánh lén làm địch bay lên thổ huyết.		thieu-co	
+tossing-pearls-in-the-dark	Tossing pearls in the dark	Minh Châu Ám Đầu	431	unknown		Minh Châu Cổ (4); Dark Toss Gu	Fang Yuan	Bọc Cổ trong Ám Đầu Cổ giấu khí tức (không chiến đấu).	chương 431	phu-tro	
+ink-transformation	Ink Transformation	Mặc Hóa	569	Mortal	Refinement		Mo Yao, Fang Yuan, Feng Jin Huang	Biến Cổ thành mây mực lấp lỗ sa bàn (vượt ải truyền thừa, không chiến đấu).		phu-tro	
+grey-meltdown	Grey Meltdown	Hôi Dung	594	Mortal	Refinement		Hei Lou Lan, Fang Yuan	Dùng lệnh chủ nhân nối Cổ luyện dở để vượt ải (dùng trong truyền thừa, không chiến đấu).		phu-tro	
+spring-star-rain	Spring Star Rain	Xuân Tinh Vũ	667	Mortal	Star	Tinh Xạ Cổ (3); Star Shoot Immortal Gu	Star Lord Wan Xiang, Fang Yuan	Gọi mưa nhiều ngày nuôi cây trồng (không chiến đấu).		phu-tro	
+unfamiliar-face	Unfamiliar Face	Mạch Sinh Diện	709	Mortal		Attitude Gu (8); Cổ hiếm khác	Thieving Heaven, Fang Yuan	Biến thành người lạ (không chiến đấu).		phu-tro	
+hundred-li-eye	Hundred Li Eye	Bách Lý Nhãn	732	Mortal			Fang Yuan (tiên)	Nhìn rõ trong vòng trăm dặm.		phu-tro	
+harboring-malicious-heart	Harboring Malicious Heart	Bao Tàng Họa Tâm	735	Mortal	Wisdom	Malicious Thought Gu?; Malicious Will Gu?	Fang Yuan	Biến tim thành ác tâm, tự sinh ác ý (dùng cho suy diễn, không chiến đấu).		phu-tro	
+spinning-golden-bell	Spinning Golden Bell	Toàn Kim Chung	834	Mortal	Refinement		Zheng Shan Chuan	Chuông vàng xoay hút vật liệu, rút ngắn luyện Cổ (không chiến đấu).		phu-tro	
+small-wishful-hand	Small Wishful Hand	Tiểu Như Ý Thủ	853	unknown	Refinement		Feng Jin Huang	Hai bàn tay ý niệm đưa vật liệu vào lửa luyện (không chiến đấu).		phu-tro	
+blood-trace-travel	Blood Trace Travel	Huyết Ngân Hành	861	unknown	Blood		Fang Yuan	Vết máu từ thương khẩu hút độc huyết trong nồi về thân để luyện (không chiến đấu).		phu-tro	
+blood-refinement-snake	Blood Refinement Snake	Huyết Luyện Xà	988	unknown	Blood		Fang Yuan	Máu bảy khiếu hóa rắn quấn khối luyện, nuốt Cổ phàm (luyện Cổ, không phải chiến đấu).		phu-tro	
+virtuous-submission	Virtuous Submission	Dĩ Đức Phục Nhân	1542	Mortal		Accumulate Virtue Gu (2)	Fang Yuan	Tiêu hết Tích Đức Cổ, kẻ tấn công quỳ xuống xin lỗi thay vì đánh.		phu-tro	
+horse-barrage	Horse Barrage	Mã Triều	546	unknown			Fang Yuan	Trang không mô tả.		thieu-tin	
+thunder-explosion	Thunder Explosion	Lôi Bạo	546	unknown			Fang Yuan	Trang không mô tả.		thieu-tin	
+self-strength-phantom	Self Strength Phantom	Tự Lực Hư Ảnh	736	mortal	Strength	Self Strength (6)	Hei Lou Lan	Trang không mô tả.		thieu-tin	
+white-bone-battlefield	White Bone Battlefield	Bạch Cốt Chiến Trường	431	immortal			Shen Jie Ao (8)	Chiến trường xương trắng.		tien	
+martial-sand-armor	Martial Sand Armor	Võ Sa Giáp	674				Plump Lady			tien	
+burial-dragon-sand-coffin	Burial Dragon Sand Coffin	Táng Long Sa Quan	675				Plump Lady			tien	
+light-sand-escape	Light Sand Escape	Quang Sa Độn	675				Plump Lady			tien	
+icy-wind-blade-wheel	Icy Wind Blade Wheel	Băng Phong Nhận Luân	677				Xue Song Zi			tien	
+poison-breath	Poison Breath	Độc Tức	678	unknown	Poison	Woman's Heart (6)	Fang Yuan	Hơi thở thành khí độc lưu lại, đầu độc dần người xung quanh.		tien	
+drifting-snow	Drifting Snow	Phiêu Tuyết	688				Xue Song Zi			tien	
+ice-mountain-awl	Ice Mountain Awl	Băng Sơn Chùy	688				Xue Song Zi			tien	
+snow-sparrow-crisis	Snow Sparrow Crisis	Tuyết Tước Nguy	688				Xue Song Zi			tien	
+black-wind-break	Black Wind Break	Hắc Phong Phá	689	Mortal			Hei Cheng			tien	
+dark-fire	Dark Fire	Ám Hỏa	689	Mortal			Hei Cheng			tien	
+fading-heavenly-flower	Fading Heavenly Flower	Thiên Hoa Điêu Tàn	689	Mortal			Fairy Li Shan			tien	
+thousand-demon-rampage	Thousand Demon Rampage	Thiên Ma Loạn	689	Mortal			Hei Cheng			tien	
+micro-sense	Micro Sense	Vi Cảm	698				Fairy Cang Yu			tien	
+eight-sided-ambush	Eight Sided Ambush	Bát Diện Mai Phục	703	unknown	Enslavement	Ngũ Khổng Ngọc Địch Cổ (5)	He Feng Yang (6)	Đàn hạc ẩn hiện ra vây kín mục tiêu.		tien	
+formation-like-water	Formation Like Water	Trận Như Thủy	703	unknown	Enslavement	Ngũ Khổng Ngọc Địch Cổ (5); Five String Zither Gu	He Feng Yang (6)	Đàn hạc chuyển trận như nước nghiền người bên trong.		tien	
+killer-bee-stab	Killer Bee Stab	Sát Phong Thứ	703	unknown	Poison		Cổ tiên vô danh	Mưa kim độc.		tien	
+soul-taker-battlefield	Soul Taker Battlefield	Thu Hồn Chiến Trường	703				Spectral Soul Demon Venerable, Spectral Soul Demon Venerable			tien	
+tornado-dragon-whip	Tornado Dragon Whip	Long Quyển Tiên	703	immortal	Wind			Roi gió dài trăm mét.		tien	
+fallen-grey-cloak	Fallen Grey Cloak	Lạc Hôi Phi Phong	717				Shi Lei			tien	
+green-crystal-heros-path	Green Crystal Hero's Path	Lục Tinh Anh Hùng Lộ	739				Gu Ye			tien	
+hundred-disintegrations	Hundred Disintegrations	Bách Giải	790	unknown	Rule			Phân giải huyền bí, công thủ đều được (bản lục chuyển).		tien	
+myriad-disintegrations	Myriad Disintegrations	Vạn Giải	790	immortal				Sát chiêu bát chuyển của Trần gia.		tien	
+mad-deitys-blazing-flames	Mad Deity's Blazing Flames	Cuồng Thần Viêm	840	unknown	Refinement/Fire		Fang Yuan, Firesmith Dragon Chief	Chiêu luyện Cổ bằng lửa (không chiến đấu).		tien	
+golden-heavenly-saint	Golden Heavenly Saint	Kim Thiên Thánh	883	immortal	Formation			Chiến trận cổ cho nhiều Cổ tiên góp sức.		tien	
+fragrant-sorcerer-yin-statue-wolf-transformation	Fragrant Sorcerer Yin Statue Wolf Transformation	Hương Vu Âm Tượng Lang Biến	886				He Lang Zi			tien	
+five-fingers-blazing-chains	Five Fingers Blazing Chains	Ngũ Chỉ Viêm Tỏa	921				Blazing Heaven Demoness			tien	
+green-city-rampage	Green City Rampage	Thanh Thành Tàn Phá	941				Hei Cheng			tien	
+phoenix-feather-triple-wing-blade	Phoenix Feather Triple Wing Blade	Phượng Vũ Tam Dực Đao	943				Blazing Heaven Demoness			tien	
+pursuing-flying-sword	Pursuing Flying Sword	Truy Phi Kiếm	995	unknown	Sword	Flying Sword Gu (7); tiên Cổ khác	Bo Qing (8)	Trang không mô tả.		tien	
+heaven-and-earth-combined-strength	Heaven and Earth Combined Strength	Thiên Địa Hợp Lực	1164				Chu Du			tien	
+do-not-care	Do Not Care	Bất Quản	1207	immortal		No (7); Care (7)	Fang Yuan	Phớt lờ khế ước ràng buộc.		tien	
+dragon-flow-escape	Dragon Flow Escape	Long Lưu Độn	1244	immortal			Myriad Tidal Dragon	Rồng ảo vây quanh xông phá vòng vây để thoát.		tien	
+tiger-lick	Tiger Lick	Hổ Thiểm	1353				Lady White Rabbit			tien	
+chaotic-shooting-blades	Chaotic Shooting Blades	Loạn Xạ Phi Đao	1389				Wu Yong			tien	
+inextinguishable-star-target	Inextinguishable Star Target	Bất Diệt Tinh Tiêu	1408				Star Constellation Immortal Venerable			tien	
+heavenly-light-ring	Heavenly Light Ring	Thiên Quang Hoàn	1469	unknown	Refinement		Fang Yuan	Vòng sáng xoay bảy vòng để luyện tiên Cổ thất chuyển.		tien	
+landscape-as-before	Landscape as Before	Cảnh Như Cố	1561	immortal	Time	Landscape as Before (6)	Fang Yuan	Phục hồi núi sông.		tien	
+yama-child	Yama Child	Diêm La Đồng Tử	1564	immortal			Fang Yuan	Gọi quỷ hồn thú hình người.		tien	
+twelve-zodiac-battle-formation	Twelve Zodiac Battle Formation	Thập Nhị Sinh Tiếu Chiến Trận	1609	immortal		12 niên thú thái cổ	Fang Yuan	Chiến trận mười hai niên thú.		tien	
+immemorial-year-monkey-transformation	Immemorial Year Monkey Transformation	Thái Cổ Niên Hầu Biến	1629	immortal			Fang Yuan	Hóa vượn niên thú khổng lồ.		tien	
+verdant-sun-flame-cloak	Verdant Sun Flame Cloak	Thanh Dương Viêm Bào	1631	immortal	Fire		Li Huang	Áo lửa che chắn.		tien	
+shatter-dream	Shatter Dream	Toái Mộng	1684	immortal	Dream		Feng Jin Huang	Vỡ thân thành mảnh mộng cảnh.		tien	
+pot-tossing-cloud	Pot Tossing Cloud	Đầu Hồ Vân	1691				Hua Cai Yun			tien	
+through-branches-and-leaves	Through Branches and Leaves	Xuyên Chi Đạt Diệp	1720				Genesis Lotus Immortal Venerable, Duke Long			tien	
+purple-gold-dragon-shaped-qi	Purple-Gold Dragon-Shaped Qi	Tử Kim Long Hình Khí	1721				Duke Long			tien	
+luck-plan-strategy	Luck Plan Strategy	Vận Trù Sách	1781	unknown	Luck	Luck Plan	Fang Yuan	Mưu tính chiến thuật bằng vận đạo.		tien	
+reverse-worm-dragon	Reverse Worm Dragon	Nghịch Trùng Long	1835				Duke Long			tien	
+dream-within-dream	Dream Within Dream	Mộng Trung Mộng	1848	immortal	Dream		Wu Shuai, Meng Qiu Zhen	Tạo mộng trong mộng.		tien	
+divine-bean-soldier	Divine Bean Soldier	Thần Đậu Binh	1868	immortal		hạt đậu các loại	Fang Di Chang	Gieo đậu mọc thành binh lính nhiều loại.		tien	
+sensory-injury	Sensory Injury	Cảm Thương	1907	immortal	Human	Heal Injury	Shen Shang	Đánh xuyên tiên Cổ ốc.		tien	
+despicable-penetrating-blade	Despicable Penetrating Blade	Đê Tiện Xuyên Đao	1930				Liu Liu Liu			tien	
+phoenix-chirping-divine-flame	Phoenix Chirping Divine Flame	Phượng Minh Thần Viêm	1937				Prince Feng Xian			tien	
+great-qi-hand-explosion	Great Qi Hand Explosion	Đại Khí Thủ Bạo	1945				Duke Long, Qi Sea Ancestor			tien	
+hidden-dragon-qi-explosion	Hidden Dragon Qi Explosion	Tiềm Long Khí Bạo	1945				Duke Long			tien	
+incomplete-freedom-transformation	Incomplete Freedom Transformation	Bất Toàn Tự Do Biến	1956	immortal		Attitude Gu (8); Mutation Gu; Adaptation Gu (8)	Fang Yuan, Zhan Bu Du	Gộp ba biến hóa thành sức bán tôn.		tien	
+rotting-smell-vicious-cloud	Rotting Smell Vicious Cloud	Hủ Xú Ác Vân	1994	immortal			sáu Cổ tiên trứng	Trận sáu người giam địch.		tien	
+upper-lower-breathless-qi	Upper-Lower Breathless Qi	Thượng Hạ Bất Tiếp Khí	2000				Demon Immortal Qi Jue			tien	
+joy-in-helping-people	Joy in Helping People	Trợ Nhân Vi Lạc	2012	unknown	Human		Sun Yao	Tăng sức đồng minh, làm yếu địch.		tien	
+heaven-human-sensation	Heaven-Human Sensation	Thiên Nhân Cảm Ứng	2028	immortal			Fang Yuan	Ý chí hòa với thiên ý.		tien	
+human-executing-heavens-work	Human Executing Heaven’s Work	Nhân Hành Thiên Sự	2028	immortal	Heaven		Fang Yuan	Thay thiên ý, bắt đạo ngân.		tien	
+bitter-taste	Bitter Taste	Khổ Vị	2041				Spectral Soul Demon Venerable			tien	
+swallow-loss	Swallow Loss	Thôn Tổn	2041				Spectral Soul Demon Venerable			tien	
+illusory-sand-shifting-shadow	Illusory Sand Shifting Shadow	Huyễn Sa Di Ảnh	2048				Lu Wei Yin			tien	
+snowy-wind-of-no-return	Snowy Wind of No Return	Tuyết Phong Bất Quy	2067				Wu Yong			tien	
+willow-wind	Willow Wind	Liễu Phong	2067				Wu Yong			tien	
+heartache-crying-blood	Heartache Crying Blood	Tâm Thống Khấp Huyết	2070	unknown	Blood		Fang Yuan	Gây đau tim, Cổ tiên thổ huyết bảy khiếu.		tien	
+sword-feather-bladewing	Sword Feather Bladewing	Kiếm Vũ Đao Sí	2070	unknown	Sword?		Fang Yuan	Lông kiếm rơi thành lưỡi sáng chém xuyên phòng ngự.		tien	
+thunder-note-stream	Thunder Note Stream	Lôi Âm Lưu	2070	unknown	Refinement/Lightning/Qi		Fang Yuan	Lưới khí khắc đạo ngân lôi giam Cổ tiên.		tien	
+heaven-and-earth-travel	Heaven and Earth Travel	Thiên Địa Du	2079	immortal			Fang Yuan	Dịch chuyển tức thời đường xa.		tien	
+lingering-poisonous-ant-plague	Lingering Poisonous Ant Plague	Triền Độc Nghĩ Ôn	2103	unknown			Wu Shuai, Fang Yuan	Kiến độc ăn đạo ngân trong tiên khiếu.		tien	
+humanly-flame-smoke	Humanly Flame Smoke	Nhân Gian Yên Hỏa	2107	immortal	Fire		Fang Yuan	Lửa trắng bao lửa đen xé tan.		tien	
+blue-phoenix-totem	Blue Phoenix Totem	Thanh Loan Đồ Đằng	2112	unknown	Fire		Lu Tong Lan	Đồ đằng hóa phượng lam bay, phun lửa xanh vây địch.		tien	
+dark-capital-strength-tiger	Dark Capital Strength Tiger	Ám Đô Lực Hổ	2113	immortal	Strength		Hei Lou Lan (7)	Hổ đen lớn xung phá, tốn tiên nguyên.		tien	
+raging-emotion	Raging Emotion	Cuồng Tình	2118	unknown	Wisdom		đệ tử trong mộng cảnh	Khuếch đại cảm xúc để tăng sức chiến.		tien	
+devour-heaven-and-earth	Devour Heaven and Earth	Thôn Thiên Phệ Địa	2133	immortal	Food		Fang Yuan	Nuốt tiên tài, thêm đạo ngân.		tien	
+congregated-human-talent	Congregated Human Talent	Tụ Nhân Tài	2137				Chai Fu			tien	
+cloud-light-butterfly	Cloud Light Butterfly	Vân Quang Điệp	2140	unknown				Bướm trắng khổng lồ trong tiên khiếu (có thể là Cổ, không phải chiêu).		tien	
+breath-concealment-ice-pearl	Breath Concealment Ice Pearl	Liễm Tức Băng Châu	2141	unknown			Bai Ning Bing	Giấu khí tức thành châu băng trên sợi băng; nhiều quá thành thòng lọng tự hại.		tien	
+endless-learning	Endless Learning	Học Vô Chỉ Cảnh	2163	unknown	Human	Learning Gu (8)	Fairy Yu Xiu, Star Constellation	Truyền chân ý, tăng cảnh giới lưu phái cho người khác.		tien	
+heaven-envies-heroic-geniuses	Heaven Envies Heroic Geniuses	Thiên Đố Anh Tài	2166	immortal	Heaven	Heaven's Envy (7)	Fang Yuan	Khuếch đại kiếp nạn nhắm người thiên tài.		tien	
+wind-suction-life-twister	Wind Suction Life Twister	Hấp Phong Sinh Quyển	2166	unknown	Wind?		Nie Kuang Feng	Lốc xanh cô thành cầu hút mục tiêu vào.	Nie Kuang Feng là Cổ tiên	tien	
+human-revival-sea	Human Revival Sea	Nhân Hồi Hải	2168	unknown	Human		Fang Yuan	Hồi sinh nhân hải (thời kỳ tiên tôn).		tien	
+moon-rise	Moon Rise	Nguyệt Thăng	2169	unknown	Moon		Yin Wu Que	Dẫn nguyệt khí thành trăng lưỡi liềm treo trên đầu, khuếch đại các sát chiêu nguyệt đạo.		tien	
+life-saving-recovery-pill	Life-Saving Recovery Pill	Cứu Mệnh Hồi Phục Đan	2179	immortal	Pill		Ruan Dan, Zhan Bu Du	Chữa trọng thương, hồi sinh sau chết, mỗi lần yếu đi.		tien	
+luck-changing-golden-light-path	Luck Changing Golden Light Path	Cải Vận Kim Quang Lộ	2184	unknown	Luck		Giant Sun	Đường kim quang đưa đi xa, che chắn.		tien	
+transient-white-cloud-city-suppression	Transient White Cloud City Suppression	Phù Vân Bạch Thành Trấn	2192				Genesis Lotus Immortal Venerable, Star Constellation Immortal Venerable			tien	
+heavenly-summary-earthly-norm	Heavenly Summary Earthly Norm	Thiên Cương Địa Kỷ	2201	immortal	Heaven	tiên Cổ	Paradise Earth	Đưa trời đất về bình thường.		tien	
+heavenly-web-protection-veil	Heavenly Web Protection Veil	Thiên Võng Hộ Sa	2203				Paradise Earth Immortal Venerable			tien	
+brush-stroke	Brush Stroke	Bút Họa	2204				Genesis Lotus Immortal Venerable			tien	
+ink-slicing-thread	Ink Slicing Thread	Mặc Thiết Tuyến	2204				Genesis Lotus Immortal Venerable			tien	
+man-as-before	Man as Before	Nhân Như Cố	2204	unknown	Time?		Fang Yuan	Liên tục trị thương, mọc lại tay.		tien	
+scenic-portrait	Scenic Portrait	Phong Cảnh Họa	2204				Genesis Lotus Immortal Venerable			tien	
+refine-self	Refine Self	Luyện Kỷ	2215	unknown	Refinement		Fang Yuan	Hấp thu đạo ngân trên thân Cổ tu.		tien	
+obscured-heavenly-secret	Obscured Heavenly Secret	Già Thiên Cơ	2227	immortal	Heaven	Heavenly Web Gu (8)	Paradise Earth, Fang Yuan	Che thiên cơ.		tien	
+vortex-sweep	Vortex Sweep	Toàn Qua Tảo	2255	immortal	Space		Qin Lang (7)	Quét sạch vạn dặm.		tien	
+state-of-disunity	State of Disunity	Ly Tán	2258	unknown			Zuo Qiu San Sha	Khắc chế tiên Cổ ốc.		tien	
+everlasting-sorrow	Everlasting Sorrow	Vạn Cổ Sầu	2260				Wan Gu Chou			tien	
+soft-gold-crashing-pillar	Soft Gold Crashing Pillar	Nhu Kim Chàng Trụ	2281				Giant Sun Immortal Venerable			tien	
+chaotic-intent-dispels-dream	Chaotic Intent Dispels Dream	Loạn Ý Phá Mộng	2313				Star Constellation Immortal Venerable			tien	
+myriad-army-ant-nest	Myriad Army Ant Nest	Vạn Quân Nghĩ Sào	2322	unknown		Ant Nest (8)	Wu Shuai	Kiến quân ăn mòn phúc địa thành tổ kiến.		tien	

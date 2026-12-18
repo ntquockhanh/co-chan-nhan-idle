@@ -325,10 +325,18 @@ const GU_BASE: Record<string, GuGameDef> = {
   },
 };
 
-/** Cổ trong game: định nghĩa riêng ở trên + Cổ tam chuyển sinh theo khuôn (data/guTam.ts) */
+/** Cổ thành phần sát chiêu: id Cổ → tên các sát chiêu (để sinh cả Cổ nhất / nhị / ngũ chuyển theo khuôn) */
+const MOVE_PARTS = (() => {
+  const m = new Map<string, string[]>();
+  const add = (id: string | undefined, name: string) => { if (id) m.set(id, [...(m.get(id) ?? []), name].filter((x, i, a) => a.indexOf(x) === i)); };
+  for (const k of KILLER_MOVES) { add(k.core, k.name); for (const r of k.supports) { add(r.gu, k.name); for (const x of r.anyOf ?? []) add(x, k.name); } }
+  return m;
+})();
+
+/** Cổ trong game: định nghĩa riêng ở trên + Cổ tam, tứ chuyển và Cổ thành phần sát chiêu sinh theo khuôn (data/guTam.ts) */
 export const GU_GAME: Record<string, GuGameDef> = {
   ...GU_BASE,
-  ...buildTam(new Set(Object.keys(GU_BASE)), new Set(Object.values(GU_BASE).map((g) => g.name))),
+  ...buildTam(new Set(Object.keys(GU_BASE)), new Set(Object.values(GU_BASE).map((g) => g.name)), MOVE_PARTS),
 };
 export const guGame = (id: string) => GU_GAME[id];
 

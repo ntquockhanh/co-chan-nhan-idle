@@ -1,0 +1,127 @@
+{"id":"ice-blade-storm","tier":"mortal","rank":null,"path":null,"gu":["Revolving Gu","Whirlwind Gu","Ice Blade Gu","Swirl Gu","Tornado Gu","Ice Edge Gu","Ice Crystal Gu","Frost Breath Gu"],"users":["Bai Ning Bing"],"effect":"Xoáy lốc băng nhận cuốn địch, cắt và đóng băng tức thì.","mortal":true}
+{"id":"asura-transformation","tier":"unknown","path":null,"gu":[],"users":["Ouyang Bi Sang"],"effect":"Hóa người khổng lồ nhiều tay, sức tăng mạnh, mọc mắt thứ ba.","mortal":null}
+{"id":"aurora-bird","tier":"mortal","path":null,"gu":[],"users":["Ye Fan"],"effect":"Ánh cực quang từ tay hóa chim lao cực nhanh, bao trùm đối thủ.","mortal":true}
+{"id":"beast-phantom-retract","tier":"unknown","path":null,"gu":[],"users":["Fang Yuan"],"effect":"Áp sát túm địch, sức lực dồn lên xé toạc đối thủ (Tie Mu).","mortal":null,"note":"Cổ dùng trước đó: All-out Effort, Strength Qi — trang không ghi là thành phần"}
+{"id":"blade-wind-strong-slash","tier":"mortal","path":null,"gu":[],"users":["Dan Yu"],"effect":"Giơ hai tay phóng hai lưỡi gió trong suốt chém địch.","mortal":true}
+{"id":"blood-refinement-snake","tier":"unknown","path":"Blood","gu":[],"users":["Fang Yuan"],"effect":"Máu bảy khiếu hóa rắn quấn khối luyện, nuốt Cổ phàm (luyện Cổ, không phải chiến đấu).","mortal":null}
+{"id":"blood-trace-travel","tier":"unknown","path":"Blood","gu":[],"users":["Fang Yuan"],"effect":"Vết máu từ thương khẩu hút độc huyết trong nồi về thân để luyện (không chiến đấu).","mortal":null}
+{"id":"blue-phoenix-totem","tier":"unknown","path":"Fire","gu":[],"users":["Lu Tong Lan"],"effect":"Đồ đằng hóa phượng lam bay, phun lửa xanh vây địch.","mortal":null}
+{"id":"breath-concealment-ice-pearl","tier":"unknown","path":null,"gu":[],"users":["Bai Ning Bing"],"effect":"Giấu khí tức thành châu băng trên sợi băng; nhiều quá thành thòng lọng tự hại.","mortal":null}
+{"id":"cloud-whirlpool","tier":"mortal","path":"Cloud?","gu":[],"users":["Dong Fang Yu Liang (5)"],"effect":"Xoáy mây nuốt xoáy ám của địch rồi nổ tung.","mortal":true}
+{"id":"cloud-light-butterfly","tier":"unknown","gu":[],"users":[],"effect":"Bướm trắng khổng lồ trong tiên khiếu (có thể là Cổ, không phải chiêu).","mortal":false}
+{"id":"coiling-tree-vines","tier":"unknown","gu":[],"users":["Yu Fei"],"effect":"Chân mềm như dây leo quấn eo địch, không thoát được.","mortal":null}
+{"id":"cracked-soil-shattering-life","tier":"unknown","gu":[],"users":["trưởng lão Đồ gia (tứ chuyển)"],"effect":"Đánh lén làm địch bay lên thổ huyết.","mortal":true}
+{"id":"crane-crossing-neck","tier":"mortal","gu":[],"users":["Yu Fei"],"effect":"Đầu hóa hạc, cổ quấn cổ địch rồi mổ.","mortal":true}
+{"id":"dark-capital-strength-tiger","tier":"immortal","path":"Strength","gu":[],"users":["Hei Lou Lan (7)"],"effect":"Hổ đen lớn xung phá, tốn tiên nguyên.","mortal":false}
+{"id":"dark-vortex","tier":"mortal","path":"Dark?","gu":[],"users":["Hei Lou Lan (5)","Hei Cheng"],"effect":"Gom dòng tối thành cầu đen nở to bằng đồi, nghiền vật bên dưới.","mortal":true,"note":"trang nói 4 Cổ + 1 Cổ không gian, không nêu tên"}
+{"id":"dazzling-star-armor","tier":"mortal","path":"Star","gu":["Starlight Gu"],"users":["Star Lord Wan Xiang","Fang Yuan"],"effect":"Giáp sao phủ toàn thân, phòng ngự.","mortal":true,"note":"còn cần Bane Star Gu, Star Shield Gu… không ghi là thành phần"}
+{"id":"devour-heaven-and-earth","tier":"immortal","path":"Food","gu":[],"users":["Fang Yuan"],"effect":"Nuốt tiên tài, thêm đạo ngân.","mortal":false}
+{"id":"divine-bean-soldier","tier":"immortal","gu":["hạt đậu các loại"],"users":["Fang Di Chang"],"effect":"Gieo đậu mọc thành binh lính nhiều loại.","mortal":false}
+{"id":"divine-flick","tier":"mortal","gu":[],"users":["Qi Zai","Fang Yuan"],"effect":"Búng viên khí bằng ngón cái, nhanh không né kịp.","mortal":true}
+{"id":"djinn-transformation","tier":"unknown","gu":["Djinn Heart Gu","Djinn Body Gu","Djinn Mind Gu"],"users":["Ju Kai Bei"],"effect":"Thân to lên, sức và niệm tăng gấp ba trong chốc lát, tốn nhiều chân nguyên và niệm.","mortal":null}
+{"id":"do-not-care","tier":"immortal","gu":["No","Care (tiên Cổ)"],"users":["Fang Yuan"],"effect":"Phớt lờ khế ước ràng buộc.","mortal":false}
+{"id":"dragon-flow-escape","tier":"immortal","gu":[],"users":["Myriad Tidal Dragon"],"effect":"Rồng ảo vây quanh xông phá vòng vây để thoát.","mortal":false}
+{"id":"dragon-horse-spirit","tier":"mortal","gu":[],"users":["Xue Song Zi","Ma Ying Jie","Ma Zun"],"effect":"Tế ngựa thành hồn ngựa biến dị chiến đấu, tự nổ được.","mortal":true}
+{"id":"dragon-head-drill","tier":"mortal","gu":["3 Cổ không nêu tên"],"users":["thủ lĩnh bộ tộc Cát"],"effect":"Kích ba Cổ cùng lúc, mũi giáo rồng gỗ xoắn phá khiên.","mortal":true}
+{"id":"dream-within-dream","tier":"immortal","path":"Dream","gu":[],"users":["Wu Shuai","Meng Qiu Zhen"],"effect":"Tạo mộng trong mộng.","mortal":false}
+{"id":"eight-beast-phantoms","tier":"unknown","path":"Strength","gu":["All-out Effort Gu","Strength Qi Gu"],"users":["Fang Yuan"],"effect":"Thả tới tám hư ảnh thú, hóa thực nhờ lực khí, cùng tấn công.","mortal":null,"note":"chương 317 (Phương Nguyên phàm nhân)"}
+{"id":"eight-sided-ambush","tier":"unknown","path":"Enslavement","gu":["Five Hole Jade Flute Gu"],"users":["He Feng Yang (6)"],"effect":"Đàn hạc ẩn hiện ra vây kín mục tiêu.","mortal":false}
+{"id":"endless-learning","tier":"unknown","path":"Human","gu":["Learning Gu"],"users":["Fairy Yu Xiu","Star Constellation"],"effect":"Truyền chân ý, tăng cảnh giới lưu phái cho người khác.","mortal":false}
+{"id":"fire-sea-twin-dragon-kill","tier":"unknown","path":"Fire","gu":["Fuel Oil Gu","Fiery Snake Gu","Fiery Claw Gu"],"users":["Yan Tu"],"effect":"Biển dầu cháy, hai rắn lửa mọc vuốt hóa rồng lửa, lui vào lửa để hồi.","mortal":null,"note":"chương 314, đấu Bạch Ngưng Băng (tam chuyển)"}
+{"id":"flame-demon","tier":"unknown","path":"Fire","gu":[],"users":["Ye Lui Sang (5)"],"effect":"Lửa trên thân hóa vượn lửa mười mét, nhân tới sáu con.","mortal":true}
+{"id":"formation-like-water","tier":"unknown","path":"Enslavement","gu":["Five Hole Jade Flute Gu","Five String Zither Gu"],"users":["He Feng Yang (6)"],"effect":"Đàn hạc chuyển trận như nước nghiền người bên trong.","mortal":false}
+{"id":"four-arm-earth-king","tier":"mortal","path":"Strength","gu":["Amplify Effect Gu (5)","Earth Overlord Gu (5)"],"users":["Fang Yuan"],"effect":"Mọc thêm hai tay, sức và thủ tăng mạnh khi chạm đất, sau dùng bị nội thương nặng.","mortal":true,"note":"còn 12 Cổ phụ không nêu tên"}
+{"id":"four-arm-wind-king","tier":"mortal","path":"Strength","gu":["Wind Overlord Gu","Tyrant Strength Gu"],"users":["Fang Yuan"],"effect":"Bản phái sinh của Tứ Tý Địa Vương, mạnh khi có gió.","mortal":true}
+{"id":"gold-and-silver-lightning-dragon","tier":"mortal","path":"Lightning","gu":["Lightning Spear Gu","Eagle Claw Gu","Rhino Horn Gu","Silver Scales Gu"],"users":["hàng trăm Cổ sư Trịnh bộ + 3 trưởng lão"],"effect":"Lôi thương hợp thành rồng có vuốt thép, sừng vàng, giáp vảy bạc (chiêu hợp kích).","mortal":true}
+{"id":"golden-heavenly-saint","tier":"immortal","path":"Formation","gu":[],"users":[],"effect":"Chiến trận cổ cho nhiều Cổ tiên góp sức.","mortal":false}
+{"id":"golden-rainbow-strike","tier":"mortal","gu":["Golden Coat Gu (4)","Swallow Wings Gu (4)","Rainbow Transformation Gu (4)"],"users":["Pei Yan Fei"],"effect":"Hóa sao băng vàng xuyên mai thú.","mortal":true}
+{"id":"golden-red-armor","tier":"mortal","gu":[],"users":["Mo Li"],"effect":"Mảnh giáp bay ghép thành giáp toàn thân, tốn nhiều; kèm tên điện bắn từ lòng bàn tay.","mortal":true}
+{"id":"grey-meltdown","tier":"mortal","path":"Refinement","gu":[],"users":["Hei Lou Lan","Fang Yuan"],"effect":"Dùng lệnh chủ nhân nối Cổ luyện dở để vượt ải (dùng trong truyền thừa, không chiến đấu).","mortal":true}
+{"id":"hair-armor","tier":"mortal","gu":["Indestructible Steel Mane Gu (5)","Golden Lion Fur Gu (5)"],"users":["Fang Yuan (thời kỳ tiên)"],"effect":"Hàng trăm Cổ phụ mọc lông thành giáp toàn thân, bổ sung nhanh.","mortal":true}
+{"id":"harboring-malicious-heart","tier":"mortal","path":"Wisdom","gu":["Malicious Thought Gu?","Malicious Will Gu?"],"users":["Fang Yuan"],"effect":"Biến tim thành ác tâm, tự sinh ác ý (dùng cho suy diễn, không chiến đấu).","mortal":true}
+{"id":"heartache-crying-blood","tier":"unknown","path":"Blood","gu":[],"users":["Fang Yuan"],"effect":"Gây đau tim, Cổ tiên thổ huyết bảy khiếu.","mortal":false}
+{"id":"heaven-envies-heroic-geniuses","tier":"immortal","path":"Heaven","gu":["Heaven's Envy (tiên Cổ)"],"users":["Fang Yuan"],"effect":"Khuếch đại kiếp nạn nhắm người thiên tài.","mortal":false}
+{"id":"heaven-and-earth-travel","tier":"immortal","gu":[],"users":["Fang Yuan"],"effect":"Dịch chuyển tức thời đường xa.","mortal":false}
+{"id":"heaven-human-sensation","tier":"immortal","gu":[],"users":["Fang Yuan"],"effect":"Ý chí hòa với thiên ý.","mortal":false}
+{"id":"heavenly-light-ring","tier":"unknown","path":"Refinement","gu":[],"users":["Fang Yuan"],"effect":"Vòng sáng xoay bảy vòng để luyện tiên Cổ thất chuyển.","mortal":false}
+{"id":"heavenly-summary-earthly-norm","tier":"immortal","path":"Heaven","gu":["tiên Cổ"],"users":["Paradise Earth"],"effect":"Đưa trời đất về bình thường.","mortal":false}
+{"id":"horse-barrage","tier":"unknown","gu":[],"users":["Fang Yuan"],"effect":"Trang không mô tả.","mortal":null}
+{"id":"human-executing-heavens-work","tier":"immortal","path":"Heaven","gu":[],"users":["Fang Yuan"],"effect":"Thay thiên ý, bắt đạo ngân.","mortal":false}
+{"id":"human-revival-sea","tier":"unknown","path":"Human","gu":[],"users":["Fang Yuan"],"effect":"Hồi sinh nhân hải (thời kỳ tiên tôn).","mortal":false}
+{"id":"humanly-flame-smoke","tier":"immortal","path":"Fire","gu":[],"users":["Fang Yuan"],"effect":"Lửa trắng bao lửa đen xé tan.","mortal":false}
+{"id":"hundred-disintegrations","tier":"unknown","path":"Rule","gu":[],"users":[],"effect":"Phân giải huyền bí, công thủ đều được (bản lục chuyển).","mortal":false}
+{"id":"hundred-li-eye","tier":"mortal","gu":[],"users":["Fang Yuan (tiên)"],"effect":"Nhìn rõ trong vòng trăm dặm.","mortal":true}
+{"id":"icy-stardust","tier":"mortal","path":"Star","gu":[],"users":["Little Immortal Xing Luo","Fang Yuan"],"effect":"Rải bụi sao rộng: xuyên giáp hoặc bám làm chậm bằng sương giá.","mortal":true,"note":"nền: Icy Yarn + Six-Nine Stardust"}
+{"id":"icy-drill-stardust","tier":"mortal","path":"Star","gu":[],"users":["Fang Yuan"],"effect":"Ném khối sáng sao nổ thành bụi sao lạnh; khối to bay chậm.","mortal":true}
+{"id":"icy-yarn","tier":"unknown","path":"Ice","gu":[],"users":["Little Immortal Xing Luo","Fang Yuan"],"effect":"Phòng ngự diện rộng, cần nhiều Cổ ngũ chuyển.","mortal":true,"rank":5}
+{"id":"immemorial-light-fist","tier":"mortal","path":"Light","gu":["Extreme Light Gu","Heaven's Will Gu","Empty Fist Gu"],"users":["Xiao Mang"],"effect":"Ba Cổ hợp thành quyền ánh sáng to như núi phá kết giới.","mortal":true}
+{"id":"immemorial-year-monkey-transformation","tier":"immortal","gu":[],"users":["Fang Yuan"],"effect":"Hóa vượn niên thú khổng lồ.","mortal":false}
+{"id":"incomplete-freedom-transformation","tier":"immortal","gu":["Attitude Gu","Mutation Gu","Adaptation Gu"],"users":["Fang Yuan","Zhan Bu Du"],"effect":"Gộp ba biến hóa thành sức bán tôn.","mortal":false}
+{"id":"infinite-search-and-lock","tier":"unknown","path":"Space/Seal","gu":["Search and Lock Gu","Fixed Star Gu"],"users":["bốn lão Thiết gia"],"effect":"Xích kéo mục tiêu đã cài Cổ định vị vào hư không, phong ấn Cổ và chân nguyên (hợp kích).","mortal":null,"note":"chương 362"}
+{"id":"inflated-balloon","tier":"unknown","gu":[],"users":["Yu Fei"],"effect":"Nuốt khí bay lên, phụt khí tăng tốc, co người lách lưỡi gió.","mortal":null}
+{"id":"ink-transformation","tier":"mortal","path":"Refinement","gu":[],"users":["Mo Yao","Fang Yuan","Feng Jin Huang"],"effect":"Biến Cổ thành mây mực lấp lỗ sa bàn (vượt ải truyền thừa, không chiến đấu).","mortal":true}
+{"id":"iron-mask-equipment","tier":"mortal","gu":[],"users":["Tie Ruo Nan (3)","Tie Mian Shen"],"effect":"Mặt nạ sắt đen mỏng phủ mặt; lấy tiên Cổ làm hạch thì thành tiên chiêu.","mortal":true}
+{"id":"joy-in-helping-people","tier":"unknown","path":"Human","gu":[],"users":["Sun Yao"],"effect":"Tăng sức đồng minh, làm yếu địch.","mortal":null}
+{"id":"killer-bee-stab","tier":"unknown","path":"Poison","gu":[],"users":["Cổ tiên vô danh"],"effect":"Mưa kim độc.","mortal":false}
+{"id":"kong-sheng-tian","tier":"mortal","path":"Qi","gu":[],"users":[],"effect":"Mở lỗ chân lông phun khí để di chuyển nhanh, đổi hướng linh hoạt.","mortal":true}
+{"id":"landscape-as-before","tier":"immortal","path":"Time","gu":["Landscape as Before (tiên Cổ)"],"users":["Fang Yuan"],"effect":"Phục hồi núi sông.","mortal":false}
+{"id":"leopard-dash","tier":"mortal","path":"Enslavement?","gu":[],"users":["Nu Er Tu (5)"],"effect":"Tăng mạnh sức và tốc của đàn báo nô dịch.","mortal":true}
+{"id":"life-saving-recovery-pill","tier":"immortal","path":"Pill","gu":[],"users":["Ruan Dan","Zhan Bu Du"],"effect":"Chữa trọng thương, hồi sinh sau chết, mỗi lần yếu đi.","mortal":false}
+{"id":"light-illusion-bat-wings","tier":"mortal","gu":[],"users":["Fang Yuan (tiên)"],"effect":"Mọc cánh dơi ảo phóng người đi rất nhanh.","mortal":true}
+{"id":"lingering-poisonous-ant-plague","tier":"unknown","gu":[],"users":["Wu Shuai","Fang Yuan"],"effect":"Kiến độc ăn đạo ngân trong tiên khiếu.","mortal":false}
+{"id":"lion-fur-armor","tier":"mortal","gu":["Golden Lion Fur Gu (5)"],"users":["Fang Yuan"],"effect":"Nhập Kim Sư Mao vào giáp lông thành giáp đầu sư tử, thủ +150% (+200% với kim đạo).","mortal":true}
+{"id":"luck-changing-golden-light-path","tier":"unknown","path":"Luck","gu":[],"users":["Giant Sun"],"effect":"Đường kim quang đưa đi xa, che chắn.","mortal":false}
+{"id":"luck-plan-strategy","tier":"unknown","path":"Luck","gu":["Luck Plan (tiên Cổ)"],"users":["Fang Yuan"],"effect":"Mưu tính chiến thuật bằng vận đạo.","mortal":false}
+{"id":"mad-deitys-blazing-flames","tier":"unknown","path":"Refinement/Fire","gu":[],"users":["Fang Yuan","Firesmith Dragon Chief"],"effect":"Chiêu luyện Cổ bằng lửa (không chiến đấu).","mortal":false}
+{"id":"man-as-before","tier":"unknown","path":"Time?","gu":[],"users":["Fang Yuan"],"effect":"Liên tục trị thương, mọc lại tay.","mortal":false}
+{"id":"moon-rise","tier":"unknown","path":"Moon","gu":[],"users":["Yin Wu Que"],"effect":"Dẫn nguyệt khí thành trăng lưỡi liềm treo trên đầu, khuếch đại các sát chiêu nguyệt đạo.","mortal":null}
+{"id":"my-glorious-spear","tier":"unknown","path":"Light","gu":["Extreme Light Gu","My Will Gu","Bright Spear Gu"],"users":["Xiao Mang"],"effect":"Giáo ánh sáng đặc xuyên sương, thiêu rụi địch, tốn 60% chân nguyên tử tinh (tứ chuyển).","mortal":true,"rank":4}
+{"id":"myriad-army-ant-nest","tier":"unknown","gu":["Ant Nest"],"users":["Wu Shuai"],"effect":"Kiến quân ăn mòn phúc địa thành tổ kiến.","mortal":false}
+{"id":"myriad-disintegrations","tier":"immortal","gu":[],"users":[],"effect":"Sát chiêu bát chuyển của Trần gia.","mortal":false}
+{"id":"myriad-self","tier":"mortal","path":"Strength","gu":["All-out Effort Gu (4, bản mệnh)","Bitter Strength Gu","Cleanse Soul","Pulling Mountain"],"users":["Fang Yuan"],"effect":"Lực đạo + nô đạo gọi đại quân hư ảnh lực đạo.","mortal":true}
+{"id":"nether-ghost-claw","tier":"unknown","gu":[],"users":["Gui Wang"],"effect":"Bóng vuốt xanh chộp lấy dã Cổ, để lại hố.","mortal":null,"note":"chương 446"}
+{"id":"nine-cloud-ring","tier":"mortal","path":"Cloud","gu":[],"users":["Tai Bai Yun Sheng (5)","Fang Yuan"],"effect":"Tới chín vòng mây hấp thu, tự hồi và phản lại đòn đánh.","mortal":true}
+{"id":"obscured-heavenly-secret","tier":"immortal","path":"Heaven","gu":["Heavenly Web Gu"],"users":["Paradise Earth","Fang Yuan"],"effect":"Che thiên cơ.","mortal":false}
+{"id":"poison-breath","tier":"unknown","path":"Poison","gu":["Woman's Heart (bản sửa)"],"users":["Fang Yuan"],"effect":"Hơi thở thành khí độc lưu lại, đầu độc dần người xung quanh.","mortal":null}
+{"id":"pursuing-flying-sword","tier":"unknown","path":"Sword","gu":["Flying Sword Gu","tiên Cổ khác"],"users":["Bo Qing (8)"],"effect":"Trang không mô tả.","mortal":false}
+{"id":"qi-lockdown","tier":"mortal","path":"Qi","gu":[],"users":["Qi Zai"],"effect":"Phong tỏa xung quanh, đông không khí thành chiến trường tạm.","mortal":true}
+{"id":"quick-battle-gale","tier":"unknown","path":"Blade","gu":["Swift Shadow Gu","Hand Blade Gu","Iron Hand Gu","Consecutive Slash Gu","Blade Qi Gu"],"users":["Tie Dao Ku (3)"],"effect":"Chồng nhiều Cổ thành loạt chém như đao phá khiên vàng, xé da đồng; tốn nhiều chân nguyên.","mortal":true,"rank":3}
+{"id":"raging-emotion","tier":"unknown","path":"Wisdom","gu":[],"users":["đệ tử trong mộng cảnh"],"effect":"Khuếch đại cảm xúc để tăng sức chiến.","mortal":null}
+{"id":"rat-epidemic","tier":"mortal","path":"Enslavement","gu":[],"users":["Jiang Bao Ya (5)"],"effect":"Hàng vạn chuột tự nổ, tỏa khí độc vàng làm suy yếu thú địch.","mortal":true}
+{"id":"refine-self","tier":"unknown","path":"Refinement","gu":[],"users":["Fang Yuan"],"effect":"Hấp thu đạo ngân trên thân Cổ tu.","mortal":false}
+{"id":"rolling-blade-meat","tier":"unknown","gu":["Rolling Meat Gu","Blade Aura Gu"],"users":["Zhu Ba"],"effect":"Cuộn thành quả cầu bọc đao khí lăn nghiền địch, càng nhanh càng mạnh.","mortal":true,"note":"chương 300, Phương Nguyên tam chuyển"}
+{"id":"rotting-smell-vicious-cloud","tier":"immortal","gu":[],"users":["sáu Cổ tiên trứng"],"effect":"Trận sáu người giam địch.","mortal":false}
+{"id":"self-strength-phantom","tier":"mortal","path":"Strength","gu":["Self Strength (tiên Cổ?)"],"users":["Hei Lou Lan"],"effect":"Trang không mô tả.","mortal":null}
+{"id":"sensory-injury","tier":"immortal","path":"Human","gu":["Heal Injury (tiên Cổ)"],"users":["Shen Shang"],"effect":"Đánh xuyên tiên Cổ ốc.","mortal":false}
+{"id":"seven-star-light","tier":"mortal","path":"Wisdom/Star","gu":["Star Thought Gu"],"users":["Dong Fang Yu Liang (5)"],"effect":"Mây tinh niệm tấn công tâm trí địch từ mọi hướng.","mortal":true}
+{"id":"shatter-dream","tier":"immortal","path":"Dream","gu":[],"users":["Feng Jin Huang"],"effect":"Vỡ thân thành mảnh mộng cảnh.","mortal":false}
+{"id":"six-arm-heavenly-zombie-king","tier":"mortal","path":"Strength/Transformation","gu":["Borrow Strength Gu","Six Great Flying Zombie Gu","+36 Cổ phụ"],"users":["Mo Yao","Fang Yuan"],"effect":"Tạm hóa thiên cương thi: hồi phục và sức tăng, bớt đau mỏi.","mortal":true}
+{"id":"six-nine-great-windmill","tier":"mortal","gu":[],"users":["Yu Fei"],"effect":"Lùi rồi xoay người quật đầu địch cắm xuống đất.","mortal":true}
+{"id":"six-nine-stardust","tier":"unknown","path":"Star","gu":["6 Cổ tam chuyển + 9 Cổ tứ chuyển (không nêu tên)"],"users":["Little Immortal Xing Luo","Fang Yuan"],"effect":"Sáu Cổ tam chuyển + chín Cổ tứ chuyển phát ra uy lực ngang Cổ ngũ chuyển.","mortal":true,"rank":4}
+{"id":"small-wishful-hand","tier":"unknown","path":"Refinement","gu":[],"users":["Feng Jin Huang"],"effect":"Hai bàn tay ý niệm đưa vật liệu vào lửa luyện (không chiến đấu).","mortal":null}
+{"id":"spinning-golden-bell","tier":"mortal","path":"Refinement","gu":[],"users":["Zheng Shan Chuan"],"effect":"Chuông vàng xoay hút vật liệu, rút ngắn luyện Cổ (không chiến đấu).","mortal":true}
+{"id":"spiral-drill-star-spear","tier":"mortal","path":"Star","gu":["Spiral Bone Spear Gu","Star River Gu","Star Dart Gu","Shooting Star Gu"],"users":["Star Lord Wan Xiang"],"effect":"Sát chiêu tấn công tinh đạo; trang không tả hiệu quả.","mortal":true}
+{"id":"spring-star-rain","tier":"mortal","path":"Star","gu":["Star Shoot Gu","Star Shoot Immortal Gu"],"users":["Star Lord Wan Xiang","Fang Yuan"],"effect":"Gọi mưa nhiều ngày nuôi cây trồng (không chiến đấu).","mortal":true}
+{"id":"state-of-disunity","tier":"unknown","gu":[],"users":["Zuo Qiu San Sha"],"effect":"Khắc chế tiên Cổ ốc.","mortal":false}
+{"id":"sword-feather-bladewing","tier":"unknown","path":"Sword?","gu":[],"users":["Fang Yuan"],"effect":"Lông kiếm rơi thành lưỡi sáng chém xuyên phòng ngự.","mortal":false}
+{"id":"thirty-eight-sealing-arts","tier":"unknown","path":"Seal?","gu":[],"users":["Giant Sun","Hei Lou Lan","Ye Lui Sang"],"effect":"Phong ấn Cổ của địch, lần ngược theo Cổ tấn công; không phong được tiên Cổ.","mortal":true,"note":"chương 642, dùng bởi ngũ chuyển"}
+{"id":"three-head-six-arms","tier":"mortal","gu":[],"users":["Liu Wen Wu","Ouyang Bi Sang","Mo Shi Kuang"],"effect":"Ba anh em hợp thể thành người ba đầu sáu tay, tăng sức và tốc, tốn chân nguyên (hợp kích).","mortal":true}
+{"id":"three-hearts-combination-soul","tier":"mortal","gu":["Soul Combination Gu (4)","Soul Chain Gu (3)","Flying Soul Gu (3)","Heart Sound Gu (2)"],"users":["Jiang Wan Shan","Wan Xin","E Xuan Ming"],"effect":"Ba Cổ sư tạm hợp hồn, hành động như một (hợp kích).","mortal":true,"rank":4}
+{"id":"thunder-bird","tier":"unknown","path":"Lightning?","gu":[],"users":["thủ lĩnh Trịnh bộ"],"effect":"Gọi chim sấm khổng lồ chặn, đè thú vương.","mortal":null,"note":"chương 480, cùng trận với Kim Ngân Lôi Long"}
+{"id":"thunder-explosion","tier":"unknown","gu":[],"users":["Fang Yuan"],"effect":"Trang không mô tả.","mortal":null}
+{"id":"thunder-note-stream","tier":"unknown","path":"Refinement/Lightning/Qi","gu":[],"users":["Fang Yuan"],"effect":"Lưới khí khắc đạo ngân lôi giam Cổ tiên.","mortal":false}
+{"id":"torrential-light-stream","tier":"unknown","path":"Light","gu":["Gather Light Gu","Extreme Light Gu","River Under the Sun Gu"],"users":["Xiao Mang"],"effect":"Gom ánh mặt trời thành dòng lũ sáng phá kết giới.","mortal":true}
+{"id":"tossing-pearls-in-the-dark","tier":"unknown","gu":["Bright Pearl Gu","Dark Toss Gu"],"users":["Fang Yuan"],"effect":"Bọc Cổ trong Ám Đầu Cổ giấu khí tức (không chiến đấu).","mortal":null,"note":"chương 431"}
+{"id":"tornado-dragon-whip","tier":"immortal","path":"Wind","gu":[],"users":[],"effect":"Roi gió dài trăm mét.","mortal":false}
+{"id":"twelve-zodiac-battle-formation","tier":"immortal","gu":["12 niên thú thái cổ"],"users":["Fang Yuan"],"effect":"Chiến trận mười hai niên thú.","mortal":false}
+{"id":"twin-snake-attack","tier":"unknown","path":"Fire","gu":["Fiery Snake Gu"],"users":["Yan Tu"],"effect":"Thả hai rắn lửa từ mũi điều khiển kẹp địch.","mortal":true,"note":"chương 313, đấu Bạch Ngưng Băng"}
+{"id":"unfamiliar-face","tier":"mortal","gu":["Attitude Gu","Cổ hiếm khác"],"users":["Thieving Heaven","Fang Yuan"],"effect":"Biến thành người lạ (không chiến đấu).","mortal":true}
+{"id":"verdant-sun-flame-cloak","tier":"immortal","path":"Fire","gu":[],"users":["Li Huang"],"effect":"Áo lửa che chắn.","mortal":false}
+{"id":"virtuous-submission","tier":"mortal","gu":["Accumulate Virtue Gu"],"users":["Fang Yuan"],"effect":"Tiêu hết Tích Đức Cổ, kẻ tấn công quỳ xuống xin lỗi thay vì đánh.","mortal":true}
+{"id":"vortex-sweep","tier":"immortal","path":"Space","gu":[],"users":["Qin Lang (7)"],"effect":"Quét sạch vạn dặm.","mortal":false}
+{"id":"water-spirit-transformation","tier":"unknown","path":"Water?","gu":[],"users":["Fang Yuan"],"effect":"Kết hợp vài Cổ hóa thành thủy linh.","mortal":null}
+{"id":"white-bone-battlefield","tier":"immortal","gu":[],"users":["Shen Jie Ao (8)"],"effect":"Chiến trường xương trắng.","mortal":false}
+{"id":"wind-suction-life-twister","tier":"unknown","path":"Wind?","gu":[],"users":["Nie Kuang Feng"],"effect":"Lốc xanh cô thành cầu hút mục tiêu vào.","mortal":false,"note":"Nie Kuang Feng là Cổ tiên"}
+{"id":"world-devouring-qi","tier":"mortal","path":"Qi?","gu":[],"users":["Mo Shi Kuang (4)"],"effect":"Nén khí thành vách ép nghiền mục tiêu từ mọi phía.","mortal":true}
+{"id":"yama-child","tier":"immortal","gu":[],"users":["Fang Yuan"],"effect":"Gọi quỷ hồn thú hình người.","mortal":false}
+{"id":"blurred-grey-eyes","tier":"mortal","gu":["Sandpit Gu","Chimney Smoke Gu","Clear Water Gu"],"users":["Fang Yuan","Thieving Heaven"],"effect":"Khói trắng phủ tro lên mắt địch làm mù.","mortal":true}
