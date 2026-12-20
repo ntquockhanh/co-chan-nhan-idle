@@ -167,7 +167,7 @@ export class RoomHost {
   readonly s: PartySession;
   private tags: string[];
   private processed: Record<string, number> = {};
-  private round = -1;
+  private turn = -1;   // lượt người chơi (thanh tốc độ): mỗi lượt mới có hạn giờ riêng
   private deadline = 0;
   constructor(room: Room, rand: () => number = Math.random) {
     this.tags = room.seats.map((x) => x.tag);
@@ -175,7 +175,7 @@ export class RoomHost {
   }
   step(room: Room, now: number): boolean {
     let changed = false;
-    if (this.s.round() !== this.round) { this.round = this.s.round(); this.deadline = now + TURN_MS; changed = true; }
+    if (this.s.turn() !== this.turn) { this.turn = this.s.turn(); this.deadline = now + TURN_MS; changed = true; }
     this.tags.forEach((tag, i) => {
       const a = room.acts?.[tag];
       if (!a || a.seq <= (this.processed[tag] ?? 0)) return;
@@ -186,7 +186,7 @@ export class RoomHost {
     });
     // hết giờ, hoặc tổ viên rớt mạng → tự đánh theo chiến thuật của người đó
     for (let guard = 0; guard < 50 && !this.s.done(); guard++) {
-      if (this.s.round() !== this.round) { this.round = this.s.round(); this.deadline = now + TURN_MS; changed = true; }
+      if (this.s.turn() !== this.turn) { this.turn = this.s.turn(); this.deadline = now + TURN_MS; changed = true; }
       const seen = (tag: string) => room.seats.find((x) => x.tag === tag)?.seen ?? 0;
       const i = this.tags.findIndex((tag, k) => this.s.waiting(k) && (now >= this.deadline || (tag !== room.host && now - seen(tag) > MEMBER_STALE_MS)));
       if (i < 0) break;
@@ -201,7 +201,7 @@ export class RoomHost {
     const panels: Record<string, SeatPanel> = {};
     this.tags.forEach((tag, i) => { const { events: _e, ...rest } = this.s.view(i); panels[tag] = rest; });
     return {
-      round: this.round, deadline: this.deadline,
+      round: this.s.round(), deadline: this.deadline,
       seats: ms.map((m, i) => ({ tag: this.tags[i], name: m.name, hp: m.hp, maxHp: m.maxHp, done: m.done, waiting: m.waiting, seq: this.processed[this.tags[i]] ?? 0 })),
       enemy: v0.enemy, log: v0.events.slice(-ROOM_LOG), panels,
     };

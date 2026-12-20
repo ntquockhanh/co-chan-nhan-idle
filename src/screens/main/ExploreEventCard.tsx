@@ -3,7 +3,8 @@
  * Kết quả của từng lựa chọn hiện một dòng nhỏ dưới nút (thông tin cần để quyết định).
  */
 import type { Progress } from "../../game/types";
-import { canUseObstacle, encounterEnemy, pendingDef } from "../../game/explore";
+import { canUseObstacle, encounterEnemy, pendingDef, tollOf } from "../../game/explore";
+import { confirmSpend } from "../../game/gameStore";
 import { OBSTACLE_ART } from "../../data/obstacleArt";
 import { OBSTACLE_STR, type ObstacleNeed } from "../../data/obstacles";
 import { EVENT_ART, CHOICE_ICON } from "../../data/exploreArt";
@@ -74,8 +75,11 @@ export default function ExploreEventCard({ p, onChoose }: { p: Progress; onChoos
           const disabled = (ch.id === "mua" && (!offer || p.nguyenThach < offer.price)) || (ch.id === "giup" && !ev.obstacle && !hasHealFood) || (ch.id === "thu-phuc" && !tame?.ok) || lacks || noFood;
           const note = lacks ? NEED_NOTE[ch.need!] : noFood ? "Không có đồ ăn để nộp." : ch.id === "thu-phuc" && tame && !tame.ok
             ? (tame.gu ? "Hồn lực không đủ." : `Thiếu Nô đạo Cổ cho ${SPECIES_LABEL[trait!.species]}.`) : ch.outcome;
+          // lựa chọn tốn nguyên thạch thì hỏi lại trước
+          const cost = ch.id === "mua" && offer ? offer.price : ev.id === "tan-tu" && ch.id === "nop" ? tollOf(p) : 0;
+          const pick = () => (cost > 0 ? confirmSpend(cost, ch.id === "mua" ? `Mua ${ITEMS[offer!.item].name} ×${offer!.qty}` : "Nộp lộ phí cho tán tu", () => onChoose(ch.id)) : onChoose(ch.id));
           return (
-            <button key={ch.id} type="button" className={`xev-choice ${i === 0 ? "primary" : ""}`} disabled={disabled} title={note} onClick={() => onChoose(ch.id)}>
+            <button key={ch.id} type="button" className={`xev-choice ${i === 0 ? "primary" : ""}`} disabled={disabled} title={note} onClick={pick}>
               <div className="xev-choice-head">
                 <span className="xev-seal"><UiIcon name={CHOICE_ICON[ch.id] ?? "hint"} /></span>
                 <b>{ch.label}</b>

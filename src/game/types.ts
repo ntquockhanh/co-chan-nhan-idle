@@ -68,8 +68,6 @@ export interface Progress {
   nguyenThach: number; // nguyên thạch (tiền tệ)
   materials: Record<string, number>; // vật liệu luyện Cổ nhặt được (id theo Vật liệu phổ)
   activity: Activity;
-  useStones: boolean;  // tự hấp thu nguyên thạch khi tu luyện
-  stoneTimer: number;
   exploreTimer: number;
   stipendTimer: number;
   totalExplores: number;
@@ -88,6 +86,7 @@ export interface Progress {
   autoFight?: boolean;            // tự động chiến đấu ngay khi gặp dã thú
   resumeExplore: boolean;         // đang nghỉ vì cạn thể lực (chờ đi tiếp)
   pendingEvent: PendingEvent | null; // sự kiện thám hiểm đang chờ người chơi chọn
+  lootDrop: LootDrop | null;      // đồ rơi sau trận với thú, chờ người chơi chọn lấy (game/loot.ts)
   exploreForks: { zone: string; steps: string[][] } | null; // ngã rẽ rút trước: steps[0] là bước sắp tới, mỗi lối một id sự kiện
   exploreMode: "tranh" | "danh";  // tự đi có Cổ điều tra: tránh chiến hay tìm dã thú mà đánh
   areaKey: string;                // khu vực thám hiểm (exploreZones: Thanh Mao Sơn hoặc vực xuất phát)
@@ -279,6 +278,15 @@ export interface MoveState {
   tactic: "toan-luc" | "tiet-kiem" | "thu-vung";
   insight: Record<string, number>; // suy diễn đúng hướng nhưng thất bại → cộng tỉ lệ lần sau
   deduce: DeduceJob | null;
+  lastDeduce: { hint: string; learned?: string } | null; // kết quả suy diễn chưa xem (hiện hộp kết quả, kể cả khi thất bại)
+}
+
+/** Đồ rơi sau trận với thú: vật phẩm, vật liệu, dã Cổ bắt được (id) — chưa vào túi cho tới khi người chơi chọn */
+export interface LootDrop {
+  from: string;                    // nguồn, để ghi nhật ký (vd. "Hạ Dã Lang")
+  items: Record<string, number>;
+  materials: Record<string, number>;
+  gu: string[];
 }
 
 export interface DeduceJob {

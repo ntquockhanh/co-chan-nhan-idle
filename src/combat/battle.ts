@@ -171,7 +171,8 @@ const isBuff = (d: KillerMoveDef) => !!(d.effect.costCut || d.effect.petBuff);
 /** Sát chiêu mang theo đủ điều kiện thi triển (đủ chuyển, đủ Cổ, đủ bí pháp trộn lưu phái) */
 export function armedMoves(p: Progress): Armed[] {
   const out: Armed[] = [];
-  for (const id of p.moves?.equipped ?? []) {
+  // mọi sát chiêu đã học đều mang vào trận (người chơi chốt 2026-12-20: bỏ chọn mang theo)
+  for (const id of Object.keys(p.moves?.known ?? {})) {
     const def = MOVE_BY_ID[id];
     if (!def || def.party || def.field || p.rank < def.minRank) continue; // hợp kích nhiều người: không mang theo một mình; chiêu ngoài trận không dùng để đánh
     const parts = matchMove(def, p.gu ?? []);
@@ -191,6 +192,37 @@ interface Unit {
   path: PathId | null; crit: number; dodgeAdd: number; onHit?: OnHit; skill: string;
   st: Partial<Record<StatusId, { turns: number; power: number; src: number }>>;
   shield: number; petUid?: string; tamCost?: number;
+  gauge?: number; // thanh tốc độ (0 → ATB_FULL)
+}
+
+/**
+ * Lượt đánh theo thanh tốc độ (người chơi chốt 2026-12-20, game): mỗi đơn vị (Cổ Sư, thú nô dịch, địch) tích thanh theo tốc độ,
+ * ai đầy thanh trước tới lượt, ra tay xong trừ đi một mốc. Nhanh gấp đôi thì được đánh gấp đôi số lượt.
+ */
+export const ATB_FULL = 100;
+const atbSpeed = (u: Unit) => Math.max(1, u.speed);
+const SIDE_ORDER: Record<Side, number> = { player: 0, ally: 1, enemy: 2 };
+/** Đơn vị tới lượt kế tiếp (đột biến thanh của mọi đơn vị). Đầy cùng lúc: bên ta trước, rồi ai nhanh hơn */
+function atbNext(units: Unit[]): Unit {
+  let best = units[0], bt = Infinity;
+  for (const u of units) {
+    const t = Math.max(0, (ATB_FULL - (u.gauge ?? 0)) / atbSpeed(u));
+    const tie = Math.abs(t - bt) <= 1e-9;
+    if ((!tie && t < bt) || (tie && (SIDE_ORDER[u.side] - SIDE_ORDER[best.side] || atbSpeed(best) - atbSpeed(u)) < 0)) { best = u; bt = t; }
+  }
+  for (const u of units) u.gauge = (u.gauge ?? 0) + atbSpeed(u) * bt;
+  best.gauge = Math.max(0, (best.gauge ?? 0) - ATB_FULL);
+  return best;
+}
+/** Một đơn vị trên thanh tốc độ chung: pct 0–1, tới 1 thì tới lượt */
+export interface AtbMark { name: string; side: Side; pct: number; mine: boolean; acting: boolean }
+const markOf = (u: Unit, mine: boolean, acting: boolean): AtbMark => ({ name: u.name, side: u.side, pct: acting ? 1 : Math.min(1, (u.gauge ?? 0) / ATB_FULL), mine, acting });
+/** Xem trước thứ tự n lượt tới (không đổi thanh thật) */
+function atbPreview(units: Unit[], n: number): Unit[] {
+  const copy = units.map((u) => ({ u, c: { ...u, st: u.st } as Unit }));
+  const out: Unit[] = [];
+  for (let i = 0; i < n && copy.length; i++) { const nx = atbNext(copy.map((x) => x.c)); out.push(copy.find((x) => x.c === nx)!.u); }
+  return out;
 }
 const SELF_STATUS: StatusId[] = ["regen", "shield"];
 const DOT: StatusId[] = ["burn", "poison", "bleed"];
@@ -254,7 +286,7 @@ export function makeFoe(enemyDef: EnemyDef): Foe {
   return { enemy, E, wild, wildTurn: 0, packBroken: false, events };
 }
 /** Nối một Cổ Sư vào trận tổ đội: lượt địch do bên điều phối (createPartyBattle) chạy */
-interface PartyLink { foe: Foe; first: "player" | "enemy"; idx: number; shared: PartyShared }
+interface PartyLink { foe: Foe; idx: number; shared: PartyShared }
 /** Trạng thái hợp hồn (Tam Tâm Hợp Hồn) của cả tổ */
 interface Fusion { on: boolean; members: number[]; leaving: number; used: boolean; pending: number[] /* đã ra chiêu lượt này, chờ đủ người */ }
 /** Phần chung giữa các thành viên tổ đội, do createPartyBattle giữ */
@@ -275,8 +307,14 @@ interface PartyShared {
   /** Sát chiêu hợp kích (trừ Tam Tâm Hợp Hồn): lý do chưa ra được (null = ra được) */
   comboCheck(i: number, id: string): string | null;
   tryCombo(i: number, id: string): string | null;
-  /** tên những người đã ra chiêu hợp kích `id` lượt này */
+  /** tên những người đã ra chiêu hợp kích `id`, đang chờ người cuối */
   comboPending(id: string, i: number): { names: string[]; mine: boolean };
+  /** người i đang vận chiêu hợp kích chờ đồng đội (tới lượt thì đứng vận chiêu, không làm gì khác) */
+  channeling(i: number): string | null;
+  /** thứ tự lượt sắp tới của cả trận */
+  preview(n: number): { name: string; side: Side }[];
+  /** thanh tốc độ của mọi đơn vị trong trận (mine: của người i) */
+  track(i: number): AtbMark[];
 }
 
 export function createBattle(c: Character, p: Progress, enemyDef: EnemyDef, rand: () => number = Math.random, manual = false, link?: PartyLink) {
@@ -609,9 +647,7 @@ export function createBattle(c: Character, p: Progress, enemyDef: EnemyDef, rand
     return g ? { type: "gu", uid: g.uid } : null;
   };
 
-  // ── luồng lượt ──
-  let phase: "player" | "enemy" = link?.first ?? (P.speed >= E.speed ? "player" : "enemy");
-  let waitFoe = false; // tổ đội: xong lượt mình, chờ bên điều phối chạy lượt địch
+  // ── luồng lượt (thanh tốc độ, xem atbNext) ──
   let halfTurns = 0;
   let awaiting = false;
   let final: BattleResult | null = null;
@@ -625,17 +661,17 @@ export function createBattle(c: Character, p: Progress, enemyDef: EnemyDef, rand
   const spendTam = (n: number) => (fused() ? sh!.spendPool(n) : spendOwn(n));
   const controlled = (a: Unit) => a.hp > 0 && !P.st.soulShock && (fused() ? sh!.poolTam() : tam) >= (a.tamCost ?? 0);
   let lostNoticed = false;
-  const alliesAct = () => {
-    for (const a of allies) {
-      if (a.hp <= 0 || E.hp <= 0) continue;
-      if (!controlled(a)) {
-        if (!lostNoticed) { lostNoticed = true; events.push({ type: "status", text: P.st.soulShock ? "Hồn chấn: bầy thú mất kiểm soát" : "Cạn tâm lực: bầy thú không nghe lệnh", target: "ally" }); }
-        continue;
-      }
-      lostNoticed = false;
-      spendTam(a.tamCost ?? 0);
-      if (!startTurn(a) && a.hp > 0) beastHit(a, E);
+  /** Lượt của một con thú nô dịch (thanh tốc độ riêng) */
+  const allyTurn = (a: Unit) => {
+    if (outcome || a.hp <= 0 || E.hp <= 0) return;
+    if (!controlled(a)) {
+      if (!lostNoticed) { lostNoticed = true; events.push({ type: "status", text: P.st.soulShock ? "Hồn chấn: bầy thú mất kiểm soát" : "Cạn tâm lực: bầy thú không nghe lệnh", target: "ally" }); }
+      return;
     }
+    lostNoticed = false;
+    spendTam(a.tamCost ?? 0);
+    if (!startTurn(a) && a.hp > 0) beastHit(a, E);
+    if (E.hp <= 0) outcome = "win";
   };
   /** Chém đầu: lách qua tối đa BYPASS_BASE con thú che chắn; đông hơn thì phải đánh thú (con yếu nhất) trước */
   const screenNow = () => (fused() ? sh!.poolScreen() : allies.filter(controlled));
@@ -680,26 +716,32 @@ export function createBattle(c: Character, p: Progress, enemyDef: EnemyDef, rand
   const enemyPhase = () => { const skip = foeStart(); foeAttack(skip); };
   const endPlayerPhase = () => {
     if (!outcome && E.hp <= 0) outcome = "win";
-    if (!outcome) { alliesAct(); if (E.hp <= 0) outcome = "win"; }
     if (petBuff.turns > 0) petBuff.turns--;
     if (teamBuff.turns > 0) teamBuff.turns--;
-    phase = "enemy"; halfTurns++;
+    halfTurns++;
   };
-  /** Chạy tới khi cần người chơi chọn hoặc trận kết thúc */
+  /** Cổ Sư đầy thanh: bắt đầu lượt. true = chờ người chơi chọn */
+  const beginTurn = (): boolean => {
+    if (outcome) return false;
+    const skip = startTurn(P);
+    if (P.hp <= 0) { outcome = "death"; return false; }
+    if (skip) { endPlayerPhase(); return false; }
+    // tổ đội: đang vận chiêu hợp kích chờ đồng đội thì đứng vận chiêu
+    const ch = sh?.channeling(myIdx);
+    if (ch) { events.push({ type: "status", text: `${P.name} đang vận ${ch}, chờ đồng đội`, target: "player" }); endPlayerPhase(); return false; }
+    for (const m of armed) m.cd--;
+    usedThisTurn.clear(); actionsThisTurn = 0;
+    awaiting = true; return true;
+  };
+  /** Đánh một mình: chạy đồng hồ thanh tốc độ tới khi cần người chơi chọn hoặc trận kết thúc (tổ đội: bên điều phối chạy) */
   const advance = () => {
+    if (link) return;
     while (!outcome) {
       if (halfTurns >= MAX_TURNS) { outcome = E.hp <= 0 ? "win" : "draw"; break; }
-      if (phase === "player") {
-        const skip = startTurn(P);
-        if (P.hp <= 0) { outcome = "death"; break; }
-        if (skip) { endPlayerPhase(); continue; }
-        for (const m of armed) m.cd--;
-        usedThisTurn.clear(); actionsThisTurn = 0;
-        awaiting = true; return;
-      }
-      if (link) { waitFoe = true; return; }
-      enemyPhase();
-      phase = "player"; halfTurns++;
+      const u = atbNext([P, ...allies.filter((a) => a.hp > 0), E]);
+      if (u === P) { if (beginTurn()) return; continue; }
+      if (u === E) { enemyPhase(); halfTurns++; continue; }
+      allyTurn(u);
     }
   };
 
@@ -743,7 +785,9 @@ export function createBattle(c: Character, p: Progress, enemyDef: EnemyDef, rand
           playerAct(extra);
         }
       }
-      if (a.type === "auto" || a.type === "escape" || outcome || E.hp <= 0 || !canExtra()) this.endTurn();
+      // vận hợp kích: đứng vận chiêu, hết lượt luôn
+      const channel = (a.type === "combo" || a.type === "fuse") && !!sh?.channeling(myIdx);
+      if (a.type === "auto" || a.type === "escape" || channel || outcome || E.hp <= 0 || !canExtra()) this.endTurn();
     },
     /** Kết thúc lượt (khi còn hành động phụ mà không muốn dùng) */
     endTurn() {
@@ -760,13 +804,15 @@ export function createBattle(c: Character, p: Progress, enemyDef: EnemyDef, rand
       hp: () => P.hp,
       maxHp: P.maxHp,
       speed: P.speed,
-      waitingFoe: () => waitFoe && !outcome,
       foeStart,
       foeAttack,
-      /** Sang lượt mới sau lượt địch */
-      resume() { if (outcome) return; waitFoe = false; phase = "player"; halfTurns++; advance(); },
+      /** Các đơn vị của người này đang tích thanh tốc độ: Cổ Sư và thú nô dịch còn sống */
+      units: (): Unit[] => (outcome ? [] : [P, ...allies.filter((a) => a.hp > 0)]),
+      isMaster: (u: Unit) => u === P,
+      beginTurn,
+      allyTurn,
       /** Kết thúc trận cho người này (địch đã chết / chủ phòng mất kết nối → rút lui) */
-      end(o: BattleOutcome) { if (!outcome) outcome = o; awaiting = false; waitFoe = false; },
+      end(o: BattleOutcome) { if (!outcome) outcome = o; awaiting = false; },
       outcome: () => outcome,
       // ── cho hợp hồn ──
       tam: () => tam,
@@ -843,7 +889,7 @@ export function createBattle(c: Character, p: Progress, enemyDef: EnemyDef, rand
       return {
         player: { hp: P.hp, maxHp: P.maxHp, shield: P.shield, st: { ...P.st }, effects: playerEffects },
         enemy: { name: E.name, rank: E.rank, king: !!E.king, hp: E.hp, maxHp: E.maxHp, shield: E.shield, st: { ...E.st }, effects: enemyEffects, path: E.path, skill: E.skill },
-        allies: allies.map((a) => ({ name: a.name, hp: a.hp, maxHp: a.maxHp, controlled: controlled(a) })),
+        allies: allies.map((a) => ({ name: a.name, hp: a.hp, maxHp: a.maxHp, controlled: controlled(a), enemyId: (p.pets ?? []).find((x) => x.uid === a.petUid)?.enemyId ?? "" })),
         tam, tamMax: maxTamLuc(p), bypass: bypassNow(), screen: allies.filter(controlled).length, actions: actionsThisTurn, maxActions, extraCost: TAM_LUC_EXTRA_COST, canExtra: awaiting && actionsThisTurn > 0 && canExtra(),
         essence, cap, events,
         gus: gus.map((g) => {
@@ -891,6 +937,12 @@ export function createBattle(c: Character, p: Progress, enemyDef: EnemyDef, rand
         }),
         items: BATTLE_HEAL_ITEMS().filter((i) => itemLeft(i.id) > 0).map((i) => ({ id: i.id, name: i.name, left: itemLeft(i.id), heal: Math.round(P.maxHp * (i.heal ?? 0)) })),
         escape: Math.round(escapeChance(P.speed, E.speed) * 100),
+        // thanh tốc độ: vị trí từng bên trên thanh chung và thứ tự lượt sắp tới
+        atb: {
+          next: sh ? sh.preview(5) : atbPreview([P, ...allies.filter((a) => a.hp > 0), E], 5).map((u) => ({ name: u.name, side: u.side })),
+          // thanh chung: mọi đơn vị chạy trên một thanh, ai chạm đích thì tới lượt
+          track: sh ? sh.track(myIdx) : [P, ...allies.filter((a) => a.hp > 0), E].map((u) => markOf(u, u !== E, u === P && awaiting)),
+        },
         combos: sh ? KILLER_MOVES.filter((d) => d.party && d.id !== TAM_TAM_ID && p.moves?.known?.[d.id] != null).map((d) => {
           const pend = sh.comboPending(d.id, myIdx);
           return { id: d.id, name: d.name, why: pend.mine ? null : sh.comboCheck(myIdx, d.id), mine: pend.mine, waiting: pend.names, size: d.party!.size };
@@ -921,8 +973,6 @@ export interface PartyResult {
  */
 export function createPartyBattle(members: PartyMember[], enemyDef: EnemyDef, rand: () => number = Math.random, manual = true) {
   const foe = makeFoe(enemyDef);
-  const fastest = Math.max(...members.map((m) => playerFighter(m.c, m.p).speed));
-  const first = fastest >= foe.E.speed ? "player" : "enemy";
   // ── Tam Tâm Hợp Hồn: trạng thái chung + các móc của từng người (gán sau khi dựng) ──
   const fusion: Fusion = { on: false, members: [], leaving: 0, used: false, pending: [] };
   type Hook = BattleSession["party"];
@@ -953,7 +1003,7 @@ export function createPartyBattle(members: PartyMember[], enemyDef: EnemyDef, ra
     return idle.length ? `${idle.map((h) => h.name).join(", ")} không giữ Cổ thành phần nào — mỗi người phải dùng Cổ của chính mình.`
       : "Không chia được Cổ để mỗi người đều dùng Cổ của mình.";
   };
-  /** Hết lượt của ta: ai đã ra chiêu thì xét — đủ cả ba cùng lượt, đủ Cổ thì thành, không thì thất bại */
+  /** Người cuối cùng ra chiêu thì xét ngay: đủ Cổ, đủ chân nguyên thì thành, không thì thất bại */
   const resolveFuse = () => {
     if (!fusion.pending.length) return;
     const who = fusion.pending; fusion.pending = [];
@@ -962,7 +1012,7 @@ export function createPartyBattle(members: PartyMember[], enemyDef: EnemyDef, ra
     const short = H.filter((h) => h.essence() < h.cap * TAM_TAM_COST);
     if (missing.length || typeof a === "string" || short.length) {
       for (const k of who) H[k].pay(H[k].cap * TAM_TAM_COST * MOVE_FAIL_COST, typeof a === "string" ? [] : a.filter((x) => x.i === k).map((x) => x.uid), TAM_TAM_ID, true);
-      const why = missing.length ? `${missing.map((k) => H[k].name).join(", ")} không cùng ra chiêu trong lượt` : typeof a === "string" ? a : `${short.map((h) => h.name).join(", ")} không đủ chân nguyên`;
+      const why = missing.length ? `${missing.map((k) => H[k].name).join(", ")} chưa ra chiêu` : typeof a === "string" ? a : `${short.map((h) => h.name).join(", ")} không đủ chân nguyên`;
       say(`Tam Tâm Hợp Hồn thất bại: ${why} — người đã ra chiêu mất nửa chân nguyên`);
       return;
     }
@@ -987,25 +1037,48 @@ export function createPartyBattle(members: PartyMember[], enemyDef: EnemyDef, ra
     };
     return go(0) ? pick : "Không chia được Cổ thành phần.";
   };
-  const resolveCombos = () => {
+  /** Người cuối cùng cần thiết ra chiêu thì hợp kích kích hoạt ngay */
+  const resolveCombo = (id: string) => {
+    const who = combo.pending[id] ?? [];
+    delete combo.pending[id];
+    const d = MOVE_BY_ID[id];
+    if (!d?.party || !who.length) return;
+    const a = assignCombo(d, who);
+    const short = who.filter((k) => H[k].essence() < comboCost(d, k));
+    if (typeof a === "string" || short.length) {
+      for (const k of who) H[k].pay(comboCost(d, k) * MOVE_FAIL_COST, typeof a === "string" ? [] : a.filter((x) => x.i === k).map((x) => x.uid), id, true);
+      say(`${d.name} thất bại: ${typeof a === "string" ? a : `${short.map((k) => H[k].name).join(", ")} không đủ chân nguyên`} — người đã ra chiêu bị phản phệ`);
+      return;
+    }
+    for (const k of who) H[k].pay(comboCost(d, k), a.filter((x) => x.i === k).map((x) => x.uid), id);
+    combo.used.add(id);
+    say(`${d.name}: ${who.map((k) => H[k].name).join(", ")} hợp kích`);
+    for (const k of who) H[k].comboSelf(d);
+    H[who[0]].comboHit(d, who.length);
+  };
+  /**
+   * Đang vận hợp kích mà có người đã ra chiêu ngã xuống / rời trận: hợp kích thất bại,
+   * những người đã ra chiêu còn lại bị phản phệ (mất nửa chân nguyên, mất khí huyết) — người chơi chốt 2026-12-20
+   */
+  const breakChannels = () => {
+    const gone = (k: number) => !!H[k].outcome();
+    const out = H.map((_, k) => k).filter(gone);
+    const names = (ks: number[]) => ks.map((k) => H[k].name).join(", ");
+    // Tam Tâm Hợp Hồn cần đủ cả ba: ai rời trận là hỏng
+    if (fusion.pending.length && out.length) {
+      const who = fusion.pending; fusion.pending = [];
+      for (const k of who) if (!gone(k)) H[k].pay(H[k].cap * TAM_TAM_COST * MOVE_FAIL_COST, [], TAM_TAM_ID, true);
+      say(`Tam Tâm Hợp Hồn thất bại: ${names(out)} ngã xuống / rời trận giữa lúc vận chiêu — người đã ra chiêu bị phản phệ`);
+    }
+    // hợp kích khác: hỏng khi người đã ra chiêu rời trận, hoặc số người còn lại không đủ
     for (const [id, who] of Object.entries(combo.pending)) {
       const d = MOVE_BY_ID[id];
-      if (!d?.party || !who.length) continue;
-      const a = assignCombo(d, who);
-      const short = who.filter((k) => H[k].essence() < comboCost(d, k));
-      if (who.length < d.party.size || typeof a === "string" || short.length) {
-        for (const k of who) H[k].pay(comboCost(d, k) * MOVE_FAIL_COST, typeof a === "string" ? [] : a.filter((x) => x.i === k).map((x) => x.uid), id, true);
-        const why = who.length < d.party.size ? `chỉ ${who.length}/${d.party.size} người cùng ra chiêu trong lượt` : typeof a === "string" ? a : `${short.map((k) => H[k].name).join(", ")} không đủ chân nguyên`;
-        say(`${d.name} thất bại: ${why} — người đã ra chiêu mất nửa chân nguyên`);
-        continue;
-      }
-      for (const k of who) H[k].pay(comboCost(d, k), a.filter((x) => x.i === k).map((x) => x.uid), id);
-      combo.used.add(id);
-      say(`${d.name}: ${who.map((k) => H[k].name).join(", ")} cùng ra chiêu`);
-      for (const k of who) H[k].comboSelf(d);
-      H[who[0]].comboHit(d, who.length);
+      const left = H.length - out.length;
+      if (!who.some(gone) && left >= (d?.party?.size ?? 0)) continue;
+      delete combo.pending[id];
+      for (const k of who) if (!gone(k)) H[k].pay(comboCost(d, k) * MOVE_FAIL_COST, [], id, true);
+      say(`${d?.name ?? id} thất bại: ${names(out)} ngã xuống / rời trận giữa lúc vận chiêu — người đã ra chiêu bị phản phệ`);
     }
-    combo.pending = {};
   };
   const shared: PartyShared = {
     comboCheck(i, id) {
@@ -1016,7 +1089,7 @@ export function createPartyBattle(members: PartyMember[], enemyDef: EnemyDef, ra
       if (!H[i].knows(id)) return `Chưa học ${d.name}.`;
       if (H[i].rank < d.minRank) return `Cần từ ${d.minRank} chuyển.`;
       if (H[i].essence() < comboCost(d, i)) return "Không đủ chân nguyên.";
-      if ((combo.pending[id] ?? []).includes(i)) return "Đã ra chiêu lượt này.";
+      if ((combo.pending[id] ?? []).includes(i)) return "Đang vận chiêu, chờ đồng đội.";
       return null;
     },
     tryCombo(i, id) {
@@ -1025,9 +1098,20 @@ export function createPartyBattle(members: PartyMember[], enemyDef: EnemyDef, ra
       combo.pending[id] = [...(combo.pending[id] ?? []), i];
       const d = MOVE_BY_ID[id];
       const n = combo.pending[id].length;
-      say(`${H[i].name} vận ${d.name}${n < d.party!.size ? ` — cần thêm ${d.party!.size - n} người cùng ra chiêu trong lượt này` : ""}`);
+      say(`${H[i].name} vận ${d.name}${n < d.party!.size ? ` — cần thêm ${d.party!.size - n} người ra chiêu khi tới lượt` : ""}`);
+      if (n >= d.party!.size) resolveCombo(id); // người cuối cùng: kích hoạt
       return null;
     },
+    channeling(i) {
+      if (fusion.pending.includes(i)) return "Tam Tâm Hợp Hồn";
+      const id = Object.keys(combo.pending).find((k) => combo.pending[k].includes(i));
+      return id ? MOVE_BY_ID[id]?.name ?? id : null;
+    },
+    preview: (n) => atbPreview([...live().flatMap((x) => x.party.units()), foe.E], n).map((u) => ({ name: u.name, side: u.side })),
+    track: (i) => [
+      ...ss.flatMap((x, k) => (x.done() ? [] : x.party.units().map((u) => markOf(u, k === i, x.party.isMaster(u) && x.waiting())))),
+      markOf(foe.E, false, false),
+    ],
     comboPending(id, i) { const w = combo.pending[id] ?? []; return { names: w.map((k) => H[k].name), mine: w.includes(i) }; },
     fusion,
     poolTam: () => fusion.members.reduce((n, i) => n + Math.max(0, H[i].tam()), 0),
@@ -1050,16 +1134,17 @@ export function createPartyBattle(members: PartyMember[], enemyDef: EnemyDef, ra
       const a = assign();
       if (typeof a === "string") return a;
       if (H[i].essence() < H[i].cap * TAM_TAM_COST) return "Không đủ chân nguyên.";
-      if (fusion.pending.includes(i)) return "Đã ra chiêu lượt này.";
+      if (fusion.pending.includes(i)) return "Đang vận chiêu, chờ đồng đội.";
       return null;
     },
-    /** Ra chiêu: chờ hai người kia cùng ra trong lượt này (xét khi hết lượt của ta) */
+    /** Ra chiêu: đứng vận chiêu chờ hai người kia tới lượt ra chiêu; người cuối cùng ra chiêu thì kích hoạt */
     tryFuse(i) {
       const why = shared.fuseCheck(i);
       if (why) return why;
       fusion.pending = [...fusion.pending, i];
       const rest = H.filter((_, k) => !fusion.pending.includes(k)).map((h) => h.name);
-      say(`${H[i].name} vận Tam Tâm Hợp Hồn${rest.length ? ` — chờ ${rest.join(", ")} cùng ra chiêu trong lượt này` : ""}`);
+      say(`${H[i].name} vận Tam Tâm Hợp Hồn${rest.length ? ` — chờ ${rest.join(", ")} ra chiêu khi tới lượt` : ""}`);
+      if (!rest.length) resolveFuse();
       return null;
     },
     unfuse(i) {
@@ -1084,29 +1169,35 @@ export function createPartyBattle(members: PartyMember[], enemyDef: EnemyDef, ra
     fusion.on = false; fusion.members = [];
     say(`${dead.map((k) => H[k].name).join(", ")} ngã xuống — hồn liên kết vỡ, những người còn lại hồn chấn ${TAM_TAM_SHOCK_TURNS} lượt`);
   };
-  const ss = members.map((m, idx) => createBattle(m.c, m.p, enemyDef, rand, manual, { foe, first, idx, shared }));
+  const ss = members.map((m, idx) => createBattle(m.c, m.p, enemyDef, rand, manual, { foe, idx, shared }));
   H = ss.map((s) => s.party);
   let final: PartyResult | null = null;
-  let rounds = 0; // số lượt địch đã qua — đổi số này là sang lượt mới của ta
+  let rounds = 0; // số lượt địch đã qua
+  let turns = 0;  // số lượt người đã tới (mỗi lần có người chờ chọn) — chủ phòng tính hạn giờ theo lượt này
   const live = () => ss.filter((s) => !s.done());
 
-  /** Chạy lượt địch khi mọi người còn đứng đã xong lượt mình */
+  /** Đồng hồ thanh tốc độ của cả trận: mỗi người, mỗi con thú nô dịch và địch một thanh; chạy tới khi cần ai đó chọn hoặc hết trận */
   const pump = () => {
     for (;;) {
       checkFall();
+      breakChannels();
       if (foe.E.hp <= 0) { for (const s of ss) s.party.end("win"); return; }
       const act = live();
-      if (!act.length || act.some((s) => s.waiting()) || !act.every((s) => s.party.waitingFoe())) return;
-      resolveFuse();
-      resolveCombos();
-      if (foe.E.hp <= 0) continue;
-      const skip = act[0].party.foeStart();
-      if (foe.E.hp <= 0) continue;
-      act[Math.floor(rand() * act.length)].party.foeAttack(skip);
-      rounds++;
-      checkFall();
-      if (fusion.on && fusion.leaving > 0 && --fusion.leaving === 0) { fusion.on = false; fusion.members = []; say("Tách hồn xong — mỗi người lại tự lo thân"); }
-      for (const s of live()) s.party.resume();
+      if (!act.length || act.some((s) => s.waiting())) return;
+      if (rounds >= MAX_TURNS / 2) { for (const s of act) s.party.end("draw"); return; }
+      const u = atbNext([...act.flatMap((s) => s.party.units()), foe.E]);
+      if (u === foe.E) {
+        const skip = act[0].party.foeStart();
+        if (foe.E.hp <= 0) continue;
+        act[Math.floor(rand() * act.length)].party.foeAttack(skip);
+        rounds++;
+        if (fusion.on && fusion.leaving > 0 && --fusion.leaving === 0) { fusion.on = false; fusion.members = []; say("Tách hồn xong — mỗi người lại tự lo thân"); }
+        continue;
+      }
+      const s = act.find((x) => x.party.units().includes(u));
+      if (!s) continue;
+      if (s.party.isMaster(u)) { if (s.party.beginTurn()) turns++; }
+      else s.party.allyTurn(u);
     }
   };
   pump();
@@ -1114,6 +1205,8 @@ export function createPartyBattle(members: PartyMember[], enemyDef: EnemyDef, ra
   return {
     size: ss.length,
     round: () => rounds,
+    /** Số lượt người chơi đã tới (đổi số này là có người mới tới lượt) */
+    turn: () => turns,
     /** Người thứ i đang chờ chọn hành động */
     waiting: (i: number) => ss[i].waiting(),
     done: () => live().length === 0,

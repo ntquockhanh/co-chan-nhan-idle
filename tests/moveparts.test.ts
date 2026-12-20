@@ -44,7 +44,7 @@ ok(hits.length > 0 && hits[0].damage > 0, "sát chiêu hạch tâm không công 
 ok(ev.some((e: any) => e.type === "status" && /phản phệ/.test(e.text)), "dùng lần hai bị phản phệ");
 
 // ── cơ chế mới ──
-import { createPartyBattle } from "../src/combat/battle";
+import { armedMoves, createPartyBattle, simulateBattle } from "../src/combat/battle";
 const mk = (ids: string[], move: string, rank = 5, extra: any = {}) => {
   const x: any = { ...newProgress(c), rank, chanNguyen: 1e9, paths: { ...newProgress(c).paths, mix: 3 }, ...extra };
   x.gu = ids.map((id) => ({ ...newGu(id, "mua", rank), refined: true, will: 0 }));
@@ -71,14 +71,49 @@ const strong = { ...ENEMIES[0], hp: 1e7, atk: 50 };
   const ms = parts.map((ids) => ({ c, p: mk(ids, "kim-ngan-loi-long", 3) }));
   const pb = createPartyBattle(ms, { ...ENEMIES[0], hp: 1e7, atk: 1, speed: 0 } as any, () => 0.5, true);
   ok(pb.view(0).combos?.[0]?.why === null, "hợp kích: ra được khi đủ người, đủ Cổ");
-  pb.act(0, { type: "combo", id: "kim-ngan-loi-long" } as any);
-  ok(pb.view(1).combos?.[0]?.waiting.length === 1, "đồng đội thấy người đã ra chiêu");
-  pb.act(1, { type: "combo", id: "kim-ngan-loi-long" } as any);
-  pb.act(2, { type: "combo", id: "kim-ngan-loi-long" } as any);
-  for (let i = 0; i < 3; i++) if (pb.waiting(i)) pb.endTurn(i);
+  // thanh tốc độ: mỗi người ra chiêu khi tới lượt mình; người cuối cùng ra chiêu thì kích hoạt
+  const turn = () => [0, 1, 2].find((i) => pb.waiting(i))!;
+  const t1 = turn(); pb.act(t1, { type: "combo", id: "kim-ngan-loi-long" } as any);
+  const t2 = turn();
+  ok(t2 !== t1 && pb.view(t2).combos?.[0]?.waiting.length === 1, "đồng đội thấy người đã ra chiêu");
+  pb.act(t2, { type: "combo", id: "kim-ngan-loi-long" } as any);
+  const t3 = turn();
+  ok(t3 !== t1 && t3 !== t2, "người đã ra chiêu đứng vận chiêu, không tới lượt chọn");
+  pb.act(t3, { type: "combo", id: "kim-ngan-loi-long" } as any);
   const evs = pb.result().events;
   ok(evs.some((e: any) => e.type === "attack" && e.skill === "Kim Ngân Lôi Long" && e.damage > 0), "Kim Ngân Lôi Long gây sát thương khi cả ba cùng ra chiêu");
   ok(pb.view(0).combos?.[0]?.why === "Mỗi trận chỉ dùng một lần.", "mỗi trận một lần");
+}
+{ // đang vận hợp kích mà một người rời trận: thất bại, người đã ra chiêu bị phản phệ
+  const parts = [["lightning-spear-gu", "eagle-claw-gu"], ["rhino-horn-gu"], ["silver-scales-gu"]];
+  const ms = parts.map((ids) => ({ c, p: mk(ids, "kim-ngan-loi-long", 3) }));
+  const pb = createPartyBattle(ms, { ...ENEMIES[0], hp: 1e7, atk: 1, speed: 0 } as any, () => 0.5, true);
+  const turn = () => [0, 1, 2].find((i) => pb.waiting(i))!;
+  const t1 = turn(); pb.act(t1, { type: "combo", id: "kim-ngan-loi-long" } as any);
+  const hp1 = pb.members()[t1].hp;
+  const t2 = turn();
+  pb.act(t2, { type: "escape" } as any); // người thứ hai bỏ chạy khỏi trận → không đủ ba người
+  const evs = pb.result().events;
+  const broke = evs.some((e: any) => e.type === "status" && /Kim Ngân Lôi Long thất bại/.test(e.text));
+  ok(pb.members()[t2].done && broke && pb.members()[t1].hp < hp1, "giữa lúc vận chiêu thiếu người: hợp kích thất bại, người đã ra chiêu bị phản phệ");
+}
+{ // thanh tốc độ: nhanh gấp đôi thì được đánh khoảng gấp đôi số lượt
+  const ev = simulateBattle(c, { ...mk([], "x", 1), body: { hp: 9999, str: 1, def: 0, speed: 20 }, hp: 9999 }, { ...ENEMIES[0], hp: 1e7, atk: 1, speed: 10 } as any, () => 0.5).events;
+  const mine = ev.filter((e: any) => e.type === "attack" && e.actor === "player").length, foes = ev.filter((e: any) => e.type === "attack" && e.actor === "enemy").length;
+  ok(foes > 0 && Math.abs(mine / foes - 2) < 0.35, `tốc 20 với tốc 10: ta ${mine} lượt, địch ${foes} lượt`);
+}
+{ // bỏ chọn mang theo: mọi sát chiêu đã học (đủ Cổ, đủ chuyển) đều vào trận
+  const q: any = mk(["airsac-gu"], "khi-cau-truong", 3); q.moves = { ...q.moves, equipped: [] };
+  ok(armedMoves(q).some((m) => m.def.id === "khi-cau-truong"), "sát chiêu đã học tự mang vào trận, không cần chọn");
+}
+{ // thanh tốc độ chung cho giao diện
+  const b = createBattle(c, mk([], "x", 1), { ...ENEMIES[0], hp: 1e7, atk: 1, speed: 3 } as any, () => 0.5, true);
+  const t = b.view().atb.track;
+  ok(t.length === 2 && t.some((m: any) => m.side === "player" && m.mine && m.acting && m.pct === 1) && t.some((m: any) => m.side === "enemy" && m.pct >= 0 && m.pct < 1), "thanh chung: ta đang tới lượt ở đích, địch đang chạy");
+  const parts = [["lightning-spear-gu"], ["rhino-horn-gu"]];
+  const pb = createPartyBattle(parts.map((ids) => ({ c, p: mk(ids, "kim-ngan-loi-long", 3) })), { ...ENEMIES[0], hp: 1e7, atk: 1, speed: 3 } as any, () => 0.5, true);
+  const tr = pb.view(0).atb.track;
+  ok(tr.length === 3 && tr.filter((m: any) => m.mine).length === 1 && tr.filter((m: any) => m.acting).length === 1, "tổ đội: thanh chung có cả đồng đội, một người đang tới lượt");
 }
 { // thiếu người: thất bại
   const ms = [["lightning-spear-gu", "eagle-claw-gu", "rhino-horn-gu", "silver-scales-gu"], []].map((ids) => ({ c, p: mk(ids, "kim-ngan-loi-long", 3) }));

@@ -51,7 +51,7 @@ export function tickStamina(p: Progress, dt: number, doLog = true) {
   // nghỉ vì cạn thể lực → hồi đầy thì tự lên đường tiếp
   if (p.resumeExplore && p.activity === "nghi" && p.stamina >= max - 1e-6) {
     p.resumeExplore = false;
-    if (p.autoExplore && !p.injured && !p.pendingEvent) {
+    if (p.autoExplore && !p.injured && !p.pendingEvent && !p.lootDrop) {
       p.activity = "tham-hiem";
       p.exploreTimer = 0;
       if (doLog) log(p, "Thể lực hồi đầy — tiếp tục thám hiểm.");

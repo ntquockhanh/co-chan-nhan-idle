@@ -1,4 +1,5 @@
 import { newProgress } from "../src/game/progression";
+import { takeLoot } from "../src/game/loot";
 import { lairsHere, lairBlock, enterLair, lairEnemy, applyLairFight, leaveLair, isKingStep } from "../src/game/lair";
 import { LAIR_BY_ID } from "../src/data/lairs";
 import { hpRegenOf } from "../src/game/vitality";
@@ -27,7 +28,9 @@ ok(isKingStep(l, p.lair.run), "tới thú vương");
 const k = lairEnemy(l, p.lair.run); ok(k.king && k.rank === 2 && (k.wildGu?.length ?? 0) >= 2 && k.pack, `thú vương chuyển 2, ${k.wildGu?.length} dã Cổ, có hộ vệ`);
 const st0 = p.nguyenThach, g0 = p.gu.length;
 o = applyLairFight(p, k, win(k), () => 0.1); p = o.progress;
-ok(o.ended && !p.lair.run && p.lair.cleared.includes("thach-hau-vuong") && p.nguyenThach > st0 && p.gu.length === g0 + 1, "phá: nguyên thạch + bắt dã Cổ (rand thấp)");
+ok(o.ended && !p.lair.run && p.lair.cleared.includes("thach-hau-vuong") && p.nguyenThach === st0 && p.gu.length === g0 && p.lootDrop?.gu.length === 1, "phá: không rơi nguyên thạch (nguyên tác), dã Cổ bắt được rơi ra chờ chọn (rand thấp)");
+p = takeLoot(p, "all");
+ok(p.gu.length === g0 + 1 && !p.lootDrop, "lấy hết: dã Cổ vào không khiếu");
 console.log("   ", o.message);
 // chết
 let q: any = newProgress(c); q.rank = 2; q.stamina = 100; q.nguyenThach = 100; q = enterLair(c, q, "da-tru-vuong", now);

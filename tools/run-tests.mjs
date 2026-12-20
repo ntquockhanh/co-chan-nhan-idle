@@ -22,6 +22,8 @@ for (const f of files) {
       define: { "import.meta.glob": "__viteGlob" }, banner: { js: "const __viteGlob = () => ({});" },
       loader: { ".webp": "empty", ".jpg": "empty", ".png": "empty", ".css": "empty" } });
     const r = execFileSync(process.execPath, [js], { encoding: "utf8" });
+    // vài file test không trả mã lỗi khi hỏng: dòng bắt đầu bằng "FAIL" cũng tính là lỗi
+    if (/^FAIL\b/m.test(r)) throw Object.assign(new Error("có dòng FAIL"), { stdout: r });
     const last = r.trim().split("\n").pop();
     console.log(`✓ ${f}  ${last ?? ""}`);
   } catch (e) {

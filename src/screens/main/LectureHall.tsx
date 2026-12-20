@@ -4,9 +4,9 @@ import { GU_GAME, ITEMS } from "../../data/guGame";
 import { PATHS, type PathId } from "../../data/paths";
 import { RANK_NAMES } from "../../data/gu";
 import { XP_TO_QUASI_MASTER } from "../../data/pathTraits";
-import { BOOK_COST, BOOK_PER_WEEK, BOOK_XP, LECTURE_S, LECTURE_XP, QUIZ_XP } from "../../data/academyLecture";
+import { BOOK_COST, BOOK_PER_WEEK, BOOK_XP, LECTURE_S, LECTURE_XP, QUIZ_ALL_BONUS, QUIZ_XP } from "../../data/academyLecture";
 import { answerQuiz, booksLeft, lectureToday, quizFor, readBook, startLecture } from "../../game/academyLecture";
-import { mainPath, realmName, realmOf, xpOf } from "../../game/paths";
+import { mainPath, pathXpGain, realmName, realmOf, xpOf } from "../../game/paths";
 import { setActivity } from "../../game/progression";
 import { updateProgress } from "../../game/gameStore";
 import GoodThumb from "./GoodThumb";
@@ -33,7 +33,7 @@ export default function LectureHall({ p }: { c: Character; p: Progress }) {
             src={CLAN_ART.giangDuong}
             onClick={!l.heard && !listening ? () => updateProgress((_c, pp) => startLecture(setActivity(pp, "nghe-giang"))) : undefined}
             ariaLabel={!l.heard && !listening ? `Chạm vào hình Giảng đường để ${l.left < LECTURE_S ? "nghe tiếp" : "nghe giảng"}` : undefined}
-            hint={!l.heard && !listening ? `Chạm vào hình để ${l.left < LECTURE_S ? "nghe tiếp" : "nghe giảng"} · ${Math.ceil(l.left / 60)} phút · +${LECTURE_XP}` : undefined}
+            hint={!l.heard && !listening ? `Chạm vào hình để ${l.left < LECTURE_S ? "nghe tiếp" : "nghe giảng"} · ${Math.ceil(l.left / 60)} phút · +${pathXpGain(p, path, LECTURE_XP)} lĩnh ngộ` : undefined}
             caption={l.heard ? "Hôm nay đã nghe xong" : main && main !== path ? "Không phải lưu phái chính · ½ lĩnh ngộ" : undefined}
           />
           {!l.heard && !listening && main && main !== path && <p className="clan-cap">Không phải lưu phái chính · ½ lĩnh ngộ</p>}
@@ -75,7 +75,7 @@ function Quiz({ p }: { p: Progress }) {
     <div className="card">
       <div className="row-between">
         <h4>Vấn đáp</h4>
-        <span className="small muted">{l.answers.filter((a, i) => a === qs[i].answer).length}/{qs.length} đúng · +{QUIZ_XP} mỗi câu</span>
+        <span className="small muted">{l.answers.filter((a, i) => a === qs[i].answer).length}/{qs.length} đúng · +{pathXpGain(p, l.path as PathId, QUIZ_XP)} mỗi câu, đúng hết thêm +{pathXpGain(p, l.path as PathId, QUIZ_ALL_BONUS)}</span>
       </div>
       {qs.map((q, i) => {
         if (i > l.answers.length) return null;
@@ -125,7 +125,7 @@ function Book({ p }: { p: Progress }) {
         </select>
         <button className="btn btn-primary" disabled={left < 1 || p.clan.contrib < BOOK_COST || realmOf(p, path) >= 1}
           onClick={() => updateProgress((_c, pp) => readBook(pp, path))}>
-          Đọc ({BOOK_COST} cống hiến) · +{BOOK_XP}
+          Đọc ({BOOK_COST} cống hiến) · +{pathXpGain(p, path, BOOK_XP)}
         </button>
       </div>
       <PathXp p={p} path={path} />

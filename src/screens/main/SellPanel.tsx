@@ -5,7 +5,7 @@
  */
 import { useState } from "react";
 import type { GuInstance, Progress } from "../../game/types";
-import { updateProgress } from "../../game/gameStore";
+import { confirmSpend, updateProgress } from "../../game/gameStore";
 import {
   CONSIGN_FEE, CONSIGN_LIST_FEE, CONSIGN_MAX, CONSIGN_MAX_RESERVE, CONSIGN_MIN, consign, consignValue, consignable,
   guSellable, sellGood, sellLeftToday, sellPrice,
@@ -105,7 +105,7 @@ function ConsignBox({ p, kind, id, qty, gu, disabled }: { p: Progress; kind: Kin
         Phí ký gửi ◆{fee}, không hoàn. Sàn càng cao càng khó bán.
       </p>
       <button className="btn btn-block" disabled={disabled || p.nguyenThach < fee}
-        onClick={() => updateProgress((_c, pp) => consign(pp, kind, id, qty, reserve, gu?.uid))}>
+        onClick={() => confirmSpend(fee, "Phí ký gửi đấu giá (không hoàn)", () => updateProgress((_c, pp) => consign(pp, kind, id, qty, reserve, gu?.uid)))}>
         Ký gửi{qty > 1 ? ` ×${qty}` : ""} · giá sàn ◆{reserve}
       </button>
     </div>

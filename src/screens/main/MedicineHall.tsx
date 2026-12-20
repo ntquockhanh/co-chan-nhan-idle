@@ -7,7 +7,7 @@ import { tideClock } from "../../game/tide";
 import { heal, healCost, herbMult } from "../../game/medicineHall";
 import { donate, donateLeftToday, donateValue, guDonatable, type DonateKind } from "../../game/clanVault";
 import { maxHpOf } from "../../game/vitality";
-import { updateProgress } from "../../game/gameStore";
+import { confirmSpend, updateProgress } from "../../game/gameStore";
 import GoodThumb from "./GoodThumb";
 import { HelpTip, Stat } from "./Help";
 import { CLAN_ART } from "../../data/clanArt";
@@ -41,7 +41,7 @@ export default function MedicineHall({ c, p }: { c: Character; p: Progress }) {
           <div className="bar thin"><div className="bar-fill" style={{ width: `${Math.min(100, (p.hp / max) * 100)}%`, background: p.injured ? "#ad4336" : undefined }} /></div>
           {cost > 0 ? (
             <div className="row-gap" style={{ marginTop: 8 }}>
-              <button className="btn btn-primary" disabled={p.nguyenThach < cost} onClick={() => updateProgress((_c, pp) => heal(pp, "stones", tide))}>Trị thương · ◆ {cost}</button>
+              <button className="btn btn-primary" disabled={p.nguyenThach < cost} onClick={() => confirmSpend(cost, "Trị thương ở Dược đường", () => updateProgress((_c, pp) => heal(pp, "stones", tide)))}>Trị thương · ◆ {cost}</button>
               <button className="btn" disabled={p.clan.contrib < cost} onClick={() => updateProgress((_c, pp) => heal(pp, "contrib", tide))}>{cost} cống hiến</button>
               {tide && <small className="muted">phí ×{HEAL_TIDE_MULT}</small>}
             </div>

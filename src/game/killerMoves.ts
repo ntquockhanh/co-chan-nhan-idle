@@ -19,7 +19,7 @@ import type { PathId } from "../data/paths";
 const LOG_MAX = 40;
 const log = (p: Progress, msg: string) => { p.log = [msg, ...p.log].slice(0, LOG_MAX); };
 
-export const newMoveState = (): MoveState => ({ known: {}, equipped: [], tactic: "toan-luc", insight: {}, deduce: null });
+export const newMoveState = (): MoveState => ({ known: {}, equipped: [], tactic: "toan-luc", insight: {}, deduce: null, lastDeduce: null });
 export const cloneMoves = (m: MoveState): MoveState => ({
   ...m, known: { ...m.known }, equipped: [...m.equipped], insight: { ...m.insight }, deduce: m.deduce ? { ...m.deduce, supports: [...m.deduce.supports] } : null,
 });
@@ -153,15 +153,7 @@ export function migrateVitalMoves(p: Progress, passedFirst: boolean, passedSecon
   }
 }
 
-// ── Trang bị / chiến thuật ──
-export function toggleEquip(p: Progress, id: string): Progress {
-  if (p.moves.known[id] == null || MOVE_BY_ID[id]?.party) return p;
-  const m = cloneMoves(p.moves);
-  if (m.equipped.includes(id)) m.equipped = m.equipped.filter((x) => x !== id);
-  else if (m.equipped.length < moveSlots(p.rank)) m.equipped.push(id);
-  else return p;
-  return { ...p, moves: m };
-}
+// ── Chiến thuật (mọi sát chiêu đã học đều mang vào trận, không còn chọn mang theo) ──
 export const setTactic = (p: Progress, t: Tactic): Progress => ({ ...p, moves: { ...cloneMoves(p.moves), tactic: t } });
 
 /** Sau trận: cộng thuần thục, trừ vật phẩm tiêu hao */
@@ -283,7 +275,20 @@ export function tickDeduce(c: Character, p: Progress, dt: number, doLog = true, 
   } else if (out.insightFor) {
     p.moves.insight[out.insightFor] = Math.min(DEDUCE_INSIGHT_MAX, (p.moves.insight[out.insightFor] ?? 0) + DEDUCE_INSIGHT);
   }
+  p.moves.lastDeduce = { hint: out.hint, learned: out.learned };
   if (doLog) log(p, out.hint);
+}
+
+/** Đã xem hộp kết quả suy diễn */
+export const dismissDeduce = (p: Progress): Progress => ({ ...p, moves: { ...p.moves, lastDeduce: null } });
+
+/**
+ * Tỉ lệ thành nếu tổ hợp đúng một sát chiêu (không lộ tổ hợp nào đúng): từ sát chiêu đúng chuyển mình (khó nhất) tới nhất chuyển (dễ nhất).
+ * Chưa tính linh cảm từ lần trước và Cổ trợ suy diễn.
+ */
+export function deduceChanceRange(c: Character, p: Progress, supportsChosen: number): [number, number] {
+  const at = (minRank: number) => deduceChance(c, p, { id: "", minRank, supports: Array(supportsChosen) } as unknown as KillerMoveDef, supportsChosen);
+  return [at(Math.max(1, p.rank)), at(1)];
 }
 
 export function cancelDeduce(p: Progress): Progress {

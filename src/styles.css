@@ -12889,11 +12889,6 @@ span.good-thumb {
   flex: none;
 }
 
-.cult-auto {
-  margin: 0;
-  font-size: 12.5px;
-}
-
 @media (min-width: 760px) {
   .cult-dock {
     flex-wrap: nowrap;
@@ -18854,4 +18849,284 @@ picture {
 @keyframes vscrollOpenR {
   from { transform: translateX(0); }
   to { transform: translateX(105%); }
+}
+
+/* Hộp xác nhận chi nguyên thạch */
+.confirm-btns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* Chọn đồ rơi sau trận với thú */
+.loot-list {
+  list-style: none;
+  margin: 8px 0;
+  padding: 0;
+  max-height: 50dvh;
+  overflow-y: auto;
+}
+.loot-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 2px;
+  border-bottom: 1px dashed var(--line);
+  cursor: pointer;
+}
+.loot-row input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.loot-name {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Ngăn nhân vật: trang Cổ trùng (dùng lại tab Cổ trùng ở nhà) */
+.xchar-tabs {
+  padding: 6px 12px 0;
+}
+.xbag-panel.xchar-panel.is-wide {
+  width: min(760px, 100vw);
+}
+.xchar-gutab {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  align-content: start;
+}
+
+/* Thanh tốc độ (lượt đánh) */
+.batb {
+  margin: 0 0 8px;
+}
+.batb-track {
+  position: relative;
+  height: 22px;
+  margin: 0 28px 0 4px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(15, 23, 42, .85), rgba(60, 48, 24, .85));
+  border: 1px solid rgba(201, 162, 74, .35);
+}
+.batb-goal {
+  position: absolute;
+  right: -2px;
+  top: -3px;
+  bottom: -3px;
+  width: 3px;
+  border-radius: 2px;
+  background: #d9b25a;
+}
+.batb-mark {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  max-width: 72px;
+  padding: 1px 6px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 10.5px;
+  font-weight: 700;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  background: rgba(10, 10, 14, .9);
+  transition: left 0.35s cubic-bezier(.22, 1, .36, 1);
+}
+.batb-mark.is-player {
+  color: #d9b25a;
+}
+.batb-mark.is-player:not(.is-mine) {
+  color: #a8c4d9;
+}
+.batb-mark.is-ally {
+  color: #8fb38a;
+}
+.batb-mark.is-enemy {
+  color: #e07a6c;
+}
+.batb-mark.is-acting {
+  box-shadow: 0 0 0 2px rgba(217, 178, 90, .55), 0 0 10px rgba(217, 178, 90, .7);
+}
+
+.batb-order {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  font-size: 11px;
+  opacity: 0.85;
+}
+.batb-pill {
+  font-style: normal;
+  padding: 1px 6px;
+  border-radius: 8px;
+  border: 1px solid currentColor;
+}
+.batb-pill.is-player {
+  color: #d9b25a;
+}
+.batb-pill.is-ally {
+  color: #8fb38a;
+}
+.batb-pill.is-enemy {
+  color: #d9776a;
+}
+
+/* Thú nô dịch đi theo: góc trái màn hình */
+.pet-dock {
+  position: fixed;
+  left: 8px;
+  top: calc(var(--chrome-h, 64px) + 8px);
+  z-index: 5; /* dưới thẻ sự kiện / bảng nổi */
+  display: grid;
+  gap: 4px;
+  width: 132px;
+  max-height: 40dvh;
+  overflow-y: auto;
+  pointer-events: auto;
+}
+.pet-dock-row {
+  display: grid;
+  gap: 2px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  background: rgba(244, 236, 220, .88);
+  border: 1px solid rgba(90, 74, 48, .3);
+  box-shadow: 0 2px 6px rgba(20, 15, 8, .18);
+  font-size: 11px;
+}
+.pet-dock-row b {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.pet-dock-row.is-down {
+  opacity: .5;
+}
+.pet-dock-bar {
+  display: block;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(0, 0, 0, .15);
+  overflow: hidden;
+}
+.pet-dock-bar > i {
+  display: block;
+  height: 100%;
+  background: #ad4336;
+}
+.pet-dock-bar.is-food > i {
+  background: #3f7a4a;
+}
+.pet-dock-row.is-hungry .pet-dock-bar.is-food > i {
+  background: #c08a2a;
+}
+
+/* Trận tổ đội: bảng cả tổ (chân dung, khí huyết, thú nô dịch) */
+.pb-board {
+  display: grid;
+  grid-template-columns: 1fr minmax(120px, 34%);
+  gap: 10px;
+  align-items: start;
+}
+.pb-team {
+  display: grid;
+  gap: 6px;
+}
+.pb-member {
+  padding: 6px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, .35);
+}
+.pb-member.is-me {
+  border-color: #8c7236;
+}
+.pb-member.is-acting {
+  box-shadow: 0 0 0 2px rgba(217, 178, 90, .55);
+}
+.pb-member.is-out {
+  opacity: .55;
+}
+.pb-who {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.pb-ava {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, .08);
+  border: 1px solid var(--line);
+}
+.pb-ava img {
+  width: 100%;
+  height: 150%;
+  object-fit: cover;
+  object-position: top;
+  align-self: start;
+}
+.pb-info {
+  flex: 1;
+  min-width: 0;
+}
+.pb-pets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+  padding-left: 48px;
+}
+.pb-pet {
+  width: 72px;
+}
+.pb-pet.is-down {
+  opacity: .4;
+}
+.pb-pet.is-wild .pb-pet-img {
+  filter: grayscale(.8);
+}
+.pb-pet-img {
+  display: grid;
+  place-items: center;
+  height: 34px;
+}
+.pb-pet-img img {
+  max-height: 34px;
+  max-width: 100%;
+  transform: scaleX(-1); /* ảnh thú quay trái: thú phe ta quay sang phải */
+}
+.pb-foe {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  text-align: center;
+}
+.pb-foe-img img {
+  max-height: 90px;
+  max-width: 100%;
+}
+.pb-atb {
+  margin: 8px 0 4px;
+}
+@media (max-width: 480px) {
+  .pb-board {
+    grid-template-columns: 1fr;
+  }
+  .pb-foe {
+    order: -1;
+  }
+  .pb-pets {
+    padding-left: 0;
+  }
 }

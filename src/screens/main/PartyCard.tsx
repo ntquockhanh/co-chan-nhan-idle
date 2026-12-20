@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Character, Progress } from "../../game/types";
-import { updateProgress } from "../../game/gameStore";
+import { confirmSpend, updateProgress } from "../../game/gameStore";
 import { playerTag, showWho, worldStore, type WorldStore } from "../../game/worldStore";
 import {
   approve, createParty, hire, hireCandidates, hireCount, hirePrice, kick, leave, myParty, partySize, reject, requestJoin, syncHires,
@@ -146,7 +146,7 @@ export default function PartyCard({ c, p }: { c: Character; p: Progress }) {
               <li key={h.id} className="inh-item row-between">
                 <span><b>{h.name}</b> <small className="muted">· {h.rank} chuyển</small></span>
                 <button className="btn btn-sm" disabled={busy || owned || p.nguyenThach < hirePrice(h.rank) || hireCount(party) >= HIRE_MAX_PER_PARTY || partySize(party) >= PARTY_MAX}
-                  onClick={() => run(async () => { const apply = await hire(store!, p, party.id, tag, h); updateProgress((_cc, pp) => apply(pp)); })}>
+                  onClick={() => confirmSpend(hirePrice(h.rank), `Thuê ${h.name} một ngày`, () => run(async () => { const apply = await hire(store!, p, party.id, tag, h); updateProgress((_cc, pp) => apply(pp)); }))}>
                   {owned ? "Đã thuê" : `Thuê · ◆ ${hirePrice(h.rank)}`}
                 </button>
               </li>

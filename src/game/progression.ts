@@ -47,11 +47,11 @@ import { regenPenalty, stipendPenalty } from "./tidePenalty";
 export const REGEN_FULL_SECONDS = 120;   // chân nguyên tự hồi đầy trong ~2 phút
 export const NURTURE_FULL_SECONDS = 40;  // ôn dưỡng tối đa: tiêu hết 1 không khiếu trong ~40 giây
 export const STONE_ESSENCE = 50;         // 1 viên nguyên thạch = 50 chân nguyên
-export const STONE_PER_SECOND = 1;       // hấp thu tối đa 1 viên/giây
-export const AUTO_STONE_BELOW = 0.5;     // tự hấp thu khi chân nguyên dưới 50%
 export const CRACK_HEAL_RATIO = 0.5;     // vết nứt tự lành bằng 50% tốc độ hồi chân nguyên
 export const STIPEND_INTERVAL = 60;      // bổng lộc phe phái mỗi 60 giây
 export const OFFLINE_CAP = 8 * 3600;     // tối đa 8 giờ tiến trình offline
+/** Game (người chơi chốt 2026-12-20): vắng mặt thì tính là bế quan, tiến độ ôn dưỡng / xung kích bằng nửa lúc online; không nhận bổng lộc (suối linh vẫn chảy) */
+export const OFFLINE_CULTIVATE_MULT = 0.5;
 const LOG_MAX = 40;
 
 export const ACTIVITY_LABEL: Record<Activity, string> = {
@@ -81,11 +81,11 @@ export const isMaxed = (p: Progress) => p.rank >= MAX_MORTAL_RANK && isAtPeak(p)
 export function newProgress(c: Character): Progress {
   const p: Progress = {
     rank: 1, stage: 0, tuVi: 0, crack: 0, chanNguyen: 0, nguyenThach: 0, materials: {},
-    activity: "nghi", useStones: false, stoneTimer: 0, // tự hấp thu nguyên thạch: mặc định tắt (người chơi chốt 2026-12-14)
+    activity: "nghi",
     exploreTimer: 0, stipendTimer: 0, totalExplores: 0, log: [], exploreLog: [],
     gu: [], items: {}, refiningUid: null, autoFeed: true,
     hp: 0, injured: false, healTimer: 0, deathCount: 0, lastDeath: null,
-    stamina: 0, autoExplore: true, autoFight: false, resumeExplore: false, pendingEvent: null, exploreForks: null, exploreMode: "tranh", quests: newQuestState(1, areaKeyOf(c)),
+    stamina: 0, autoExplore: true, autoFight: false, resumeExplore: false, pendingEvent: null, lootDrop: null, exploreForks: null, exploreMode: "tranh", quests: newQuestState(1, areaKeyOf(c)),
     trade: { bought: {}, bids: {}, auctionSession: null, sold: {}, listings: [] }, knownRecipes: [...DEFAULT_RECIPES],
     areaKey: areaKeyOf(c), exploreZone: defaultZoneId(areaKeyOf(c)), visitedZones: [defaultZoneId(areaKeyOf(c))], zoneTurns: 0, zoneFrom: null, track: null, travel: null, villageArrived: false, outing: null, traps: [], beastLore: {}, spawnClaims: [], soloAt: null, boonTurns: { key: "", n: 0 },
     mainQuest: { step: 0, counts: [], seen: false }, seenHelp: [], rocks: [], denOffer: null,
@@ -139,12 +139,11 @@ function pushLog(p: Progress, msg: string) {
 
 export interface TickSummary extends ExploreSummary {
   nurtured: number;     // chân nguyên đã ôn dưỡng / xung kích
-  stonesUsed: number;
   stagesGained: number;
   ranksGained: number;
 }
 export const emptySummary = (): TickSummary => ({
-  nurtured: 0, stonesUsed: 0, nguyenThach: 0, explores: 0, materials: {}, stagesGained: 0, ranksGained: 0,
+  nurtured: 0, nguyenThach: 0, explores: 0, materials: {}, stagesGained: 0, ranksGained: 0,
   items: {}, wildGu: 0, pendingEvent: null,
 });
 
@@ -155,40 +154,27 @@ export function absorbStone(c: Character, p: Progress): Progress {
   return { ...p, nguyenThach: p.nguyenThach - 1, chanNguyen: Math.min(cap, p.chanNguyen + STONE_ESSENCE) };
 }
 
-/** Một bước mô phỏng (đột biến `p`). Dùng chung cho vòng lặp online và offline. */
-export function tickMut(c: Character, p: Progress, dt: number, sum: TickSummary, log = true) {
-  let cap = capacityOf(c, p);
+/** Một bước mô phỏng (đột biến `p`). Dùng chung cho vòng lặp online và offline.
+ *  `offline`: bế quan không tự xuất quan khi cạn chân nguyên, tiến độ × OFFLINE_CULTIVATE_MULT, không nhận bổng lộc. */
+export function tickMut(c: Character, p: Progress, dt: number, sum: TickSummary, log = true, offline = false) {
+  const cap = capacityOf(c, p);
 
   // 1. Chân nguyên tự hồi (mọi hoạt động)
   p.chanNguyen = Math.min(cap, p.chanNguyen + regenOf(c, p) * regenPenalty(p) * springMult(p) * dt);
   tickWellspring(p, dt);
   tickLecture(p, dt);
 
-  // Hấp thu nguyên thạch bổ sung chân nguyên (khi tu luyện hoặc luyện hóa Cổ — cần tập trung)
-  const useStones = () => {
-    if (!p.useStones) return;
-    p.stoneTimer = Math.min(p.stoneTimer + dt * STONE_PER_SECOND, Math.max(1, dt * STONE_PER_SECOND));
-    while (p.stoneTimer >= 1 && p.nguyenThach >= 1 && p.chanNguyen < cap * AUTO_STONE_BELOW) {
-      p.stoneTimer -= 1;
-      p.nguyenThach -= 1;
-      p.chanNguyen = Math.min(cap, p.chanNguyen + STONE_ESSENCE);
-      sum.stonesUsed += 1;
-    }
-  };
-
   // 2. Hoạt động hiện tại
   if (p.activity === "tu-luyen") {
-    // 2a. Hấp thu nguyên thạch bổ sung chân nguyên
-    useStones();
-
     if (!isMaxed(p)) {
+      const mult = offline ? OFFLINE_CULTIVATE_MULT : 1;
       // 2b. Tiêu chân nguyên ôn dưỡng khiếu bích (hoặc xung kích nếu đã ở đỉnh phong); Cổ tu luyện tăng tốc
       const use = Math.min(cultivateRateOf(c, p) * dt, p.chanNguyen);
       p.chanNguyen -= use;
-      sum.nurtured += use;
+      sum.nurtured += use * mult;
 
       if (!isAtPeak(p)) {
-        p.tuVi += use;
+        p.tuVi += use * mult;
         let req = wallRequired(p.rank, p.stage);
         while (p.tuVi >= req && p.stage < STAGES.length - 1) {
           p.tuVi -= req;
@@ -206,20 +192,19 @@ export function tickMut(c: Character, p: Progress, dt: number, sum: TickSummary,
         }
       } else {
         // xung kích: vết nứt tăng theo chân nguyên dồn vào, nhưng tự lành dần
-        p.crack = Math.max(0, p.crack + use - crackHealOf(c, p) * dt);
+        p.crack = Math.max(0, p.crack + (use - crackHealOf(c, p) * dt) * mult);
         if (p.crack >= crackRequired(p.rank)) {
           p.rank += 1;
           p.stage = 0;
           p.tuVi = 0;
           p.crack = 0;
           sum.ranksGained += 1;
-          cap = capacityOf(c, p);
           if (log) pushLog(p, `Tinh bích vỡ tan! Đột phá thành Cổ Sư chuyển ${p.rank}.`);
           grantVitalRecipe(p, log);
         }
       }
-      // 2c. Cạn chân nguyên (và không còn nguyên thạch để hấp thu) → tự xuất quan nghỉ ngơi
-      if (p.chanNguyen < 0.5 && !(p.useStones && p.nguyenThach >= 1)) {
+      // 2c. Cạn chân nguyên → tự xuất quan nghỉ ngơi (offline thì ngồi tiếp, ôn dưỡng bằng chân nguyên tự hồi)
+      if (p.chanNguyen < 0.5 && !offline) {
         p.activity = "nghi";
         if (log) pushLog(p, "Chân nguyên cạn kiệt — xuất quan nghỉ ngơi để hồi phục.");
       }
@@ -239,13 +224,13 @@ export function tickMut(c: Character, p: Progress, dt: number, sum: TickSummary,
   // chuyến đi có mục tiêu: đổi chỗ thì bỏ; xong sự kiện ở chặng cuối thì kết thúc chuyến
   if (p.outing && !outingHere(p)) p.outing = null;
   settleOuting(p);
-  if (p.activity === "tham-hiem" && !p.pendingEvent) {
+  if (p.activity === "tham-hiem" && !p.pendingEvent && !p.lootDrop) {
     // Kiểm tra cạn thể lực ngay lập tức, tránh đếm ngược vô nghĩa rồi mới dừng
     if (!stopIfExhausted(p, log)) {
       // Thám hiểm: mỗi lượt tiêu thể lực, rút một sự kiện ngẫu nhiên (không phát nguyên thạch trực tiếp)
       p.exploreTimer += dt;
       const weights = resourceWeights(c);
-      while (p.exploreTimer >= EXPLORE_INTERVAL && p.activity === "tham-hiem" && !p.pendingEvent) {
+      while (p.exploreTimer >= EXPLORE_INTERVAL && p.activity === "tham-hiem" && !p.pendingEvent && !p.lootDrop) {
         if (stopIfExhausted(p, log)) break;
         // tắt tự đi: đứng ở ngã rẽ chờ người chơi chọn lối (chooseFork)
         if (!p.autoExplore) { p.exploreTimer = EXPLORE_INTERVAL; ensureForks(p); break; }
@@ -263,14 +248,14 @@ export function tickMut(c: Character, p: Progress, dt: number, sum: TickSummary,
   tickPets(p, dt, ENEMIES, log);
 
   // 2c. Hệ Cổ: luyện hóa, độ no, độ bền
-  tickGu(p, dt, { nurtureMax: nurtureMaxOf(c, p), useStone: useStones, log });
+  tickGu(p, dt, { nurtureMax: nurtureMaxOf(c, p), log });
 
   // 2d. Khí huyết: hồi theo hoạt động, lành thương, Cổ trị liệu mọc lá; thể lực
   tickVitality(p, dt, log);
   tickStamina(p, dt, log);
 
-  // 3. Bổng lộc phe phái (luôn có)
-  p.stipendTimer += dt;
+  // 3. Bổng lộc phe phái (chỉ khi online)
+  if (!offline) p.stipendTimer += dt;
   while (p.stipendTimer >= STIPEND_INTERVAL) {
     p.stipendTimer -= STIPEND_INTERVAL;
     p.nguyenThach += p.rank * stipendPenalty(p);
@@ -294,7 +279,7 @@ export const clone = (p: Progress): Progress => ({
 
 /** Dừng thám hiểm ngay khi cạn thể lực: bật tự đi thì tạm nghỉ chờ hồi đầy, thủ công thì dừng hẳn về bản đồ */
 function stopIfExhausted(p: Progress, log: boolean): boolean {
-  if (p.activity !== "tham-hiem" || p.pendingEvent || p.outing?.done) return false;
+  if (p.activity !== "tham-hiem" || p.pendingEvent || p.lootDrop || p.outing?.done) return false;
   if (p.stamina >= zoneStamina(p)) return false;
   p.exploreTimer = 0;
   p.activity = "nghi";
@@ -324,21 +309,29 @@ export function tick(c: Character, p: Progress, dt: number): Progress {
   return next;
 }
 
-/** Tiến trình offline: mô phỏng theo bước 1 giây, tối đa OFFLINE_CAP, giữ nguyên hoạt động đang làm */
+/** Tiến trình offline: mô phỏng theo bước 1 giây, tối đa OFFLINE_CAP. Vắng mặt tính là bế quan tu luyện
+ *  (đang suy diễn / đang đi đường thì làm xong việc đó trước rồi mới vào bế quan). */
 export function simulateOffline(c: Character, p: Progress, seconds: number) {
   const total = Math.min(Math.max(0, Math.floor(seconds)), OFFLINE_CAP);
   const next = clone(p);
   const sum = emptySummary();
-  for (let i = 0; i < total; i++) tickMut(c, next, 1, sum, false);
+  for (let i = 0; i < total; i++) {
+    if (next.activity !== "tu-luyen" && next.activity !== "suy-dien" && !next.travel && !isMaxed(next)) {
+      next.activity = "tu-luyen";
+      next.refiningUid = null;
+      next.exploreTimer = 0;
+      next.resumeExplore = false;
+    }
+    tickMut(c, next, 1, sum, false, true);
+  }
   questTick(next);
   settleAuctions(next);
   settleListings(next);
   pruneBought(next);
   if (total > 0) {
-    const parts = [`${ACTIVITY_LABEL[p.activity]} ${formatDuration(total)}`];
+    const parts = [`Vắng mặt ${formatDuration(total)}, tính là bế quan (tốc độ ${Math.round(OFFLINE_CULTIVATE_MULT * 100)}%)`];
     if (sum.ranksGained) parts.push(`đột phá ${sum.ranksGained} đại cảnh giới`);
     else if (sum.stagesGained) parts.push(`tăng ${sum.stagesGained} tiểu cảnh giới`);
-    if (sum.stonesUsed) parts.push(`hấp thu ${sum.stonesUsed} nguyên thạch`);
     if (sum.nguyenThach) parts.push(`+${sum.nguyenThach} nguyên thạch`);
     if (sum.explores) parts.push(`thám hiểm ${sum.explores} lượt`);
     if (sum.pendingEvent) parts.push("gặp sự kiện đang chờ quyết định");

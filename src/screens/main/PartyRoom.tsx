@@ -5,11 +5,13 @@ import type { WorldStore } from "../../game/worldStore";
 import { addToChest, bundleEmpty, bundleText, type Party } from "../../game/party";
 import {
   ackRoom, beatRoom, claimHostLoss, fightKey, joinRoom, leaveRoom, markBanked, nextRoom, openRoom, publishRoom, roomIdOf, roomLive, startRoom, submitAct, takePending, watchRoom,
-  BEAT_MS, HOST_TIMEOUT_MS, RoomHost, type Room,
+  BEAT_MS, HOST_TIMEOUT_MS, RoomHost, type Room, type RoomSeat,
 } from "../../game/partyRoom";
 import { PARTY_KINDS, type FightInfo } from "../../game/partyKinds";
 import { updateProgress } from "../../game/gameStore";
 import { ActionPanel, HpBar, describe, statusText } from "./ManualBattle";
+import { CHAR_ART } from "../../data/charArt";
+import { BEAST_ART } from "../../data/beastArt";
 
 /** Một lần quét vòng chủ phòng (áp hành động, kiểm hết giờ) */
 const HOST_TICK_MS = 1000;
@@ -204,28 +206,64 @@ export default function PartyRoom({ store, party, c, p, tag, onFinish }: {
   return (
     <div className="modal-backdrop">
       <div className="modal manual-battle" role="dialog" aria-label={`Trận tổ đội với ${room.enemy.name}`}>
-        <div className="mb-sides">
-          <div className="mb-side">
-            {(st?.seats ?? []).map((s) => (
-              <div key={s.tag}>
-                <small><b>{s.name}</b>{s.tag === tag ? " (ta)" : ""}{done ? "" : s.done ? " · rời trận" : s.waiting ? " · đang chọn" : " · xong lượt"}</small>
-                <HpBar hp={s.hp} max={s.maxHp} color="#4d6a5c" />
-              </div>
-            ))}
-            {panel && <small className="muted">Chân nguyên {Math.round(panel.essence)}/{Math.round(panel.cap)} · tâm lực {Math.round(panel.tam)}/{panel.tamMax}</small>}
-            {panel && statusText(panel.player.st) && <small className="mb-status">{statusText(panel.player.st)}</small>}
+        {/* Cả tổ: chân dung, khí huyết từng người và thú nô dịch của họ; bên phải là địch */}
+        <div className="pb-board">
+          <div className="pb-team">
+            {(st?.seats ?? []).map((s) => {
+              const seat: RoomSeat | undefined = room.seats.find((x: RoomSeat) => x.tag === s.tag);
+              const pn = st?.panels?.[s.tag];
+              const art = seat ? CHAR_ART[seat.c.gender]?.stand.src : undefined;
+              return (
+                <div key={s.tag} className={`pb-member${s.tag === tag ? " is-me" : ""}${s.waiting && !done ? " is-acting" : ""}${s.done && !done ? " is-out" : ""}`}>
+                  <div className="pb-who">
+                    <span className="pb-ava">{art ? <img src={art} alt="" draggable={false} /> : <b>{s.name[0]}</b>}</span>
+                    <div className="pb-info">
+                      <small><b>{s.name}</b>{s.tag === tag ? " (ta)" : ""}{done ? "" : s.done ? " · rời trận" : s.waiting ? " · tới lượt" : ""}</small>
+                      <HpBar hp={s.hp} max={s.maxHp} shield={pn?.player.shield} color="#4d6a5c" />
+                      {pn && statusText(pn.player.st) && <small className="mb-status">{statusText(pn.player.st)}</small>}
+                    </div>
+                  </div>
+                  {(pn?.allies.length ?? 0) > 0 && (
+                    <div className="pb-pets">
+                      {pn!.allies.map((a, i) => (
+                        <div key={i} className={`pb-pet${a.hp <= 0 ? " is-down" : ""}${a.controlled ? "" : " is-wild"}`} title={`${a.name}${a.controlled ? "" : " · không nghe lệnh"}`}>
+                          <span className="pb-pet-img">{BEAST_ART[a.enemyId] ? <img src={BEAST_ART[a.enemyId].src} alt="" draggable={false} /> : <b>{a.name[0]}</b>}</span>
+                          <HpBar hp={a.hp} max={a.maxHp} color="#8a6a3a" />
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+            {panel && <small className="muted">Ta: chân nguyên {Math.round(panel.essence)}/{Math.round(panel.cap)} · tâm lực {Math.round(panel.tam)}/{panel.tamMax}</small>}
             {panel?.fuse?.on && <small className="mb-status">Đang hợp hồn{panel.fuse.leaving > 0 ? ` · tách sau ${panel.fuse.leaving} lượt` : ""}</small>}
           </div>
-          <div className="mb-side right">
+          <div className="pb-foe">
             {st && <>
+              <span className="pb-foe-img">{BEAST_ART[room.enemy.id] ? <img src={BEAST_ART[room.enemy.id].src} alt="" draggable={false} /> : null}</span>
               <b>{st.enemy.king ? "♛ " : ""}{st.enemy.name}</b>
               <HpBar hp={st.enemy.hp} max={st.enemy.maxHp} shield={st.enemy.shield} color="#ad4336" />
               <small className="muted">Chuyển {st.enemy.rank} · {st.enemy.skill}</small>
               {statusText(st.enemy.st) && <small className="mb-status">{statusText(st.enemy.st)}</small>}
-              {!done && <small className={left <= 5 ? "error" : "muted"}>Lượt {st.round + 1} · còn {left} giây</small>}
+              {!done && <small className={left <= 5 ? "error" : "muted"}>Lượt địch {st.round + 1} · còn {left} giây</small>}
             </>}
           </div>
         </div>
+        {/* thanh tốc độ chung của cả trận */}
+        {panel && !done && (
+          <div className="batb pb-atb" aria-label="Thanh tốc độ">
+            <div className="batb-track">
+              {panel.atb.track.map((m, i) => (
+                <span key={i} className={`batb-mark is-${m.side}${m.mine ? " is-mine" : ""}${m.acting ? " is-acting" : ""}`}
+                  style={{ left: `${m.pct * 100}%`, zIndex: m.acting ? 3 : m.side === "enemy" ? 2 : 1 }} title={`${m.name}: ${Math.round(m.pct * 100)}%`}>
+                  {m.side === "player" && m.mine ? "Ta" : m.name.split(" ").slice(-1)[0]}
+                </span>
+              ))}
+              <i className="batb-goal" aria-hidden="true" />
+            </div>
+          </div>
+        )}
         <div className="mb-log">
           {!st && <p className="muted small">Đang dựng trận…</p>}
           {lines.map((l, i) => <p key={i} className="small">{l}</p>)}

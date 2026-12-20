@@ -10,7 +10,7 @@ import { weekKey } from "../../game/clanVault";
 import { buyPass, caveGu, copyRecipe, libraryOpen, libraryRecipes, recipeCost, recipeKnown, takeFromCave, viewRank } from "../../game/secretGround";
 import { enterSpring, leaveSpring, springActive, springLeft } from "../../game/spring";
 import { setActivity } from "../../game/progression";
-import { updateProgress } from "../../game/gameStore";
+import { confirmSpend, updateProgress } from "../../game/gameStore";
 import CodexArt from "./CodexArt";
 import GoodThumb from "./GoodThumb";
 import { Countdown, HelpTip, Stat, fmtLeft } from "./Help";
@@ -111,7 +111,7 @@ function Library({ c, p }: { c: Character; p: Progress }) {
               <span className="shop-name"><b>{r.name}</b><small className="muted"> {RANK_NAMES[r.minRank]}</small></span>
               <span className="row-gap">
                 {known ? <span className="small muted">Đã có</span> : <>
-                  <button className="btn btn-sm" disabled={p.nguyenThach < cost} onClick={() => updateProgress((cc, pp) => copyRecipe(cc, pp, r.id, "stones"))}>◆ {cost}</button>
+                  <button className="btn btn-sm" disabled={p.nguyenThach < cost} onClick={() => confirmSpend(cost, `Chép Cổ phương ${r.name}`, () => updateProgress((cc, pp) => copyRecipe(cc, pp, r.id, "stones")))}>◆ {cost}</button>
                   <button className="btn btn-sm" disabled={p.clan.contrib < cost} onClick={() => updateProgress((cc, pp) => copyRecipe(cc, pp, r.id, "contrib"))}>{cost} cống hiến</button>
                 </>}
               </span>

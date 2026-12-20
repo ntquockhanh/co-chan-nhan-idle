@@ -16,6 +16,7 @@ import { rollClue } from "./inheritance";
 import { applyPathXp } from "./paths";
 import { addPet, applyPetHp, beastStats, enslaveChance, enslaveCheck } from "./noDao";
 import { applyWear, cloneGuState, newGu } from "./guSystem";
+import { dropLoot } from "./loot";
 import { applyMoveUses, fieldBonus } from "./killerMoves";
 import { KILLER_MOVES, MOVE_BY_ID, bookId } from "../data/killerMoves";
 import { questOnExplore, questOnKill } from "./questBoard";
@@ -360,28 +361,31 @@ export function resolveEvent(c: Character, p0: Progress, choiceId: string, rand:
           outcome = "win";
           break;
         }
+        // đồ rơi ra chờ người chơi chọn (game/loot.ts); nguyên thạch vào túi ngay
         const got: string[] = [];
+        const items: Record<string, number> = {}, mats: Record<string, number> = {}, wild: string[] = [];
+        const bump = (box: Record<string, number>, id: string, n: number) => { box[id] = (box[id] ?? 0) + n; };
         if (tideClock(villageOf(c.factionId)).phase !== "binh" && (enemy.id === "dien-lang" || enemy.id === "dung-dien-lang")) {
           const eye = enemy.id === "dien-lang" ? EYE_ITEM : EYE_BOLD_ITEM;
-          addItem(p, null, eye, 1); got.push(`${ITEMS[eye].name} ×1`);
+          bump(items, eye, 1); got.push(`${ITEMS[eye].name} ×1`);
         }
         const meat = randInt(1, 2, rand) * (pe.king ? 3 : 1);
-        addItem(p, null, "thit-thu", meat); got.push(`Thịt thú ×${meat}`);
-        for (const d of BEAST_LOOT[enemy.id] ?? []) if (rand() < Math.min(1, d.chance * (pe.king ? 3 : 1))) { addMat(p, null, d.id, 1); got.push(`${d.name} ×1`); }
-        if (pe.king && enemy.rank >= 3 && rand() < KING_EYE_CHANCE) { addMat(p, null, "mat-bach-thu-vuong", 1); got.push("Mắt Bách Thú Vương ×1"); }
+        bump(items, "thit-thu", meat); got.push(`Thịt thú ×${meat}`);
+        for (const d of BEAST_LOOT[enemy.id] ?? []) if (rand() < Math.min(1, d.chance * (pe.king ? 3 : 1))) { bump(mats, d.id, 1); got.push(`${d.name} ×1`); }
+        if (pe.king && enemy.rank >= 3 && rand() < KING_EYE_CHANCE) { bump(mats, "mat-bach-thu-vuong", 1); got.push("Mắt Bách Thú Vương ×1"); }
         // bầy sói: nhặt thêm từ những con Điện Lang bị hạ
         const fromPack: Record<string, number> = {};
         for (let i = 0; i < (pe.pack ?? 0); i++) for (const d of BEAST_LOOT[packMember(enemy.id) ?? enemy.id] ?? []) if (rand() < d.chance * 0.5) fromPack[d.id] = (fromPack[d.id] ?? 0) + 1;
-        for (const [id, n] of Object.entries(fromPack)) { addMat(p, null, id, n); got.push(`${lootName(id)} ×${n}`); }
+        for (const [id, n] of Object.entries(fromPack)) { bump(mats, id, n); got.push(`${lootName(id)} ×${n}`); }
         // thú chết, dã Cổ ký sinh bay tán loạn — nhanh tay thì bắt được một con (chưa luyện hóa)
         if (pe.wildGu?.length && rand() < WILD_GU_CAPTURE) {
           const id = pe.wildGu[Math.floor(rand() * pe.wildGu.length)];
-          p.gu.push(newGu(id, "hoang", p.rank));
-          got.push(`bắt được dã Cổ ${GU_GAME[id].name}`);
+          wild.push(id);
+          got.push(`dã Cổ ${GU_GAME[id].name}`);
         }
-        const stones = pe.king ? randInt(enemy.reward[0], enemy.reward[1], rand) : 0;
-        if (stones) { p.nguyenThach += stones; got.push(`${stones} nguyên thạch`); }
-        msg = `${tame ? "Thu phục thất bại, đành hạ" : "Hạ"} ${enemy.name} (khí huyết ${r.startHp} → ${r.hpAfter}). Thu: ${got.join(", ")}.${movesText(r)}`;
+        dropLoot(p, `Hạ ${enemy.name}`, { items, materials: mats, gu: wild });
+        // nguyên tác: thú không mang nguyên thạch (nguyên thạch đào từ mỏ) → thú vương không rơi nguyên thạch (người chơi chốt 2026-12-20)
+        msg = `${tame ? "Thu phục thất bại, đành hạ" : "Hạ"} ${enemy.name} (khí huyết ${r.startHp} → ${r.hpAfter}). Rơi: ${got.join(", ")} — chọn món muốn lấy.${movesText(r)}`;
         outcome = "win";
       } else if (r.outcome === "death") {
         p = deathHome(c, dieAndRevive(p, `bị ${enemy.name} giết`, rand, true));
@@ -448,7 +452,7 @@ export function resolveEvent(c: Character, p0: Progress, choiceId: string, rand:
       else { hurt(p, 0.15); msg = "Bị bầy khỉ phát hiện, −15% khí huyết."; settleHp(c, p, "bị bầy khỉ đánh"); }
       break;
     case "tan-tu:nop": {
-      const n = Math.min(Math.floor(p.nguyenThach * 0.2), 30 * p.rank);
+      const n = tollOf(p);
       p.nguyenThach -= n;
       msg = `Nộp ${n} nguyên thạch lộ phí.`;
       break;
@@ -476,6 +480,9 @@ function movesText(r: { moveUses: Record<string, { ok: number; fail: number }> }
   const parts = Object.entries(r.moveUses).map(([id, u]) => `${MOVE_BY_ID[id]?.name ?? id} ×${u.ok + u.fail}${u.fail ? ` (${u.fail} thất bại)` : ""}`);
   return parts.length ? ` Sát chiêu: ${parts.join(", ")}.` : "";
 }
+
+/** Lộ phí nộp cho tán tu chặn đường: 20% nguyên thạch mang theo, tối đa 30 × chuyển */
+export const tollOf = (p: Progress) => Math.min(Math.floor(p.nguyenThach * 0.2), 30 * p.rank);
 
 /** Có dùng được lựa chọn cần Cổ / sức này không */
 export function canUseObstacle(p: Progress, need: ObstacleNeed | undefined): boolean {

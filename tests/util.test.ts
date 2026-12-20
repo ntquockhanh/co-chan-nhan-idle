@@ -39,7 +39,7 @@ const s0 = cnt(p); p.gu = [inst("Liễm Tức Cổ")]; const s1 = cnt(p);
 ok(s1 < s0, `D: gặp thú mạnh hơn ${s0.toFixed(2)} → ${s1.toFixed(2)}`);
 // E + bomb
 p = base(); p.gu = [inst("Quang Lan Cổ"), { ...inst("Tuyết Cầu Cổ") }]; p.items = { "tieu-loi-tho-dau": 1 }; p.chanNguyen = 99999;
-const e = { ...ENEMIES.find((x) => x.id === "cuong-dien-lang")! };
+const e = { ...ENEMIES.find((x) => x.id === "cuong-dien-lang")!, speed: 6 }; // cùng tốc độ: chỉ thử Cổ khống chế, không thử thanh tốc độ
 const br = simulateBattle(c, p, e);
 const txt = JSON.stringify(br.events);
 ok(/Tiêu Lôi Thổ Đậu/.test(txt), "bom ném mở màn");
@@ -54,7 +54,7 @@ const s = startDeduce(p, core.uid, []);
 ok(s.moves.deduce?.bonus === 0.1 && !s.gu.some((g: any) => g.uid === lq.uid), "F: Linh Quang cộng 10% rồi mất");
 // G
 p = base(); const mom = inst("Tiêu Lôi Thổ Đậu Mẫu Cổ"); p.gu = [mom];
-tickGu(p, 12 * 3600, { nurtureMax: 0, useStone: () => {}, log: false } as any);
+tickGu(p, 12 * 3600, { nurtureMax: 0, log: false });
 ok(p.items["tieu-loi-tho-dau"] === 1, "G: 12 giờ kết 1 quả");
 // chợ thành + đi lại
 p = base(); ok(travelBlock(c, p, "thuong-doi") === null, "đi được khi tam chuyển");

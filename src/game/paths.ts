@@ -52,14 +52,20 @@ export function linkMult(p: Progress, path: PathId) {
   return 1 + LINK_BONUS * Math.max(0, best - mine);
 }
 
+/** Hệ số lĩnh ngộ thực nhận: lưu phái phụ × XP_SIDE_PATH_MULT, lưu phái liên quan đã cao thì được cộng (linkMult) */
+export const pathXpMult = (p: Progress, path: PathId) => {
+  const main = mainPath(p);
+  return (main && main !== path ? XP_SIDE_PATH_MULT : 1) * linkMult(p, path);
+};
+/** Số lĩnh ngộ thực nhận (làm tròn) — để giao diện, nhật ký hiện đúng số */
+export const pathXpGain = (p: Progress, path: PathId, amount: number) => Math.round(amount * pathXpMult(p, path));
+
 /** Cộng điểm lĩnh ngộ (đột biến p, sao chép paths trước khi sửa). Đường thường chỉ tới Chuẩn đại sư. */
 export function gainPathXp(p: Progress, path: PathId | null | undefined, amount: number, doLog = true) {
   if (!path || amount <= 0 || !p.paths) return;
   const lv = realmOf(p, path);
   if (lv >= NORMAL_REALM_CAP) return; // đường thường đã chạm trần
-  const main = mainPath(p);
-  const mult = (main && main !== path ? XP_SIDE_PATH_MULT : 1) * linkMult(p, path);
-  const xp = Math.min(XP_TO_QUASI_MASTER, xpOf(p, path) + amount * mult);
+  const xp = Math.min(XP_TO_QUASI_MASTER, xpOf(p, path) + amount * pathXpMult(p, path));
   p.paths = { ...p.paths, xp: { ...p.paths.xp, [path]: xp }, realm: { ...p.paths.realm } };
   if (xp >= XP_TO_QUASI_MASTER && lv < NORMAL_REALM_CAP) {
     p.paths.realm[path] = NORMAL_REALM_CAP;

@@ -34,29 +34,39 @@ const gau = { ...ENEMIES.find((e) => e.id === "gau-nui")!, hp: 3000, atk: 3 };
   const host = new RoomHost(r);
   host.step(r, t); await publishRoom(store, id, host, t);
   r = (await store.get("room", id)) as any as Room;
-  ok(r.state!.seats.length === 2 && r.state!.seats.every((s) => s.waiting), "2 người tham chiến, đều chờ");
+  // thanh tốc độ: mỗi lúc một người tới lượt, mỗi lượt có hạn riêng
+  const who = () => r.state!.seats.findIndex((x) => x.waiting);
+  ok(r.state!.seats.length === 2 && r.state!.seats.filter((x) => x.waiting).length === 1, "2 người tham chiến, một người tới lượt");
   ok(r.state!.deadline === t + TURN_MS, "hạn lượt 30 giây");
-  // Giáp đánh; Ất chưa
-  await submitAct(store, id, A.tag, { type: "fist" }, true);
+  const P = [A, B];
+  // người tới lượt đánh xong → tới lượt người kia (hoặc gấu rồi tới người kia), hạn giờ mới
+  const first = who();
+  await submitAct(store, id, P[first].tag, { type: "fist" }, true);
   r = (await store.get("room", id)) as any; host.step(r, t + 1000); await publishRoom(store, id, host, t + 1000);
   r = (await store.get("room", id)) as any;
-  ok(!r.state!.seats[0].waiting && r.state!.seats[1].waiting && r.state!.round === 0, "Giáp xong lượt, chờ Ất");
-  await beatRoom(store, id, B.tag, t + 2000);
+  const second = who();
+  ok(second >= 0 && r.state!.deadline === t + 1000 + TURN_MS, "xong lượt → người tiếp theo tới lượt, có hạn mới");
+  await beatRoom(store, id, P[second].tag, t + 2000);
   r = (await store.get("room", id)) as any; host.step(r, t + 10_000);
-  ok(host.s.waiting(1), "Ất còn kết nối, chưa hết giờ → vẫn chờ");
-  host.step(r, t + TURN_MS + 1);
-  ok(host.s.round() === 1, "hết 30 giây → Ất tự đánh, địch ra tay, sang lượt 2");
-  await publishRoom(store, id, host, t + TURN_MS + 1); r = (await store.get("room", id)) as any;
-  ok(r.state!.deadline === t + TURN_MS + 1 + TURN_MS, "lượt mới có hạn mới");
-  // Ất rớt mạng: im lặng quá 15 giây → tự đánh ngay khi Giáp xong
-  const t2 = t + TURN_MS + 2000;
-  await submitAct(store, id, A.tag, { type: "fist" }, true);
-  r = (await store.get("room", id)) as any; host.step(r, t2 + MEMBER_STALE_MS);
-  ok(host.s.round() === 2, "Ất rớt mạng → tự đánh ngay, không chờ hết giờ");
+  ok(host.s.waiting(second), "còn kết nối, chưa hết giờ → vẫn chờ");
+  const turn0 = host.s.turn();
+  host.step(r, t + 1000 + TURN_MS + 1);
+  ok(host.s.turn() > turn0, "hết 30 giây → tự đánh, sang lượt sau");
+  await publishRoom(store, id, host, t + 1000 + TURN_MS + 1); r = (await store.get("room", id)) as any;
+  ok(r.state!.deadline === t + 1000 + TURN_MS + 1 + TURN_MS, "lượt mới có hạn mới");
+  // Ất rớt mạng: im lặng quá 15 giây → tới lượt Ất là tự đánh ngay (Giáp là chủ phòng, không tính rớt)
+  const t2 = t + 2000 + MEMBER_STALE_MS + 1;
+  let neverWaitsB = true;
+  for (let k = 0; k < 8 && !host.done(); k++) {
+    if (host.s.waiting(0)) await submitAct(store, id, A.tag, { type: "fist" }, true);
+    r = (await store.get("room", id)) as any; host.step(r, t2 + k);
+    if (host.s.waiting(1)) neverWaitsB = false;
+  }
+  ok(neverWaitsB, "Ất rớt mạng → tới lượt tự đánh ngay, không chờ hết giờ");
   // hành động cũ không bị áp lại
-  const rd = host.s.round(); host.step(r, t2 + MEMBER_STALE_MS + 1); ok(host.s.round() === rd, "hành động đã xử lý không áp lại");
+  const rd = host.s.turn(); host.step(r, t2 + 8); ok(host.s.turn() === rd, "hành động đã xử lý không áp lại");
   // đánh tới hết
-  let now = t2 + MEMBER_STALE_MS;
+  let now = t2 + 8;
   for (let k = 0; k < 200 && !host.done(); k++) { now += TURN_MS; host.step((await store.get("room", id)) as any, now); }
   await publishRoom(store, id, host, now); r = (await store.get("room", id)) as any;
   ok(r.status === "done" && r.result && Object.keys(r.result.seats).length === 2, `xong trận: ${r.result?.outcome}, nguyên thạch ${r.result?.reward}`);

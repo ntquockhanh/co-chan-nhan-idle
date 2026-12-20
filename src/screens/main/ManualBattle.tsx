@@ -347,6 +347,23 @@ export default function ManualBattle({ c, p, enemy, onFinish, onCancel, auto = f
 
         {/* Sân đấu chính: 2 bảng chỉ số trên + sân diễn canvas ở giữa */}
         <div className="bdark-arena">
+          {/* Thanh tốc độ chung: mọi bên chạy trên một thanh, ai chạm đích (phải) thì tới lượt */}
+          <div className="batb" aria-label="Thanh tốc độ">
+            <div className="batb-track">
+              {v.atb.track.map((m, i) => (
+                <span key={i} className={`batb-mark is-${m.side}${m.mine ? " is-mine" : ""}${m.acting ? " is-acting" : ""}`}
+                  style={{ left: `${m.pct * 100}%`, zIndex: m.acting ? 3 : m.side === "enemy" ? 2 : 1 }}
+                  title={`${m.name}: ${Math.round(m.pct * 100)}%`}>
+                  {m.side === "player" && m.mine ? "Ta" : m.name.split(" ").slice(-1)[0]}
+                </span>
+              ))}
+              <i className="batb-goal" aria-hidden="true" />
+            </div>
+            <div className="batb-order" aria-label="Thứ tự lượt sắp tới">
+              <span>Lượt tới:</span>
+              {v.atb.next.map((x, i) => <i key={i} className={`batb-pill is-${x.side}`}>{x.side === "player" && x.name === c.name ? "Ta" : x.name}</i>)}
+            </div>
+          </div>
           <div className="bdark-hud">
             {/* Bảng người chơi */}
             <div className="bdark-hud-card is-player">

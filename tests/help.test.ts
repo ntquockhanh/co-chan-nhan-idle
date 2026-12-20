@@ -26,8 +26,8 @@ for (const [id, lines] of Object.entries(FIRST_SCENES)) {
   ok(lines.length >= 1 && lines.length <= 3, `${id}: cảnh 1–3 lời`);
   ok(lines.every((l) => l.text.length <= 80 && (l.text.match(/[.!?…]/g) ?? []).length <= 2), `${id}: mỗi lời ngắn, ≤ 2 câu`);
 }
-// tự hấp thu nguyên thạch khi bế quan: có hướng dẫn, nhân vật mới mặc định tắt
-ok("tu-hap-thu" in HELP, "có hướng dẫn tự hấp thu nguyên thạch");
-ok(newProgress({ name: "Ất", gender: "nam", regionId: "nam-cuong", factionId: "co-nguyet", aptitude: { percent: 50 } } as any).useStones === false, "nhân vật mới: tự hấp thu mặc định tắt");
+// đã bỏ tự hấp thu nguyên thạch (2026-12-20): nhân vật mới không còn trường useStones
+ok("hap-thu" in HELP && !("tu-hap-thu" in HELP), "có hướng dẫn hấp thu nguyên thạch (đã bỏ tự hấp thu)");
+ok(newProgress({ name: "Ất", gender: "nam", regionId: "nam-cuong", factionId: "co-nguyet", aptitude: { percent: 50 } } as any).useStones === undefined, "nhân vật mới: không còn tự hấp thu");
 console.log(fail ? `${fail} LỖI` : "help: qua hết");
 if (fail) process.exit(1);

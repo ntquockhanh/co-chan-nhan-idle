@@ -18,7 +18,7 @@ for (let i = 0; i < 300; i++) {
   const q: any = newProgress(c); q.rank = 5; q.body = { hp: 800, str: 100, def: 50, speed: 30 }; q.hp = 999; q.chanNguyen = 1e6;
   q.pendingEvent = { id: "da-thu", enemyId: "dien-lang", king: true, wildGu: ["moonlight-gu"] };
   const n0 = q.gu.length; const out = resolveEvent(c, q, "danh");
-  if (out.progress.gu.length > n0) caught++;
+  if ((out.progress.lootDrop?.gu.length ?? 0) > 0 && out.progress.gu.length === n0) caught++;
 }
 ok(caught > 50 && caught < 130, `bắt được dã Cổ ~30%: ${caught}/300`);
 console.log(fail ? fail + " LỖI" : "TẤT CẢ OK"); process.exit(fail ? 1 : 0);

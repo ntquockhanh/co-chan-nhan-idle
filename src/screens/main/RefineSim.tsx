@@ -7,7 +7,8 @@ import { guArtSrcs } from "../../data/art";
 import { rfAct, rfBegin, rfStart, rfTick, rfWarning, rfWill, settleRefine, type RfState } from "../../game/refineSim";
 import { defOf } from "../../game/guSystem";
 import { capacityOf, nurtureMaxOf } from "../../game/progression";
-import { persist, updateProgress } from "../../game/gameStore";
+import { confirmSpend, persist, spendAsk, updateProgress } from "../../game/gameStore";
+import { useStore } from "../../game/store";
 import { hasSeenHelp, markHelpSeen } from "../../game/help";
 import CodexArt from "./CodexArt";
 import { Coach, HelpTip, type CoachStep } from "./Help";
@@ -38,12 +39,15 @@ export default function RefineSim({ c, p, g, onClose }: { c: Character; p: Progr
   const box = useRef<HTMLDivElement>(null);
   const coaching = phase === "play" && !hasSeenHelp(p, "luyen-hoa-cd");
   const coachDone = useCallback(() => updateProgress((_c, pp) => markHelpSeen(pp, "luyen-hoa-cd")), []);
+  // hộp hỏi chi nguyên thạch đang mở thì tạm dừng; lượt này đã đồng ý hút một lần thì không hỏi lại
+  const asking = useStore(spendAsk) != null;
+  const [hutOk, setHutOk] = useState(false);
 
   useEffect(() => {
-    if (phase !== "play" || coaching) return;
+    if (phase !== "play" || coaching || asking) return;
     const id = setInterval(() => setS((x) => rfTick(x)), RF_TICK * 1000);
     return () => clearInterval(id);
-  }, [phase, coaching]);
+  }, [phase, coaching, asking]);
   useEffect(() => {
     if (phase !== "play" || s.status === "run") return;
     setPhase("result");
@@ -155,7 +159,7 @@ export default function RefineSim({ c, p, g, onClose }: { c: Character; p: Progr
                     <span className="rsim-cung-fill" style={{ width: pct(consolid * 100) }} />
                     <span>{s.consolidUntil != null ? "Đang củng cố…" : "Củng cố"}</span>
                   </button>
-                  <button className="btn" onPointerDown={() => act({ k: "hut" })} disabled={s.stonesLeft < s.refillStones || s.essence >= cap}>
+                  <button className="btn" onPointerDown={() => (hutOk ? act({ k: "hut" }) : confirmSpend(s.refillStones, "Hút nguyên thạch bổ sung chân nguyên (mỗi lần bấm; lượt này không hỏi lại)", () => { setHutOk(true); act({ k: "hut" }); }))} disabled={s.stonesLeft < s.refillStones || s.essence >= cap}>
                     Hút ◆{s.refillStones}
                   </button>
                   <button className="btn btn-sm" onClick={() => act({ k: "dung" })}>Dừng</button>

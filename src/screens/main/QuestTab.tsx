@@ -2,7 +2,7 @@ import { useState } from "react";
 import MainQuestCard from "./MainQuestCard";
 import { stepReady } from "../../game/mainQuest";
 import type { Character, Progress, Quest } from "../../game/types";
-import { updateProgress } from "../../game/gameStore";
+import { confirmSpend, updateProgress } from "../../game/gameStore";
 import { atVillage } from "../../game/home";
 import {
   MAX_ACCEPTED, REROLL_COST, abandonQuest, acceptQuest, questContrib, questHave, questReady, questTitle, rerollBoard, turnInQuest,
@@ -51,7 +51,7 @@ export default function QuestTab({ c, p }: { c: Character; p: Progress }) {
           </div>
           <button className="btn btn-sm" disabled={!inVillage || p.nguyenThach < REROLL_COST || accepted === p.quests.board.length}
             title={inVillage ? undefined : "Cần ở sơn trại mới đổi nhiệm vụ được"}
-            onClick={() => updateProgress((cc, pp) => rerollBoard(pp, true, Date.now(), cc))}>
+            onClick={() => confirmSpend(REROLL_COST, "Đổi bảng nhiệm vụ mới", () => updateProgress((cc, pp) => rerollBoard(pp, true, Date.now(), cc)))}>
             Đổi nhiệm vụ mới ({REROLL_COST} ◆)
           </button>
         </div>

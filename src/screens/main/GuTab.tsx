@@ -2,11 +2,14 @@ import { useState } from "react";
 import type { Character, GuInstance, Progress } from "../../game/types";
 import { goTo, updateProgress } from "../../game/gameStore";
 import { ItemLink } from "./ItemHelpModal";
-import { capacityOf, nurtureMaxOf, formatDuration } from "../../game/progression";
+import { capacityOf, nurtureMaxOf, formatDuration, regenOf } from "../../game/progression";
+import { fieldBonus } from "../../game/killerMoves";
+import { regenPenalty } from "../../game/tidePenalty";
+import { springMult } from "../../game/spring";
 import { springBlock, plantSpringEgg } from "../../game/linhTuyen";
 import { LT_INTERVAL, LT_STONES } from "../../data/linhTuyen";
 import {
-  cancelRefining, canRefine, defOf, effectiveness, feedGu, hasVital, recipeReady, startRefining,
+  cancelRefining, canRefine, defOf, effectiveness, feedGu, hasVital, recipeReady, refineEtaSeconds, startRefining,
 } from "../../game/guSystem";
 import { GU_GAME, ITEMS, RECIPES, type GuGameDef, type RecipeDef } from "../../data/guGame";
 import { ESSENCE_COLORS } from "../../data/realms";
@@ -61,7 +64,10 @@ export default function GuTab({ c, p }: { c: Character; p: Progress }) {
   const [sec, setSec] = useState<"kho" | "luyen" | "hop" | "sat-chieu" | "khac">(() =>
     refiningNow || (refined.length === 0 && unrefined.length > 0) ? "luyen" : "kho"
   );
-  const rate = nurtureMaxOf(c, p);
+  // thời gian còn lại: tính cả lúc bể chân nguyên cạn, chỉ còn luyện bằng phần tự hồi (game/guSystem refineEtaSeconds)
+  const rate = nurtureMaxOf(c, p) * (1 + fieldBonus(p).refineSpeed);
+  const regen = regenOf(c, p) * regenPenalty(p) * springMult(p);
+  const eta = (will: number) => refineEtaSeconds(will, p.chanNguyen, rate, regen);
   const known = RECIPES.filter((r) => (p.knownRecipes ?? []).includes(r.id));
   const hasExtra = p.rocks.length > 0 || !!p.denOffer || (p.pets?.length ?? 0) > 0;
   const activeSec = sec === "khac" && !hasExtra ? "kho" : sec;
@@ -120,7 +126,8 @@ export default function GuTab({ c, p }: { c: Character; p: Progress }) {
                         <small className="muted">{RANK_NAMES[def.rank]} · {g.source === "hoang" ? "Cổ hoang" : g.source === "mua" ? "Mua" : "Học đường"}</small>
                         <Bar value={(g.will / g.willMax) * 100} color="#ad4336" label="Ý chí" />
                         <small className="muted">
-                          Còn {Math.ceil(g.will).toLocaleString("vi-VN")} chân nguyên{rate > 0 && ` · ~${formatDuration(g.will / rate)}`}
+                          Còn {Math.ceil(g.will).toLocaleString("vi-VN")} chân nguyên{Number.isFinite(eta(g.will)) && ` · ~${formatDuration(eta(g.will))}`}
+                          {active && p.chanNguyen < 1 && rate > regen && " · chân nguyên cạn, luyện chậm theo tốc độ hồi"}
                         </small>
                       </div>
                       <div className="gu-row-btns">

@@ -38,7 +38,6 @@ import ExploreLog from "./ExploreLog";
 import BagDrawer from "./BagDrawer";
 import { stepReady } from "../../game/mainQuest";
 import { questReady } from "../../game/questBoard";
-import { stashMatsAndStones } from "../../game/home";
 import { ENEMIES, type EnemyDef } from "../../combat/battle";
 import { BEAST_LOOT } from "../../data/exploreLoot";
 import { ITEMS } from "../../data/guGame";
@@ -490,10 +489,6 @@ export default function ExploreTab({ c, p }: { c: Character; p: Progress }) {
   );
 
   // màn "chọn vùng": bản đồ chiếm gần trọn màn; nút điều khiển nằm trong bản đồ (máy tính) hoặc ngay dưới (điện thoại)
-  const stash = (p.nguyenThach >= 1 || Object.values(p.materials).reduce((t, n) => t + n, 0) > 0) && (
-    <button type="button" className="btn btn-sm" title="Nguyên thạch và vật liệu mang theo — chết sẽ mất. Bấm để cất về nhà."
-      onClick={() => updateProgress((_c, pp) => stashMatsAndStones(pp))}>Cất ◆ {Math.floor(p.nguyenThach)} · {Object.values(p.materials).reduce((t, n) => t + n, 0)} vật liệu</button>
-  );
   const rates = (
       <details className="zov-rates">
       <summary className="small muted" title={`Tỉ lệ rơi ở ${zone.name}`}>ⓘ Tỉ lệ rơi</summary>
@@ -595,11 +590,11 @@ export default function ExploreTab({ c, p }: { c: Character; p: Progress }) {
         <span className="zov-sep" aria-hidden="true" />
         <div className="zov-utils">
           <button type="button" className={`xctl-tog xctl-bag${bagOpen ? " on" : ""}`} title="Mở túi" aria-label="Mở túi" aria-expanded={bagOpen} onClick={() => { setActiveBadge(null); setBagOpen(true); }}><UiIcon name="bag" /><span>Túi</span></button>
-          <button type="button" className={`btn btn-sm zov-nav-btn zov-more-btn${more ? " on" : ""}`} aria-expanded={more} onClick={() => setMore(!more)}><span>Thêm</span> ▴</button>
+          {/* "Thêm" chỉ còn bảng tỉ lệ rơi theo lượt thám hiểm — bản đồ riêng (thú, Cổ nằm sẵn trên bản đồ) không dùng tới thì ẩn */}
+          {!SOLO_MAP[c.regionId] && <button type="button" className={`btn btn-sm zov-nav-btn zov-more-btn${more ? " on" : ""}`} aria-expanded={more} onClick={() => setMore(!more)}><span>Thêm</span> ▴</button>}
         </div>
       </div>
-      {more && <div className="travel-bar zov-more">
-        {stash}
+      {more && !SOLO_MAP[c.regionId] && <div className="travel-bar zov-more">
         {/* bỏ đi theo thương đội (đi thẳng một mạch): tới khu khác bằng đường mòn trên bản đồ lớn (người chơi chốt 2026-12-16) */}
       {rates}
       </div>}

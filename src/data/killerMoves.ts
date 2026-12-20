@@ -41,7 +41,7 @@ export interface MoveEffect {
   flee?: boolean;
   /** Thú nô dịch đánh mạnh hơn: × mult trong `turns` lượt (Báo Xung) */
   petBuff?: { mult: number; turns: number };
-  /** Cả người ra chiêu đánh mạnh hơn: × mult trong `turns` lượt (Tam Đầu Lục Tý — chiêu tổ đội: mọi người cùng ra chiêu) */
+  /** Cả người ra chiêu đánh mạnh hơn: × mult trong `turns` lượt (Tam Đầu Lục Tý — chiêu tổ đội: mọi người lần lượt ra chiêu) */
   teamBuff?: { mult: number; turns: number };
 }
 
@@ -94,7 +94,7 @@ export const TAM_TAM_LEAVE_TURNS = 2;
 export const TAM_TAM_SHOCK_TURNS = 3;
 /** Giá chiêu thư */
 export const TAM_TAM_BOOK = 3000;
-/** Chiêu hợp kích (trừ Tam Tâm Hợp Hồn): mỗi người cùng ra chiêu trả chừng này phần dung lượng chân nguyên × costMult; mỗi trận một lần (game) */
+/** Chiêu hợp kích (trừ Tam Tâm Hợp Hồn): mỗi người ra chiêu trả chừng này phần dung lượng chân nguyên × costMult; mỗi trận một lần (game) */
 export const COMBO_COST = 0.12;
 
 const ANY_PASSIVE: SupportReq = { role: "passive", label: "1 Cổ bị động bất kỳ" };
@@ -468,7 +468,7 @@ export const KILLER_MOVES: KillerMoveDef[] = [
   { id: TAM_TAM_ID, name: "Tam Tâm Hợp Hồn", canon: "nguyen-tac", minRank: 3, party: { size: 3 },
     desc: "Ba người hợp hồn làm một: cùng ra tay vào một mục tiêu, thú nô dịch của cả ba chung tâm lực thành một bầy, rút lui cùng nhau theo người nhanh nhất.",
     note: "Nguyên tác: sát chiêu hợp kích ba người nổi tiếng (Three Hearts Combination Soul, chương 506), Cổ thành phần Hợp Hồn Cổ (tứ chuyển), Hồn Tỏa Cổ, Phi Hồn Cổ, Tâm Âm Cổ. "
-      + "Game: cần đúng ba người trong trận, cả ba đã học; cả ba phải cùng ra chiêu trong một lượt, mỗi người dùng Cổ thành phần của chính mình (bốn Cổ chia cho ba người) — thiếu người hay thiếu Cổ thì thất bại, ai đã ra chiêu mất nửa chân nguyên. "
+      + "Game: cần đúng ba người trong trận, cả ba đã học; mỗi người ra chiêu khi tới lượt mình rồi đứng vận chiêu, người thứ ba ra chiêu thì kích hoạt; mỗi người dùng Cổ thành phần của chính mình (bốn Cổ chia cho ba người) — thiếu Cổ, hay có người ngã xuống giữa lúc vận chiêu thì thất bại, ai đã ra chiêu bị phản phệ. "
       + "Mỗi trận hợp thành một lần, tách hồn mất 2 lượt; một người ngã thì hai người kia bị hồn chấn.",
     core: "soul-combination-gu", supports: [{ gu: "soul-chain-gu", label: "Hồn Tỏa Cổ" }, { gu: "flying-soul-gu", label: "Phi Hồn Cổ" }, { gu: "heart-sound-gu", label: "Tâm Âm Cổ" }],
     costMult: 1, cooldown: 0, effect: { hits: 0, power: 0 }, bookPrice: TAM_TAM_BOOK },

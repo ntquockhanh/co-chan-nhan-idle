@@ -21,6 +21,8 @@ import { mainQuestEvent } from "./mainQuestEvents";
 export const DAY = 86400;                 // độ no tính theo ngày thực
 export const DURABILITY_REGEN_PER_HOUR = 10; // game: hồi 10 độ bền / giờ khi no ≥ 50
 export const WILL_REGEN_RATIO = 0.001;    // game: ý chí hồi 0,1% / giây khi không bị luyện hóa
+/** Game (người chơi chốt 2026-12-20): Cổ hoang hồi ý chí chậm hơn (¼ mức thường, đầy lại sau ~67 phút) để luyện hóa ngắt quãng không mất trắng */
+export const WILD_WILL_REGEN_RATIO = 0.00025;
 export const WILD_GU_CHANCE = 0.03;       // mỗi lượt thám hiểm
 export const FORAGE_CHANCE = 0.4;         // mỗi lượt thám hiểm tìm được thức ăn
 const SOURCE_WILL: Record<GuInstance["source"], number> = { "hoc-duong": 1, mua: 1.2, hoang: 2, "hop-luyen": 0 };
@@ -54,13 +56,24 @@ export function newGu(defId: string, source: GuInstance["source"], playerRank: n
 
 export const hasVital = (p: Progress) => (p.gu ?? []).some((g) => g.vital);
 
+/**
+ * Game (người chơi chốt 2026-12-20, tự chế): bản mệnh Cổ đầu tiên chỉ mang một nửa ý chí.
+ * Lý do: luyện hóa bản mệnh là cửa đầu tiên của mọi thứ (nuôi Cổ, thám hiểm có Cổ, sát chiêu, nhiệm vụ chính).
+ * Ý chí đầy (2.500) gấp ~4,6 lần không khiếu lúc mới (~540 chân nguyên), người mới phải ngồi chờ ~12 phút, nhiều lần cạn chân nguyên
+ * và ý chí hồi lại giữa chừng (bản test 16/12). Một nửa ≈ 2,3 lần không khiếu, xong trong ~5 phút, kịp ra núi thám hiểm ngay phiên đầu.
+ */
+export const VITAL_FIRST_WILL_MULT = 0.5;
+
 /** Nhận bản mệnh Cổ ở Kho gia tộc (kèm thức ăn). Đã có bản mệnh hoặc Cổ không nằm trong danh sách kho thì giữ nguyên. */
 export function claimVital(p: Progress, defId: string, choices: string[]): Progress {
   if (hasVital(p) || !choices.includes(defId)) return p;
   const def = GU_GAME[defId];
+  const g = newGu(defId, "hoc-duong", p.rank, true);
+  g.willMax = Math.round(g.willMax * VITAL_FIRST_WILL_MULT);
+  g.will = g.willMax;
   return {
     ...p,
-    gu: [...p.gu, newGu(defId, "hoc-duong", p.rank, true)],
+    gu: [...p.gu, g],
     items: { ...p.items, [def.food.item]: (p.items[def.food.item] ?? 0) + VITAL_START_FOOD },
     log: [`Nhận ${def.name} ở Kho gia tộc làm bản mệnh Cổ. Hãy luyện hóa nó ở Nhà → Cổ trùng.`, ...p.log].slice(0, 40),
   };
@@ -96,7 +109,6 @@ function eat(p: Progress, g: GuInstance): boolean {
 
 export interface GuTickCtx {
   nurtureMax: number;   // chân nguyên tối đa tiêu mỗi giây khi luyện hóa
-  useStone: () => void; // hấp thu nguyên thạch nếu cần (dùng chung luật tu luyện)
   log: boolean;
 }
 
@@ -111,7 +123,6 @@ export function tickGu(p: Progress, dt: number, ctx: GuTickCtx) {
       p.activity = "nghi";
       p.refiningUid = null;
     } else {
-      ctx.useStone();
       // sát chiêu ngoài trận (Huyết Ngân Hành): luyện hóa nhanh hơn
       const use = Math.min(ctx.nurtureMax * dt * (1 + fieldBonus(p).refineSpeed), p.chanNguyen, target.will);
       p.chanNguyen -= use;
@@ -144,7 +155,7 @@ export function tickGu(p: Progress, dt: number, ctx: GuTickCtx) {
     }
     if (!g.refined) {
       // Cổ chưa luyện hóa tự hút khí trời đất, không cần ăn; ý chí hồi lại khi không bị luyện hóa
-      if (!(p.activity === "luyen-hoa" && p.refiningUid === g.uid)) g.will = Math.min(g.willMax, g.will + g.willMax * WILL_REGEN_RATIO * dt);
+      if (!(p.activity === "luyen-hoa" && p.refiningUid === g.uid)) g.will = Math.min(g.willMax, g.will + g.willMax * (g.source === "hoang" ? WILD_WILL_REGEN_RATIO : WILL_REGEN_RATIO) * dt);
       continue;
     }
     g.satiety -= (def.food.drainPerDay * dt) / DAY;
@@ -152,6 +163,19 @@ export function tickGu(p: Progress, dt: number, ctx: GuTickCtx) {
     if (g.satiety <= 0) { killGu(p, g, "chết đói"); continue; }
     if (g.satiety >= 50 && g.durability < 100) g.durability = Math.min(100, g.durability + (DURABILITY_REGEN_PER_HOUR * dt) / 3600);
   }
+}
+
+/**
+ * Thời gian luyện hóa tự động còn lại (giây): rút `drain` chân nguyên/giây, chân nguyên tự hồi `regen`/giây, bể đang có `pool`.
+ * Rút nhanh hơn hồi thì bể cạn sau pool / (drain − regen) giây, sau đó chỉ còn luyện bằng phần chân nguyên hồi lại.
+ */
+export function refineEtaSeconds(will: number, pool: number, drain: number, regen: number): number {
+  if (will <= 0) return 0;
+  if (drain <= 0) return Infinity;
+  if (drain <= regen) return will / drain;
+  const t1 = pool / (drain - regen);
+  if (will <= drain * t1) return will / drain;
+  return regen > 0 ? t1 + (will - drain * t1) / regen : Infinity;
 }
 
 /** Cho ăn thủ công một bữa (bất biến) */

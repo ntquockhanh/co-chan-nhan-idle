@@ -19,7 +19,7 @@ export const TAM = {
   will: W1 * 12,                                   // ý chí như Thiên Bồng Cổ
   combat: { power: [4.5, 5.5], cost: [0.12, 0.16], wear: [1, 1.4] },
   guard: { block: [18, 22], cost: 0.05, wear: 0.4 },
-  boost: { atk: 8, hp: 40 },                        // tăng cường: +8 công (lực đạo) hoặc +40 khí huyết
+  boost: { atk: 8 },                                // tăng cường lực đạo: +8 công
   speed: 2,                                         // di chuyển: +2 tốc độ (né, thoát thân)
   heal: 0.25,                                       // trị liệu: +25% tốc độ hồi khí huyết
   nurture: 0.3,                                     // tu luyện: +30% ôn dưỡng
@@ -33,7 +33,7 @@ export const TU = {
   will: W1 * 40,                                   // như Hợp Hồn Cổ
   combat: { power: [9, 11], cost: [0.14, 0.18], wear: [0.8, 1.2] },
   guard: { block: [42, 50], cost: 0.06, wear: 0.3 },
-  boost: { atk: 16, hp: 90 },
+  boost: { atk: 16 },
   speed: 3,
   heal: 0.4,
   nurture: 0.5,
@@ -47,17 +47,17 @@ export const TU_PRICE = { combat: 6000, guard: 6400, boost: 5600, speed: 5600, h
 // (Cổ tam, tứ chuyển sinh hết theo khuôn; Cổ nhất, nhị, ngũ chuyển chỉ sinh khi là Cổ thành phần một sát chiêu)
 export const NHAT = {
   will: W1, combat: { power: [1.4, 2], cost: [0.06, 0.1], wear: [1.5, 2] }, guard: { block: [4, 6], cost: 0.04, wear: 0.8 },
-  boost: { atk: 2, hp: 10 }, speed: 1, heal: 0.1, nurture: 0.1, scout: { find: 0.05, avoid: 0.05 },
+  boost: { atk: 2 }, speed: 1, heal: 0.1, nurture: 0.1, scout: { find: 0.05, avoid: 0.05 },
   food: { amount: 1, restores: 50, drainPerDay: 100 },
 } as const;
 export const NHI = {
   will: W1 * 4, combat: { power: [2.4, 3.2], cost: [0.08, 0.12], wear: [1.2, 1.6] }, guard: { block: [9, 12], cost: 0.04, wear: 0.6 },
-  boost: { atk: 4, hp: 20 }, speed: 1, heal: 0.15, nurture: 0.2, scout: { find: 0.08, avoid: 0.08 },
+  boost: { atk: 4 }, speed: 1, heal: 0.15, nurture: 0.2, scout: { find: 0.08, avoid: 0.08 },
   food: { amount: 2, restores: 50, drainPerDay: 60 },
 } as const;
 export const NGU = {
   will: W1 * 120, combat: { power: [18, 22], cost: [0.16, 0.2], wear: [0.6, 1] }, guard: { block: [95, 110], cost: 0.07, wear: 0.25 },
-  boost: { atk: 32, hp: 200 }, speed: 4, heal: 0.6, nurture: 0.8, scout: { find: 0.2, avoid: 0.2 },
+  boost: { atk: 32 }, speed: 4, heal: 0.6, nurture: 0.8, scout: { find: 0.2, avoid: 0.2 },
   food: { amount: 4, restores: 100, drainPerDay: 34 },
 } as const;
 const priceTable = (k: number) => ({ combat: 6 * k, guard: 6.4 * k, boost: 5.6 * k, speed: 5.6 * k, heal: 6.8 * k, nurture: 8 * k, scout: 4.8 * k, enslave: 6 * k, util: 6 * k, reserved: 3.2 * k }) as const;
@@ -204,7 +204,9 @@ function build(g: GuDef, parts: MoveParts): GuGameDef | null {
       break;
     }
     case "guard": def.passive = {}; def.guard = { block: Math.round(lerp(T.guard.block, t)), costRatio: T.guard.cost, wear: T.guard.wear }; break;
-    case "boost": def.passive = g.path === "luc" ? { atk: T.boost.atk } : { hp: T.boost.hp }; break;
+    // Cổ lực đạo tăng sức (đúng công dụng nguyên tác). Cổ tăng cường đạo khác trước đây cho +khí huyết chung chung khi chỉ cần giữ trong người:
+    // không khớp nguyên tác (Băng Tinh, Viêm Tâm, Ưng Trảo… đều có công dụng riêng phải thúc động) → bỏ (người chơi chốt 2026-12-20)
+    case "boost": def.passive = g.path === "luc" ? { atk: T.boost.atk } : {}; break;
     case "speed": def.passive = { speed: T.speed }; break;
     case "heal": def.role = "heal"; def.heal = { regen: T.heal, leafPerHour: 0 }; break;
     case "nurture": def.role = "cultivate"; def.cultivate = { nurture: T.nurture }; break;

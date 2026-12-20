@@ -2,7 +2,7 @@
  * Ngăn kéo thông tin nhân vật trượt từ cạnh phải màn hình trên bản đồ chính:
  * hiện chân dung, cảnh giới, tư chất, chỉ số chiến đấu (công/thủ/tốc/khí huyết), trạng thái, Thỉ Cổ và lưu phái.
  */
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Character, Progress } from "../../game/types";
 import { GRADE_BY_ID } from "../../data/aptitude";
@@ -19,6 +19,7 @@ import { permaStrength } from "../../game/strength";
 import VitalityCard from "./VitalityCard";
 import StrengthCard from "./StrengthCard";
 import PathsCard from "./PathsCard";
+import GuTab from "./GuTab";
 
 export default function CharacterDrawer({ c, p, onClose }: { c: Character; p: Progress; onClose: () => void }) {
   useEffect(() => {
@@ -35,11 +36,13 @@ export default function CharacterDrawer({ c, p, onClose }: { c: Character; p: Pr
   const perma = permaStrength(p);
   const maxHp = maxHpOf(p), maxSta = maxStaminaOf(p), maxEss = capacityOf(c, p), maxMind = maxTamLuc(p);
   const portrait = CHAR_ART[c.gender]?.stand.src;
+  // hai trang: thông tin nhân vật · Cổ trùng (đủ như Nhà → Cổ trùng, dùng được ở mọi nơi — người chơi chốt 2026-12-20)
+  const [page, setPage] = useState<"info" | "gu">("info");
   const pct = (v: number, m: number) => `${Math.min(100, (v / Math.max(1, m)) * 100)}%`;
 
   return createPortal(
     <div className="xbag-backdrop" onClick={onClose}>
-      <aside className="xbag-panel xchar-panel" role="dialog" aria-modal="true" aria-label="Thông tin nhân vật" onClick={(e) => e.stopPropagation()}>
+      <aside className={`xbag-panel xchar-panel${page === "gu" ? " is-wide" : ""}`} role="dialog" aria-modal="true" aria-label="Thông tin nhân vật" onClick={(e) => e.stopPropagation()}>
         <div className="xbag-head">
           <div className="xchar-head">
             <span className="xchar-ava" aria-hidden="true">
@@ -55,8 +58,15 @@ export default function CharacterDrawer({ c, p, onClose }: { c: Character; p: Pr
           </div>
           <button type="button" className="xpick-x" aria-label="Đóng thông tin nhân vật" onClick={onClose}>✕</button>
         </div>
+        <div className="sub-pills xchar-tabs" role="tablist">
+          <button type="button" role="tab" aria-selected={page === "info"} className={`sub-pill${page === "info" ? " on" : ""}`} onClick={() => setPage("info")}>Nhân vật</button>
+          <button type="button" role="tab" aria-selected={page === "gu"} className={`sub-pill${page === "gu" ? " on" : ""}`} onClick={() => setPage("gu")}>
+            Cổ trùng <span className="pill-n">{p.gu.length}</span>
+          </button>
+        </div>
+        {page === "gu" && <div className="xbag-body xchar-gutab"><GuTab c={c} p={p} /></div>}
 
-        <div className="xbag-body xchar-body">
+        {page === "info" && <div className="xbag-body xchar-body">
           {/* chip xuất thân & tư chất */}
           <div className="xchar-tags">
             <span className="wmap-tag" style={{ color: grade.color }}>{grade.name} đẳng · {c.aptitude.percent}%</span>
@@ -125,7 +135,7 @@ export default function CharacterDrawer({ c, p, onClose }: { c: Character; p: Pr
           {p.hp < maxHp - 0.5 && <VitalityCard p={p} compact />}
           <StrengthCard p={p} />
           <PathsCard p={p} />
-        </div>
+        </div>}
       </aside>
     </div>,
     document.body,

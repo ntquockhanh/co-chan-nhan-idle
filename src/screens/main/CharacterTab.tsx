@@ -15,6 +15,7 @@ import PathsCard from "./PathsCard";
 import StrengthCard from "./StrengthCard";
 import { permaStrength } from "../../game/strength";
 
+
 export default function CharacterTab({ c, p }: { c: Character; p: Progress }) {
   const [confirming, setConfirming] = useState(false);
   const grade = GRADE_BY_ID[c.aptitude.grade];

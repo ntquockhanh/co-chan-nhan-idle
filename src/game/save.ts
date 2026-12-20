@@ -17,10 +17,10 @@ import type { SaveData } from "./types";
 import { maxHpOf, maxStaminaOf, rollBody } from "./vitality";
 import { newQuestState } from "./questBoard";
 import { DEFAULT_RECIPES } from "./trade";
-import { grantVitalRecipe } from "./guSystem";
+import { VITAL_FIRST_WILL_MULT, grantVitalRecipe } from "./guSystem";
 import { newMainQuest } from "./mainQuest";
 import { MOVED_SITES, SITE_AREA, SITE_AT, areaKeyOf, defaultZoneId } from "../data/exploreZones";
-import { OLD_SAVE_STRENGTH, PERMA_STRENGTH } from "../data/guGame";
+import { GU_GAME, OLD_SAVE_STRENGTH, PERMA_STRENGTH } from "../data/guGame";
 import type { RegionId } from "../data/regions";
 
 const KEY = "ccn-save-v1";
@@ -35,13 +35,21 @@ export function loadSave(): SaveData | null {
     const data = JSON.parse(raw) as SaveData;
     if (data.version !== 1 || !data.character || !data.progress) return null;
     // nâng cấp bản lưu cũ (trước khi có hệ hoạt động)
-    const p = data.progress as SaveData["progress"] & { exploring?: boolean };
+    const p = data.progress as SaveData["progress"] & { exploring?: boolean; useStones?: boolean; stoneTimer?: number };
     if (!p.activity) p.activity = "tu-luyen";
-    if (p.useStones === undefined) p.useStones = false; // mặc định tắt (2026-12-14)
     p.crack ??= 0;
-    p.stoneTimer ??= 0;
     delete p.exploring;
+    delete p.useStones; // bỏ tự hấp thu nguyên thạch (2026-12-20)
+    delete p.stoneTimer;
     p.gu ??= [];
+    // bản mệnh Cổ chưa luyện hóa của save cũ: giảm còn nửa ý chí như nhân vật mới (2026-12-20)
+    for (const g of p.gu) {
+      const full = GU_GAME[g.defId]?.will;
+      if (g.vital && !g.refined && full && g.willMax >= full) {
+        g.willMax = Math.round(g.willMax * VITAL_FIRST_WILL_MULT);
+        g.will = Math.min(g.will, g.willMax);
+      }
+    }
     p.items ??= {};
     p.refiningUid ??= null;
     p.autoFeed ??= true;
@@ -49,6 +57,7 @@ export function loadSave(): SaveData | null {
     p.healTimer ??= 0;
     p.deathCount ??= 0;
     p.lastDeath ??= null;
+    p.lootDrop ??= null; // đồ rơi chờ chọn (2026-12-20)
     p.body ??= rollBody(); // save cũ: thân thể ngẫu nhiên một lần
     p.home ??= newHome();
     p.inherit ??= { list: [] };
@@ -146,6 +155,7 @@ export function loadSave(): SaveData | null {
     p.tamLuc ??= maxTamLuc(p);
     p.moves.insight ??= {};
     p.moves.deduce ??= null;
+    p.moves.lastDeduce ??= null; // hộp kết quả suy diễn (2026-12-20)
     if (p.activity === "suy-dien" && !p.moves.deduce) p.activity = "nghi";
     // nguyên thạch chỉ có một loại: "tinh thạch lưu phái" cũ đổi 1:1 thành nguyên thạch
     const PATH_KEYS = ["luc","phong","thuy","viem","bang","kim","tho","moc","nguyet","tri","hon","no","luyen","tin","quang","am","mong","van","tru","huyet","cot","tinh","vu","nhan","loi","khi","kiem","bien","doc","vandao"];

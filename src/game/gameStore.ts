@@ -7,7 +7,7 @@ import type { Character, Progress } from "./types";
 export interface GameState {
   character: Character | null;
   progress: Progress | null;
-  offline: { seconds: number; summary: TickSummary } | null; // báo cáo khi quay lại
+  offline: { seconds: number; away: number; summary: TickSummary } | null; // báo cáo khi quay lại (away: thời gian vắng thật)
 }
 
 function init(): GameState {
@@ -16,7 +16,7 @@ function init(): GameState {
   const elapsed = (Date.now() - save.lastSaved) / 1000;
   if (elapsed > 30) {
     const r = simulateOffline(save.character, save.progress, elapsed);
-    return { character: save.character, progress: r.progress, offline: { seconds: r.seconds, summary: r.summary } };
+    return { character: save.character, progress: r.progress, offline: { seconds: r.seconds, away: elapsed, summary: r.summary } };
   }
   return { character: save.character, progress: save.progress, offline: null };
 }
@@ -35,6 +35,12 @@ export interface ToastItem {
   text: string;
   items?: string[];
   tone?: "buy" | "sell" | "info" | "warn";
+}
+/** Hỏi lại trước mọi khoản chi nguyên thạch (người chơi chốt 2026-12-20): hiện hộp xác nhận, đồng ý mới chạy `onOk` */
+export interface SpendAsk { cost: number; what: string; onOk: () => void }
+export const spendAsk = createStore<SpendAsk | null>(null);
+export function confirmSpend(cost: number, what: string, onOk: () => void) {
+  spendAsk.set({ cost, what, onOk });
 }
 export const TOAST_MS = 4500;
 export const toasts = createStore<ToastItem[]>([]);

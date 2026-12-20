@@ -19,9 +19,11 @@ export const HELP = {
   "ban-menh": { title: "Bản mệnh Cổ", body: [
     "Cổ đầu tiên ngươi luyện hóa, sinh mệnh gắn liền với nó. Bản mệnh Cổ chết sẽ bị phản phệ.",
     "Đổi lại nó không chết khi hợp luyện thất bại (chỉ bị thương).",
+    "Game: bản mệnh Cổ nhận ở Kho gia tộc chỉ mang một nửa ý chí, để lần luyện hóa đầu tiên xong trong vài phút và ngươi ra núi thám hiểm được ngay.",
   ] },
   "luyen-hoa": { title: "Luyện hóa", body: [
     "Dùng chân nguyên mài mòn ý chí của Cổ. Đang luyện hóa thì không tu luyện / thám hiểm được; ngừng giữa chừng ý chí sẽ hồi lại.",
+    "Ý chí hồi lại khi không bị luyện hóa: Cổ thường đầy lại sau khoảng 17 phút, Cổ hoang chậm hơn, khoảng 67 phút.",
     "Cổ hoang có ý chí gấp đôi; Cổ cao chuyển hơn mình rất khó luyện.",
     "Chủ động: tự rót và củng cố, chơi tốt nhanh khoảng ×2,5 so với luyện hóa tự động. Dừng lúc nào cũng được, phần đã củng cố được giữ.",
     `Rót chân nguyên thì ý chí Cổ giảm nhưng phần vừa chiếm được còn tạm thời; thả tay rồi Củng cố (${RF_CONSOLIDATE_T} giây) để chốt lại.`,
@@ -42,7 +44,9 @@ export const HELP = {
   ] },
   "sat-chieu": { title: "Sát chiêu", body: [
     "Phối hợp một Cổ hạch tâm với các Cổ phụ thành chiêu mạnh hơn hẳn đơn chiêu, tốn chân nguyên của mọi Cổ tham gia và hao độ bền cả các Cổ phụ.",
-    "Trong trận tự động ra chiêu theo chiến thuật.",
+    "Mọi sát chiêu đã học (đủ Cổ thành phần, đủ chuyển) đều tự mang vào trận; trong trận tự động ra chiêu theo chiến thuật.",
+    "Game: lượt đánh theo thanh tốc độ — mỗi người, mỗi con thú, mỗi kẻ địch tích thanh theo tốc độ, ai đầy trước ra tay trước (nhanh gấp đôi thì đánh gấp đôi số lượt).",
+    "Chiêu tổ đội: mỗi người ra chiêu khi tới lượt mình rồi đứng vận chiêu chờ; người cuối cùng ra chiêu thì kích hoạt. Đang chờ mà có người ngã xuống hoặc rời trận thì thất bại, ai đã ra chiêu bị phản phệ.",
     "Học sát chiêu: học đường truyền sát chiêu nhập môn ở bước chính tuyến \"Săn dã thú\"; chiêu thư có ở thương đoàn, đấu giá, đôi khi trên thi thể Cổ Sư; hoặc tự suy diễn.",
   ] },
   "suy-dien": { title: "Suy diễn", body: [
@@ -118,10 +122,9 @@ export const HELP = {
     "Tự mài: cần một Cổ chiến đấu đã luyện hóa, mỗi viên tốn chân nguyên; Cổ vào thẳng không khiếu; mài tử kim hóa thạch đôi khi giữ được bột đá Tử Kim Thạch. Đá đã mua mang về, mài ở mục Cổ trùng lúc nào cũng được.",
     "Cổ chui ra khỏi đá đang đói (tự bọc đá khi đói) và còn ý chí hoang, phải luyện hóa.",
   ], canon: "sòng đổ thạch của thương đoàn Giả gia ở làng Cổ Nguyệt (ch. 40–43): quầy 5 / 10 / 20, chín phần mười đá đặc; Phương Nguyên tự mài bằng Nguyệt Quang Cổ, mở ra Nê Bì Thiềm, Giả Kim Sinh mua lại 500." },
-  "tu-hap-thu": { title: "Tự hấp thu nguyên thạch", body: [
-    "Bật thì khi bế quan hoặc luyện hóa Cổ, chân nguyên xuống dưới {below}% sẽ tự lấy nguyên thạch trong túi ra hấp thu, mỗi giây tối đa 1 viên ({per} chân nguyên một viên).",
-    "Tu nhanh hơn, không phải chờ chân nguyên tự hồi, nhưng nguyên thạch tiêu rất nhanh. Mặc định tắt để khỏi tiêu mất tiền mà không biết.",
-    "Tắt thì vẫn bấm \"Hấp thu 1 nguyên thạch\" bằng tay được.",
+  "hap-thu": { title: "Hấp thu nguyên thạch", body: [
+    "Mỗi lần bấm hấp thu 1 viên nguyên thạch trong túi, thêm {per} chân nguyên. Không còn tự hấp thu: chỉ tiêu khi ngươi bấm và xác nhận.",
+    "Chân nguyên tự hồi theo thời gian; hấp thu chỉ để đẩy nhanh khi bế quan hoặc luyện hóa.",
   ], canon: "Cổ Sư hấp thu nguyên khí trong nguyên thạch để bổ sung chân nguyên khi tu luyện." },
   "kho-gia-toc": { title: "Kho gia tộc", body: [
     "Kho luôn khoá. Vào được khi: chưa có bản mệnh (chọn Cổ thưởng), hoặc đủ cống hiến đổi một món.",

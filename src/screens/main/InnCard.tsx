@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Character, Progress } from "../../game/types";
-import { updateProgress } from "../../game/gameStore";
+import { confirmSpend, updateProgress } from "../../game/gameStore";
 import { RENTS, rentActive, rentRoom } from "../../game/home";
 import { maxStaminaOf, staminaRegenOf } from "../../game/vitality";
 import { INN_ACTION_LABEL, recordInnClick, watchInnLogs, type InnClickEntry } from "../../game/innLog";
@@ -125,7 +125,7 @@ export default function InnCard({ c, p }: { c: Character; p: Progress }) {
           <span className="stat-chip"><UiIcon name="clock" /> {r.hours} giờ</span>
           {rent && <span className="stat-chip"><UiIcon name="clock" /> còn {left} phút</span>}
         </div>
-        <button className="btn btn-primary btn-sm" disabled={p.nguyenThach < r.price} onClick={() => updateProgress((_c, pp) => rentRoom(pp, INN))}>
+        <button className="btn btn-primary btn-sm" disabled={p.nguyenThach < r.price} onClick={() => confirmSpend(r.price, `${rent ? "Thuê thêm" : "Thuê phòng"} ${r.hours} giờ`, () => updateProgress((_c, pp) => rentRoom(pp, INN)))}>
           {rent ? "Thuê thêm" : "Thuê phòng"} · ◆ {r.price}
         </button>
       </div>

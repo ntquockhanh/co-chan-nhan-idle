@@ -4,7 +4,7 @@ import { newGu } from "../src/game/guSystem";
 import { maxHpOf } from "../src/game/vitality";
 import { ENEMIES, createPartyBattle, armedMoves } from "../src/combat/battle";
 import { TAM_TAM_ID, TAM_TAM_COST, MOVE_BY_ID } from "../src/data/killerMoves";
-import { learnMove, toggleEquip } from "../src/game/killerMoves";
+import { learnMove } from "../src/game/killerMoves";
 import { GU_GAME } from "../src/data/guGame";
 let fail = 0; const ok = (c: unknown, m: string) => { if (!c) { fail++; console.log("FAIL", m); } else console.log("ok", m); };
 let seed = 3; const rand = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
@@ -18,7 +18,7 @@ const mk = (name: string, gus: string[], learn = true) => {
 ok(["soul-combination-gu", "soul-chain-gu", "flying-soul-gu", "heart-sound-gu", "harmony-gu", "djinn-heart-gu"].every((id) => GU_GAME[id]), "đủ 6 Cổ trong game");
 ok(GU_GAME["flying-soul-gu"].desc.includes("Tam Tâm Hợp Hồn") && !GU_GAME["flying-soul-gu"].desc.includes("Chưa dùng được"), "Phi Hồn Cổ: ghi rõ dùng trong hợp kích");
 const A = mk("Giáp", ["soul-combination-gu"]), B = mk("Ất", ["soul-chain-gu", "flying-soul-gu"]), C = mk("Bính", ["heart-sound-gu"]);
-ok(!A.p.moves.equipped.includes(TAM_TAM_ID) && toggleEquip(A.p, TAM_TAM_ID) === A.p, "học xong không chiếm ô mang theo");
+ok(!A.p.moves.equipped.includes(TAM_TAM_ID), "học xong không chiếm ô mang theo");
 ok(!armedMoves(A.p).some((m) => m.def.id === TAM_TAM_ID), "không ra chiêu khi đánh một mình");
 const big = { ...ENEMIES.find((e) => e.id === "phi-hung")!, hp: 50000, atk: 5 };
 // 2 người
@@ -32,27 +32,36 @@ ok(s.view(0).fuse?.why === "Cả nhóm thiếu Tâm Âm Cổ.", "thiếu Tâm Â
 // một người giữ cả bốn Cổ, người thứ ba không giữ con nào → mỗi người phải dùng Cổ của mình
 s = createPartyBattle([mk("Giáp", ["soul-combination-gu", "soul-chain-gu"]), mk("Ất", ["flying-soul-gu", "heart-sound-gu"]), mk("Bính", [])], big, rand);
 ok(String(s.view(0).fuse?.why).startsWith("Bính không giữ Cổ thành phần nào"), "người không có Cổ thành phần: không hợp được");
-// chỉ hai người ra chiêu trong lượt → thất bại
+// thanh tốc độ: mỗi người ra chiêu khi tới lượt mình, người cuối cùng ra chiêu thì kích hoạt
+const turn = (x: any) => [0, 1, 2].find((i) => x.waiting(i));
+/** người đang tới lượt làm một việc (rồi hết lượt) */
+const play = (x: any, f: (i: number) => any) => { const i = turn(x); if (i == null) return -1; x.act(i, f(i)); if (x.waiting(i)) x.endTurn(i); return i; };
+// đang vận chiêu mà một người rời trận → thất bại, người đã ra chiêu bị phản phệ
 s = createPartyBattle([A, B, C], big, rand);
-const ess = s.view(0).essence;
-s.act(0, { type: "fuse" }); s.endTurn(0);
-ok(s.view(1).fuse?.waiting.join() === "Giáp" && s.view(0).fuse?.mine, "Giáp ra chiêu, chờ đồng đội");
-s.act(1, { type: "fuse" }); s.endTurn(1); s.act(2, { type: "fist" }); s.endTurn(2);
-ok(!s.view(0).fuse?.on && s.view(0).events.some((e: any) => String(e.text).includes("thất bại: Bính không cùng ra chiêu")), "Bính không cùng ra chiêu → thất bại");
-ok(Math.abs(ess - s.view(0).essence - s.view(0).cap * TAM_TAM_COST * 0.5) < 1 && s.view(2).essence === s.view(2).cap, "người đã ra mất nửa chân nguyên; người không ra không mất");
-ok(s.view(0).fuse?.why === null && s.view(0).fuse?.waiting.length === 0, "lượt sau thử lại được");
+const ess = s.view(0).essence, hp0 = s.members()[0].hp;
+const fused0: number[] = [];
+for (let k = 0; k < 10 && fused0.length < 2; k++) play(s, (i) => (fused0.includes(i) || fused0.length >= 2 ? { type: "fist" } : (fused0.push(i), { type: "fuse" })));
+ok(s.view(fused0[1]).fuse?.waiting.length === 2 && s.view(fused0[0]).fuse?.mine, "hai người ra chiêu, đứng chờ người thứ ba");
+const third = [0, 1, 2].find((i) => !fused0.includes(i))!;
+for (let k = 0; k < 40 && !s.members()[third].done; k++) play(s, (i) => (i === third ? { type: "escape" } : { type: "fist" }));
+ok(s.members()[third].done && !s.view(fused0[0]).fuse?.on && s.view(fused0[0]).events.some((e: any) => String(e.text).includes("Tam Tâm Hợp Hồn thất bại")), "người thứ ba rời trận giữa lúc vận chiêu → thất bại");
+const lost = s.view(0).cap * TAM_TAM_COST * 0.5;
+ok(fused0.includes(0) ? ess - s.view(0).essence >= lost - 1 && s.members()[0].hp < hp0 : true, "người đã ra chiêu bị phản phệ: mất nửa chân nguyên, mất khí huyết");
+ok(s.view(fused0[0]).fuse?.why === "Cả ba phải còn trong trận.", "thiếu người thì không hợp hồn được nữa");
 // đủ điều kiện
 s = createPartyBattle([A, B, C], big, rand);
 ok(s.view(2).fuse?.why === null, "đủ ba người, đủ bốn Cổ → hợp được");
-const e0 = s.view(1).essence;
-for (const i of [2, 0, 1]) { s.act(i, { type: "fuse" }); s.endTurn(i); }
-ok(s.view(0).fuse?.on && s.view(1).essence < e0 - s.view(1).cap * TAM_TAM_COST + 1, "cả ba cùng ra chiêu một lượt: hợp hồn, mỗi người trả chân nguyên");
-ok(s.round() === 1, "sang lượt 2");
+const e0 = [0, 1, 2].map((i) => s.view(i).essence);
+const done: number[] = [];
+for (let k = 0; k < 12 && done.length < 3; k++) play(s, (i) => (done.includes(i) ? { type: "fist" } : (done.push(i), { type: "fuse" })));
+ok(s.view(0).fuse?.on && [0, 1, 2].every((i) => s.view(i).essence < e0[i] - s.view(i).cap * TAM_TAM_COST + 1), "người thứ ba ra chiêu: hợp hồn ngay, mỗi người trả chân nguyên");
 ok(s.view(0).fuse?.why === null && s.view(0).fuse?.on, "đang hợp hồn");
-// tách hồn: 2 lượt
-s.act(0, { type: "unfuse" }); s.endTurn(0); for (const i of [1, 2]) { s.act(i, { type: "fist" }); s.endTurn(i); }
+// tách hồn: 2 lượt địch
+play(s, () => ({ type: "unfuse" }));
+const r0 = s.round();
+for (let k = 0; k < 20 && s.round() < r0 + 1; k++) play(s, () => ({ type: "fist" }));
 ok(s.view(0).fuse?.on && s.view(0).fuse?.leaving === 1, "tách hồn: còn 1 lượt");
-for (const i of [0, 1, 2]) { s.act(i, { type: "fist" }); s.endTurn(i); }
+for (let k = 0; k < 20 && s.round() < r0 + 2; k++) play(s, () => ({ type: "fist" }));
 ok(!s.view(0).fuse?.on, "sau 2 lượt tách xong");
 ok(s.view(0).fuse?.why === "Mỗi trận chỉ hợp hồn một lần.", "mỗi trận một lần");
 s.retreatAll();
@@ -61,20 +70,22 @@ ok(r.members.every((m) => m.moveUses[TAM_TAM_ID]?.ok === 1), "cả ba +thuần t
 ok(Object.keys(r.members[1].guWear).length === 2 && Object.keys(r.members[0].guWear).length === 1, "Cổ người nào giữ thì người đó hao độ bền");
 // rút lui cùng nhau
 s = createPartyBattle([A, B, C], big, rand);
-for (const i of [0, 1, 2]) { s.act(i, { type: "fuse" }); s.endTurn(i); }
+const d2: number[] = [];
+for (let k = 0; k < 12 && d2.length < 3; k++) play(s, (i) => (d2.includes(i) ? { type: "fist" } : (d2.push(i), { type: "fuse" })));
 let tries = 0;
-while (!s.done() && tries++ < 20) { if (s.waiting(1)) { s.act(1, { type: "escape" }); } for (const i of [0, 2]) if (s.waiting(i)) { s.act(i, { type: "fist" }); s.endTurn(i); } }
+while (!s.done() && tries++ < 40) play(s, (i) => (i === 1 ? { type: "escape" } : { type: "fist" }));
 const r2 = s.result(); ok(r2.members.every((m) => m.outcome === "retreat"), "một người bỏ chạy thành công → cả ba rút lui");
 // thú nô dịch chung tâm lực
 const pet = (uid: string) => ({ uid, enemyId: "dien-lang", hp: 90, king: false, name: "Điện Lang" });
 const A2 = { ...A, p: { ...A.p, pets: [pet("p1"), pet("p2")], tamLuc: 0 } };
 const B2 = { ...B, p: { ...B.p, tamLuc: 100 } };
 s = createPartyBattle([A2, B2, C], big, rand);
-for (const i of [0, 1, 2]) { s.act(i, { type: "fist" }); s.endTurn(i); }
+for (let k = 0; k < 3; k++) play(s, () => ({ type: "fist" }));
 const before = s.view(0).events.filter((e: any) => e.type === "attack" && e.actor === "ally").length;
 ok(before === 0, "chưa hợp hồn: Giáp cạn tâm lực, thú không đánh");
-for (let k = 0; k < 6 && !s.view(0).fuse?.on; k++) for (const i of [0, 1, 2]) if (s.waiting(i)) { s.act(i, { type: "fuse" }); s.endTurn(i); } // ai bị choáng mất lượt thì thử lại
-for (const i of [0, 1, 2]) if (s.waiting(i)) { s.act(i, { type: "fist" }); s.endTurn(i); }
+const d3: number[] = [];
+for (let k = 0; k < 20 && !s.view(0).fuse?.on; k++) play(s, (i) => (d3.includes(i) ? { type: "fist" } : (d3.push(i), { type: "fuse" })));
+for (let k = 0; k < 6; k++) play(s, () => ({ type: "fist" }));
 const after = s.view(0).events.filter((e: any) => e.type === "attack" && e.actor === "ally").length;
 s.retreatAll(); const r3 = s.result();
 ok(after > 0 && r3.members[1].tamUsed > 0 && r3.members[0].tamUsed === 0, `hợp hồn: thú của Giáp đánh bằng tâm lực của Ất (${after} đòn)`);

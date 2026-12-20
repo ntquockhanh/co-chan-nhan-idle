@@ -14,6 +14,7 @@ import { ENEMIES, type BattleEvent, type BattleResult, type EnemyDef } from "../
 import { GU_GAME, ITEMS } from "../data/guGame";
 import { applyPetHp } from "./noDao";
 import { applyWear, cloneGuState, newGu } from "./guSystem";
+import { dropLoot } from "./loot";
 import { applyMoveUses } from "./killerMoves";
 import { applyPathXp } from "./paths";
 import { applyBattleHp, dieAndRevive } from "./vitality";
@@ -165,9 +166,9 @@ export function applyWaveFight(p0: Progress, wk: string, enemy: EnemyDef, r: Bat
   if (r.outcome !== "win") return { progress: p, kill: false, msg: `Không hạ nổi ${enemy.name}, lui về sau tường làng.` };
   if (!loot) return { progress: p, kill: true, msg: `Cả tổ diệt ${enemy.name}; mắt sói vào kho tổ.` };
   const bold = enemy.id === "dan-dung-dien-lang";
-  p.items[EYE_ITEM] = (p.items[EYE_ITEM] ?? 0) + (bold ? WAVE_PACK - 1 : WAVE_PACK);
-  if (bold) p.items[EYE_BOLD_ITEM] = (p.items[EYE_BOLD_ITEM] ?? 0) + 1;
-  return { progress: p, kill: true, msg: `Diệt ${enemy.name}, khoét được ${bold ? `${WAVE_PACK - 1} ${ITEMS[EYE_ITEM].name} và 1 ${ITEMS[EYE_BOLD_ITEM].name}` : `${WAVE_PACK} ${ITEMS[EYE_ITEM].name}`}.` };
+  // mắt sói rơi ra chờ người chơi chọn lấy (game/loot.ts)
+  dropLoot(p, `Diệt ${enemy.name}`, { items: { [EYE_ITEM]: bold ? WAVE_PACK - 1 : WAVE_PACK, ...(bold ? { [EYE_BOLD_ITEM]: 1 } : {}) } });
+  return { progress: p, kill: true, msg: `Diệt ${enemy.name}, rơi ${bold ? `${WAVE_PACK - 1} ${ITEMS[EYE_ITEM].name} và 1 ${ITEMS[EYE_BOLD_ITEM].name}` : `${WAVE_PACK} ${ITEMS[EYE_ITEM].name}`} — chọn món muốn lấy.` };
 }
 
 /** Tổ máy thuê theo vào đợt sói (một lần mỗi đợt): diệt sói, 70% công trạng về người thuê; có thể tử trận */

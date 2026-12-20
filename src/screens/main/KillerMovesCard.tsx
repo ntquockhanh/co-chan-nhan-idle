@@ -1,15 +1,15 @@
 import { useState } from "react";
 import type { Character, Progress } from "../../game/types";
-import { updateProgress } from "../../game/gameStore";
+import { confirmSpend, updateProgress } from "../../game/gameStore";
 import { ItemLink } from "./ItemHelpModal";
 import { GU_GAME, ITEMS } from "../../data/guGame";
 import { RANK_NAMES } from "../../data/gu";
 import {
-  DEDUCE_MAX_SUPPORTS, MOVE_BY_ID, TACTIC_LABEL, moveSlots, type KillerMoveDef, type MoveEffect, type Tactic,
+  DEDUCE_MAX_SUPPORTS, MOVE_BY_ID, TACTIC_LABEL, type KillerMoveDef, type MoveEffect, type Tactic,
   TAM_TAM_COST, TAM_TAM_ID, COMBO_COST,
 } from "../../data/killerMoves";
 import {
-  cancelDeduce, deduceSeconds, deduceStones, failChance, matchMove, moveCostRatio, reqStatus, setTactic, startDeduce, toggleEquip,
+  cancelDeduce, deduceChanceRange, deduceSeconds, deduceStones, failChance, matchMove, moveCostRatio, reqStatus, setTactic, startDeduce,
 } from "../../game/killerMoves";
 import { formatDuration } from "../../game/progression";
 import { HelpTip } from "./Help";
@@ -39,9 +39,8 @@ const CANON_TAG = { "nguyen-tac": "Tên nguyên tác", "tu-che": "Tự chế" } 
 function MoveRow({ p, def }: { p: Progress; def: KillerMoveDef }) {
   const prof = p.moves.known[def.id] ?? 0;
   const st = reqStatus(p, def);
-  const on = p.moves.equipped.includes(def.id);
-  const full = p.moves.equipped.length >= moveSlots(p.rank);
   const parts = matchMove(def, p.gu);
+  const on = !!parts && st.rankOk; // đủ Cổ, đủ chuyển: tự mang vào trận
   const cost = parts ? Math.round(moveCostRatio(def, parts, prof, (r) => essenceCostMult(p, r)) * 100) : null;
   return (
     <div className={`move-row ${on ? "on" : ""}`}>
@@ -73,9 +72,6 @@ function MoveRow({ p, def }: { p: Progress; def: KillerMoveDef }) {
         {!def.party && !def.field && <small className="muted">{failChance(prof) > 0 ? `Tỉ lệ thất bại ${Math.round(failChance(prof) * 100)}% (hết thất bại từ thuần thục 60)` : "Đã thuần thục, không còn thất bại"}</small>}
         {def.note && <small className="muted move-note">{def.note}</small>}
       </div>
-      {!def.party && !def.field && <button className="btn btn-sm" disabled={!on && full} onClick={() => updateProgress((_c, pp) => toggleEquip(pp, def.id))}>
-        {on ? "Cất" : full ? "Hết ô" : "Mang theo"}
-      </button>}
     </div>
   );
 }
@@ -100,6 +96,8 @@ function DeducePanel({ c, p }: { c: Character; p: Progress }) {
   const toggle = (uid: string) => setSups((s) => (s.includes(uid) ? s.filter((x) => x !== uid) : s.length >= DEDUCE_MAX_SUPPORTS ? s : [...s, uid]));
   const stones = deduceStones(p);
   const canStart = !!coreG && p.nguyenThach >= stones && !p.injured;
+  const [lo, hi] = deduceChanceRange(c, p, sups.length);
+  const chanceText = lo === hi ? `~${Math.round(lo * 100)}%` : `~${Math.round(lo * 100)}–${Math.round(hi * 100)}%`;
   return (
     <div className="deduce-box">
       <p className="small muted">1 hạch tâm + tối đa {DEDUCE_MAX_SUPPORTS} Cổ phụ · ◆{stones}</p>
@@ -119,9 +117,9 @@ function DeducePanel({ c, p }: { c: Character; p: Progress }) {
         </div>
       )}
       <div className="row-between">
-        <small className="muted">{coreG ? `Thời gian ${formatDuration(deduceSeconds(sups.length))}` : ""}</small>
+        <small className="muted">{coreG ? `Thời gian ${formatDuration(deduceSeconds(sups.length))} · đúng tổ hợp thì thành ${chanceText}, sai thì được gợi ý` : ""}</small>
         <button className="btn btn-primary btn-sm" disabled={!canStart}
-          onClick={() => { updateProgress((_c, pp) => startDeduce(pp, core, sups)); setSups([]); }}>
+          onClick={() => confirmSpend(stones, "Suy diễn sát chiêu (không hoàn lại, kể cả khi thất bại)", () => { updateProgress((_c, pp) => startDeduce(pp, core, sups)); setSups([]); })}>
           {p.injured ? "Trọng thương" : p.nguyenThach < stones ? `Cần ${stones} ◆` : "Suy diễn"}
         </button>
       </div>
@@ -133,11 +131,10 @@ function DeducePanel({ c, p }: { c: Character; p: Progress }) {
 /** Mục Sát chiêu trong tab Cổ trùng */
 export default function KillerMovesCard({ c, p }: { c: Character; p: Progress }) {
   const known = Object.keys(p.moves.known).map((id) => MOVE_BY_ID[id]).filter(Boolean);
-  const slots = moveSlots(p.rank);
   return (
     <div className="card">
       <div className="row-between">
-        <h4>Sát chiêu · mang theo {p.moves.equipped.length}/{slots} <HelpTip id="sat-chieu" /></h4>
+        <h4>Sát chiêu · đã học {known.length} <HelpTip id="sat-chieu" /></h4>
       </div>
       <div className="segmented" role="group" aria-label="Chiến thuật">
         {(Object.keys(TACTIC_LABEL) as Tactic[]).map((t) => (

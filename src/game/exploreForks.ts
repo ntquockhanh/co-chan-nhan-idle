@@ -118,5 +118,5 @@ export function takeFork(c: Character, p: Progress, i: number, sum: ExploreSumma
 }
 
 /** Đang đứng ở ngã rẽ chờ người chơi chọn (tắt tự đi) */
-export const atFork = (p: Progress) => p.activity === "tham-hiem" && !p.pendingEvent && !p.autoExplore && p.exploreTimer >= EXPLORE_INTERVAL;
+export const atFork = (p: Progress) => p.activity === "tham-hiem" && !p.pendingEvent && !p.lootDrop && !p.autoExplore && p.exploreTimer >= EXPLORE_INTERVAL;
 

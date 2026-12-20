@@ -70,12 +70,12 @@ ok(takeFromCave({ ...r1, clan: { ...r1.clan, tokens: 1 } }, r4gu, NOW).clan.toke
 ok(takeFromCave(got, cave3[0], NOW) === got, "hết lệnh bài thì không lấy được");
 
 // ── Nguyên tuyền ──
-let sp: any = setActivity({ ...elder, useStones: true, nguyenThach: 1e6 }, "tu-luyen"); // có nguyên thạch hấp thu để ngồi đủ giờ
+let sp: any = setActivity({ ...elder }, "tu-luyen");
 ok(enterSpring(setActivity({ ...r1 }, "tu-luyen"), NOW) .secret.spring === false, "nhất chuyển: không vào nguyên tuyền");
 const rate0 = cultivateRateOf(c, sp);
 sp = enterSpring(sp, NOW);
 ok(springActive(sp, NOW) && Math.abs(cultivateRateOf(c, sp) / rate0 - SPRING_MULT) < 1e-9, `nguyên tuyền: tu luyện ×${SPRING_MULT}`);
-for (let i = 0; i < 70; i++) sp = tick(c, sp, 60);
+for (let i = 0; i < 3700; i++) sp = tick(c, { ...sp, chanNguyen: 1e9, stage: elder.stage, tuVi: 0, crack: 0 }, 1); // giữ đầy chân nguyên, giữ nguyên cảnh giới để ngồi đủ giờ (đã bỏ tự hấp thu)
 ok(!sp.secret.spring && springLeft(sp) === 0 && springMult(sp) === 1, `dùng hết ${SPRING_DAILY_S / 60} phút mỗi ngày thì tự rời`);
 let sp2: any = enterSpring(setActivity({ ...elder }, "tu-luyen"), NOW);
 sp2 = tick(c, setActivity(sp2, "nghi"), 1);

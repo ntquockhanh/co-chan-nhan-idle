@@ -68,7 +68,7 @@ export default function DebugPanel() {
     const s = game.get();
     if (!s.character || !s.progress) return;
     const r = simulateOffline(s.character, s.progress, seconds);
-    game.set({ ...s, progress: r.progress, offline: { seconds: r.seconds, summary: r.summary } });
+    game.set({ ...s, progress: r.progress, offline: { seconds: r.seconds, away: seconds, summary: r.summary } });
     persist();
   };
 

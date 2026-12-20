@@ -67,7 +67,7 @@ function goalBonus(p: Progress, g: OutingGoal, got: number, rand: () => number):
  */
 export function settleOuting(p: Progress, rand: () => number = Math.random) {
   const o = outingHere(p);
-  if (!o || o.done || p.pendingEvent || o.step < OUTING_STEPS + o.extra) return;
+  if (!o || o.done || p.pendingEvent || p.lootDrop || o.step < OUTING_STEPS + o.extra) return;
   const ok = o.got >= o.goal.need;
   const bonus = ok ? goalBonus(p, o.goal, o.got, rand) : "";
   log(p, `Hết chuyến · ${goalName(o.goal)}: ${ok ? `xong${bonus ? `, thưởng ${bonus}` : ""}` : `chưa xong (${o.got}/${o.goal.need})`}.`);

@@ -3,9 +3,9 @@ import type { Character, Progress } from "../../game/types";
 import { capacityOf, setActivity } from "../../game/progression";
 import { UiIcon } from "../../art/uiIcons";
 import { essenceCostMult } from "../../game/vitality";
-import { updateProgress } from "../../game/gameStore";
+import { confirmSpend, updateProgress } from "../../game/gameStore";
 import {
-  HOME_REST_MULT, HOUSE_LEVELS, atHome, buyHouse, capacityOfHome, lodgingName, moveGood, moveStones,
+  HOME_REST_MULT, HOUSE_LEVELS, atHome, atVillage, buyHouse, capacityOfHome, lodgingName, moveGood, moveStones,
   LEAF_COST_RATIO, leafGrass, leafLimit, leavesToday, nurtureLeaf,
   restAtHome, restingAtHome, stashMatsAndStones, storedCount,
 } from "../../game/home";
@@ -46,7 +46,7 @@ export function HomePart({ c, p, part }: { c: Character; p: Progress; part: "rao
         <p className="small muted">
           Sói tràn vào làng: không rào thì mất vườn và mất 20% đồ cất ngoài mật thất; {FENCE_LEVELS.map((f) => `${f.name.toLowerCase()} giảm tổn thất còn ${Math.round(f.lossMult * 100)}%`).join(", ")}. Sau này còn chống trộm.
         </p>
-        {nx && <button className="btn btn-sm" disabled={!ok || p.nguyenThach + p.home.stones < nx.price} onClick={() => updateProgress((_c, pp) => buildFence(pp))}>
+        {nx && <button className="btn btn-sm" disabled={!ok || p.nguyenThach + p.home.stones < nx.price} onClick={() => confirmSpend(nx.price, `${fenceLevel(p) ? "Gia cố thành" : "Dựng"} ${nx.name} (trừ túi trước, thiếu lấy ở nhà)`, () => updateProgress((_c, pp) => buildFence(pp)))}>
           {fenceLevel(p) ? "Gia cố thành" : "Dựng"} {nx.name} · ◆ {nx.price}
         </button>}
       </>;
@@ -143,7 +143,7 @@ function Row({ kind, id, n, toHome, disabled }: { kind: "item" | "mat"; id: stri
 /** Nhà ở: đồ cất ở nhà an toàn khi tử vong lúc thám hiểm; đồ mang theo thì mất sạch */
 export default function HomeCard({ c, p }: { c: Character; p: Progress }) {
   const [amt, setAmt] = useState(50);
-  const ok = atHome(p);
+  const ok = atVillage(c, p); // cất / lấy đồ phải về tới nhà ở sơn trại (người chơi chốt 2026-12-20)
   const lv = p.home.house;
   const nextHouse = HOUSE_LEVELS[lv];
   const funds = p.nguyenThach + p.home.stones;
@@ -166,13 +166,13 @@ export default function HomeCard({ c, p }: { c: Character; p: Progress }) {
                   <UiIcon name="stamina" /> Nghỉ · ×{HOME_REST_MULT}
                 </button>}
             {nextHouse ? (
-              <button className="btn btn-sm btn-primary" disabled={!ok || funds < nextHouse.price} onClick={() => updateProgress((_c, pp) => buyHouse(pp))}>
+              <button className="btn btn-sm btn-primary" disabled={!ok || funds < nextHouse.price} onClick={() => confirmSpend(nextHouse.price, `${lv === 0 ? "Mua" : "Nâng"} ${nextHouse.name} (trừ túi trước, thiếu lấy ở nhà)`, () => updateProgress((_c, pp) => buyHouse(pp)))}>
                 {lv === 0 ? "Mua" : "Nâng"} {nextHouse.name} · ◆ {nextHouse.price.toLocaleString("vi-VN")} ({nextHouse.capacity} chỗ)
               </button>
             ) : <span className="small muted">Nhà đã bậc cao nhất.</span>}
           </div>
         </div>
-        {!ok && <p className="small error" style={{ margin: "6px 0 0" }}>Đang ở ngoài làng — về làng (dừng thám hiểm) mới cất / lấy được.</p>}
+        {!ok && <p className="small error" style={{ margin: "6px 0 0" }}>Đang ở ngoài — về tới nhà ở sơn trại mới cất / lấy được.</p>}
         <Features p={p} ok={ok} />
         {leafGrass(p) > 0 && (() => {
           const cost = capacityOf(c, p) * LEAF_COST_RATIO * essenceCostMult(p, 2);

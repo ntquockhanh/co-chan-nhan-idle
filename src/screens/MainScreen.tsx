@@ -1,9 +1,9 @@
 import { maxTamLuc } from "../game/noDao";
 import { useEffect, useState, useRef } from "react";
 import { stepReady } from "../game/mainQuest";
-import { dismissOffline, dismissToast, game, nav, persist, pushToast, toasts, updateProgress } from "../game/gameStore";
+import { dismissOffline, dismissToast, game, nav, persist, pushToast, spendAsk, toasts, updateProgress } from "../game/gameStore";
 import { useStore } from "../game/store";
-import { ACTIVITY_LABEL, capacityOf, formatDuration, isMaxed, tick } from "../game/progression";
+import { ACTIVITY_LABEL, OFFLINE_CAP, OFFLINE_CULTIVATE_MULT, capacityOf, formatDuration, isMaxed, tick } from "../game/progression";
 import { DEBUG_ENABLED, debugSkipAwaken, debugSpeed } from "../debug/debugState";
 import DebugPanel from "../debug/DebugPanel";
 import { lootName } from "../data/exploreLoot";
@@ -13,6 +13,9 @@ import { STAGES, WALLS, essenceInk, rankLabel } from "../data/realms";
 import { factionById } from "../data/factions";
 import CultivationTab from "./main/CultivationTab";
 import ExploreTab from "./main/ExploreTab";
+import LootPicker from "./main/LootPicker";
+import PetDock from "./main/PetDock";
+import { dismissDeduce } from "../game/killerMoves";
 import CharacterTab from "./main/CharacterTab";
 import InnCard from "./main/InnCard";
 import QuestTab from "./main/QuestTab";
@@ -90,6 +93,7 @@ export default function MainScreen() {
   useGameLoop();
   const { character: c, progress: p, offline } = useStore(game);
   const toastList = useStore(toasts);
+  const ask = useStore(spendAsk);
   // vào sơn trại phải đứng ở Cổng sơn trại: F5 ở nơi khác thì mở bản đồ lớn, không tự đưa vào trại / nhà
   const atHomeGate = !!p && !!c && p.areaKey === areaKeyOf(c) && p.exploreZone === defaultZoneId(areaKeyOf(c));
   const [tab, setTab] = useState<Tab>(() => (atHomeGate ? "tu-luyen" : "tham-hiem"));
@@ -455,13 +459,16 @@ export default function MainScreen() {
       {offline && offline.seconds > 0 && (
         <div className="modal-backdrop" onClick={dismissOffline}>
           <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <h3>{p.activity === "tu-luyen" ? "Xuất quan" : "Trở về"}</h3>
-            <p>Ngươi đã {ACTIVITY_LABEL[p.activity].toLowerCase()} <b>{formatDuration(offline.seconds)}</b>.</p>
+            <h3>Xuất quan</h3>
+            <p>
+              Ngươi vắng mặt <b>{formatDuration(offline.away)}</b>
+              {offline.away > OFFLINE_CAP ? <>, chỉ tính tối đa <b>{formatDuration(OFFLINE_CAP)}</b></> : null}.
+              Thời gian vắng được tính là bế quan tu luyện, tốc độ bằng {Math.round(OFFLINE_CULTIVATE_MULT * 100)}% lúc online, không nhận bổng lộc.
+            </p>
             <ul className="reward-list">
               {offline.summary.nurtured > 0 && <li>Chân nguyên ôn dưỡng khiếu bích <b>{Math.floor(offline.summary.nurtured).toLocaleString("vi-VN")}</b></li>}
               {offline.summary.ranksGained > 0 && <li>Đột phá <b>{offline.summary.ranksGained}</b> đại cảnh giới</li>}
               {offline.summary.stagesGained > 0 && <li>Tăng <b>{offline.summary.stagesGained}</b> tiểu cảnh giới</li>}
-              {offline.summary.stonesUsed > 0 && <li>Hấp thu <b>{offline.summary.stonesUsed}</b> nguyên thạch</li>}
               {offline.summary.nguyenThach > 0 && <li>Nhận <b>+{offline.summary.nguyenThach.toLocaleString("vi-VN")}</b> nguyên thạch</li>}
               {offline.summary.explores > 0 && <li>Thám hiểm <b>{offline.summary.explores}</b> lượt</li>}
               {offline.summary.wildGu > 0 && <li>Bắt được <b>{offline.summary.wildGu}</b> Cổ hoang</li>}
@@ -480,7 +487,32 @@ export default function MainScreen() {
             {offline.summary.pendingEvent && (
               <p className="small error">Gặp sự kiện "{EVENT_BY_ID[offline.summary.pendingEvent]?.name}" — thám hiểm đang dừng chờ ngươi quyết định.</p>
             )}
-            <button className="btn btn-primary btn-block" onClick={dismissOffline}>Nhận</button>
+            <p className="small muted">Mọi thứ trên đã được cộng sẵn.</p>
+            <button className="btn btn-primary btn-block" onClick={dismissOffline}>Tiếp tục</button>
+          </div>
+        </div>
+      )}
+      <PetDock p={p} />
+      {p.lootDrop && <LootPicker key={p.lootDrop.from} p={p} />}
+      {p.moves.lastDeduce && (
+        <div className="modal-backdrop" onClick={() => updateProgress((_c, pp) => dismissDeduce(pp))}>
+          <div className="modal" role="dialog" aria-label="Kết quả suy diễn" onClick={(e) => e.stopPropagation()}>
+            <h3>{p.moves.lastDeduce.learned ? "Suy diễn thành công" : "Suy diễn chưa thành"}</h3>
+            <p>{p.moves.lastDeduce.hint}</p>
+            <button className="btn btn-primary btn-block" onClick={() => updateProgress((_c, pp) => dismissDeduce(pp))}>Đóng</button>
+          </div>
+        </div>
+      )}
+      {ask && (
+        <div className="modal-backdrop" onClick={() => spendAsk.set(null)}>
+          <div className="modal" role="alertdialog" aria-label="Xác nhận chi nguyên thạch" onClick={(e) => e.stopPropagation()}>
+            <h3>Chi nguyên thạch?</h3>
+            <p>{ask.what}: <b>◆{ask.cost.toLocaleString("vi-VN")}</b></p>
+            <p className="small muted">Đang mang ◆{Math.floor(p.nguyenThach).toLocaleString("vi-VN")}{p.home?.stones ? ` · cất ở nhà ◆${p.home.stones.toLocaleString("vi-VN")}` : ""}</p>
+            <div className="confirm-btns">
+              <button className="btn btn-block" onClick={() => spendAsk.set(null)}>Hủy</button>
+              <button className="btn btn-primary btn-block" autoFocus onClick={() => { const a = ask; spendAsk.set(null); a.onOk(); }}>Đồng ý</button>
+            </div>
           </div>
         </div>
       )}

@@ -8,7 +8,7 @@ import {
   procAct, procDone, procStart, procTick, purityAt, recipeSteps, settleFusion, soulWoundNow, throwCost, type FsState, type ProcState,
 } from "../../game/fusionSim";
 import { capacityOf } from "../../game/progression";
-import { persist, updateProgress } from "../../game/gameStore";
+import { confirmSpend, persist, updateProgress } from "../../game/gameStore";
 import { hasSeenHelp, markHelpSeen } from "../../game/help";
 import { Coach, HelpTip, type CoachStep } from "./Help";
 import GoodThumb from "./GoodThumb";
@@ -121,7 +121,7 @@ export default function FusionSim({ c, p, recipe, onClose }: { c: Character; p: 
                 <input type="checkbox" checked={sure} onChange={(e) => setSure(e.target.checked)} />
               </label>
             )}
-            <button className="btn btn-primary btn-block" onClick={start}>Bắt đầu</button>
+            <button className="btn btn-primary btn-block" onClick={() => confirmSpend(recipe.stones, `Hợp luyện: ném nguyên thạch giữ luồng sáng (dự kiến, mỗi lần ◆${throwCost(recipe)})`, start)}>Bắt đầu</button>
           </>
         )}
 

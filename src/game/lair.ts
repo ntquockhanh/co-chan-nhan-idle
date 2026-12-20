@@ -9,12 +9,13 @@ import { ROUTE_AREAS, areaKeyOf } from "../data/exploreZones";
 import { GU_GAME, ITEMS } from "../data/guGame";
 import { KILLER_MOVES, bookId } from "../data/killerMoves";
 import {
-  LAIRS, LAIR_BY_ID, LAIR_KING_EYES, LAIR_KING_LOOT_ROLLS, LAIR_KING_MULT, LAIR_RANK_STEP, LAIR_KING_STONES, LAIR_MEMBER_LOOT, LAIR_STAMINA, LAIR_WILD_CAPTURE, LAIR_WILD_GU, type LairDef,
+  LAIRS, LAIR_BY_ID, LAIR_KING_EYES, LAIR_KING_LOOT_ROLLS, LAIR_KING_MULT, LAIR_RANK_STEP, LAIR_MEMBER_LOOT, LAIR_STAMINA, LAIR_WILD_CAPTURE, LAIR_WILD_GU, type LairDef,
 } from "../data/lairs";
 import { ROUTE_BEAST_MULT } from "../data/packs";
 import { villageOf } from "../data/tide";
 import { beastTrait } from "../data/beastTraits";
-import { applyWear, cloneGuState, newGu } from "./guSystem";
+import { applyWear, cloneGuState } from "./guSystem";
+import { dropLoot } from "./loot";
 import { applyMoveUses } from "./killerMoves";
 import { applyPathXp } from "./paths";
 import { applyPetHp } from "./noDao";
@@ -114,26 +115,26 @@ export function applyLairFight(p0: Progress, enemy: EnemyDef, r: BattleResult, r
   const memberId = king ? l.king.guards : l.floors[run.floor].member;
   lootFrom(p, leaderId, king ? LAIR_KING_LOOT_ROLLS : 1, 1, rand, got);
   lootFrom(p, memberId, enemy.pack?.size ?? 0, LAIR_MEMBER_LOOT, rand, got);
-  p.materials = { ...p.materials };
-  for (const [id, n] of Object.entries(got)) p.materials[id] = (p.materials[id] ?? 0) + n;
+  // vật liệu rơi ra chờ người chơi chọn lấy (game/loot.ts)
   const parts = Object.entries(got).map(([id, n]) => `${lootName(id)} ×${n}`);
+  const wild: string[] = [];
 
   if (!king) {
     const f = l.floors[run.floor];
     const next: LairRun = run.fight + 1 < f.fights ? { ...run, fight: run.fight + 1 } : { ...run, floor: run.floor + 1, fight: 0 };
     p.lair.run = next;
-    return { progress: p, message: `Hạ ${enemy.name}.${parts.length ? " Nhặt: " + parts.join(", ") + "." : ""}`, ended: false };
+    dropLoot(p, `Hạ ${enemy.name}`, { materials: got });
+    return { progress: p, message: `Hạ ${enemy.name}.${parts.length ? " Rơi: " + parts.join(", ") + " — chọn món muốn lấy." : ""}`, ended: false };
   }
 
-  // hạ thú vương
-  const stones = Math.round(randInt(enemy.reward[0], enemy.reward[1], rand) * LAIR_KING_STONES);
-  p.nguyenThach += stones; parts.push(`${stones} nguyên thạch`);
-  if (l.king.rank >= 3) { p.materials["mat-bach-thu-vuong"] = (p.materials["mat-bach-thu-vuong"] ?? 0) + LAIR_KING_EYES; parts.push(`Mắt Bách Thú Vương ×${LAIR_KING_EYES}`); }
+  // hạ thú vương (nguyên tác: thú không mang nguyên thạch → không thưởng nguyên thạch, người chơi chốt 2026-12-20)
+  if (l.king.rank >= 3) { got["mat-bach-thu-vuong"] = (got["mat-bach-thu-vuong"] ?? 0) + LAIR_KING_EYES; parts.push(`Mắt Bách Thú Vương ×${LAIR_KING_EYES}`); }
   if (enemy.wildGu?.length && rand() < LAIR_WILD_CAPTURE) {
     const id = enemy.wildGu[Math.floor(rand() * enemy.wildGu.length)];
-    p.gu = [...p.gu, newGu(id, "hoang", p.rank)];
-    parts.push(`bắt được dã Cổ ${GU_GAME[id].name}`);
+    wild.push(id);
+    parts.push(`dã Cổ ${GU_GAME[id].name}`);
   } else if (enemy.wildGu?.length) parts.push("dã Cổ bay tán loạn, không bắt kịp con nào");
+  dropLoot(p, `Hạ ${enemy.name}`, { materials: got, gu: wild });
   if (!p.lair.cleared.includes(l.id)) {
     p.lair.cleared.push(l.id);
     const path = beastTrait(l.king.base).path;
@@ -189,7 +190,6 @@ export function lairPartyLoot(l: LairDef, run: LairRun, enemy: EnemyDef, firstCl
   lootFrom({} as Progress, king ? l.king.guards : l.floors[run.floor].member, enemy.pack?.size ?? 0, LAIR_MEMBER_LOOT, rand, got);
   if (!king) return { materials: got };
   if (l.king.rank >= 3) got["mat-bach-thu-vuong"] = (got["mat-bach-thu-vuong"] ?? 0) + LAIR_KING_EYES;
-  const stones = Math.round(randInt(enemy.reward[0], enemy.reward[1], rand) * LAIR_KING_STONES);
   const gu = enemy.wildGu?.length && rand() < LAIR_WILD_CAPTURE ? [enemy.wildGu[Math.floor(rand() * enemy.wildGu.length)]] : [];
   const items: Record<string, number> = {};
   const path = beastTrait(l.king.base).path;
@@ -199,7 +199,7 @@ export function lairPartyLoot(l: LairDef, run: LairRun, enemy: EnemyDef, firstCl
     const b = bookId(books[Math.floor(rand() * books.length)].id);
     items[b] = (items[b] ?? 0) + 1;
   }
-  return { stones, materials: got, items, gu };
+  return { materials: got, items, gu };
 }
 
 /** Rút khỏi sào huyệt (giữ đồ đã nhặt) */

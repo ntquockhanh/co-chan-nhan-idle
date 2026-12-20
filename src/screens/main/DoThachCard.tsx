@@ -4,7 +4,7 @@ import type { Character, Progress } from "../../game/types";
 import { COUNTER_BY_ID, DEN_COUNTERS, DEN_MAX_ROCKS, type CounterId } from "../../data/doThach";
 import { GU_GAME } from "../../data/guGame";
 import { acceptOffer, buyBlock, buyRock, denOpen, grindBlock, grindCost, keepOffer, openRock, type RockOutcome } from "../../game/doThach";
-import { updateProgress } from "../../game/gameStore";
+import { confirmSpend, updateProgress } from "../../game/gameStore";
 import { FirstScene, HelpTip, Stat } from "./Help";
 import GoodThumb from "./GoodThumb";
 
@@ -60,7 +60,7 @@ export default function DoThachCard({ c, p }: { c: Character; p: Progress }) {
             const block = buyBlock(p, k.id);
             return (
               <button key={k.id} type="button" className="den-counter" disabled={!!block} title={block ?? undefined}
-                onClick={() => { updateProgress((_c, pp) => buyRock(pp, k.id)); setLast(null); }}>
+                onClick={() => confirmSpend(k.price, `Mua một khối đá ở ${k.name}`, () => { updateProgress((_c, pp) => buyRock(pp, k.id)); setLast(null); })}>
                 <Rock kind={k.id} />
                 <span className="den-cname">{k.name}</span>
                 <span className="den-price">◆{k.price}</span>

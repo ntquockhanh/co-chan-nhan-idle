@@ -30,16 +30,18 @@ ok(rewards / Math.max(1, trio) >= king.reward[0] && rewards / Math.max(1, trio) 
 const k2 = lairEnemy(LAIR_BY_ID["da-tru-vuong"], { id: "da-tru-vuong", floor: 2, fight: 0, seed: 5 } as any);
 const w = [1, 2, 3].map((n) => { let x = 0; for (let i = 0; i < N; i++) if (simulatePartyBattle([A, B, C].slice(0, n), k2, rand).outcome === "win") x++; return x; });
 console.log(`${k2.name} (chuyển ${k2.rank}) với nhị chuyển: 1/2/3 người thắng ${w.join("/")} trên ${N}`);
-// tự thao tác: địch chỉ ra tay khi mọi người xong lượt
+// tự thao tác, thanh tốc độ: mỗi lúc chỉ một người tới lượt; gấu chậm hơn cả đội nên cả ba ra tay trước
 const s = createPartyBattle([A, B, C], ENEMIES.find((e) => e.id === "gau-nui")!, rand, true);
-ok([0, 1, 2].every((i) => s.waiting(i)), "cả ba chờ chọn hành động (đội nhanh hơn gấu)");
-const n0 = s.result === undefined ? 0 : (s as any).view(0).events.length;
-s.act(0, { type: "fist" }); s.endTurn(0); s.act(1, { type: "fist" }); s.endTurn(1);
-ok(!s.waiting(0) && !s.waiting(1) && s.waiting(2), "người 1, 2 xong; còn người 3");
+const waitingNow = () => [0, 1, 2].filter((i) => s.waiting(i));
+ok(waitingNow().length === 1, "mỗi lúc chỉ một người chờ chọn hành động");
+const n0 = (s as any).view(0).events.length;
+const order: number[] = [];
+for (let k = 0; k < 2; k++) { const i = waitingNow()[0]; order.push(i); s.act(i, { type: "fist" }); if (s.waiting(i)) s.endTurn(i); }
+ok(new Set(order).size === 2 && waitingNow().length === 1 && !order.includes(waitingNow()[0]), "hai người xong; tới người thứ ba");
 const ev = s.view(0).events;
 ok(!ev.slice(n0).some((e: any) => e.type === "attack" && e.actor === "enemy"), "địch chưa ra tay");
-s.act(2, { type: "fist" }); s.endTurn(2);
-ok([0, 1, 2].every((i) => s.waiting(i) || s.done()) && s.view(0).events.some((e: any) => e.type === "attack" && e.actor === "enemy"), "đủ ba người → địch ra tay, sang lượt mới");
+{ const i = waitingNow()[0]; s.act(i, { type: "fist" }); if (s.waiting(i)) s.endTurn(i); }
+ok(waitingNow().length === 1 && s.view(0).events.some((e: any) => e.type === "attack" && e.actor === "enemy"), "cả ba xong lượt → gấu (chậm hơn) mới ra tay");
 ok(s.view(0).events.filter((e: any) => e.type === "attack" && e.actor === "player").every((e: any) => e.who), "đòn đánh ghi tên người ra tay");
 s.retreatAll();
 const res = s.result();

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Character, Progress } from "../../game/types";
-import { itemHelp, pushToast, updateProgress } from "../../game/gameStore";
+import { confirmSpend, itemHelp, pushToast, updateProgress } from "../../game/gameStore";
 import {
   AUCTION_SESSION_MS, CARAVAN_STAY_MS, MARKET_ROTATE_MS, auctionLots, auctionSession, buyGood, caravanGoods,
   caravanState, dailyFactor, goodName, leftOf, marketFixed, marketRotating, minBid, npcBid, placeBid, type Good, type Lot,
@@ -10,7 +10,7 @@ import { GU_GAME } from "../../data/guGame";
 import { RARITY_TIERS, goodRarity, rarityMeta } from "../../data/itemRarity";
 import { RANK_NAMES } from "../../data/gu";
 import { formatDuration } from "../../game/progression";
-import { CONSIGN_MAX, cancelListing, sellGood, sellLeftToday, sellPrice } from "../../game/trade";
+import { CONSIGN_MAX, SELL_DAILY_CAP, cancelListing, sellGood, sellLeftToday, sellPrice } from "../../game/trade";
 import { ITEMS } from "../../data/guGame";
 import { lootName } from "../../data/exploreLoot";
 import GoodThumb from "./GoodThumb";
@@ -46,7 +46,7 @@ function GoodRow({ g: g0, p, multi = false, trend = false }: { g: Good; p: Progr
   const sold = left <= 0;
   const owned = g.kind === "recipe" && p.knownRecipes.includes(g.id) && !p.recipeGaps?.[g.id]?.length;
   const bagCount = g.kind === "item" ? (p.items[g.id] ?? 0) : g.kind === "mat" ? (p.materials[g.id] ?? 0) : g.kind === "gu" ? p.gu.filter((x) => x.defId === g.id).length : 0;
-  const doBuy = (times: number) => {
+  const doBuy = (times: number) => confirmSpend(g.price * times, `Mua ${goodName(g.kind, g.id)}${times * g.qty > 1 ? ` ×${times * g.qty}` : ""}`, () => {
     let ok = false;
     updateProgress((_c, pp) => {
       const next = buyGood(pp, g, times);
@@ -57,7 +57,7 @@ function GoodRow({ g: g0, p, multi = false, trend = false }: { g: Good; p: Progr
       const totalQty = times * g.qty;
       pushToast(`Đã mua ${goodName(g.kind, g.id)}${totalQty > 1 ? ` ×${totalQty}` : ""} (−◆${(g.price * times).toLocaleString("vi-VN")})`, "buy");
     }
-  };
+  });
   const tier = Math.max(g.rarity, goodRarity(g.kind, g.id)) as 1 | 2 | 3 | 4 | 5;
   const meta = RARITY_TIERS[tier];
   return (
@@ -130,7 +130,7 @@ function Market({ c, p }: { c: Character; p: Progress }) {
               Bán cho chợ <span className="pill-n">{sellRows.length}</span>
             </button>
           </div>
-          <span className="small muted">{cat === "sell" ? "Thu mua ~40% giá gốc · đồ quý nên ký gửi đấu giá" : "Giá theo ngày: ▲ đắt · ▼ rẻ"}</span>
+          <span className="small muted">{cat === "sell" ? `Thu mua ~40% giá gốc · mỗi loại bán tối đa ${SELL_DAILY_CAP.mat} món/ngày · đồ quý nên ký gửi đấu giá` : "Giá theo ngày: ▲ đắt · ▼ rẻ"}</span>
         </div>
         {cat === "sell" ? (
           sellRows.length === 0 ? <p className="small muted">Túi trống.</p> : (
@@ -165,7 +165,7 @@ function Market({ c, p }: { c: Character; p: Progress }) {
                       <span className="price">{price > 0 ? `◆${price}` : <span className="muted">Không thu</span>}</span>
                       <span className="row-gap">
                         <button className="btn btn-sm" disabled={!left || price <= 0} onClick={() => doSell(1)}>Bán 1</button>
-                        <button className="btn btn-sm" disabled={!left || n < 2 || price <= 0} onClick={() => doSell(n)}>Hết</button>
+                        <button className="btn btn-sm" disabled={!left || n < 2 || price <= 0} onClick={() => doSell(n)}>{n > left ? `Bán ${left}` : "Hết"}</button>
                       </span>
                     </div>
                   </div>
@@ -278,11 +278,11 @@ function LotCard({ lot, p, now }: { lot: Lot; p: Progress; now: number }) {
         <input type="number" inputMode="numeric" min={min} value={amount} onChange={(e) => setAmount(Math.max(0, Math.floor(Number(e.target.value) || 0)))} aria-label="Giá đặt" />
         <button className="btn btn-sm" onClick={() => setAmount((a) => a + Math.ceil(min * 0.1))} aria-label="Tăng giá đặt">+</button>
         <button className="btn btn-primary btn-sm" disabled={amount < min || p.nguyenThach < need || known}
-          onClick={() => {
+          onClick={() => confirmSpend(need, `Đặt giá ◆${amount.toLocaleString("vi-VN")} cho ${goodName(lot.kind, lot.id)} (giữ cọc, thua thì hoàn lại)`, () => {
             let ok = false;
             updateProgress((_c, pp) => { const next = placeBid(pp, lot, amount); ok = next !== pp; return next; });
             if (ok) pushToast(`Đã đặt giá ◆${amount.toLocaleString("vi-VN")} cho ${goodName(lot.kind, lot.id)}`, "buy");
-          }}>
+          })}>
           Đặt giá
         </button>
       </div>

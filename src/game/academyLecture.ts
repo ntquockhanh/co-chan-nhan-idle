@@ -3,7 +3,7 @@ import { BOOK_COST, BOOK_PER_WEEK, BOOK_XP, LECTURE_MAIN_WEIGHT, LECTURE_S, LECT
 import { WEEK_MS } from "../data/clanVault";
 import { GU_GAME, ITEMS } from "../data/guGame";
 import { PATHS, type PathId } from "../data/paths";
-import { gainPathXp, mainPath } from "./paths";
+import { gainPathXp, mainPath, pathXpGain } from "./paths";
 import { seeded } from "./trade";
 import type { LectureState, Progress } from "./types";
 
@@ -51,8 +51,9 @@ export function tickLecture(p: Progress, dt: number, now = Date.now()) {
   if (left > 0) { p.lecture = { ...l, left }; return; }
   p.lecture = { ...l, left: 0, heard: true };
   p.activity = "nghi";
+  const got = pathXpGain(p, l.path as PathId, LECTURE_XP); // số thực nhận (lưu phái phụ ½) — tính trước khi cộng
   gainPathXp(p, l.path as PathId, LECTURE_XP);
-  log(p, `Nghe xong buổi giảng ${PATHS[l.path as PathId].name}: lĩnh ngộ +${LECTURE_XP}. Còn vấn đáp.`);
+  log(p, `Nghe xong buổi giảng ${PATHS[l.path as PathId].name}: lĩnh ngộ +${got}. Còn vấn đáp.`);
 }
 
 // ── Vấn đáp ──
@@ -100,10 +101,11 @@ export function answerQuiz(p: Progress, i: number, choice: number, now = Date.no
   const next: Progress = { ...p, lecture: { ...l, answers: [...l.answers, choice] } };
   const path = l.path as PathId;
   const ok = qs[i].answer === choice;
+  const got = pathXpGain(next, path, QUIZ_XP), bonus = pathXpGain(next, path, QUIZ_ALL_BONUS);
   if (ok) gainPathXp(next, path, QUIZ_XP, false);
   const all = next.lecture.answers.length === qs.length && next.lecture.answers.every((a, k) => a === qs[k].answer);
   if (all) gainPathXp(next, path, QUIZ_ALL_BONUS, false);
-  log(next, ok ? `Vấn đáp: đúng, lĩnh ngộ ${PATHS[path].name} +${QUIZ_XP}${all ? ` (đúng hết, thêm +${QUIZ_ALL_BONUS})` : ""}.` : "Vấn đáp: sai.");
+  log(next, ok ? `Vấn đáp: đúng, lĩnh ngộ ${PATHS[path].name} +${got}${all ? ` (đúng hết, thêm +${bonus})` : ""}.` : "Vấn đáp: sai.");
   return next;
 }
 
@@ -114,7 +116,8 @@ export function readBook(p: Progress, path: PathId, now = Date.now()): Progress 
   const l = lectureToday(p, now);
   if (!PATHS[path] || p.clan.contrib < BOOK_COST || l.books >= BOOK_PER_WEEK) return p;
   const next: Progress = { ...p, clan: { ...p.clan, contrib: p.clan.contrib - BOOK_COST }, lecture: { ...l, books: l.books + 1 } };
+  const got = pathXpGain(next, path, BOOK_XP);
   gainPathXp(next, path, BOOK_XP, false);
-  log(next, `Đọc Cổ kinh ${PATHS[path].name} (−${BOOK_COST} cống hiến): lĩnh ngộ +${BOOK_XP}.`);
+  log(next, `Đọc Cổ kinh ${PATHS[path].name} (−${BOOK_COST} cống hiến): lĩnh ngộ +${got}.`);
   return next;
 }

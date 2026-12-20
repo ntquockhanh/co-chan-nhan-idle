@@ -28,7 +28,6 @@ export const LAIR_RANK_STEP = { hp: 1.6, atk: 1.25, def: 1.15 }; // thú vương
 export const LAIR_WILD_GU: [number, number] = [2, 3]; // dã Cổ trong thú vương sào huyệt (chúa cả bầy, mạnh hơn thú vương ngoài đường)
 export const LAIR_WILD_CAPTURE = 0.6;    // hạ thú vương: 60% bắt được một con dã Cổ
 export const LAIR_KING_LOOT_ROLLS = 3;   // vật liệu thú vương: bốc 3 lần
-export const LAIR_KING_STONES = 2;       // nguyên thạch = thưởng thú vương × 2
 export const LAIR_MEMBER_LOOT = 0.5;     // mỗi con theo: 50% tỉ lệ rơi của loài
 
 export const LAIRS: LairDef[] = [

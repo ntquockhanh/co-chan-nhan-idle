@@ -1,12 +1,12 @@
 import type { Character, Progress } from "../../game/types";
 import {
-  AUTO_STONE_BELOW, STONE_ESSENCE, absorbStone, capacityOf, crackHealOf, isAtPeak, isMaxed,
+  STONE_ESSENCE, absorbStone, capacityOf, crackHealOf, isAtPeak, isMaxed,
   cultivateRateOf, regenOf, setActivity,
 } from "../../game/progression";
 import {
   ESSENCE_NAMES, STAGES, WALLS, apertureCapacity, crackRequired, essenceInk, essenceShade, wallRequired,
 } from "../../data/realms";
-import { updateProgress } from "../../game/gameStore";
+import { confirmSpend, updateProgress } from "../../game/gameStore";
 import { HelpTip } from "./Help";
 import MeditationView from "./MeditationView";
 import s09Video from "../../assets/art/s09.webm";
@@ -38,12 +38,12 @@ export default function CultivationTab({ c, p }: { c: Character; p: Progress }) 
   const regen = regenOf(c, p);
   const nurture = cultivateRateOf(c, p);
   const heal = crackHealOf(c, p);
-  // tốc độ ôn dưỡng thực tế: khi cạn chân nguyên chỉ còn bằng tốc độ hồi (nếu không có nguyên thạch)
-  const starving = cultivating && p.chanNguyen < nurture && !(p.useStones && p.nguyenThach >= 1);
+  // tốc độ ôn dưỡng thực tế: khi cạn chân nguyên chỉ còn bằng tốc độ hồi
+  const starving = cultivating && p.chanNguyen < nurture;
   const factionPath = factionById(c.factionId)?.paths[0];
   const accent = factionPath ? PATHS[factionPath].color : "#4d6a5c";
   const effective = cultivating ? (starving ? regen : nurture) : 0;
-  const canStart = p.chanNguyen >= 1 || (p.useStones && p.nguyenThach >= 1);
+  const canStart = p.chanNguyen >= 1;
 
   return (
     <div className={`tab-content cult-layout${cultivating ? " is-cultivating" : ""}`}>
@@ -99,19 +99,11 @@ export default function CultivationTab({ c, p }: { c: Character; p: Progress }) 
         </div>
         <span className="cult-dock-sep" aria-hidden="true" />
         <div className="cult-dock-stones">
-          <label className="switch-row cult-auto">
-            <input
-              type="checkbox"
-              checked={p.useStones}
-              onChange={(e) => updateProgress((_c, pp) => ({ ...pp, useStones: e.target.checked }))}
-            />
-            <span>Tự hấp thu &lt;{Math.round(AUTO_STONE_BELOW * 100)}%</span>
-            <HelpTip id="tu-hap-thu" vars={{ below: Math.round(AUTO_STONE_BELOW * 100), per: STONE_ESSENCE }} />
-          </label>
+          <HelpTip id="hap-thu" vars={{ per: STONE_ESSENCE }} />
           <button
             className="btn btn-sm"
             disabled={p.nguyenThach < 1 || p.chanNguyen >= cap}
-            onClick={() => updateProgress(absorbStone)}
+            onClick={() => confirmSpend(1, `Hấp thu 1 viên nguyên thạch (+${STONE_ESSENCE} chân nguyên)`, () => updateProgress(absorbStone))}
           >
             Hấp thu 1◆ (+{STONE_ESSENCE}) · {Math.floor(p.nguyenThach)}
           </button>
