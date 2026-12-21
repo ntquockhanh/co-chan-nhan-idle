@@ -203,24 +203,13 @@ export function startRefining(p: Progress, uid: string): Progress {
 }
 
 // ── Chỉ số từ Cổ ──
-export interface GuBonus { hp: number; atk: number; def: number; moonBoost: number; nurture: number; healRegen: number; leafPerHour: number; speed: number }
+/** Chỉ số Cổ cộng ngoài trận (tu luyện, trị liệu). Cổ bị động không cộng chỉ số nào (người chơi chốt 2026-12-21). */
+export interface GuBonus { nurture: number; healRegen: number; leafPerHour: number }
 export function guBonus(p: Progress): GuBonus {
-  const b: GuBonus = { hp: 0, atk: 0, def: 0, moonBoost: 0, nurture: 0, healRegen: 0, leafPerHour: 0, speed: 0 };
-  // Cổ bị động cùng loại chỉ tính một con (con hiệu quả nhất): hai Bạch Thỉ Cổ không cho sức hai con heo
-  const bestPassive = new Map<string, GuInstance>();
-  for (const g of p.gu ?? []) {
-    if (!g.refined || !defOf(g).passive) continue;
-    const cur = bestPassive.get(g.defId);
-    if (!cur || effectiveness(g) > effectiveness(cur)) bestPassive.set(g.defId, g);
-  }
+  const b: GuBonus = { nurture: 0, healRegen: 0, leafPerHour: 0 };
   for (const g of p.gu ?? []) {
     if (!g.refined) continue;
     const d = defOf(g); const e = effectiveness(g);
-    if (d.passive && bestPassive.get(g.defId) === g) {
-      b.hp += (d.passive.hp ?? 0) * e; b.atk += (d.passive.atk ?? 0) * e; b.def += (d.passive.def ?? 0) * e;
-      b.moonBoost += (d.passive.moonBoost ?? 0) * e;
-      b.speed = Math.max(b.speed, (d.passive.speed ?? 0) * e); // Cổ di chuyển không cộng dồn
-    }
     if (d.cultivate) b.nurture = Math.max(b.nurture, d.cultivate.nurture * e); // không cộng dồn Tửu Trùng
     if (d.heal) { b.healRegen = Math.max(b.healRegen, d.heal.regen * e); b.leafPerHour += d.heal.leafPerHour * e; }
   }

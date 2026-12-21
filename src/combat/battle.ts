@@ -6,13 +6,13 @@
 import { factionById } from "../data/factions";
 import { permaStrength } from "../game/strength";
 import { GU_GAME, ITEMS, type GuGameDef } from "../data/guGame";
-import { WILD_GU_EVERY, WILD_GU_HEAL, WILD_GU_HP, WILD_GU_POWER, WILD_GU_SHIELD } from "../data/wildGuHost";
+import { WILD_GU_EVERY, WILD_GU_HEAL, WILD_GU_POWER } from "../data/wildGuHost";
 import { PATHS } from "../data/paths";
 import type { BeastKind } from "../art/ink";
 import { essenceCapacity } from "../data/realms";
 import { randInt } from "../game/rng";
 import type { Character, Progress } from "../game/types";
-import { combatGu, defOf, effectiveness, guBonus } from "../game/guSystem";
+import { combatGu, defOf, effectiveness } from "../game/guSystem";
 import { INJURED_BELOW, bodyOf, essenceCostMult, maxHpOf, powerOf } from "../game/vitality";
 import { CRIT_BASE, defReduction, resolveHit } from "./formulas";
 import { MIX_COUNTER_COST, MIX_COUNTER_FAIL, PATH_TRAITS, XP_GU_USE, XP_MOVE_CORE, XP_MOVE_FAIL, XP_MOVE_SUPPORT, STATUS_LABEL, counterMult, pathTrait, type OnHit, type StatusId } from "../data/pathTraits";
@@ -123,10 +123,10 @@ export interface BattleResult {
   tamUsed: number;                   // tâm lực đã tiêu (điều khiển thú)
 }
 
-/** Lưu phái của các Cổ đã luyện hóa (mỗi lưu phái tính một lần) → tốc độ, né cộng thêm */
+/** Lưu phái của các Cổ đã luyện hóa (mỗi lưu phái tính một lần) → tốc độ, né cộng thêm; Cổ bị động không tính */
 function pathBonuses(p: Progress) {
   const paths = new Set<PathId>();
-  for (const g of p.gu ?? []) if (g.refined && defOf(g).path) paths.add(defOf(g).path!);
+  for (const g of p.gu ?? []) if (g.refined && defOf(g).path && defOf(g).role !== "passive") paths.add(defOf(g).path!);
   let speed = 0, dodge = 0;
   for (const x of paths) { speed += PATH_TRAITS[x]?.speed ?? 0; dodge += PATH_TRAITS[x]?.dodge ?? 0; }
   return { speed, dodge };
@@ -134,25 +134,23 @@ function pathBonuses(p: Progress) {
 
 /**
  * Chỉ số thân thể khi chiến đấu. Nguyên tác: thân thể Cổ Sư không có Cổ cải tạo thì như người thường →
- * khí huyết, sức (quyền cước), thủ, tốc độ lấy từ thân thể + Cổ (Thỉ Cổ thêm sức, Cổ thân pháp thêm tốc độ), không tăng theo chuyển.
+ * khí huyết, sức (quyền cước), thủ, tốc độ lấy từ thân thể (sức Thỉ Cổ đã tập là của thân thể), không tăng theo chuyển.
+ * Cổ bị động không có tác dụng trong trận (người chơi chốt 2026-12-21).
  * Uy lực Cổ mới theo phẩm chân nguyên (powerOf).
  */
 export function playerFighter(c: Character, p: Progress): Fighter {
   const body = bodyOf(p);
-  const b = guBonus(p); // Cổ bị động (Thỉ Cổ…), đã nhân hiệu quả theo độ bền
   return {
     name: c.name,
     rank: p.rank,
     hp: maxHpOf(p),
-    atk: Math.round(body.str + permaStrength(p) + b.atk),
-    def: Math.round(body.def + b.def),
-    speed: body.speed + pathBonuses(p).speed + Math.round(b.speed),
+    atk: Math.round(body.str + permaStrength(p)),
+    def: Math.round(body.def),
+    speed: body.speed + pathBonuses(p).speed,
   };
 }
 /** Sát thương gốc một đòn Cổ (nhân với uy lực Cổ, phẩm chân nguyên) */
 export const GU_DMG_UNIT = 10;
-/** Cổ phòng ngự: sức đỡ do chính con Cổ quyết định, chân nguyên tiểu cảnh giới cao hơn đỡ chắc hơn (game) */
-export const GUARD_STAGE_BONUS = 0.25;
 
 const MAX_TURNS = 40;
 /** Địch nhắm vào thú nô dịch thay vì chủ */
@@ -273,14 +271,8 @@ export interface Foe { enemy: EnemyDef; E: Unit; wild: GuGameDef[]; wildTurn: nu
 export function makeFoe(enemyDef: EnemyDef): Foe {
   const enemy = { ...enemyDef };
   const E = beastUnit(enemy, "enemy");
-  // ── Dã Cổ ký sinh: tăng cường ngay, phòng ngự thành hộ thể đầu trận; công kích / trị liệu ra tay trong lượt thú ──
+  // ── Dã Cổ ký sinh: công kích / trị liệu ra tay trong lượt thú; dã Cổ bị động không có tác dụng trong trận ──
   const wild = (enemy.wildGu ?? []).map((id) => GU_GAME[id]).filter(Boolean);
-  for (const g of wild) {
-    if (g.passive?.atk) E.atk += Math.round(g.passive.atk);
-    if (g.passive?.hp) { const h = Math.round(g.passive.hp * WILD_GU_HP); E.hp += h; E.maxHp += h; }
-    if (g.passive?.speed) E.speed += g.passive.speed;
-    if (g.guard) E.shield += Math.round(g.guard.block * WILD_GU_SHIELD);
-  }
   const events: BattleEvent[] = [];
   if (wild.length) events.push({ type: "status", text: `${E.name} mang dã Cổ ký sinh: ${wild.map((g) => g.name).join(", ")}${E.shield ? ` · hộ thể ${E.shield}` : ""}`, target: "enemy", hp: E.hp });
   return { enemy, E, wild, wildTurn: 0, packBroken: false, events };
@@ -341,7 +333,6 @@ export function createBattle(c: Character, p: Progress, enemyDef: EnemyDef, rand
   let essence = p.chanNguyen;
   const cap = essenceCapacity(c.aptitude.percent, p.rank);
   const gus = combatGu(p);           // Cổ chiến đấu, mạnh nhất trước
-  const moonBoost = guBonus(p).moonBoost;
   const guWear: Record<string, number> = {};
   const moveUses: Record<string, { ok: number; fail: number }> = {};
   const itemsUsed: Record<string, number> = {};
@@ -353,24 +344,9 @@ export function createBattle(c: Character, p: Progress, enemyDef: EnemyDef, rand
   const pathXp: Record<string, number> = {};
   const addXp = (path: PathId | null | undefined, n: number) => { if (path) pathXp[path] = (pathXp[path] ?? 0) + n; };
   const wearLeft = (g: GuInstance, w: number) => (guWear[g.uid] ?? 0) + w <= g.durability;
-  const boostOf = (g: GuInstance) => (defOf(g).path === "nguyet" ? 1 + moonBoost : 1);
   const quality = powerOf(p);
   /** Uy lực gốc của Cổ theo phẩm chân nguyên; Cổ Lực đạo cộng thêm sức thân thể */
   const guBase = (g: GuInstance) => GU_DMG_UNIT * quality + (defOf(g).path === "luc" ? P.atk : 0);
-  const guards = (p.gu ?? []).filter((g) => g.refined && defOf(g).guard).sort((a, b) => defOf(b).guard!.block - defOf(a).guard!.block);
-  /** Cổ phòng ngự đỡ đòn: con mạnh nhất còn đủ chân nguyên, cùng chuyển trở lên so với kẻ đánh (thấp hơn thì bị xuyên thủng) */
-  const guardBlock = (attackerRank: number, dmg: number) => {
-    for (const g of guards) {
-      const gd = defOf(g).guard!;
-      if (attackerRank > defOf(g).rank) continue;
-      const cost = cap * gd.costRatio * essenceCostMult(p, defOf(g).rank);
-      if (essence < cost || !wearLeft(g, gd.wear)) continue;
-      essence -= cost; essenceUsed += cost;
-      guWear[g.uid] = (guWear[g.uid] ?? 0) + gd.wear;
-      return { by: defOf(g).name, absorbed: Math.min(dmg, Math.round(gd.block * (1 + GUARD_STAGE_BONUS * p.stage) * effectiveness(g))) };
-    }
-    return null;
-  };
   const hpEventOf = (u: Unit): Side => u.side;
   /** Bầy có thủ lĩnh: đánh tụt hết phần máu của thủ lĩnh thì bầy rối loạn */
   const checkPack = (u: Unit) => {
@@ -428,17 +404,12 @@ export function createBattle(c: Character, p: Progress, enemyDef: EnemyDef, rand
       attackerKing: att.king, defenderKing: tgt.king,
     }, rand);
     let dmg = h.damage;
-    let blocked: string | undefined;
-    if (dmg > 0 && tgt.side === "player") {
-      const gb = guardBlock(att.rank, dmg);
-      if (gb && gb.absorbed > 0) { dmg -= gb.absorbed; blocked = `${gb.by} đỡ ${gb.absorbed}`; }
-    }
     if (dmg > 0 && tgt.shield > 0) { const a = Math.min(tgt.shield, dmg); tgt.shield -= a; dmg -= a; }
     tgt.hp = Math.max(0, tgt.hp - dmg);
     let status: string | undefined;
     if (!h.dodged && o.onHit && tgt.hp > 0 && rand() < o.onHit.chance) { putStatus(tgt, att, o.onHit); status = STATUS_LABEL[o.onHit.status]; }
     events.push({
-      type: "attack", actor: att.side, skill: o.skill, damage: dmg, crit: h.crit, dodged: h.dodged || undefined, targetHp: tgt.hp, status: [blocked, status].filter(Boolean).join(" · ") || undefined,
+      type: "attack", actor: att.side, skill: o.skill, damage: dmg, crit: h.crit, dodged: h.dodged || undefined, targetHp: tgt.hp, status,
       name: att.side === "ally" ? att.name : tgt.side === "ally" ? tgt.name : undefined, toAlly: tgt.side === "ally" || undefined,
       who: link ? P.name : undefined, // tổ đội: Cổ Sư của đòn này (người đánh, chủ thú, hoặc người bị đánh)
     });
@@ -469,7 +440,7 @@ export function createBattle(c: Character, p: Progress, enemyDef: EnemyDef, rand
     if (buff && tactic === "toan-luc" && cutLeft <= 0 && armed.some((m) => isAttack(m.def))) return buff;
     const allowAttack = tactic === "toan-luc" || enemy.rank >= p.rank || E.hp <= E.maxHp * 0.35;
     if (!allowAttack) return null;
-    const dmgOf = (m: Armed) => m.def.effect.hits * m.def.effect.power * corePower(m.parts[0]) * effectiveness(m.parts[0]) * boostOf(m.parts[0]);
+    const dmgOf = (m: Armed) => m.def.effect.hits * m.def.effect.power * corePower(m.parts[0]) * effectiveness(m.parts[0]);
     const attacks = ready.filter((m) => isAttack(m.def)).sort((a, b) => dmgOf(b) - dmgOf(a));
     return attacks[0] ?? null;
   };
@@ -513,7 +484,7 @@ export function createBattle(c: Character, p: Progress, enemyDef: EnemyDef, rand
       events.push({ type: "status", text: `${d.name}: thi khí phản phệ, mất ${lose} khí huyết`, target: "player", hp: P.hp });
     }
     const core = mv.parts[0];
-    const base = guBase(core) * corePower(core) * effectiveness(core) * boostOf(core) * e.power * profPower(mv.prof);
+    const base = guBase(core) * corePower(core) * effectiveness(core) * e.power * profPower(mv.prof);
     for (let h = 0; h < e.hits && E.hp > 0; h++) playerHit(base, d.name, core, { crit: e.crit, pierce: e.defPierce });
     if (e.stun) E.st.stun = { turns: Math.max(e.stun, E.st.stun?.turns ?? 0), power: 0, src: 0 };
     if (e.slow) E.st.slow = { turns: Math.max(e.slow, E.st.slow?.turns ?? 0), power: 1 - SLOW_MULT, src: 0 };
@@ -542,7 +513,7 @@ export function createBattle(c: Character, p: Progress, enemyDef: EnemyDef, rand
     guWear[g.uid] = (guWear[g.uid] ?? 0) + cb.wear;
     addXp(defOf(g).path, XP_GU_USE);
     if (cb.ctrl) return useCtrl(g, cb.ctrl);
-    playerHit(guBase(g) * cb.power * effectiveness(g) * boostOf(g), cb.skill, g);
+    playerHit(guBase(g) * cb.power * effectiveness(g), cb.skill, g);
   };
   // ── Cổ khống chế (Quang Lan, Huyễn Nguyệt…): không gây sát thương ──
   let dodgeLeft = 0, dodgeBuff = 0;
@@ -898,10 +869,9 @@ export function createBattle(c: Character, p: Progress, enemyDef: EnemyDef, rand
           const eff = effectiveness(g);
           const rm = realmMult(p, def.path);
           const cm = counterMult(def.path, E.path);
-          const estDmg = cb.ctrl ? 0 : Math.max(1, Math.round(guBase(g) * cb.power * eff * boostOf(g) * rm * cm));
+          const estDmg = cb.ctrl ? 0 : Math.max(1, Math.round(guBase(g) * cb.power * eff * rm * cm));
           const mods: { text: string; tone: "plus" | "minus" }[] = [];
           if (estDmg > 0) mods.push({ text: `~${estDmg} ST`, tone: "plus" });
-          if (def.path === "nguyet" && moonBoost > 0) mods.push({ text: `+${Math.round(moonBoost * 100)}% Nguyệt`, tone: "plus" });
           if (def.path === "luc" && P.atk > 0) mods.push({ text: `+${Math.round(P.atk)} Lực`, tone: "plus" });
           if (cm > 1.005) mods.push({ text: `+${Math.round((cm - 1) * 100)}% Khắc`, tone: "plus" });
           else if (cm < 0.995) mods.push({ text: `−${Math.round((1 - cm) * 100)}% Khắc`, tone: "minus" });

@@ -10,7 +10,7 @@ const c: any = { name: "T", gender: "nam", aptitude: { grade: "binh", percent: 5
 const p: any = newProgress(c); p.rank = 3; p.body = { hp: 400, str: 10, def: 1, speed: 6 }; p.hp = 400;
 const e = { ...ENEMIES.find((x) => x.id === "cuong-dien-lang")!, wildGu: [Object.values(GU_GAME).find((g) => g.name === "Lôi Thuẫn Cổ")!.id, Object.values(GU_GAME).find((g) => g.name === "Tuyết Cầu Cổ")!.id] };
 const r = simulateBattle(c, p, e); const t = JSON.stringify(r.events);
-ok(/mang dã Cổ ký sinh: Lôi Thuẫn Cổ, Tuyết Cầu Cổ · hộ thể/.test(t), "báo dã Cổ + hộ thể đầu trận");
+ok(/mang dã Cổ ký sinh: Lôi Thuẫn Cổ, Tuyết Cầu Cổ/.test(t) && !/hộ thể/.test(t), "báo dã Cổ; Lôi Thuẫn Cổ (bị động) không thành hộ thể");
 ok(/Dã Cổ · Tuyết Cầu/.test(t), "dã Cổ công kích ra tay");
 // bắt dã Cổ khi thắng
 let caught = 0;

@@ -31,7 +31,7 @@ export interface PathTrait {
   onHit?: OnHit;
   /** cộng thẳng vào đòn dùng Cổ lưu phái này */
   crit?: number; pierce?: number; accuracy?: number;
-  /** cộng cho người mang Cổ lưu phái này (chiến đấu hoặc bị động) */
+  /** cộng cho người mang Cổ lưu phái này (không tính Cổ bị động) */
   speed?: number; dodge?: number;
   /** ngoài chiến đấu (chưa nối vào hệ thống thì để mô tả) */
   utility?: string;

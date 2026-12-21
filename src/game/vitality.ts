@@ -82,7 +82,7 @@ export function rollBody(rand: () => number = Math.random): Body {
 }
 export const bodyOf = (p: Progress): Body => p.body ?? { hp: HP_BASE, str: 10, def: 1, speed: 6 };
 
-export const maxHpOf = (p: Progress) => Math.round(bodyOf(p).hp + guBonus(p).hp);
+export const maxHpOf = (p: Progress) => Math.round(bodyOf(p).hp);
 
 /** Tốc độ hồi khí huyết mỗi giây theo hoạt động hiện tại */
 export function hpRegenOf(p: Progress) {

@@ -24,18 +24,8 @@ function powerLines(def: GuGameDef): string[] {
   if (def.combat) {
     out.push(`Chiêu thức ${def.combat.skill} — ${def.combat.trait}`);
   }
-  if (def.passive) {
-    const ps: string[] = [];
-    if (def.passive.hp) ps.push(`Khí huyết +${Math.round(def.passive.hp * 100)}%`);
-    if (def.passive.atk) ps.push(`Công +${Math.round(def.passive.atk * 100)}%`);
-    if (def.passive.def) ps.push(`Thủ +${Math.round(def.passive.def * 100)}%`);
-    if (def.passive.speed) ps.push(`Tốc độ +${Math.round(def.passive.speed * 100)}%`);
-    if (def.passive.moonBoost) ps.push(`Uy lực nguyệt nhận +${Math.round(def.passive.moonBoost * 100)}%`);
-    if (ps.length) out.push(`Bị động: ${ps.join(" · ")}`);
-  }
-  if (def.guard) {
-    out.push(`Phòng ngự: đỡ ${def.guard.block} sát thương mỗi đòn`);
-  }
+  // Cổ bị động không có tác dụng trong trận (người chơi chốt 2026-12-21)
+  if (def.role === "passive") out.push("Bị động: không có tác dụng trong trận");
   if (def.cultivate) {
     out.push(`Ôn dưỡng khiếu bích +${Math.round(def.cultivate.nurture * 100)}%`);
   }

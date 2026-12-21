@@ -9,8 +9,6 @@ export const LEADER_WILD_GU: [number, number] = [1, 1]; // đàn sói thú tri�
 export const BOSS_WILD_GU: [number, number] = [3, 4];   // vạn thú vương thú triều
 export const WILD_GU_POWER = 0.6;     // đòn dã Cổ (uy lực 5) = 60% cú vồ của thú chủ (dã Cổ không có Cổ Sư điều khiển)
 export const WILD_GU_EVERY = 2;       // Cổ công kích ra tay mỗi 2 lượt của thú
-export const WILD_GU_SHIELD = 2;      // Cổ phòng ngự: hộ thể đầu trận = sức đỡ × 2
 export const WILD_GU_HEAL = 0.04;     // Cổ trị liệu: hồi 4% khí huyết mỗi lượt của thú
-export const WILD_GU_HP = 1.5;        // Cổ tăng cường máu: hệ số cộng cho thú (so với người)
 export const WILD_GU_CAPTURE = 0.3;   // thắng trận: 30% bắt được một con dã Cổ đang bay tán loạn
 export const WILD_GU_PATH_WEIGHT = 4; // dã Cổ cùng lưu phái với thú dễ cộng sinh hơn

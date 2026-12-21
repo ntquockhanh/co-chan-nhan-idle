@@ -3,9 +3,9 @@ import { newProgress, tick } from "../src/game/progression";
 import { resolveEvent } from "../src/game/explore";
 import { dropLoot, lootLines, takeLoot } from "../src/game/loot";
 import { applyWaveFight } from "../src/game/tide";
-import { ENEMIES } from "../src/combat/battle";
+import { ENEMIES, playerFighter, simulateBattle } from "../src/combat/battle";
 import { GU_GAME } from "../src/data/guGame";
-import { guBonus, newGu } from "../src/game/guSystem";
+import { newGu } from "../src/game/guSystem";
 import { maxHpOf } from "../src/game/vitality";
 let fail = 0; const ok = (cnd: unknown, m: string) => { if (!cnd) { fail++; console.log("FAIL", m); } else console.log("ok", m); };
 const c: any = { name: "T", gender: "nam", aptitude: { grade: "binh", percent: 50 }, regionId: "nam-cuong", factionId: "co-nguyet", createdAt: 0 };
@@ -60,8 +60,25 @@ const strong = (): any => { const q: any = newProgress(c); q.rank = 5; q.body = 
   ok((byName("Tiểu Quang Cổ").passive?.moonBoost ?? 0) > 0, "Tiểu Quang Cổ vẫn tăng nguyệt nhận (nguyên tác)");
   const q: any = newProgress(c); const hp0 = maxHpOf(q);
   q.gu = [{ ...newGu(byName("Băng Tinh Cổ").id, "mua", 3), refined: true, will: 0 }];
-  ok(maxHpOf(q) === hp0 && guBonus(q).hp === 0, "giữ Băng Tinh Cổ không tăng khí huyết tối đa");
+  ok(maxHpOf(q) === hp0, "giữ Băng Tinh Cổ không tăng khí huyết tối đa");
 }
 
+
+// ── Cổ bị động không có tác dụng trong trận (người chơi chốt 2026-12-21) ──
+{
+  const byName = (n: string) => Object.values(GU_GAME).find((g) => g.name === n)!;
+  const gu = (n: string) => ({ ...newGu(byName(n).id, "mua", 3), refined: true, will: 0 });
+  const bare: any = strong(); const f0 = playerFighter(c, bare);
+  const armed: any = strong(); armed.gu = ["Quân Lực Cổ", "Thanh Phong Luân Cổ", "Tiểu Quang Cổ", "Ngọc Bì Cổ", "Thiên Bồng Cổ"].map(gu);
+  const f1 = playerFighter(c, armed);
+  ok(f1.atk === f0.atk && f1.def === f0.def && f1.speed === f0.speed && f1.hp === f0.hp, "Cổ bị động không cộng công / thủ / tốc / khí huyết");
+  const e = ENEMIES.find((x) => x.rank === 1)!;
+  const r = simulateBattle(c, armed, e, () => 0.5);
+  ok(!JSON.stringify(r.events).includes(" đỡ "), "Cổ phòng ngự bị động không đỡ đòn");
+  const wild = simulateBattle(c, bare, { ...e, wildGu: ["jade-skin-gu", "white-boar-gu"] }, () => 0.5);
+  const plain = simulateBattle(c, bare, e, () => 0.5);
+  const hits = (b: any) => JSON.stringify(b.events.filter((x: any) => x.type === "attack").map((x: any) => x.damage));
+  ok(hits(wild) === hits(plain), "dã Cổ bị động không tăng sức thú");
+}
 console.log(fail ? `${fail} LỖI` : "loot: qua hết");
 if (fail) process.exit(1);

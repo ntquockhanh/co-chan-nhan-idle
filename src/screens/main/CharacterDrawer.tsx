@@ -14,7 +14,6 @@ import { playerFighter } from "../../combat/battle";
 import { capacityOf } from "../../game/progression";
 import { essenceCostMult, maxHpOf, maxStaminaOf, powerOf } from "../../game/vitality";
 import { extraActions, maxTamLuc } from "../../game/noDao";
-import { guBonus } from "../../game/guSystem";
 import { permaStrength } from "../../game/strength";
 import VitalityCard from "./VitalityCard";
 import StrengthCard from "./StrengthCard";
@@ -32,7 +31,6 @@ export default function CharacterDrawer({ c, p, onClose }: { c: Character; p: Pr
   const faction = factionById(c.factionId);
   const region = REGIONS[c.regionId];
   const me = playerFighter(c, p);
-  const bonus = guBonus(p);
   const perma = permaStrength(p);
   const maxHp = maxHpOf(p), maxSta = maxStaminaOf(p), maxEss = capacityOf(c, p), maxMind = maxTamLuc(p);
   const portrait = CHAR_ART[c.gender]?.stand.src;
@@ -83,22 +81,22 @@ export default function CharacterDrawer({ c, p, onClose }: { c: Character; p: Pr
               <div className="xchar-stat">
                 <small>Tấn công</small>
                 <b>{Math.round(me.atk)}</b>
-                <span>gốc {p.body.str}{perma ? ` +${perma.toFixed(1)}` : ""}{bonus.atk ? ` +${Math.round(bonus.atk)}` : ""}</span>
+                <span>gốc {p.body.str}{perma ? ` +${perma.toFixed(1)}` : ""}</span>
               </div>
               <div className="xchar-stat">
                 <small>Phòng ngự</small>
                 <b>{Math.round(me.def)}</b>
-                <span>da thịt {p.body.def}{bonus.def ? ` +${Math.round(bonus.def)}` : ""}</span>
+                <span>da thịt {p.body.def}</span>
               </div>
               <div className="xchar-stat">
                 <small>Khí huyết tối đa</small>
                 <b>{maxHp}</b>
-                <span>gốc {p.body.hp}{bonus.hp ? ` +${Math.round(bonus.hp)}` : ""}</span>
+                <span>gốc {p.body.hp}</span>
               </div>
               <div className="xchar-stat">
                 <small>Nhanh nhẹn</small>
                 <b>{Math.round(me.speed)}</b>
-                <span>gốc {p.body.speed}{bonus.speed ? ` +${Math.round(bonus.speed)}` : ""}</span>
+                <span>gốc {p.body.speed}</span>
               </div>
             </div>
             <div className="xchar-subchips">

@@ -47,7 +47,7 @@ ok(/trói chân/.test(txt), "E: Quang Lan trói chân");
 ok((br.itemsUsed?.["tieu-loi-tho-dau"] ?? 1) === 1, "bom tiêu 1");
 // speed
 p = base(); const sp0 = playerFighter(c, p).speed; p.gu = [inst(tam.find((g) => g.passive?.speed)!.name)];
-ok(playerFighter(c, p).speed === sp0 + 2, "Cổ di chuyển +2 tốc độ");
+ok(playerFighter(c, p).speed === sp0, "Cổ bị động (di chuyển) không cộng tốc độ trong trận");
 // F
 p = base(); p.nguyenThach = 999; const core = { ...inst("Tuyết Cầu Cổ") }; const lq = inst("Linh Quang Nhất Hiện Cổ"); p.gu = [core, lq];
 const s = startDeduce(p, core.uid, []);

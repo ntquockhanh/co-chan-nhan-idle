@@ -64,7 +64,7 @@ export default function CombatTab({ c, p }: { c: Character; p: Progress }) {
           <h4>Chiến đấu</h4>
         </div>
         <p className="muted small">
-          Khí huyết {Math.floor(Math.min(p.hp, me.hp))}/{me.hp} · Sức {me.atk} · Thủ {me.def} · Tốc độ {me.speed}. Cổ phòng ngự đỡ đòn tốn chân nguyên, bị Cổ / thú cao chuyển hơn xuyên thủng. Mỗi trận tốn {Math.round(entryCost)} chân nguyên; Cổ chiến đấu tiêu thêm chân nguyên và mất độ bền mỗi lần dùng, hết thì dùng quyền cước.
+          Khí huyết {Math.floor(Math.min(p.hp, me.hp))}/{me.hp} · Sức {me.atk} · Thủ {me.def} · Tốc độ {me.speed}. Cổ bị động (kể cả Cổ phòng ngự) không có tác dụng trong trận. Mỗi trận tốn {Math.round(entryCost)} chân nguyên; Cổ chiến đấu tiêu thêm chân nguyên và mất độ bền mỗi lần dùng, hết thì dùng quyền cước.
           {" "}{combatGu(p).length ? `Cổ chiến đấu: ${combatGu(p).map((g) => `${defOf(g).name} (bền ${Math.round(g.durability)})`).join(", ")}.` : "Chưa có Cổ chiến đấu đã luyện hóa."}
         </p>
         {inSeclusion && (

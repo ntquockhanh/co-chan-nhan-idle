@@ -1,5 +1,4 @@
 import { BODY_RANGES, essenceCostMult, powerOf } from "../../game/vitality";
-import { guBonus } from "../../game/guSystem";
 import { useState } from "react";
 import type { Character, Progress } from "../../game/types";
 import { GRADE_BY_ID } from "../../data/aptitude";
@@ -34,10 +33,10 @@ export default function CharacterTab({ c, p }: { c: Character; p: Progress }) {
 
       <div className="card">
         <h4>Thân thể</h4>
-        <p className="small muted">Thân thể Cổ Sư không dùng Cổ cải tạo thì như người thường: chỉ số dưới đây không tăng theo chuyển, chỉ Cổ (Thỉ Cổ, Cổ phòng ngự, Cổ thân pháp…) mới làm thay đổi. Uy lực Cổ do phẩm chân nguyên quyết định.</p>
+        <p className="small muted">Thân thể Cổ Sư không dùng Cổ cải tạo thì như người thường: chỉ số dưới đây không tăng theo chuyển, chỉ sức tập từ Thỉ Cổ mới làm thay đổi (Cổ bị động không có tác dụng trong trận). Uy lực Cổ do phẩm chân nguyên quyết định.</p>
         <ul className="small body-stats">
-          <li>Khí huyết gốc <b>{p.body.hp}</b> <span className="muted">({BODY_RANGES.hp.join("–")})</span>{guBonus(p).hp ? ` · Cổ +${Math.round(guBonus(p).hp)}` : ""}</li>
-          <li>Sức lực <b>{p.body.str}</b> <span className="muted">({BODY_RANGES.str.join("–")})</span>{permaStrength(p) ? ` · Thỉ Cổ +${permaStrength(p).toFixed(1)} (vĩnh viễn)` : ""}{guBonus(p).atk ? ` · Cổ +${Math.round(guBonus(p).atk)}` : ""}</li>
+          <li>Khí huyết gốc <b>{p.body.hp}</b> <span className="muted">({BODY_RANGES.hp.join("–")})</span></li>
+          <li>Sức lực <b>{p.body.str}</b> <span className="muted">({BODY_RANGES.str.join("–")})</span>{permaStrength(p) ? ` · Thỉ Cổ +${permaStrength(p).toFixed(1)} (vĩnh viễn)` : ""}</li>
           <li>Da thịt <b>{p.body.def}</b> <span className="muted">({BODY_RANGES.def.join("–")})</span></li>
           <li>Nhanh nhẹn <b>{p.body.speed}</b> <span className="muted">({BODY_RANGES.speed.join("–")})</span></li>
           <li>Phẩm chân nguyên ×{powerOf(p).toFixed(2)} uy lực Cổ · chi phí Cổ cùng chuyển ×{essenceCostMult(p, p.rank).toFixed(3)}</li>
