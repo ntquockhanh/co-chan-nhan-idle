@@ -913,22 +913,6 @@ export function createBattle(c: Character, p: Progress, enemyDef: EnemyDef, rand
           const cat: "cong" | "thu" | "phu" = cb.ctrl?.dodge ? "thu" : cb.ctrl ? "phu" : "cong";
           return { uid: g.uid, defId: g.defId, path: def.path, name: def.name, skill: cb.skill, cat, cost: Math.round(guCost(g)), ok: guUsable(g), wearLeft: Math.max(0, g.durability - (guWear[g.uid] ?? 0)), mods };
         }),
-        passives: (p.gu ?? []).filter((g) => g.refined && (defOf(g).passive || defOf(g).guard)).map((g) => {
-          const def = defOf(g);
-          const eff = effectiveness(g);
-          const tags: { text: string; tone: "plus" | "minus" }[] = [];
-          if (def.passive?.hp) tags.push({ text: `+${Math.round(def.passive.hp * eff * 100)}% HP`, tone: "plus" });
-          if (def.passive?.atk) tags.push({ text: `+${Math.round(def.passive.atk * eff * 100)}% Công`, tone: "plus" });
-          if (def.passive?.def) tags.push({ text: `+${Math.round(def.passive.def * eff * 100)}% Thủ`, tone: "plus" });
-          if (def.passive?.speed) tags.push({ text: `+${Math.round(def.passive.speed * eff * 100)}% Tốc`, tone: "plus" });
-          if (def.passive?.moonBoost) tags.push({ text: `+${Math.round(def.passive.moonBoost * eff * 100)}% Nguyệt`, tone: "plus" });
-          if (def.guard) {
-            if (E.rank > def.rank) tags.push({ text: "−Bị xuyên thủng", tone: "minus" });
-            else tags.push({ text: `+${Math.round(def.guard.block * (1 + GUARD_STAGE_BONUS * p.stage) * eff)} Đỡ đòn`, tone: "plus" });
-          }
-          if (eff < 0.99) tags.push({ text: `−${Math.round((1 - eff) * 100)}% Đói/Mòn`, tone: "minus" });
-          return { uid: g.uid, name: def.name, tags };
-        }).filter((x) => x.tags.length > 0),
         moves: armed.map((m) => {
           const guard = isGuard(m.def);
           const e = m.def.effect;

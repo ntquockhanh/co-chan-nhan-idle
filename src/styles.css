@@ -10312,12 +10312,6 @@ span.good-thumb {
   display: grid; place-items: center; border-radius: 9px; font-size: 11px; line-height: 1;
   background: var(--cinnabar); color: #fff7e8; border: 1.5px solid #f6f0e2;
 }
-.wmap-spawn.picked { outline: 2px solid var(--cinnabar); outline-offset: 2px; z-index: 3; }
-.wmap-spawn.picked:has(img) { outline: 0; }
-.wmap-spawn.picked:has(img) img {
-  filter: drop-shadow(1.5px 0 0 #fff) drop-shadow(-1.5px 0 0 #fff) drop-shadow(0 1.5px 0 #fff) drop-shadow(0 -1.5px 0 #fff)
-    drop-shadow(0 0 3px var(--cinnabar)) drop-shadow(0 0 3px var(--cinnabar));
-}
 
 /* rê chuột qua thú / vật phẩm: thẻ nhỏ phía trên hình */
 .wmap-spawn-tip {
@@ -10341,6 +10335,9 @@ span.good-thumb {
 .wmap-spawn-tip .wmap-tip-danger.r-4 { color: #7f5a0a; }
 .wmap-spawn-tip .wmap-tip-danger.r-5 { color: #51297d; }
 .wmap-spawn-tip .wmap-tip-hint { opacity: .9; font-style: italic; }
+/* đường đi tới hình: thể lực + thời gian (tách khỏi phần thông tin bằng vạch mảnh) */
+.wmap-spawn-tip .wmap-tip-trip { opacity: 1; font-weight: 600; color: #3d5a4c; margin-top: 2px; padding-top: 3px; border-top: 1px dashed rgba(60, 45, 30, .25); }
+.wmap-spawn-tip .wmap-tip-trip.is-block { color: var(--cinnabar, #a3312a); }
 
 /* bản đồ riêng một vực: tên sông, núi, thế lực vẽ trên tranh */
 .wmap-place-name {
@@ -14810,29 +14807,6 @@ button.crumb:hover {
   border: 1px solid rgba(248, 113, 113, .38);
 }
 
-.bdark-passives {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 6px;
-  margin-top: 2px;
-  padding-top: 4px;
-  border-top: 1px dashed rgba(148, 163, 184, .2);
-}
-
-.bdark-pas {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  flex-wrap: wrap;
-  font-size: 10.5px;
-  color: #cbd5e1;
-}
-
-.bdark-pas b {
-  font-weight: 600;
-  color: #f3d478;
-}
-
 /* ── Thẻ sự kiện / gặp dã thú (.xev): cuộn tranh thủy mặc viền kép, chip mềm, nút lệnh bài không cắt chữ ── */
 .card.xev {
   padding: 0;
@@ -15938,72 +15912,6 @@ button.crumb:hover {
   background: rgba(154, 59, 46, .14);
   color: #8c2c20;
   border-color: rgba(154, 59, 46, .38);
-}
-
-.bdark-passives {
-  position: relative;
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: 5px;
-  padding-top: 4px;
-  border-top: 1px dashed rgba(90, 74, 48, .22);
-  overflow: visible;
-}
-
-.bdark-passives>.bdark-pas {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  min-width: 0;
-}
-
-.bdark-pas-more {
-  flex: 0 0 auto;
-  margin-left: auto;
-  padding: 2px 7px;
-  border-radius: 4px;
-  border: 1px solid rgba(60, 110, 92, .45);
-  background: rgba(60, 110, 92, .12);
-  color: #245241;
-  font-size: 10.5px;
-  font-weight: 700;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.bdark-pas-more:hover,
-.bdark-pas-more.on {
-  background: #2c5b4b;
-  border-color: #21473a;
-  color: #f6f2e8;
-}
-
-.bdark-passives-pop {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: calc(100% + 5px);
-  z-index: 25;
-  max-height: 200px;
-  overflow-y: auto;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px 8px;
-  padding: 8px 10px;
-  border-radius: 6px;
-  background: linear-gradient(180deg, #fcf8ee, #f2e8d2);
-  border: 1px solid rgba(58, 46, 30, .46);
-  box-shadow: 0 12px 28px -6px rgba(18, 12, 5, .48);
-  scrollbar-width: thin;
-}
-
-.bdark-pas {
-  color: var(--ink-2);
-}
-
-.bdark-pas b {
-  color: var(--ink);
 }
 
 .bskill-items-row {

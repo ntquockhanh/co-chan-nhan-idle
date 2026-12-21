@@ -270,7 +270,6 @@ export default function ManualBattle({ c, p, enemy, onFinish, onCancel, auto = f
   const [autoAll, setAutoAll] = useState(auto);
   const [fast, setFast] = useState(false);
   const [stageBusy, setStageBusy] = useState(false);
-  const [passivesOpen, setPassivesOpen] = useState(false);
   const [logOpen, setLogOpen] = useState(false);
   const logRef = useRef<HTMLDivElement>(null);
   const v = s.view();
@@ -397,31 +396,6 @@ export default function ManualBattle({ c, p, enemy, onFinish, onCancel, auto = f
                       <small>{ef.detail}</small>
                     </span>
                   ))}
-                </div>
-              )}
-              {v.passives.length > 0 && (
-                <div className="bdark-passives">
-                  {v.passives.slice(0, 2).map((pg) => (
-                    <span key={pg.uid} className="bdark-pas">
-                      <b>{pg.name}:</b>{" "}
-                      {pg.tags.map((t, i) => <i key={i} className={`bmod ${t.tone}`}>{t.text}</i>)}
-                    </span>
-                  ))}
-                  {v.passives.length > 2 && (
-                    <button type="button" className={`bdark-pas-more${passivesOpen ? " on" : ""}`} onClick={() => setPassivesOpen((o) => !o)}>
-                      +{v.passives.length - 2} Cổ {passivesOpen ? "▴" : "▾"}
-                    </button>
-                  )}
-                  {passivesOpen && v.passives.length > 2 && (
-                    <div className="bdark-passives-pop">
-                      {v.passives.map((pg) => (
-                        <span key={pg.uid} className="bdark-pas">
-                          <b>{pg.name}:</b>{" "}
-                          {pg.tags.map((t, i) => <i key={i} className={`bmod ${t.tone}`}>{t.text}</i>)}
-                        </span>
-                      ))}
-                    </div>
-                  )}
                 </div>
               )}
             </div>
