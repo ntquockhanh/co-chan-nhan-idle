@@ -1,7 +1,6 @@
 /** Nút chọn mức hiệu ứng (cạnh nút nhạc), và bộ đo máy: chưa tự tay chọn mức mà máy chậm thì tự hạ một mức */
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { debugNewFx } from "../debug/debugState";
 import { chooseFx, FX_NAME, FX_SLOW_FPS, FX_WINDOW_MS, fxAuto, fxChoice, fxJudge, lowerFx, useFx, type FxLevel } from "../game/fxLevel";
 import { pushToast } from "../game/gameStore";
 import { useStore } from "../game/store";
@@ -10,13 +9,13 @@ import { HelpTip } from "./main/Help";
 const NOTE: Record<FxLevel, string> = { "day-du": "Thời tiết, sóng nước, ngày đêm, hơi nóng, nhiều hạt.", nhe: "Còn hiệu ứng chính, ít hạt hơn, không xô hình.", tat: "Bản đồ và trận như cũ, đỡ tốn pin nhất." };
 
 export default function FxSetting() {
-  const show = useStore(debugNewFx), choice = useStore(fxChoice), level = useFx(), [open, setOpen] = useState(false);
+  const choice = useStore(fxChoice), level = useFx(), [open, setOpen] = useState(false);
 
   // giao diện (nút, thẻ) đọc mức hiệu ứng qua thuộc tính của trang
   useEffect(() => { document.documentElement.dataset.fx = level; }, [level]);
 
   useEffect(() => {
-    if (!show || choice || level === "tat") return;
+    if (choice || level === "tat") return;
     let raf = 0, from = 0, n = 0, slow = 0;
     const loop = (t: number) => {
       raf = requestAnimationFrame(loop);
@@ -30,9 +29,8 @@ export default function FxSetting() {
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [show, choice, level]);
+  }, [choice, level]);
 
-  if (!show) return null;
   const row = (v: FxLevel | null, name: string, note: string) => (
     <button key={name} type="button" role="radio" aria-checked={choice === v} className={`fx-row${choice === v ? " on" : ""}`} onClick={() => chooseFx(v)}><b>{name}</b><small>{note}</small></button>
   );

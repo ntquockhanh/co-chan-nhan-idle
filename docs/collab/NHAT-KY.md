@@ -725,3 +725,4 @@ Mẫu: `- 2026-12-08 [A] …`
   - Số tự đặt: `mapFx.ts` (ngày đêm 24 phút, tối 36%, 240 / 90 sói), `dodgeRich.ts` (băng, sét nối 3 con). Nguyên thạch bay vào ô đếm: đã bỏ theo ý người chơi.
   - Lưới ô vẽ trên lớp GPU (`WorldMap.tsx`), không thì sông vẽ lại che mất ô.
   - Đo (Chrome ẩn, M1 Pro, 390×844, giảm CPU 6 lần): kéo khoảng 55 khung/giây; 300 thú: bản cũ 6, bản mới 55; lang triều 54–56. Chưa thử điện thoại thật. Thú đi vẫn là một hình tĩnh nhún nhảy, muốn có bước chân phải vẽ thêm ảnh.
+- 2026-12-23 [A] Mở bộ hiệu ứng mới cho mọi người chơi (người chơi yêu cầu). Bỏ công tắc DEV "Hiệu ứng mới" (`debugNewFx`); mặc định Tự chỉnh, đổi ở nút ✦ cạnh nút nhạc. Không đổi save / luật chơi. Diễn lang triều, ép ngày đêm, thú giả vẫn ở bảng DEV.

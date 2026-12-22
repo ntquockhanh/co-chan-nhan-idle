@@ -33,10 +33,6 @@ export const debugOpenAll = createStore<Pick<Progress, "visitedZones" | "rank" |
 /** DEV: bỏ hết sương trên bản đồ lớn (chỉ trong phiên, không vào save) */
 export const debugNoFog = createStore<boolean>(false);
 
-/** Công tắc duyệt bộ hiệu ứng mới (bản đồ PixiJS, trận, không khiếu, luyện Cổ, giao diện). Tắt = người chơi vẫn thấy bản cũ. Nhớ theo máy để tải lại trang khỏi bật lại */
-const NEW_FX_KEY = "ccn-debug-fx";
-export const debugNewFx = createStore<boolean>((() => { try { return DEBUG_ENABLED && localStorage.getItem(NEW_FX_KEY) === "1"; } catch { return false; } })());
-debugNewFx.subscribe(() => { try { localStorage.setItem(NEW_FX_KEY, debugNewFx.get() ? "1" : "0"); } catch { /* chặn lưu trữ */ } });
 /** DEV: ép cảnh lang triều trên bản đồ (null = theo lịch thật), chỉ đổi hình vẽ; và ép ban ngày / ban đêm */
 export const debugTideShow = createStore<"bao-dong" | "trieu" | "boss" | null>(null);
 export const debugNight = createStore<"ngay" | "dem" | null>(null);

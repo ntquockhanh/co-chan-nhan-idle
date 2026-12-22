@@ -2,7 +2,6 @@
  * Mức hiệu ứng hình ảnh (bản đồ PixiJS, trận, không khiếu, luyện Cổ, giao diện). Là lựa chọn theo máy nên nằm ở localStorage, không vào save.
  * Chưa chọn thì tự chỉnh: bắt đầu ở Đầy đủ, máy chậm thì tự hạ (chỉ trong phiên). Đã tự tay chọn thì giữ đúng mức đó.
  */
-import { debugNewFx } from "../debug/debugState";
 import { createStore, useStore } from "./store";
 
 export type FxLevel = "day-du" | "nhe" | "tat";
@@ -24,12 +23,11 @@ export function chooseFx(v: FxLevel | null) {
   fxChoice.set(v);
 }
 
-/** Chưa mở công tắc duyệt (bảng debug) thì coi như tắt: người chơi vẫn thấy bản cũ */
-export const fxResolve = (open: boolean, choice: FxLevel | null, auto: FxLevel): FxLevel => (open ? choice ?? auto : "tat");
+export const fxResolve = (choice: FxLevel | null, auto: FxLevel): FxLevel => choice ?? auto;
 export const lowerFx = (v: FxLevel): FxLevel => (v === "day-du" ? "nhe" : "tat");
 /** Một lần đo xong: số lần chậm liên tiếp mới, và có hạ mức không */
 export function fxJudge(slow: number, fps: number): { slow: number; lower: boolean } {
   const n = fps < FX_SLOW_FPS ? slow + 1 : 0;
   return n >= FX_SLOW_RUNS ? { slow: 0, lower: true } : { slow: n, lower: false };
 }
-export const useFx = (): FxLevel => fxResolve(useStore(debugNewFx), useStore(fxChoice), useStore(fxAuto));
+export const useFx = (): FxLevel => fxResolve(useStore(fxChoice), useStore(fxAuto));

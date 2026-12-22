@@ -10,8 +10,7 @@ import { newProgress } from "../src/game/progression";
 let fail = 0; const ok = (cnd: unknown, m: string) => { if (!cnd) { fail++; console.log("FAIL", m); } else console.log("ok", m); };
 
 // ── mức hiệu ứng ──
-ok(fxResolve(false, "day-du", "day-du") === "tat", "chưa mở công tắc duyệt: người chơi vẫn thấy bản cũ");
-ok(fxResolve(true, null, "nhe") === "nhe" && fxResolve(true, "day-du", "nhe") === "day-du", "tự tay chọn thì thắng mức tự chỉnh");
+ok(fxResolve(null, "nhe") === "nhe" && fxResolve("day-du", "nhe") === "day-du", "tự tay chọn thì thắng mức tự chỉnh");
 ok(parseLevel("nhe") === "nhe" && parseLevel("abc") === null && parseLevel(null) === null, "lựa chọn lưu hỏng thì coi như chưa chọn");
 let slow = 0, lowered = 0;
 for (let i = 0; i < FX_SLOW_RUNS; i++) { const r = fxJudge(slow, FX_SLOW_FPS - 1); slow = r.slow; if (r.lower) lowered++; }
