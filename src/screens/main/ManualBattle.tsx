@@ -1,3 +1,4 @@
+import { moveIcons } from "../../art/moveIcons";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Character, Progress } from "../../game/types";
@@ -499,6 +500,7 @@ export default function ManualBattle({ c, p, enemy, onFinish, onCancel, auto = f
             fast={fast}
             skip={skip}
             intent={it && { tone: it.kind, text: `${INTENT_UI[it.kind].icon} ${INTENT_UI[it.kind].name}${it.open ? " · sơ hở" : ""}` }}
+            partsOf={(name) => moveIcons(p, name)}
             onLanded={setLanded}
             onBusyChange={setStageBusy}
           />

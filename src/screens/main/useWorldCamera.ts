@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type PointerEvent as RPointerEvent, type MouseEvent as RMouseEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as RPointerEvent, type MouseEvent as RMouseEvent } from "react";
 import { WORLD_H, WORLD_W, type Rect } from "../../data/worldMap";
 
 /** Máy quay bản đồ lớn: tâm (toạ độ Ngũ Vực) và độ phóng (pixel màn / pixel tranh Ngũ Vực) */
@@ -12,6 +12,8 @@ const WHEEL_K = 0.0015;
 const FLY_MS = 450;
 /** Cuộn chuột: độ phóng đuổi theo mức đích, mỗi ms rút ngắn khoảng cách theo hằng số thời gian này (ms) */
 const WHEEL_EASE_MS = 90;
+/** Kéo / bay ngang: chỉ dời các lớp bằng CSS, quá số pixel này (hoặc lúc dừng) mới cho React vẽ lại cả màn bản đồ */
+export const PAN_COMMIT = 160;
 
 /**
  * Kéo để di, cuộn chuột / chụm hai ngón để phóng (giữ điểm dưới tay đứng yên), bay tới một chỗ.
@@ -38,7 +40,20 @@ export function useWorldCamera(zMaxOf: (s: { w: number; h: number }) => number, 
     return { x, y, z };
   }, [size.w, size.h, zMin, zMax, bx, by, BW, BH]);
 
-  const setCam = useCallback((c: Cam) => { const v = clamp(c); camRef.current = v; setCamRaw(v); }, [clamp]);
+  /** máy quay của lần React vẽ gần nhất, và lớp vẽ riêng (PixiJS) cần báo khi máy quay dời mà React chưa vẽ lại */
+  const shown = useRef(cam), live = useRef<((c: Cam) => void) | null>(null);
+  const shift = useCallback(() => {
+    const s = shown.current, v = camRef.current, k = v.z === s.z ? s.z : 0, dx = (s.x - v.x) * k, dy = (s.y - v.y) * k;
+    box.current?.querySelectorAll<HTMLElement>(":scope > .wmap-world, :scope > .wmap-ov").forEach((el) => { el.style.translate = dx || dy ? `${dx}px ${dy}px` : ""; });
+    if (dx || dy) live.current?.(v);
+  }, []);
+  /** `settle` = false: đang kéo dở, được phép chỉ dời lớp chứ chưa vẽ lại */
+  const setCam = useCallback((c: Cam, settle = true) => {
+    const v = clamp(c), s = shown.current;
+    camRef.current = v;
+    if (settle || v.z !== s.z || Math.max(Math.abs(v.x - s.x), Math.abs(v.y - s.y)) * s.z > PAN_COMMIT) setCamRaw(v); else shift();
+  }, [clamp, shift]);
+  useLayoutEffect(() => { shown.current = cam; shift(); }, [cam, shift]);
 
   // đo khung
   useEffect(() => {
@@ -56,7 +71,7 @@ export function useWorldCamera(zMaxOf: (s: { w: number; h: number }) => number, 
     const t0 = performance.now();
     const step = (now: number) => {
       const k = Math.min(1, (now - t0) / FLY_MS), e = 1 - (1 - k) ** 3;
-      setCam({ x: from.x + (end.x - from.x) * e, y: from.y + (end.y - from.y) * e, z: Math.exp(Math.log(from.z) + (Math.log(end.z) - Math.log(from.z)) * e) });
+      setCam({ x: from.x + (end.x - from.x) * e, y: from.y + (end.y - from.y) * e, z: end.z === from.z ? from.z : Math.exp(Math.log(from.z) + (Math.log(end.z) - Math.log(from.z)) * e) }, k >= 1);
       if (k < 1) fly.current = requestAnimationFrame(step);
     };
     fly.current = requestAnimationFrame(step);
@@ -114,6 +129,10 @@ export function useWorldCamera(zMaxOf: (s: { w: number; h: number }) => number, 
   // kéo (một ngón / chuột) và chụm (hai ngón)
   const pts = useRef(new Map<number, { x: number; y: number }>());
   const drag = useRef({ moved: false, sx: 0, sy: 0, pinch: 0 });
+  const lift = (e: RPointerEvent<HTMLDivElement>) => {
+    pts.current.delete(e.pointerId); drag.current.pinch = 0;
+    if (camRef.current !== shown.current) setCam(camRef.current); // buông tay: vẽ lại đúng chỗ đang nhìn trước khi nhận cú bấm
+  };
   const bind = {
     onPointerDown: (e: RPointerEvent<HTMLDivElement>) => {
       if (e.pointerType === "mouse" && e.button !== 0) return;
@@ -141,13 +160,13 @@ export function useWorldCamera(zMaxOf: (s: { w: number; h: number }) => number, 
         d.pinch = dist;
         return;
       }
-      setCam({ x: c.x - (e.clientX - prev.x) / c.z, y: c.y - (e.clientY - prev.y) / c.z, z: c.z });
+      setCam({ x: c.x - (e.clientX - prev.x) / c.z, y: c.y - (e.clientY - prev.y) / c.z, z: c.z }, false);
     },
-    onPointerUp: (e: RPointerEvent<HTMLDivElement>) => { pts.current.delete(e.pointerId); drag.current.pinch = 0; },
-    onPointerCancel: (e: RPointerEvent<HTMLDivElement>) => { pts.current.delete(e.pointerId); drag.current.pinch = 0; },
+    onPointerUp: lift,
+    onPointerCancel: lift,
     // vừa kéo xong thì nuốt cú bấm, khỏi chọn nhầm điểm
     onClickCapture: (e: RMouseEvent) => { if (drag.current.moved) { e.stopPropagation(); e.preventDefault(); drag.current.moved = false; } },
   };
 
-  return { box, size, cam, setCam, flyTo, zoomAt, zoomTo, zMin, bind };
+  return { box, size, cam, setCam, flyTo, zoomAt, zoomTo, zMin, bind, live };
 }

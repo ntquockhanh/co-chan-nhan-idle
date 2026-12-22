@@ -2,7 +2,10 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from "re
 import type { Character, GuInstance, Progress } from "../../game/types";
 import refineArtUrl from "../../assets/art/luyen-hoa.jpg";
 import { RF_CONSOLIDATE_T, RF_TICK } from "../../data/refineSim";
-import { ESSENCE_COLORS } from "../../data/realms";
+import { ESSENCE_COLORS, ESSENCE_LUSTER } from "../../data/realms";
+import { REFINE_FRAG, rgb01 } from "../../art/guShaders";
+import { useFx } from "../../game/fxLevel";
+import ShaderPane from "../ShaderPane";
 import { guArtSrcs } from "../../data/art";
 import { rfAct, rfBegin, rfStart, rfTick, rfWarning, rfWill, settleRefine, type RfState } from "../../game/refineSim";
 import { defOf } from "../../game/guSystem";
@@ -62,7 +65,7 @@ export default function RefineSim({ c, p, g, onClose }: { c: Character; p: Progr
     setPhase("play");
   };
   const act = (a: Parameters<typeof rfAct>[1]) => setS((x) => rfAct(x, a));
-  const warn = rfWarning(s);
+  const warn = rfWarning(s), rich = useFx() !== "tat";
   const consolid = s.consolidUntil != null ? 1 - (s.consolidUntil - s.t) / RF_CONSOLIDATE_T : 0;
 
   return (
@@ -121,6 +124,10 @@ export default function RefineSim({ c, p, g, onClose }: { c: Character; p: Progr
                       <circle cx="50" cy="54" r="13.5" className={pouring ? "shrine-pulse fast" : "shrine-pulse"} />
                       <circle cx="50" cy="54" r="13.5" className={pouring ? "shrine-prog" : "shrine-guide"} />
                     </svg>
+                    {rich && <ShaderPane className="refine-gl" frag={REFINE_FRAG} uniforms={{
+                      uAt: [0.5, 0.54], uUnit: 0.135, uDone: 1 - resist, uWill: resist, uPour: pouring ? 1 : 0, uWarn: warn ? 1 : 0, uWin: 0,
+                      uColor: rgb01(ESSENCE_COLORS[p.rank - 1] ?? ESSENCE_COLORS[0]), uLuster: rgb01(ESSENCE_LUSTER[p.rank - 1] ?? "#ffffff"),
+                    }} />}
                     <div className="rsim-gu-center">
                       <CodexArt src={guArtSrcs(g.defId, def.path)} alt={def.name} color={essColor} animated noGlyph />
                     </div>

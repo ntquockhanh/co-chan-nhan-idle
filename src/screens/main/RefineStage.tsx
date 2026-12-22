@@ -7,12 +7,15 @@ import { useEffect, useRef, useState } from "react";
 import refineArtUrl from "../../assets/art/luyen-hoa.jpg";
 import type { Progress } from "../../game/types";
 import { defOf } from "../../game/guSystem";
-import { ESSENCE_COLORS } from "../../data/realms";
+import { ESSENCE_COLORS, ESSENCE_LUSTER } from "../../data/realms";
 import { guArtSrcs } from "../../data/art";
 import { fx, toDataUri } from "../../art/ink";
 import CodexArt from "./CodexArt";
 import type { GuGameDef } from "../../data/guGame";
 import type { Gender } from "../../game/types";
+import { REFINE_FRAG, rgb01 } from "../../art/guShaders";
+import { useFx } from "../../game/fxLevel";
+import ShaderPane from "../ShaderPane";
 
 /** Vị trí chính giữa hai lòng bàn tay trên tranh luyen-hoa.jpg (% khung vuông) */
 const GU_X = 50, GU_Y = 54;
@@ -20,6 +23,7 @@ const SPARKS = 14;
 
 export default function RefineStage({ p }: { p: Progress; gender: Gender }) {
   const target = p.activity === "luyen-hoa" ? p.gu.find((g) => g.uid === p.refiningUid && !g.refined) : undefined;
+  const rich = useFx() !== "tat";
   const [done, setDone] = useState<GuGameDef | null>(null);
   const prev = useRef<string | null>(p.refiningUid);
 
@@ -46,6 +50,12 @@ export default function RefineStage({ p }: { p: Progress; gender: Gender }) {
     <div className={`refine-stage has-art ${done ? "is-done" : ""}`} aria-label={`Đang luyện hóa ${def.name}`}>
       <img className="refine-art refine-art-ink" src={refineArtUrl} alt="" draggable={false} />
       <div className="refine-glow" style={{ left: `${GU_X}%`, top: `${GU_Y}%`, background: color }} />
+
+      {/* chân nguyên của mình (màu theo chuyển của mình) quấn lấy Cổ, ý chí Cổ đẩy ra */}
+      {rich && <ShaderPane className="refine-gl" frag={REFINE_FRAG} uniforms={{
+        uAt: [GU_X / 100, GU_Y / 100], uUnit: 0.15, uDone: progress, uWill: resist, uPour: done ? 0 : 0.6, uWarn: 0, uWin: done ? 1 : 0,
+        uColor: rgb01(ESSENCE_COLORS[p.rank - 1] ?? ESSENCE_COLORS[0]), uLuster: rgb01(ESSENCE_LUSTER[p.rank - 1] ?? "#ffffff"),
+      }} />}
 
       {/* dòng chân nguyên chảy từ hai lòng bàn tay (36% & 64%) vào con Cổ ở giữa */}
       {!done && Array.from({ length: SPARKS }, (_, i) => {

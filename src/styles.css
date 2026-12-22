@@ -10218,6 +10218,17 @@ span.good-thumb {
   pointer-events: none;
 }
 
+/* bản thử PixiJS: lớp vẽ GPU trên tranh, dưới các nút; thú do PixiJS vẽ nên nút thú chỉ còn vùng chạm */
+.wmap-pixi { position: absolute; inset: 0; pointer-events: none; }
+.wmap-pixi canvas { display: block; }
+.wmap.is-pixi .wmap-spawn.k-thu:has(img)>* { visibility: hidden; }
+.wmap.is-pixi .wmap-spawn.k-thu:has(img)::before,
+.wmap.is-pixi .wmap-spawn.k-thu:has(img)::after { display: none; }
+.wmap-fps {
+  position: absolute; left: 50%; top: 40%; translate: -50% 0; z-index: 9; padding: 3px 8px; border-radius: 6px;
+  font: 600 12px/1.4 ui-monospace, monospace; background: rgba(12, 15, 17, .8); color: #ffe9c8; pointer-events: none;
+}
+
 .wmap-ov {
   position: absolute;
   inset: 0;
@@ -19801,3 +19812,41 @@ button.pseat { cursor: pointer; }
 .room-btns { display: flex; align-items: center; gap: 8px; }
 .room-btns .btn { flex: 1; min-height: 44px; }
 .room-btns .btn-primary { flex: 1.6; }
+
+/* ── Mức hiệu ứng (game/fxLevel.ts): <html data-fx="day-du | nhe | tat"> ── */
+.fx-btn { margin-left: 3px; }
+.fx-rows { display: grid; gap: 8px; margin-top: 10px; }
+.fx-row { display: grid; gap: 2px; min-height: 48px; padding: 8px 12px; text-align: left; border: 1px solid var(--line-strong); border-radius: var(--radius); background: rgba(255, 252, 244, .6); }
+.fx-row.on { border-color: var(--cinnabar); background: rgba(154, 59, 44, .1); }
+.fx-row small { color: var(--muted); }
+
+/* không khiếu, luyện hóa, hợp luyện (ShaderPane) */
+.med-sea { position: absolute; right: 2%; top: 3%; width: 34%; aspect-ratio: 1; display: grid; pointer-events: none; }
+.med-sea-gl { width: 100%; height: 100%; }
+.med-sea small { position: absolute; left: 0; right: 0; bottom: -14px; text-align: center; font: 600 12px/1.2 var(--serif); color: var(--ink); }
+.refine-gl { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.fsim-gl { display: block; width: 100%; height: clamp(96px, 17vh, 150px); margin: 4px 0; border-radius: 8px; background: radial-gradient(ellipse at 50% 50%, #2a221b, #14100d 78%); }
+
+/* đánh theo lượt: băng, hơi nóng, hợp chiêu */
+.bstage.foe-ice .bfig-e > img { filter: brightness(1.25) sepia(1) hue-rotate(165deg) saturate(1.7) drop-shadow(0 0 7px rgba(150, 214, 250, .9)); }
+.bstage.foe-heat .bfig-e > img { filter: url(#bstage-heat); }
+.bstage-merge { position: absolute; left: 24%; top: 50%; width: 0; height: 0; z-index: 8; pointer-events: none; animation: fx-hold 1s linear forwards; }
+.bstage-merge span { position: absolute; width: 38px; height: 38px; margin: -19px; border-radius: 50%; background: #faf4e4; border: 2px solid var(--c); box-shadow: 0 0 14px 3px var(--c); opacity: 0; animation: fx-merge .86s calc(var(--i) * 70ms) cubic-bezier(.6, 0, .8, .5) both; }
+.bstage-merge img { width: 100%; height: 100%; object-fit: contain; padding: 3px; border-radius: 50%; }
+.bstage-merge::after { content: ""; position: absolute; width: 130px; height: 130px; margin: -65px; border-radius: 50%; background: radial-gradient(circle, #fff, rgba(255, 226, 150, .6) 35%, transparent 70%); scale: 0; animation: fx-burst .34s .66s ease-out; }
+@keyframes fx-hold { to { opacity: 1; } }
+@keyframes fx-merge {
+  0% { opacity: 0; transform: rotate(var(--a)) translateX(74px) rotate(calc(-1 * var(--a))) scale(.4); }
+  22%, 55% { opacity: 1; transform: rotate(var(--a)) translateX(74px) rotate(calc(-1 * var(--a))) scale(1); }
+  92% { opacity: 1; transform: rotate(calc(var(--a) + 150deg)) translateX(0) rotate(calc(-1 * var(--a) - 150deg)) scale(.5); }
+  100% { opacity: 0; transform: scale(.3); }
+}
+@keyframes fx-burst { 0% { scale: 0; opacity: 1; } 100% { scale: 1.3; opacity: 0; } }
+
+/* giao diện: nút lún như ấn triện, thẻ mở ra như cuộn giấy */
+:root:is([data-fx="day-du"], [data-fx="nhe"]) .btn:active:not(:disabled) { transform: translateY(1px) scale(.965); box-shadow: inset 0 2px 9px rgba(23, 21, 15, .38); }
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-fx="day-du"] .modal { animation: fx-unroll .38s cubic-bezier(.2, .8, .3, 1); }
+  @keyframes fx-unroll { from { clip-path: inset(0 -30px 100% -30px); transform: translateY(-10px); } to { clip-path: inset(0 -30px -70px -30px); transform: none; } }
+}
+@media (prefers-reduced-motion: reduce) { .bstage-merge { display: none; } }

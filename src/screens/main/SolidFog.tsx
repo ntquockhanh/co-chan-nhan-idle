@@ -4,17 +4,17 @@ import type { RevealPt } from "../../game/worldFog";
 import { seeded } from "../../game/trade";
 
 /** Vẽ ở nửa cỡ (sương vốn nhoè) và thưa khung hình cho nhẹ máy */
-const SCALE = 0.5, W = Math.round(WORLD_W * SCALE), H = Math.round(WORLD_H * SCALE), FRAME_MS = 66;
+export const SCALE = 0.5, W = Math.round(WORLD_W * SCALE), H = Math.round(WORLD_H * SCALE), FRAME_MS = 66;
 /** Hai lớp mây trôi ngược chiều (px tranh mỗi giây), lớp trên phủ mờ ngần này */
-const DRIFT = [9, -5], TOP_ALPHA = 0.5;
+export const DRIFT = [9, -5], TOP_ALPHA = 0.5;
 /** Chỗ mới mở: sương tan loang từ giữa ra trong ngần này */
-const MELT_MS = 900;
+export const MELT_MS = 900;
 
-const canvas = () => Object.assign(document.createElement("canvas"), { width: W, height: H });
+export const canvas = () => Object.assign(document.createElement("canvas"), { width: W, height: H });
 
 let clouds: HTMLCanvasElement | null = null;
 /** Nền trắng ngà và các cụm mây xám / trắng nhoè chồng nhau, liền mép trái phải để trôi vòng; vẽ một lần rồi dùng lại */
-function cloudLayer() {
+export function cloudLayer() {
   if (clouds) return clouds;
   clouds = canvas();
   const g = clouds.getContext("2d")!, rand = seeded("suong");
@@ -35,7 +35,7 @@ function cloudLayer() {
 }
 
 /** Khoét một chỗ tan sương, viền mờ dần */
-function hole(g: CanvasRenderingContext2D, q: RevealPt, k = 1) {
+export function hole(g: CanvasRenderingContext2D, q: RevealPt, k = 1) {
   const [x, y] = [q.at[0] * SCALE, q.at[1] * SCALE], r = q.r * SCALE * k;
   const gr = g.createRadialGradient(x, y, 0, x, y, r);
   gr.addColorStop(0, `rgba(0,0,0,${q.a})`);
@@ -44,7 +44,7 @@ function hole(g: CanvasRenderingContext2D, q: RevealPt, k = 1) {
   g.fillStyle = gr;
   g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
 }
-const keyOf = (q: RevealPt) => `${Math.round(q.at[0])},${Math.round(q.at[1])},${q.r}`;
+export const keyOf = (q: RevealPt) => `${Math.round(q.at[0])},${Math.round(q.at[1])},${q.r}`;
 
 /**
  * Sương đặc của bản đồ riêng (người chơi chốt 2026-12-22): che kín bên dưới, mây trôi chậm, chỗ mới mở thì tan loang ra.

@@ -12,6 +12,9 @@ import { counterMult, pathTrait, STATUS_LABEL } from "../../data/pathTraits";
 import { beastTrait, dangerOf, type Danger } from "../../data/beastTraits";
 import { BEAST_ART } from "../../data/beastArt";
 import { createFx, type DodgeFx } from "../../art/dodgeFx";
+import { iceOf } from "../../art/dodgeRich";
+import { moveIcons } from "../../art/moveIcons";
+import { useFx } from "../../game/fxLevel";
 import { drawMotes, groundOf, paintGround, stripOf, type GroundId } from "../../art/dodgeGround";
 import { FRAME_H, HERO_H, HIP, stanceOf } from "../../art/dodgePose";
 import { FIGHT_ART } from "../../data/fightArt";
@@ -103,6 +106,7 @@ function draw(g: CanvasRenderingContext2D, { d, fx, ground, groundId, won, end, 
     g.beginPath(); g.arc(f.x, f.y, NEAR, 0, 7); g.stroke(); g.restore();
   }
   fx.under(g, h, field);
+  fx.light(g, w.shots);
   // vòng chân: chỗ này chạm vùng đỏ là trúng đòn
   if (!end) for (const f of w.foes) if (f.phase === "lao" || (f.phase === "ngam" && f.t > 0 && (f.attack === "lao" || f.attack === "vo"))) { g.fillStyle = `rgba(${RED}, .22)`; g.strokeStyle = `rgba(${RED}, .9)`; g.lineWidth = 3.5; g.beginPath(); g.arc(f.x, f.y, FOE_R, 0, 7); g.fill(); g.stroke(); } // thân thú lúc lao: hai vòng đụng nhau là trúng
   g.fillStyle = "rgba(20, 60, 58, .28)"; g.strokeStyle = "rgba(170, 246, 226, .95)"; g.lineWidth = 3.5; g.beginPath(); g.arc(h.x, h.y, HERO_R, 0, 7); g.fill(); g.stroke();
@@ -122,6 +126,12 @@ function draw(g: CanvasRenderingContext2D, { d, fx, ground, groundId, won, end, 
     if (f.phase === "lao") for (const n of [3, 2, 1]) put(bx - Math.cos(f.ang) * n * 42, by - Math.sin(f.ang) * n * 42, 0.36 - n * 0.09);
     const hides = h.y < f.y && f.y - h.y < ht && Math.abs(h.x - f.x) < wd / 2 + HERO_R;
     put(bx, by, (hides ? SEE_THROUGH : f.phase === "choang" || w.foeStun > 0 ? 0.7 : 1) * (1 - fall));
+    const ice = fx.frost(f);
+    if (ice > 0.02 && !fall) { // băng bám từ chân lên
+      const top = by - sway.lift - ht * Math.min(1, ice * 1.1);
+      g.save(); g.beginPath(); g.rect(bx - wd, top, wd * 2, by - top + 30); g.clip(); put(bx, by, 0.9, iceOf(img)); g.restore();
+      for (let i = 0; i < 7; i++) { const x = bx + (i / 6 - 0.5) * wd * 0.8, z = (16 + ((i * 29) % 22)) * ice; g.fillStyle = i % 2 ? "rgba(214, 244, 255, .92)" : "rgba(150, 212, 248, .92)"; g.beginPath(); g.moveTo(x - z * 0.32, by + 4); g.lineTo(x + (i - 3) * 2, by - z * 1.5); g.lineTo(x + z * 0.32, by + 4); g.fill(); }
+    }
     if (fall) { put(bx, by, 0.7 * (1 - fall), whiteOf(img)); return; }
     if (f === w.aim && fx.foeFlash()) put(bx, by, 0.75, whiteOf(img));
     if (f.phase === "choang" || w.foeStun > 0) {
@@ -174,7 +184,7 @@ export default function DodgeBattle({ c, p, enemy, onFinish, onCancel }: { c: Ch
   if (!ref.current) ref.current = createDodge(c, p, enemy, Math.random, fieldFor(window.innerWidth, window.innerHeight, HEAD_PX, FOOT_PX));
   const d = ref.current, F = d.field;
   const [groundId] = useState(() => groundOf(c, p, enemy.id));
-  const [fx] = useState(() => createFx(matchMedia("(prefers-reduced-motion: reduce)").matches));
+  const level = useFx(), [fx] = useState(() => createFx(matchMedia("(prefers-reduced-motion: reduce)").matches, level));
   const canvas = useRef<HTMLCanvasElement>(null);
   const drag = useRef<{ id: number; x: number; y: number; dx: number; dy: number } | null>(null);
   const keys = useRef(new Set<string>());
@@ -204,7 +214,7 @@ export default function DodgeBattle({ c, p, enemy, onFinish, onCancel }: { c: Ch
       dir.current = { x, y };
       for (; acc >= STEP && !d.done(); acc -= STEP) d.step({ x, y });
       if (state === "danh" && !d.done()) fx.beast.watch(d.w, dt, heightOf, danger);
-      if (d.w.cues.length) { const st = stanceOf(d.w, false, bodyY(d.w.aim)); for (const cue of d.w.cues) fx.onCue(cue, st, d.w.aim); }
+      if (d.w.cues.length) { const st = stanceOf(d.w, false, bodyY(d.w.aim)); for (const cue of d.w.cues) fx.onCue(cue, st, d.w.aim, d.w.foes, cue.type === "cast" && !cue.fail ? moveIcons(p, cue.name) : []); }
       d.w.cues.length = 0;
       if (d.done()) {
         if (!end && d.result().outcome === "win") fx.fall(d.w.foes[0].x, d.w.foes[0].y - 30);

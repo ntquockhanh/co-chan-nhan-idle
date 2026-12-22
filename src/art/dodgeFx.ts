@@ -8,6 +8,9 @@ import type { Actor, Cue, Shot } from "../combat/dodge";
 import type { Stance } from "./dodgePose";
 import { beastTrait } from "../data/beastTraits";
 import { createBeastFx } from "./beastFx";
+import { createRich } from "./dodgeRich";
+import type { MoveIcon } from "./moveIcons";
+import type { FxLevel } from "../game/fxLevel";
 import { PATHS, type PathId } from "../data/paths";
 import { BLADE_TILT, boltPath, drawCircle, drawGlitch, drawMotif, drawSpell, type Spell, type SpellKind } from "./inkVfx";
 
@@ -141,7 +144,7 @@ function drawJet(g: CanvasRenderingContext2D, j: Jet) {
   g.restore();
 }
 
-export function createFx(calm: boolean) {
+export function createFx(calm: boolean, level: FxLevel = "tat") {
   const bits: Bit[] = [], rings: Ring[] = [], slashes: Slash[] = [], spells: Spell[] = [], jets: Jet[] = [], scars: { x: number; y: number; r: number; t: number; rgb: string }[] = [];
   let seal: Seal | null = null, shake = 0, freeze = 0, flash = 0, flashRgb = "255, 255, 255", foeFlash = 0, heal = 0, knock = 0, knockA = 0;
   const bit = (b: Partial<Bit> & { x: number; y: number }) => { if (bits.length < MAX_BITS) bits.push({ vx: 0, vy: 0, g: 0, t: 0, life: 0.5, r: 4, rgb: "255, 255, 255", shape: "dom", a: rnd(0, 7), ...b }); };
@@ -151,6 +154,7 @@ export function createFx(calm: boolean) {
   const jet = (kind: JetKind, x: number, y: number, a: number, len: number, life: number, rgb: string, m = 1, t = 0) => { jets.push({ kind, x, y, a, len, life, rgb, m, t, bolt: kind === "xich" ? boltPath(len) : undefined }); };
   const jolt = (power: number, stop: number) => { if (calm) return; shake = Math.max(shake, power); freeze = Math.max(freeze, stop); };
   const beast = createBeastFx({ bit, cone, jet, jolt, glow, rings });
+  const rich = createRich({ bit, cone, jet, jolt, glow, rings }, level !== "tat", level === "day-du" && !calm);
   const cast = (kind: SpellKind, x: number, y: number, r: number, dur: number, rgb: string | null, angle = 0, t = 0) => { spells.push({ kind, x, y, r, angle, rgb, t, dur, bolt: kind === "set" ? boltPath(r) : undefined }); };
   /** Sét giáng từ trên xuống điểm (x, y) */
   const strike = (x: number, y: number, len: number, rgb: string | null, t = 0) => { const a = Math.PI / 2 + rnd(-0.35, 0.35); cast("set", x - Math.cos(a) * len, y - Math.sin(a) * len, len, 0.32, rgb, a, t); };
@@ -203,7 +207,8 @@ export function createFx(calm: boolean) {
     if (big) { rings.push({ x, y: y + 34, t: -0.05, life: 0.55, r: 270, w: 10, rgb, flat: 0.38 }); }
   };
 
-  const onCue = (c: Cue, st: Stance, foe: Actor) => {
+  /** `foes`: cả bầy trên sân; `parts`: các Cổ thành phần của sát chiêu đang tung */
+  const onCue = (c: Cue, st: Stance, foe: Actor, foes: Actor[] = [], parts: MoveIcon[] = []) => {
     const foePath = beastTrait(foe.id).path;
     const hero = st;
     if (c.type === "hit") c = { ...c, x: st.to.x, y: st.to.y, ang: Math.atan2(st.to.y - st.tip.y, st.to.x - st.tip.x) }; // trúng giữa thân, đúng đường vừa bay
@@ -212,6 +217,7 @@ export function createFx(calm: boolean) {
       const rgb = glowOf(c.path);
       seal = { t: 0, rgb: c.fail ? "255, 80, 60" : rgb, name: c.name, fail: c.fail, ink: inkOf(c.path), tint: glowOf(c.path) };
       if (c.fail) { jolt(9, 0.06); cast("nut", hero.x, hero.y - 40, 130, 0.85, null); return; }
+      rich.cast(parts, rgb);
       if (c.attack) jolt(3, 0.1);
       flash = 0.16; flashRgb = rgb;
       for (let i = 0; i < 22; i++) { const a = rnd(0, 7), d = rnd(90, 150); bit({ x: hero.x + Math.cos(a) * d, y: hero.y - 40 + Math.sin(a) * d, vx: -Math.cos(a) * d * 3, vy: -Math.sin(a) * d * 3, life: 0.32, r: 5, rgb }); } // linh quang tụ vào người
@@ -222,6 +228,7 @@ export function createFx(calm: boolean) {
       foeFlash = 0.1; knock = c.big ? 0.26 : c.crit ? 0.17 : 0.09; knockA = c.ang;
       if (c.ally) { slashes.push({ x: c.x, y: c.y, t: 0, a: c.ang + 0.35, len: 70, rgb: "255, 226, 190", claw: true }); cone(c.x, c.y, c.ang, 0.6, 6, 340, { rgb: "255, 226, 190", shape: "tia", life: 0.3, r: 3 }); return; }
       burst(c.x, c.y, c.path, c.big, c.crit ? 1.2 : 1, c.ang);
+      rich.hit(lookOf(c.path), c.path, c.x, c.y, c.big, foe, foes, glowOf(c.path));
       if (c.big) { jolt(11, 0.07); scars.push({ x: c.x, y: c.y + 46, r: 74, t: 0, rgb: glowOf(c.path) }); } else if (c.crit) jolt(7, 0.05); else jolt(2.5, 0.02);
     } else if (c.type === "hurt") {
       jolt(13, 0.08); flash = 0.3; flashRgb = "170, 24, 20";
@@ -243,7 +250,9 @@ export function createFx(calm: boolean) {
   };
 
   return {
-    onCue, beast,
+    onCue, beast, frost: rich.frost,
+    /** Ánh đạn hắt xuống đất, vẽ trước nhân vật và thú */
+    light: (g: CanvasRenderingContext2D, shots: Shot[]) => rich.under(g, shots, glowOf, lookOf),
     /** Con thú gục */
     fall(x: number, y: number) {
       jolt(9, 0); rings.push({ x, y, t: 0, life: 0.6, r: 170, w: 12, rgb: "255, 240, 206", flat: 0.6 });
@@ -264,6 +273,7 @@ export function createFx(calm: boolean) {
       for (const l of [rings, slashes, spells, scars, jets] as { t: number }[][]) for (const v of l) v.t += dt;
       keep(bits, (b) => b.life); keep(rings, (r) => r.life); keep(slashes, () => 0.34); keep(spells, (q) => q.dur); keep(jets, (j) => j.life); keep(scars, () => 2.4);
       if (seal && (seal.t += dt) > SEAL_LIFE) seal = null;
+      rich.tick(dt, hero);
     },
     /** Bụi hất ngược hướng chạy `go`; thú lao thì thêm vệt gió */
     dust(x: number, y: number, big: boolean, go: number) { if (big && Math.random() < 0.5) bit({ x: x + rnd(-30, 30), y: y - rnd(0, 60), vx: Math.cos(go) * 420, vy: Math.sin(go) * 420, life: 0.25, r: 3, rgb: "255, 240, 214", shape: "tia" }); if (Math.random() < (big ? 0.7 : 0.25)) bit({ x: x + rnd(-14, 14), y: y + rnd(-4, 8), vx: -Math.cos(go) * (big ? 130 : 70) + rnd(-20, 20), vy: -Math.sin(go) * (big ? 80 : 45) - rnd(10, 40), life: big ? 0.55 : 0.4, r: big ? rnd(16, 30) : rnd(7, 12), rgb: "214, 196, 160", shape: "khoi" }); },
@@ -307,6 +317,7 @@ export function createFx(calm: boolean) {
       const far = Math.hypot(tx - s.x, simY - s.y), off = s.ally ? 0 : far / (far + Math.hypot(s.x - s.ox, s.y - s.oy) || 1), b = { ...s, x: s.x + (tip.x - s.ox) * off, y: s.y + (tip.y - s.oy) * off + (ty - simY) * (1 - off) };
       const rgb = b.ally ? "255, 226, 190" : glowOf(b.path), look = lookOf(b.path), m = (b.big ? 1.6 : 1) * (look === "set" && !b.ally ? 0.6 : 1), a = Math.atan2(ty - b.y, tx - b.x);
       if (Math.random() < 0.8) bit({ x: b.x + rnd(-5, 5), y: b.y + rnd(-5, 5), vx: -Math.cos(a) * 90, vy: -Math.sin(a) * 90, life: 0.3, r: 4 * m, rgb, shape: look === "la" ? "la" : look === "lua" || look === "khoi" ? "khoi" : "dom" });
+      if (look === "trang" && !b.ally) rich.trail(b.x, b.y, a, m, tintOf(b.path));
       g.save(); g.translate(b.x, b.y); g.rotate(a); g.scale(m, m);
       g.globalCompositeOperation = "lighter";
       glow(g, 0, 0, 52, rgb, 0.7);
@@ -361,7 +372,10 @@ export function createFx(calm: boolean) {
         g.fill(); g.restore();
       }
       for (const j of jets) if (j.kind !== "nut") drawJet(g, j);
+      rich.trails(g);
       for (const q of spells) drawSpell(g, q, (x, y, r, rgb, a) => glow(g, x, y, r, rgb, a));
+      for (const q of spells) if ((q.kind === "lua" || q.kind === "no") && q.t > 0) rich.haze(g, q.x, q.y, q.r * 1.15, q.t, Math.sin(Math.PI * Math.min(1, q.t / q.dur)));
+      rich.over(g);
       if (!calm) {
         let pulse = 0;
         for (const q of spells) if (q.r >= GLITCH_R && q.t > 0 && (q.kind === "nut" || q.kind === "tran")) pulse = Math.max(pulse, q.kind === "nut" ? 1 - q.t / 0.15 : 0.5 * Math.sin((Math.PI * q.t) / q.dur));

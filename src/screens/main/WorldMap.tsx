@@ -3,7 +3,7 @@
  * Sương phủ nơi chưa tới (game/worldFog.ts). Địa danh nối nhau bằng đường mòn: chạm một nơi → thẻ xem trước tuyến
  * (thể lực / chân nguyên) → bấm Đi bộ hoặc Bay, dấu nhân vật chạy theo đường vài giây là tới (game/worldTravel.ts).
  */
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { Suspense, lazy, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { Character, Progress } from "../../game/types";
 import { AREA_FADE, MAX_AREA_ZOOM, REGION_FADE, REGION_GATE_RANK, REGION_RECT, SOLO_MAP, SOLO_SIGHT, WORLD_ART, siteAt, WORLD_H, WORLD_W, areaRegion, zoneAt } from "../../data/worldMap";
 import { REGIONS, REGION_IDS, type RegionId } from "../../data/regions";
@@ -15,7 +15,7 @@ import { REGION_MAP_W } from "../../data/regionMaps";
 import { ZONE_MAPS } from "../../data/zoneMaps";
 import { TERRAIN } from "../../data/hexTerrain";
 import { HUNT_SIGHT, HUNT_SIGHT_WOODS, PREY_SIGHT, beastThreats, hexSettle, hexStep } from "../../game/hexWalk";
-import { hexAt, hexGrid } from "../../game/hexMap";
+import { hexAt, hexGrid, hexRoute } from "../../game/hexMap";
 import { activeHint, flyCost, herePos, hexHere, walkMult, spotTarget, soloDone, soloSight, soloUnknown, soloView, planSec, planTravel, roadGraph, siteLock, startTravel, startVillageTrip, startWalk, travelBlock as roadBlock, villageEnterBlock, villageLegCost, type TravelPlan } from "../../game/worldTravel";
 import { FirstScene, HelpTip } from "./Help";
 import { hasSeenHelp, markHelpSeen } from "../../game/help";
@@ -25,7 +25,7 @@ import { BOON_LOOT_MULT, BOON_LOOT_TURNS, BOON_NAME, BOON_WILD_MULT, NEST_WILD_M
 import { actStatus } from "../../game/exploreHints";
 import { formatDuration } from "../../game/progression";
 import { ENEMIES } from "../../combat/battle";
-import { KING_MULT, dangerOf } from "../../data/beastTraits";
+import { KING_MULT, beastTrait, dangerOf } from "../../data/beastTraits";
 import { GU_GAME } from "../../data/guGame";
 import { lootName } from "../../data/exploreLoot";
 import { LOCAL_AREAS } from "../../data/localAreas";
@@ -48,9 +48,22 @@ import { rumor, spotInfo } from "../../game/soloHint";
 import SolidFog from "./SolidFog";
 import WorldFog from "./WorldFog";
 import WorldTiles from "./WorldTiles";
-import { useWorldCamera } from "./useWorldCamera";
+import { PAN_COMMIT, useWorldCamera } from "./useWorldCamera";
 import { useStore } from "../../game/store";
-import { debugNoFog, debugSpeed } from "../../debug/debugState";
+import { debugMapFps, debugNoFog, debugPixiCrowd, debugSpeed, debugTideShow } from "../../debug/debugState";
+import MapFps from "./MapFps";
+import type { BeastMark, GlintMark } from "./PixiMapLayer";
+import { glowOf } from "../../art/dodgeFx";
+import { rarityMeta } from "../../data/itemRarity";
+import { useFx } from "../../game/fxLevel";
+import { tideClock } from "../../game/tide";
+import { tideRoutes, tideVillages } from "../../game/tideShow";
+import { villageOf } from "../../data/tide";
+
+/** Bản thử PixiJS (bật ở bảng debug): tải riêng khi bật */
+const PixiMapLayer = lazy(() => import("./PixiMapLayer"));
+/** Bản thử: thương đội đi lại giữa sơn trại nhà và cổng thành Thương gia (chỉ là hình) */
+const CARAVAN_TO = "tgt-cong-thanh";
 
 /** 0 → 1 mượt giữa hai mốc */
 const smooth = ([a, b]: readonly [number, number], v: number) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -202,6 +215,8 @@ const SITE_LABEL_Z = 1.5;
 /** Hoạt động có dấu trên bản đồ (biểu tượng trùng id) */
 type ActKey = "tide" | "lair";
 const ACT_MARKS: { id: ActKey; name: string }[] = [{ id: "tide", name: "Thú triều" }, { id: "lair", name: "Sào huyệt" }];
+/** Dấu trên bản đồ ở ngoài khung quá ngần này px thì khỏi vẽ (chừa phần kéo chưa vẽ lại) */
+const OUT = PAN_COMMIT + 40;
 /** Huy hiệu hoạt động nằm dưới tâm sơn trại ngần này px (chừa tên trại); cao ngần này, thẻ thông tin mở ngay dưới */
 const ACT_BADGE_DY = 42, ACT_BADGE_H = 74;
 
@@ -241,12 +256,18 @@ export default function WorldMap({ c, p, onMsg }: Props) {
   // khu đang đứng có tranh riêng: hiện khi phóng sát vào khu
   const deep = !solo && !atSite && !!ZONE_MAPS[p.areaKey];
   // bản đồ riêng: phóng to nhất chỉ tới mức tranh khu vừa khung (người chơi chốt 2026-12-18), thu nhỏ thì được
-  const { box, size, cam, setCam, flyTo, zoomTo, zMin, bind } = useWorldCamera(
+  const { box, size, cam, setCam, flyTo, zoomTo, zMin, bind, live } = useWorldCamera(
     (s) => (solo ? Math.max(fitArea(s), coverArea(s) * AREA_COVER) : Math.max(fitArea(s), coverArea(s)) * MAX_AREA_ZOOM), solo?.view);
   const zArea = size.w ? fitArea(size) : 1;
   /** độ phóng khi đứng ở một vùng: tranh khu vừa khung, màn dọc thì phóng thêm cho các vùng khỏi chen nhau */
   const zHere = !size.w ? 1 : atSite ? SITE_ZOOM : Math.max(zArea, coverArea(size) * AREA_COVER);
   const noFog = useStore(debugNoFog); // DEV: tắt sương
+  const fxLevel = useFx(), tideForce = useStore(debugTideShow);
+  const pixiWant = fxLevel !== "tat" && !!solo && !!hexGrid(c.regionId), pixiCrowd = useStore(debugPixiCrowd), showFps = useStore(debugMapFps);
+  /** PixiJS đã vẽ xong khung đầu: lúc đó mới bỏ sương và hình thú bản cũ */
+  const [pixiReady, setPixiReady] = useState(false);
+  useEffect(() => { if (!pixiWant) setPixiReady(false); }, [pixiWant]);
+  const pixiOn = pixiWant && pixiReady;
   const [pick, setPick] = useState<string | null>(null); // khu ở xa vừa chọn: hỏi có theo thương đội không
   const [site, setSite] = useState<string | null>(null); // địa danh vừa chạm: thẻ xem và hỏi có đi không
   const [hover, setHover] = useState<string | null>(null); // địa danh đang rê chuột (chuột thôi, chạm thì mở thẻ)
@@ -292,6 +313,28 @@ export default function WorldMap({ c, p, onMsg }: Props) {
 
   const hex = solo ? hexGrid(c.regionId) : null, hexMe = hex ? hexHere(c, p) : -1;
   const threats = useMemo(() => (hex && !p.travel ? beastThreats(c, p, now) : []), [spawns, hexMe]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** lớp PixiJS: thú cần vẽ, và đường thương đội từ sơn trại tới thành Thương gia */
+  const pixiBeasts = useMemo((): BeastMark[] => (!pixiWant ? [] : spawns.flatMap((s) => {
+    const src = s.kind === "thu" && spawnArt(s);
+    if (!src) return [];
+    const foe = encounterEnemy({ enemyId: s.def, pack: s.pack, king: s.king }), danger = dangerOf(foe, p.rank);
+    return [{ id: s.id, at: s.at, src, loi: beastTrait(s.def).path === "loi", lead: s.def === "loi-quan-lang", fly: !!BEAST_ART[s.def]?.fly, pack: s.pack ?? 0, danger, label: danger === "vuong" ? "♛" : danger ? `${foe.rank} chuyển` : "" }];
+  })), [pixiWant, spawns]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** ánh dã Cổ (màu lưu phái) và vật liệu (màu bậc hiếm) */
+  const pixiGlints = useMemo((): GlintMark[] => (!pixiWant ? [] : spawns.flatMap((s) => {
+    if (s.kind === "thu") return [];
+    const { tier, color } = rarityMeta(s.kind === "co" ? "gu" : "mat", s.def), path = s.kind === "co" ? GU_GAME[s.def]?.path : undefined;
+    return [{ id: s.id, at: s.at, color: path ? `rgb(${glowOf(path)})` : color, tier }];
+  })), [pixiWant, spawns]);
+  /** lang triều diễn trên bản đồ: theo lịch thật của tide.ts, chỉ quanh Thanh Mao sơn */
+  const tideClk = home === "thanh-mao-son" ? tideClock(villageOf(c.factionId), now) : null;
+  const pixiTide = tideForce ?? (!tideClk || tideClk.phase === "binh" ? null : tideClk.boss ? "boss" : tideClk.phase);
+  const pixiHomes = useMemo(tideVillages, []), pixiTideRoutes = useMemo(() => (pixiWant && hex ? tideRoutes(hex) : []), [pixiWant, hex]);
+  const pixiRoad = useMemo((): [number, number][] => {
+    if (!pixiWant || !hex) return [];
+    const from = hexAt(hex, villagePos(c), true);
+    return [from, ...(hexRoute(hex, from, hexAt(hex, roadGraph(c).nodes.get(CARAVAN_TO)?.at ?? villagePos(c), true)) ?? [])].map((n) => hex.at[n]);
+  }, [pixiWant, hex, c.regionId, c.factionId]); // eslint-disable-line react-hooks/exhaustive-deps
   /** chỗ vẽ nhân vật trên bản đồ riêng: trượt từ ô cũ sang ô mới */
   const [glide, setGlide] = useState<Pt | null>(null);
   const glideFrom = useRef<Pt | null>(null);
@@ -645,18 +688,20 @@ export default function WorldMap({ c, p, onMsg }: Props) {
   );
   const meSrc = CHAR_ART[c.gender]?.stand.src;
   const [vx, vy0] = S(...villagePos(c));
+  const worldAt = { transform: `translate(${w / 2 - cam.x * cam.z}px, ${h / 2 - cam.y * cam.z}px) scale(${cam.z})` };
+  const hexLayer = hex && !p.travel && <HexLayer g={hex} me={hexMe} mult={walkMult(p)} threats={threats} picked={spotPick ? hexAt(hex, spotPick.at) : null} />;
 
   return (
-    <div ref={box} className={`wmap${solo ? " is-dark" : ""}`} {...bind} onClick={closeCards} onPointerLeave={() => { setHover(null); setVillageHover(false); setAreaHover(null); }}>
+    <div ref={box} className={`wmap${solo ? " is-dark" : ""}${pixiOn ? " is-pixi" : ""}`} {...bind} onClick={closeCards} onPointerLeave={() => { setHover(null); setVillageHover(false); setAreaHover(null); }}>
       {cam.z > 0 && <>
-        <div className="wmap-world" style={{ transform: `translate(${w / 2 - cam.x * cam.z}px, ${h / 2 - cam.y * cam.z}px) scale(${cam.z})` }}>
+        <div className="wmap-world" style={worldAt}>
           {/* một tranh Ngũ Vực duy nhất (BD-NV-HD), không ghép tranh ô / tranh khu */}
           {solo ? (
             // tranh vực riêng + sương gói trong khung `view` (bỏ dải mây tối trên / dưới tranh), bốn cạnh mờ dần vào nền giấy
             <div className="wmap-solo" style={{ left: solo.view.x, top: solo.view.y, width: solo.view.w, height: solo.view.h, "--fade": `${SOLO_EDGE_FADE}px` } as CSSProperties}>
               <img className="wmap-img" src={solo.img} alt="" draggable={false}
                 style={{ left: solo.art.x - solo.view.x, top: solo.art.y - solo.view.y, width: solo.art.w, height: solo.art.h }} />
-              {!noFog && <div className="wmap-solo-fog" style={{ left: -solo.view.x, top: -solo.view.y }}><SolidFog points={points} /></div>}
+              {!noFog && !pixiOn && <div className="wmap-solo-fog" style={{ left: -solo.view.x, top: -solo.view.y }}><SolidFog points={points} /></div>}
             </div>
           ) : <>
             <img className="wmap-img" src={WORLD_ART} alt="" draggable={false} style={{ width: WORLD_W, height: WORLD_H }} />
@@ -669,8 +714,17 @@ export default function WorldMap({ c, p, onMsg }: Props) {
               style={{ left: box0.x, top: box0.y, width: box0.w, height: box0.h, opacity: aAreaArt }} />
           )}
           {!solo && !noFog && <WorldFog points={points} />}
-          {hex && !p.travel && <HexLayer g={hex} me={hexMe} mult={walkMult(p)} threats={threats} picked={spotPick ? hexAt(hex, spotPick.at) : null} />}
+          {!pixiOn && hexLayer}
         </div>
+
+        {solo && hex && pixiWant && (
+          <Suspense fallback={null}>
+            <PixiMapLayer key={fxLevel} level={fxLevel} region={c.regionId} grid={hex} live={live} glints={pixiGlints} homes={pixiHomes} tide={pixiTide} tideRoutes={pixiTideRoutes} cam={cam} w={w} h={h} view={solo.view} edge={SOLO_EDGE_FADE} fog={noFog ? null : points} beasts={pixiBeasts} road={pixiRoad} me={hereAt()} crowd={pixiCrowd} onReady={setPixiReady} />
+          </Suspense>
+        )}
+        {/* lớp GPU vẽ lại sông, rừng (nước chảy, cây lay): lưới ô phải nằm trên nó, không thì sông che mất ô */}
+        {pixiOn && hexLayer && <div className="wmap-world" style={worldAt}>{hexLayer}</div>}
+        {showFps && <MapFps label={pixiOn ? "PixiJS" : "Bản cũ"} />}
 
         <div className="wmap-ov">
           {/* tên vực: hiện khi nhìn cả Ngũ Vực */}
@@ -753,7 +807,7 @@ export default function WorldMap({ c, p, onMsg }: Props) {
             const a = marked || solo ? 1 : Math.min(1, aRegion(region) * 3);
             if (a < 0.05 && !on) return null;
             const [x, y] = S(...(graph.nodes.get(id)?.at ?? siteAt(c.regionId, id)));
-            if (x < -40 || y < -40 || x > w + 40 || y > h + 40) return null;
+            if (x < -OUT || y < -OUT || x > w + OUT || y > h + OUT) return null;
             const seen = known.visited.has(id), visited = seen || on || noFog, locked = !on && !!placeLock(id), boon = boons.get(id), nest = nests.get(id);
             const boonLabel = boon ? (visited ? BOON_NAME[boon.kind] : "Khí cơ dị động") : "";
             const nestLabel = nest ? (visited && seenGu(nest.gu) ? `Tổ ${GU_GAME[nest.gu]?.name ?? "dã Cổ"}` : "Khí cơ dã Cổ bí ẩn") : "";
@@ -807,7 +861,7 @@ export default function WorldMap({ c, p, onMsg }: Props) {
           {/* chỗ chưa tới, còn trong sương: huy hiệu "?"; rê chuột / chạm thì hiện lời đồn mơ hồ, không có nút đi: phải tự bước tới (người chơi chốt 2026-12-22) */}
           {!p.travel && !walk && unknown.map(({ at, ids: [id], tale }) => {
             const [x, y] = S(...at), open = unkOpen === id;
-            if (x < 0 || y < 0 || x > w || y > h) return null;
+            if (x < -OUT || y < -OUT || x > w + OUT || y > h + OUT) return null;
             return (
               <div key={id} className={`wmap-unknown${open ? " is-open" : ""}`} style={{ left: x, top: y }}
                 onPointerEnter={(e) => { if (e.pointerType === "mouse") setUnkOpen(id); }} onPointerLeave={(e) => { if (e.pointerType === "mouse") setUnkOpen(null); }}>

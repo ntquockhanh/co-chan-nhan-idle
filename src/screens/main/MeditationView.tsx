@@ -12,6 +12,9 @@ import artUrl from "../../assets/art/tu-luyen.jpg";
 import { ESSENCE_LUSTER, essenceShade } from "../../data/realms";
 import { PAPER } from "../../art/ink";
 import type { Gender } from "../../game/types";
+import { SEA_FRAG, rgb01 } from "../../art/guShaders";
+import { useFx } from "../../game/fxLevel";
+import ShaderPane from "../ShaderPane";
 
 interface Props {
   gender?: Gender;      // (tranh dùng chung cho nam/nữ)
@@ -75,6 +78,7 @@ export default function MeditationView({ rank, stage, fill, limit = 1, cultivati
   const speed = cultivating ? 1 : 2.2;
   const waveLen = 52 * K;
   const interactive = !!onToggle && (cultivating || canStart);
+  const rich = useFx() !== "tat";
 
   return (
     <div
@@ -164,6 +168,15 @@ export default function MeditationView({ rank, stage, fill, limit = 1, cultivati
           </g>
         )}
       </svg>
+      {/* nhìn vào trong không khiếu: nguyên hải dâng theo chân nguyên, vách theo tiểu cảnh giới */}
+      {rich && (
+        <span className="med-sea">
+          <ShaderPane className="med-sea-gl" frag={SEA_FRAG} instant={["uStage"]} uniforms={{
+            uLevel: heightForArea(fill), uLimit: heightForArea(limit), uAct: cultivating ? 1 : 0, uCrack: crack, uStage: stage, uColor: rgb01(color), uLuster: rgb01(luster),
+          }} />
+          <small>Nguyên hải</small>
+        </span>
+      )}
     </div>
   );
 }

@@ -4,6 +4,8 @@
  * - Lớp canvas VFX thời gian thực: Nguyệt Nhận / luồng chiêu theo màu lưu phái, vòng xung kích, hạt bùng nổ, xoáy chân nguyên.
  * - Rung màn hình theo lực đánh, hào quang Hộ thể ngọc bích, chữ sát thương bay kịch tính và âm thanh Web Audio.
  */
+import type { MoveIcon } from "../../art/moveIcons";
+import { useFx } from "../../game/fxLevel";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Character } from "../../game/types";
 import type { BattleEvent, BattleOutcome, EnemyDef } from "../../combat/battle";
@@ -184,6 +186,7 @@ export default function BattleStage({
   onLanded,
   skip = 0,
   intent,
+  partsOf,
 }: {
   c: Character;
   enemy: EnemyDef;
@@ -204,6 +207,8 @@ export default function BattleStage({
   skip?: number;
   /** Nhãn ý định trên đầu địch */
   intent?: { tone: string; text: string } | null;
+  /** Các Cổ thành phần của một sát chiêu, để diễn cảnh hợp chiêu */
+  partsOf?: (move: string) => MoveIcon[];
 }) {
   const seen = useRef(0); // từ đầu trận: thú ra đòn trước cũng được diễn
   const queue = useRef<BattleEvent[]>([]);
@@ -213,6 +218,10 @@ export default function BattleStage({
   const [busy, setBusy] = useState(false);
   const [pfxList, setPfxList] = useState<{ id: number; fx: FxId; side: "p" | "e"; flip?: boolean }[]>([]);
   const [guCasts, setGuCasts] = useState<{ key: number; name: string; src: string; color: string }[]>([]);
+
+  const [merge, setMerge] = useState<{ key: number; icons: MoveIcon[] } | null>(null);
+  const level = useFx(), rich = useRef(false);
+  rich.current = level !== "tat";
 
   const stageRef = useRef<HTMLDivElement>(null);
   const bgRef = useRef<HTMLCanvasElement>(null);
@@ -396,6 +405,12 @@ export default function BattleStage({
               vx: -2.2, vy: (Math.random() - 0.5) * 2, size: 2.3, color: it.color, life: 0.7, decay: 0.06,
             });
           }
+          if (rich.current) { // ánh lưỡi nguyệt nhận hắt xuống đất và vệt sáng kéo sau
+            vfxCtx.save(); vfxCtx.globalCompositeOperation = "lighter"; vfxCtx.fillStyle = it.color;
+            for (let q = 0; q < 6; q++) { vfxCtx.globalAlpha = 0.07; vfxCtx.beginPath(); vfxCtx.ellipse(cx, vfx.height * 0.87, 70 - q * 10, 15 - q * 2, 0, 0, Math.PI * 2); vfxCtx.fill(); }
+            for (let q = 1; q < 6; q++) { vfxCtx.globalAlpha = 0.3 - q * 0.05; vfxCtx.beginPath(); vfxCtx.ellipse(cx - (it.tx - it.x) * 0.045 * q, cy, 20 - q * 2, 11 - q, 0, 0, Math.PI * 2); vfxCtx.fill(); }
+            vfxCtx.restore();
+          }
           vfxCtx.save();
           vfxCtx.translate(cx, cy);
           vfxCtx.shadowBlur = 20;
@@ -515,6 +530,7 @@ export default function BattleStage({
     if (res.guCast) {
       setGuCasts((list) => [...list.slice(-2), { key: id, name: res.guCast!.name, src: res.guCast!.src, color: res.guCast!.color }]);
     }
+    if (rich.current && ev.type === "move" && !ev.fail) { const icons = partsOf?.(ev.name) ?? []; if (icons.length) setMerge({ key: id, icons }); }
     if (res.pfx) setPfxList((list) => [...list.slice(-4), { id: id * 100 + 2, ...res.pfx! }]);
     setBusy(true);
     const fxSec = res.pfx ? (FX_CATALOG[res.pfx.fx]?.meta?.duration ?? 0.9) : 0.7;
@@ -565,7 +581,7 @@ export default function BattleStage({
   const eStatusFx = statusFxOf(enemySt);
 
   return (
-    <div ref={stageRef} className="bstage bstage-ink" aria-hidden="true">
+    <div ref={stageRef} className={`bstage bstage-ink${rich.current && enemySt?.freeze ? " foe-ice" : ""}${level === "day-du" && enemySt?.burn ? " foe-heat" : ""}`} aria-hidden="true">
       <canvas ref={bgRef} className="bstage-bg" />
       <canvas ref={vfxRef} className="bstage-vfx" />
       <div className="bstage-mist" />
@@ -596,6 +612,14 @@ export default function BattleStage({
         <span className="bfig-name foe">{enemy.name}</span>
       </div>
 
+      {level === "day-du" && enemySt?.burn && (
+        <svg width="0" height="0" style={{ position: "absolute" }}><filter id="bstage-heat"><feTurbulence type="turbulence" baseFrequency="0.012 0.05" numOctaves="1" seed="4"><animate attributeName="baseFrequency" dur="2.4s" values="0.012 0.05;0.016 0.08;0.012 0.05" repeatCount="indefinite" /></feTurbulence><feDisplacementMap in="SourceGraphic" scale="7" /></filter></svg>
+      )}
+      {merge && (
+        <div key={merge.key} className="bstage-merge" onAnimationEnd={(e) => { if (e.target === e.currentTarget) setMerge(null); }}>
+          {merge.icons.map((m, i) => <span key={i} style={{ ["--i" as string]: String(i), ["--a" as string]: `${(i / merge.icons.length) * 360 - 90}deg`, ["--c" as string]: `rgb(${m.rgb})` }}><img src={m.src} alt="" draggable={false} /></span>)}
+        </div>
+      )}
       {guCasts.map((g) => (
         <div
           key={g.key}

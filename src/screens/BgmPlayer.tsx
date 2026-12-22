@@ -1,3 +1,4 @@
+import FxSetting from "./FxSetting";
 import { useEffect, useRef, useState } from "react";
 import bgmUrl from "../assets/audio/bgm.mp3";
 
@@ -75,6 +76,7 @@ export default function BgmPlayer() {
       >
         <span className="bgm-ico" aria-hidden="true">{muted ? "✕" : "♪"}</span>
       </button>
+      <FxSetting />
       <div className="bgm-vol-wrap">
         <input
           type="range"

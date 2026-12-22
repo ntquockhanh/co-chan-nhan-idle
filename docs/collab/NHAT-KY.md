@@ -714,3 +714,14 @@ Mẫu: `- 2026-12-08 [A] …`
 - 2026-12-23 [A] Giao diện tổ đội (người chơi yêu cầu "cải thiện lại giao diện của tổ đội"). Chỉ giao diện, luật và dữ liệu tổ không đổi.
   - `PartyCard.tsx`: hàng 5 chỗ ngồi (`PartySeats.tsx` mới), ba mục Tổ viên / Kho tổ / Thuê người; chạm người mới hiện Giao tổ trưởng, Đuổi; đuổi, giao tổ, rời tổ phải bấm hai lần; kho tổ chọn bằng ô hình thay ô chọn.
   - `PartyRoom.tsx`: sảnh chờ hiện hình địch, ai đã vào / chưa vào. Màn đánh giữ nguyên.
+- 2026-12-23 [A] Bản thử PixiJS cho bản đồ Nam Cương (người chơi yêu cầu "Làm bản thử"). Chỉ vẽ, mặc định tắt, không đổi save / luật chơi. Sau khi kéo về phải `npm install` (thêm `pixi.js`).
+  - Bật: DEV › Bản đồ › "Bản đồ PixiJS"; "Thả 300 thú giả" để thử tải; "Đo khung hình" so hai bản. `PixiMapLayer.tsx` tải riêng khi bật; hỏng hoặc mất GPU thì tự về bản cũ.
+  - Có: sương trôi, thú trượt giữa các ô, đoàn thương đội đi lại sơn trại – thành Thương gia (chỉ là hình, tốc độ và lộ trình tự đặt). Vật phẩm, nút chạm, nhân vật, lưới ô vẫn là HTML / SVG.
+  - Đo (Chrome, M1 Pro, khổ 390×844, giảm CPU 6 lần): bản đồ thường hai bản ngang nhau; 300 thú đứng yên khung nhìn thì PixiJS hơn hẳn. Kéo bản đồ nghẽn ở việc `WorldMap.tsx` dựng lại mỗi khung hình, PixiJS không chữa được. Chưa thử điện thoại thật.
+- 2026-12-23 [A] Hiệu ứng mới toàn game (người chơi "làm tất cả đi"). Mặc định tắt, không đổi save / luật chơi. Bật: DEV › Bản đồ › "Hiệu ứng mới" (thay công tắc "Bản đồ PixiJS"); cùng chỗ có "Diễn lang triều" và ép ngày / đêm.
+  - Mức (`fxLevel.ts`, nhớ theo máy ở `ccn-hieu-ung`): Tự chỉnh / Đầy đủ / Nhẹ / Tắt, nút ✦ cạnh nút nhạc. Tự chỉnh: dưới 32 khung/giây hai lần đo 3 giây liền thì hạ một mức. Component mới muốn thêm hiệu ứng thì hỏi `useFx()`; CSS thì dùng `:root[data-fx=…]`.
+  - `useWorldCamera.ts`: kéo bản đồ chỉ dời lớp bằng CSS, quá 160px hoặc buông tay mới vẽ lại. Có tác dụng cả khi tắt hiệu ứng.
+  - Ba màn không khiếu, luyện hóa, hợp luyện dùng `ShaderPane.tsx` (WebGL thẳng), không kéo PixiJS vào.
+  - Số tự đặt: `mapFx.ts` (ngày đêm 24 phút, tối 36%, 240 / 90 sói), `dodgeRich.ts` (băng, sét nối 3 con). Nguyên thạch bay vào ô đếm: đã bỏ theo ý người chơi.
+  - Lưới ô vẽ trên lớp GPU (`WorldMap.tsx`), không thì sông vẽ lại che mất ô.
+  - Đo (Chrome ẩn, M1 Pro, 390×844, giảm CPU 6 lần): kéo khoảng 55 khung/giây; 300 thú: bản cũ 6, bản mới 55; lang triều 54–56. Chưa thử điện thoại thật. Thú đi vẫn là một hình tĩnh nhún nhảy, muốn có bước chân phải vẽ thêm ảnh.

@@ -15,7 +15,7 @@ import { MATERIALS } from "../data/materials";
 import { EXPLORE_EVENTS } from "../data/exploreEvents";
 import { exploreTurn, pickEnemy } from "../game/explore";
 import { loadSave } from "../game/save";
-import { CARAVAN_PREVIEW_MS, debugCaravan, debugNoFog, debugOpenAll, debugSkipAwaken, debugSpeed } from "./debugState";
+import { CARAVAN_PREVIEW_MS, debugCaravan, debugMapFps, debugNewFx, debugNight, debugNoFog, debugOpenAll, debugPixiCrowd, debugSkipAwaken, debugSpeed, debugTideShow } from "./debugState";
 import { ROUTE_AREAS, SITE_REGION, ZONE_BY_ID, areaKeyOf, zonesOf } from "../data/exploreZones";
 import type { Progress } from "../game/types";
 import { GU_GAME, ITEMS } from "../data/guGame";
@@ -48,6 +48,7 @@ export default function DebugPanel() {
   const { character: c, progress: p } = useStore(game);
   const speed = useStore(debugSpeed);
   const noFog = useStore(debugNoFog);
+  const newFx = useStore(debugNewFx), tideShow = useStore(debugTideShow), night = useStore(debugNight), crowd = useStore(debugPixiCrowd), fps = useStore(debugMapFps);
   const openBak = useStore(debugOpenAll);
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<DbgTab>("nhanh");
@@ -356,6 +357,13 @@ export default function DebugPanel() {
                 <button className={noFog ? "on" : ""} onClick={() => debugNoFog.set(!noFog)}>{noFog ? "Bật lại sương" : "Tắt sương"}</button>
                 <button onClick={() => { debugCaravan.set(Date.now()); flash(`Đoàn ngựa chạy thử ${CARAVAN_PREVIEW_MS / 1000} giây — đóng bảng để xem bản đồ`); }}>Thương đoàn</button>
                 <button onClick={() => debugCaravan.set(null)}>Dừng đoàn</button>
+              </div>
+              <div className="dbg-row">
+                <button className={newFx ? "on" : ""} onClick={() => debugNewFx.set(!newFx)}>{newFx ? "Tắt hiệu ứng mới" : "Hiệu ứng mới"}</button>
+                <button className={tideShow ? "on" : ""} disabled={!newFx} onClick={() => debugTideShow.set(tideShow === null ? "bao-dong" : tideShow === "bao-dong" ? "trieu" : tideShow === "trieu" ? "boss" : null)}>{tideShow ? { "bao-dong": "Lang triều: báo động", trieu: "Lang triều: sói tràn", boss: "Lang triều: Lôi Quan Lang" }[tideShow] : "Diễn lang triều"}</button>
+                <button className={night ? "on" : ""} disabled={!newFx} onClick={() => debugNight.set(night === null ? "ngay" : night === "ngay" ? "dem" : null)}>{night === null ? "Ngày đêm: theo giờ" : night === "ngay" ? "Ép ban ngày" : "Ép ban đêm"}</button>
+                <button className={crowd ? "on" : ""} disabled={!newFx} onClick={() => debugPixiCrowd.set(crowd ? 0 : 300)}>{crowd ? "Bỏ thú giả" : "Thả 300 thú giả"}</button>
+                <button className={fps ? "on" : ""} onClick={() => debugMapFps.set(!fps)}>Đo khung hình</button>
               </div>
               <div className="dbg-row">
                 <select defaultValue="" onChange={(e) => { const id = e.target.value; if (id) up((pp) => ({ ...pp, activity: "tham-hiem", pendingEvent: { id, at: Date.now(), enemyId: id === "da-thu" ? pickEnemy(pp).id : undefined, offer: id === "thuong-nhan" ? { item: "sinh-co-diep", qty: 2, price: 6 } : undefined } })); e.target.value = ""; }}>

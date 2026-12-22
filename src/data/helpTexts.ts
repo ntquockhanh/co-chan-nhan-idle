@@ -212,6 +212,12 @@ export const HELP = {
     "Chỉ hiện những con mình lấy được: chỗ chưa đủ chuyển, thú mạnh hơn mình quá một chuyển hay dã Cổ cao chuyển hơn mình thì không hiện. Độ mạnh của thú theo chuyển của mình: phần lớn ngang chuyển, có con yếu hơn một chuyển, thỉnh thoảng gặp con mạnh hơn một chuyển.",
     "Hình có quầng sát khí đỏ là thú mạnh: nhãn ghi số chuyển là hơn mình một chuyển, vương miện ♛ là thú vương. Thú vương khí huyết gấp {kingHp}, công gấp {kingAtk} con thường, trong người có một hai dã Cổ trợ chiến, thưởng gấp {kingReward}; hạ rồi thì chờ khung {window} giờ sau. Nó cũng là thú dữ, thấy là đuổi: chưa đủ sức thì tránh xa.",
   ] },
+  "hieu-ung": { title: "Hiệu ứng", body: [
+    "Đổi độ đẹp của bản đồ, trận đánh, không khiếu, luyện hóa và hợp luyện. Chỉ là hình ảnh: không đổi sức mạnh, tỉ lệ hay đồ rơi, không tốn gì.",
+    "Tự chỉnh: bắt đầu ở mức Đầy đủ, máy chạy dưới {fps} hình mỗi giây một lúc thì tự hạ một mức. Tự tay chọn mức nào thì giữ mức đó.",
+    "Nhẹ hoặc Tắt đỡ nóng máy và đỡ tốn pin. Lựa chọn nhớ theo máy, đổi máy thì chọn lại.",
+    "Ngày đêm và bóng mây trên bản đồ là của game, chỉ để ngắm: đêm xuống thú và Cổ vẫn ra như ban ngày.",
+  ], canon: "Tuyết Lôi sơn có tuyết và sấm sét, Hỏa Thán sơn là núi lửa ngủ, Tụ Vũ sơn mưa như trút, Bạch Cốt sơn là núi xương trắng." },
 } satisfies Record<string, HelpText>;
 
 export type HelpId = keyof typeof HELP;

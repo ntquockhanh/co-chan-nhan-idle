@@ -12,6 +12,10 @@ import { confirmSpend, persist, updateProgress } from "../../game/gameStore";
 import { hasSeenHelp, markHelpSeen } from "../../game/help";
 import { Coach, HelpTip, type CoachStep } from "./Help";
 import GoodThumb from "./GoodThumb";
+import { FUSE_FRAG, FUSE_MAX, rgb01 } from "../../art/guShaders";
+import { glowOf } from "../../art/dodgeFx";
+import { useFx } from "../../game/fxLevel";
+import ShaderPane from "../ShaderPane";
 
 /** Hướng dẫn tương tác lần đầu (trò chơi tạm dừng tới khi xong / bỏ qua) */
 const COACH_PREP: CoachStep[] = [
@@ -70,6 +74,8 @@ export default function FusionSim({ c, p, recipe, onClose }: { c: Character; p: 
     setOutcome(res);
   }, [s, phase, recipe]);
 
+  /** mỗi Cổ nguyên liệu một khối sáng màu lưu phái; chỉ một Cổ (luyện với vật liệu) thì thêm khối màu của Cổ sắp thành */
+  const rich = useFx() !== "tat", orbs = (recipe.gu.length > 1 ? recipe.gu : [...recipe.gu, recipe.result]).slice(0, FUSE_MAX).map((id) => rgb01(glowOf(GU_GAME[id]?.path ?? null)));
   const act = (a: Parameters<typeof fsAct>[1]) => setS((x) => fsAct(x, a));
   const seed = () => (Date.now() ^ (Math.random() * 1e9)) | 0;
   const begin = (purity: Record<string, number>) => {
@@ -191,6 +197,10 @@ export default function FusionSim({ c, p, recipe, onClose }: { c: Character; p: 
 
         {(phase === "play" || phase === "result") && (
           <>
+            {rich && <ShaderPane className="fsim-gl" frag={FUSE_FRAG} uniforms={{
+              uN: orbs.length, uProg: s.progress / 100, uLight: s.light / 100, uWin: outcome?.success ? 1 : 0, uBreak: outcome && !outcome.success ? 1 : 0,
+              "uCol[]": Array.from({ length: FUSE_MAX }, (_, i) => orbs[i] ?? [0, 0, 0]).flat(),
+            }} />}
             <div className="fsim-prog">
               <div className="fsim-prog-fill" style={{ width: pct(s.progress) }} />
               {s.steps.map((st, i) => (
