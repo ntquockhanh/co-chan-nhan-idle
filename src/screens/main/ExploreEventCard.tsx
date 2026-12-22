@@ -13,7 +13,7 @@ import { BEAST_ART } from "../../data/beastArt";
 import { GU_GAME, ITEMS } from "../../data/guGame";
 import { PATHS } from "../../data/paths";
 import { ENEMIES } from "../../combat/battle";
-import { SPECIES_LABEL, beastTrait } from "../../data/beastTraits";
+import { DANGER_LABEL, SPECIES_LABEL, beastTrait, dangerOf } from "../../data/beastTraits";
 import { counterMult } from "../../data/pathTraits";
 import { enslaveCheck } from "../../game/noDao";
 import { mainPath } from "../../game/paths";
@@ -24,16 +24,17 @@ const NEED_NOTE: Record<ObstacleNeed, string> = { light: "Cần Cổ chiếu sá
 export default function ExploreEventCard({ p, onChoose }: { p: Progress; onChoose: (choiceId: string) => void }) {
   const ev = pendingDef(p)!;
   const enemy = p.pendingEvent?.enemyId ? encounterEnemy(p.pendingEvent) : null;
-  const trait = enemy ? beastTrait(enemy.id) : null;
+  const trait = enemy ? beastTrait(enemy.id) : null, danger = enemy && dangerOf(enemy, p.rank);
   const tame = enemy ? enslaveCheck(p, enemy, !!enemy.king, ENEMIES) : null;
   const hasEnslaveGu = p.gu.some((g) => g.refined && GU_GAME[g.defId]?.enslave);
   const myPath = mainPath(p);
   const offer = p.pendingEvent?.offer;
   const hasHealFood = Object.values(ITEMS).some((i) => i.heal && (p.items[i.id] ?? 0) > 0);
   const art = EVENT_ART[ev.id] ?? OBSTACLE_ART[ev.id];
+  const plain = !enemy && (ev.obstacle || !art); // chướng ngại, hoặc sự kiện chưa có tranh: tên và lời dẫn bằng chữ
 
   return (
-    <div className={`card event-card xev ${ev.obstacle ? "is-obstacle" : ""} ${enemy ? "has-beast" : ""}`}>
+    <div className={`card event-card xev ${ev.obstacle ? "is-obstacle" : ""} ${enemy ? "has-beast" : ""}${danger ? ` dg-${danger}` : ""}`}>
       {/* gặp thú: bố cục 2 cột gọn (hình thú bên trái + tên, chỉ số, mô tả bên phải), không thừa khoảng trống */}
       {enemy ? (
         <div className="xev-beast-header">
@@ -51,8 +52,7 @@ export default function ExploreEventCard({ p, onChoose }: { p: Progress; onChoos
               <span className="chip" title="Sinh lực">♥ {enemy.hp}</span>
               <span className="chip" title="Công">⚔ {enemy.atk}</span>
               {trait?.path && <span className="chip" style={{ color: PATHS[trait.path].color }}>{PATHS[trait.path].name}</span>}
-              {enemy.king && <span className="chip danger">Thú vương</span>}
-              {enemy.rank > p.rank && !enemy.king && <span className="chip danger">Mạnh hơn ta</span>}
+              {danger && <span className="chip danger">{DANGER_LABEL[danger]}</span>}
               {trait?.path && counterMult(myPath, trait.path) > 1 && <span className="chip good">Ta khắc nó</span>}
               {trait?.path && counterMult(trait.path, myPath) > 1 && <span className="chip danger">Nó khắc ta</span>}
             </div>
@@ -60,13 +60,13 @@ export default function ExploreEventCard({ p, onChoose }: { p: Progress; onChoos
             {ev.text && <p className="xev-beast-desc">{p.pendingEvent?.pack ? "Cả bầy dã thú chắn đường, mắt đỏ ngầu." : ev.text}</p>}
           </div>
         </div>
-      ) : ev.obstacle ? <h4 className="xev-title-plain">{ev.name}</h4> : (
+      ) : plain ? <h4 className="xev-title-plain">{ev.name}</h4> : (
         <div className="xev-hero">
           {art ? <img src={art} alt="" draggable={false} /> : <span className="xev-glyph" aria-hidden="true">?</span>}
           <h4 className="xev-title" title={ev.text}>{ev.name}</h4>
         </div>
       )}
-      {ev.obstacle && <p className="xev-text small">{ev.text}</p>}
+      {plain && <p className="xev-text small">{ev.text}</p>}
       {offer && <div className="xev-chips small"><span className="chip">{ITEMS[offer.item].name} ×{offer.qty} · {offer.price} ◆</span></div>}
       <div className="xev-choices">
         {ev.choices!.filter((ch) => ch.id !== "thu-phuc" || hasEnslaveGu).map((ch, i) => {

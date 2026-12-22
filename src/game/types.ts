@@ -3,6 +3,7 @@ import type { BvState } from "./baoVuong";
 import type { KvState } from "./khuyenVuong";
 import type { Grade } from "../data/aptitude";
 import type { RegionId } from "../data/regions";
+import type { Spawn } from "./spawns";
 
 export type Gender = "nam" | "nu";
 
@@ -102,6 +103,9 @@ export interface Progress {
   beastLore: Record<string, number>; // hiểu biết loài: số lần thắng mỗi loài dã thú
   spawnClaims: SpawnClaim[]; // thú / Cổ trên bản đồ đã lấy trong khung giờ hiện tại (game/spawns.ts)
   soloAt: [number, number] | null; // bản đồ riêng: chỗ đứng trên tranh khi đi tới hình thú / vật phẩm (null = đứng ở chặng)
+  soloBeasts: Spawn[]; // bản đồ riêng: thú đang ở quanh mình và chỗ nó đứng sau các bước đi (hết lượt thì bỏ) — game/hexWalk.ts
+  soloSeen: [number, number][]; // bản đồ riêng: các điểm mình đã đi qua, quanh đó tan sương mãi — game/worldTravel.ts (trod)
+  soloHint: { id: string; at: [number, number]; t: number } | null; // bản đồ riêng: chỗ Cổ Sư qua đường chỉ cho (id = địa điểm, t = lúc được chỉ); tới gần thì xoá — game/soloHint.ts
   boonTurns: { key: string; n: number }; // số lượt đã hưởng "Bầy thú lớn" ở dấu hiện tại (key = khung giờ:địa danh)
   seenHelp: string[];             // hướng dẫn lần đầu đã xem (id trong data/helpTexts.ts) — đi theo tài khoản
   rocks: DenRock[];               // đá mua ở sòng đổ thạch, chưa mở (nội dung chốt lúc mua)
@@ -339,6 +343,7 @@ export interface PendingEvent {
   mult?: number;       // thú ở vùng đi xa: hệ số máu / công
   trapped?: boolean;   // thú sa bẫy: mất TRAP_HP_CUT khí huyết
   offer?: { item: string; qty: number; price: number }; // thương nhân
+  hint?: { id: string; at: [number, number] }; // Cổ Sư qua đường: chỗ sẽ chỉ
 }
 
 export type QuestKind = "giao" | "tham-hiem" | "san-thu";

@@ -4450,6 +4450,11 @@ details.card>summary::after {
   aspect-ratio: 1536 / 1024;
 }
 
+/* tranh tối 2:1 (Nam Cương 2026-12-22): cắt phần đệm trên dưới, chữ sáng viền tối */
+.region-map.is-dark img { height: 100%; object-fit: cover; }
+.region-map.is-dark .region-labels text { fill: #f3ecdb; stroke: rgba(12, 15, 17, .8); }
+.region-map.is-dark ~ .faction-pin .pin-name { color: #f3ecdb; text-shadow: 0 0 3px #0c0f11, 0 0 3px #0c0f11, 0 1px 5px #0c0f11; }
+
 .region-labels {
   pointer-events: none;
 }
@@ -10236,12 +10241,16 @@ span.good-thumb {
 
 /* bản đồ riêng: thú / Cổ / vật liệu hiện quanh các chỗ */
 /* bản đồ riêng: chỗ trống vừa chạm để đi tới (vòng mực nhỏ) */
-.wmap-spot {
-  position: absolute; width: 18px; height: 18px; translate: -50% -50%; z-index: 4; pointer-events: none;
-  border-radius: 50%; border: 2px solid var(--cinnabar); background: rgba(173, 67, 54, .18);
-}
-@media (prefers-reduced-motion: no-preference) { .wmap-spot { animation: wmapSpot 1.2s ease-in-out infinite alternate; } }
-@keyframes wmapSpot { from { scale: .85; } to { scale: 1.15; } }
+/* đi theo ô (người chơi chốt 2026-12-22): ô lục giác quanh nhân vật, nằm trong lớp tranh nên phóng theo bản đồ */
+.wmap-hex { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.wmap-hex polygon { fill: none; stroke: rgba(240, 230, 205, .22); stroke-width: .6; }
+.wmap-hex polygon.is-step { fill: rgba(240, 230, 205, .1); stroke: rgba(240, 230, 205, .75); stroke-width: .9; }
+.wmap-hex polygon.is-me { fill: rgba(240, 230, 205, .16); }
+.wmap-hex polygon.is-picked { fill: rgba(226, 178, 90, .25); stroke: #e2b25a; stroke-width: 1.4; }
+.wmap-hex .hex-cost { font: 600 6px/1 var(--serif); text-anchor: middle; fill: #f3ecdb; stroke: rgba(12, 15, 17, .85); stroke-width: 1.4; paint-order: stroke; }
+.wmap-hex .hex-bridge path { fill: none; stroke: #e2b25a; stroke-width: 1.1; stroke-linecap: round; }
+.wmap-hex .hex-threat polygon { fill: rgba(200, 58, 44, .28); stroke: #e0523f; stroke-width: 1.4; }
+.wmap-hex .hex-threat path { stroke: #e0523f; stroke-width: 1.4; stroke-dasharray: 3 2; }
 /* bản đồ riêng: bàn tay mực gõ xuống chỗ trống, gợn mực loang (không chặn chạm) */
 .wmap-hand { position: absolute; z-index: 4; pointer-events: none; width: 0; height: 0; }
 .wmap-hand-svg { position: absolute; left: -11px; top: -2px; overflow: visible; }
@@ -10292,7 +10301,6 @@ span.good-thumb {
 .wmap-spawn.k-co { background: #3f6b4a; border-color: #3f6b4a; }
 .wmap-spawn.k-vat { background: #8a6a2e; border-color: #8a6a2e; }
 /* dấu vết trong sương: chưa lộ là gì, chỉ biết có thứ ở đó để đi tới */
-.wmap-spawn.is-fog { background: rgba(243, 236, 219, .85); border: 2px dashed #8a7a66; color: #5a4a3a; font-weight: 700; font-size: 18px; }
 .wmap-spawn.k-thu:has(img), .wmap-spawn.k-co:has(img), .wmap-spawn.k-vat:has(img) { background: #f3ecdb; }
 /* có hình: chỉ để hình, bỏ nền tròn; viền trắng ôm theo dáng hình (người chơi chốt 2026-12-18) */
 .wmap-spawn.k-thu:has(img), .wmap-spawn.k-co:has(img), .wmap-spawn.k-vat:has(img) {
@@ -10312,6 +10320,29 @@ span.good-thumb {
   display: grid; place-items: center; border-radius: 9px; font-size: 11px; line-height: 1;
   background: var(--cinnabar); color: #fff7e8; border: 1.5px solid #f6f0e2;
 }
+
+/* thú mạnh: sát khí đỏ thở sau lưng, khói bốc lên; thú vương to hơn, thêm vòng tia xoay và vương miện */
+.wmap-spawn.dg-manh::before, .wmap-spawn.dg-vuong::before, .wmap-spawn.dg-vuong::after { content: ""; position: absolute; border-radius: 50%; pointer-events: none; }
+.wmap-spawn[class*="dg-"]::before { inset: -45%; z-index: -1; background: radial-gradient(circle, rgba(196, 30, 22, .75), rgba(150, 14, 14, .4) 45%, transparent 70%); animation: danger-breathe 1.5s ease-in-out infinite; }
+.wmap-spawns .wmap-spawn.dg-vuong { width: 54px; height: 54px; z-index: 3; }
+.wmap-spawn.dg-vuong::before { inset: -60%; animation-duration: 1.1s; }
+.wmap-spawn.dg-vuong::after {
+  inset: -42%; z-index: -1; background: repeating-conic-gradient(rgba(150, 14, 14, .6) 0 8deg, transparent 8deg 30deg);
+  mask: radial-gradient(circle, transparent 42%, #000 46%, transparent 71%); animation: danger-turn 9s linear infinite;
+}
+.wmap-spawn .danger-mark {
+  position: absolute; left: 50%; top: -9px; translate: -50% 0; z-index: 2; padding: 1px 5px; border-radius: 8px; white-space: nowrap;
+  font-size: 10px; line-height: 1.3; background: #7d120f; color: #ffe9c8; border: 1px solid #f0b48a;
+}
+.wmap-spawn.dg-vuong .danger-mark { top: -14px; font-size: 14px; color: #ffd45e; }
+@keyframes danger-breathe { 50% { transform: scale(1.18); opacity: .55; } }
+@keyframes danger-turn { to { transform: rotate(1turn); } }
+/* thẻ gặp thú mạnh: sát khí sau hình thú */
+.event-card[class*="dg-"] .xev-beast-pic { position: relative; isolation: isolate; }
+.event-card[class*="dg-"] .xev-beast-pic::before { content: ""; position: absolute; inset: -8%; z-index: -1; border-radius: 50%; background: radial-gradient(circle, rgba(196, 30, 22, .6), rgba(150, 14, 14, .28) 45%, transparent 70%); animation: danger-breathe 1.5s ease-in-out infinite; }
+.event-card.dg-vuong .xev-beast-pic::before { inset: -20%; animation-duration: 1.1s; }
+.event-card.dg-vuong .xev-beast-name { color: #a3201a; }
+@media (prefers-reduced-motion: reduce) { .wmap-spawn[class*="dg-"]::before, .wmap-spawn.dg-vuong::after, .event-card[class*="dg-"] .xev-beast-pic::before { animation: none; } }
 
 /* rê chuột qua thú / vật phẩm: thẻ nhỏ phía trên hình */
 .wmap-spawn-tip {
@@ -10338,6 +10369,43 @@ span.good-thumb {
 /* đường đi tới hình: thể lực + thời gian (tách khỏi phần thông tin bằng vạch mảnh) */
 .wmap-spawn-tip .wmap-tip-trip { opacity: 1; font-weight: 600; color: #3d5a4c; margin-top: 2px; padding-top: 3px; border-top: 1px dashed rgba(60, 45, 30, .25); }
 .wmap-spawn-tip .wmap-tip-trip.is-block { color: var(--cinnabar, #a3312a); }
+
+/* chỗ Cổ Sư qua đường chỉ cho: vòng chấm và thẻ thông tin phía trên */
+.wmap-hint {
+  position: absolute; width: 0; height: 0; padding: 0; border: 0; background: none; z-index: 5; pointer-events: auto; color: var(--ink);
+}
+.wmap-hint-ring {
+  position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; border: 2px dashed #2d6a5e; border-radius: 50%;
+  pointer-events: none; animation: wmap-hint-pulse 1.8s ease-in-out infinite;
+}
+.wmap-hint-card {
+  position: absolute; left: 0; bottom: 28px; translate: -50% 0; display: grid; gap: 2px; width: max-content; max-width: min(240px, 70vw);
+  padding: 6px 10px; border-radius: 6px; text-align: center; font-size: 13px; line-height: 1.35; white-space: normal;
+  background: rgba(246, 240, 226, .96); border: 1px solid #2d6a5e; box-shadow: 0 2px 8px rgba(0, 0, 0, .25);
+}
+.wmap-hint-card b { color: #24544a; }
+.wmap-hint-card small { font-size: 11px; }
+.wmap-hint-card .wmap-hint-go { font-weight: 600; margin-top: 2px; padding-top: 3px; border-top: 1px dashed rgba(60, 45, 30, .25); }
+/* chỗ chưa tới, còn trong sương: huy hiệu "?" và thẻ gợi ý */
+.wmap-unknown { position: absolute; width: 0; height: 0; z-index: 5; pointer-events: auto; color: var(--ink); }
+.wmap-unknown.is-open { z-index: 7; }
+.wmap-unknown-seal {
+  position: absolute; left: -20px; top: -20px; width: 40px; height: 40px; padding: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer;
+  border: 2px solid #7f5a0a; background: rgba(246, 240, 226, .96); color: #7f5a0a; font: 700 20px/1 var(--serif); box-shadow: 0 2px 8px rgba(0, 0, 0, .3);
+}
+.wmap-unknown .wmap-hint-card { border-color: #7f5a0a; }
+.wmap-unknown .wmap-hint-card b { color: #7f5a0a; }
+.wmap-unknown .wmap-hint-card.below { bottom: auto; top: 28px; }
+.wmap-unknown .wmap-hint-card small { font-style: italic; }
+.wmap-unknown .wmap-unknown-why { margin-top: 2px; padding-top: 3px; border-top: 1px dashed rgba(60, 45, 30, .25); }
+.wmap-hint-far {
+  position: absolute; translate: -50% -50%; z-index: 6; pointer-events: auto; display: flex; align-items: center; gap: 6px; min-height: 36px;
+  padding: 4px 10px; border-radius: 18px; border: 1px solid #2d6a5e; white-space: nowrap; font-size: 12px; font-weight: 600;
+  background: rgba(246, 240, 226, .96); color: #24544a; box-shadow: 0 2px 8px rgba(0, 0, 0, .25);
+}
+.wmap-hint-far i { font-style: normal; }
+@keyframes wmap-hint-pulse { 50% { scale: 1.15; } }
+@media (prefers-reduced-motion: reduce) { .wmap-hint-ring { animation: none; } }
 
 /* bản đồ riêng một vực: tên sông, núi, thế lực vẽ trên tranh */
 .wmap-place-name {
@@ -10530,6 +10598,9 @@ span.good-thumb {
   animation: meBob 2.4s ease-in-out infinite;
 }
 
+/* đi theo ô: đứng ngay giữa ô, không nhún (nhún trông như lệch ô) */
+.wmap-me.is-hex { translate: -50% -50%; animation: none; }
+.wmap-me.is-hex::after { display: none; }
 .wmap-me::after {
   content: "";
   position: absolute;
@@ -10595,6 +10666,11 @@ span.good-thumb {
   background: var(--paper);
   box-shadow: 0 6px 20px rgba(40, 30, 10, .3);
   text-align: center;
+}
+
+/* thẻ của huy hiệu hoạt động: mở ngay dưới huy hiệu */
+.wmap-pick.is-under {
+  translate: -50% 0;
 }
 
 .wmap-pick small {
@@ -10937,6 +11013,11 @@ span.good-thumb {
 /* đang đi: phía trước mờ, phía sau đậm rồi nhạt dần (độ mờ đặt theo từng dấu) */
 .wmap-route .ink-steps.is-ahead ellipse { fill: rgba(38, 28, 20, .28); stroke: none; }
 
+/* tranh vực tối (2026-12-22): dấu chân sáng cho nổi */
+.wmap.is-dark .wmap-route .ink-steps ellipse { fill: #f3ecdb; stroke: rgba(12, 15, 17, .8); }
+.wmap.is-dark .wmap-route .ink-steps.is-short ellipse { fill: rgba(243, 236, 219, .35); stroke: none; }
+.wmap.is-dark .wmap-route .ink-steps.is-ahead ellipse { fill: rgba(243, 236, 219, .6); stroke: none; }
+
 /* chặng dừng giữa đường: chấm mực */
 .wmap-route .route-dot {
   fill: #f6f0e2;
@@ -10958,44 +11039,40 @@ span.good-thumb {
 }
 
 /* hoạt động đang mở: dải huy hiệu pill gọn có tranh tròn + tên phía trên sơn trại */
+/* huy hiệu hoạt động (sào huyệt, thú triều) dưới sơn trại: ấn tròn viền son, tên bên dưới, cùng kiểu huy hiệu sơn trại */
 .wmap-act-row {
   position: absolute;
   z-index: 4;
-  translate: -50% -100%;
+  translate: -50% 0;
   display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  pointer-events: auto;
+  align-items: flex-start;
+  gap: 10px;
+  pointer-events: none;
 }
 
 .wmap-act {
-  display: inline-flex;
-  align-items: center;
+  display: grid;
+  justify-items: center;
   gap: 5px;
-  height: 30px;
-  padding: 2px 10px 2px 3px;
-  border: 1.5px solid rgba(173, 67, 54, .55);
-  border-radius: 999px;
-  background: rgba(246, 240, 226, .96);
-  color: #8a241a;
-  font: 700 12px/1 var(--serif);
+  padding: 4px;
+  border: 0;
+  background: none;
+  color: var(--ink);
   white-space: nowrap;
   cursor: pointer;
-  box-shadow: 0 2px 8px rgba(40, 30, 10, .24);
-  transition: transform .15s, background .15s;
+  pointer-events: auto;
 }
 
 .wmap-act-ico {
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
+  width: 42px;
+  height: 42px;
   border-radius: 50%;
   overflow: hidden;
-  flex: none;
-  border: 1px solid rgba(173, 67, 54, .45);
   background: #fff8ea;
   color: var(--cinnabar);
+  box-shadow: 0 0 0 2px rgba(246, 240, 226, .96), 0 0 0 3.5px var(--cinnabar), 0 3px 10px rgba(40, 30, 10, .4);
 }
 
 .wmap-act-ico img {
@@ -11006,15 +11083,21 @@ span.good-thumb {
 }
 
 .wmap-act-ico svg {
-  width: 14px;
-  height: 14px;
+  width: 22px;
+  height: 22px;
 }
 
-.wmap-act.picked,
-.wmap-act:hover {
-  background: #fff8ea;
-  transform: translateY(-1px);
-  border-color: var(--cinnabar);
+.wmap-act-name {
+  padding: 2px 6px;
+  border: 1px solid rgba(154, 121, 52, .45);
+  border-radius: 4px;
+  background: rgba(246, 240, 226, .95);
+  font: 700 11px/1.2 var(--serif);
+}
+
+.wmap-act.picked .wmap-act-ico,
+.wmap-act:hover .wmap-act-ico {
+  box-shadow: 0 0 0 2px rgba(246, 240, 226, .96), 0 0 0 5px var(--cinnabar), 0 4px 12px rgba(173, 67, 54, .45);
 }
 
 .wmap-act:focus-visible {
@@ -18889,50 +18972,92 @@ picture {
 .pet-dock {
   position: fixed;
   left: 8px;
-  top: calc(var(--chrome-h, 64px) + 8px);
+  top: calc(var(--chrome-h, 64px) + 84px); /* chừa hàng huy hiệu của màn Thám hiểm */
   z-index: 5; /* dưới thẻ sự kiện / bảng nổi */
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  pointer-events: none;
+}
+.pet-dock-list {
   display: grid;
-  gap: 4px;
-  width: 132px;
+  gap: 8px;
   max-height: 40dvh;
+  padding: 4px;
   overflow-y: auto;
+  scrollbar-width: none;
   pointer-events: auto;
 }
-.pet-dock-row {
+.pet-badge {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  padding: 3px;
+  border: 0;
+  border-radius: 50%;
+  /* vành khí huyết */
+  background: conic-gradient(var(--cinnabar) var(--hp), rgba(90, 74, 48, .35) 0);
+  box-shadow: 0 0 0 1.5px rgba(246, 240, 226, .96), 0 3px 8px rgba(40, 30, 10, .35);
+  cursor: pointer;
+}
+.pet-badge:focus-visible {
+  outline: 2px solid var(--cinnabar);
+  outline-offset: 3px;
+}
+.pet-badge.is-down .pet-badge-ico {
+  filter: grayscale(1);
+  opacity: .75;
+}
+.pet-badge-ico {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #fff8ea;
+  color: var(--ink);
+  font: 700 16px/1 var(--serif);
+}
+.pet-badge-ico img {
+  width: 86%;
+  height: 86%;
+  object-fit: contain;
+}
+.pet-badge-king,
+.pet-badge-hungry {
+  position: absolute;
+  font: 700 10px/1 var(--serif);
+  font-style: normal;
+}
+.pet-badge-king {
+  top: -4px;
+  right: -2px;
+  color: #9a7934;
+  font-size: 15px;
+  text-shadow: 0 0 2px #fff8ea, 0 0 2px #fff8ea;
+}
+.pet-badge-hungry {
+  left: 50%;
+  bottom: -4px;
+  translate: -50% 0;
+  padding: 2px 4px;
+  border-radius: 4px;
+  background: #8a5a12;
+  color: #fff8ea;
+}
+.pet-dock-card {
   display: grid;
   gap: 2px;
-  padding: 4px 6px;
-  border-radius: 6px;
-  background: rgba(244, 236, 220, .88);
-  border: 1px solid rgba(90, 74, 48, .3);
-  box-shadow: 0 2px 6px rgba(20, 15, 8, .18);
-  font-size: 11px;
+  margin-top: 4px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--paper);
+  box-shadow: 0 4px 14px rgba(40, 30, 10, .3);
+  font-size: 13px;
 }
-.pet-dock-row b {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.pet-dock-row.is-down {
-  opacity: .5;
-}
-.pet-dock-bar {
-  display: block;
-  height: 4px;
-  border-radius: 2px;
-  background: rgba(0, 0, 0, .15);
-  overflow: hidden;
-}
-.pet-dock-bar > i {
-  display: block;
-  height: 100%;
-  background: #ad4336;
-}
-.pet-dock-bar.is-food > i {
-  background: #3f7a4a;
-}
-.pet-dock-row.is-hungry .pet-dock-bar.is-food > i {
-  background: #c08a2a;
+.pet-dock-card small {
+  color: var(--muted);
 }
 
 /* Trận tổ đội: bảng cả tổ (chân dung, khí huyết, thú nô dịch) */

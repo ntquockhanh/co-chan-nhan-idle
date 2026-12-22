@@ -21,6 +21,7 @@ export interface ExploreEventDef {
   stones?: boolean;                          // có thể nhận nguyên thạch
   canon?: string;                            // liên hệ nguyên tác
   obstacle?: boolean;                        // chướng ngại vật (data/obstacles.ts)
+  hint?: boolean;                            // chỉ gặp khi đi theo ô và còn chỗ để chỉ (game/soloHint.ts)
 }
 
 export const EXPLORE_EVENTS: ExploreEventDef[] = [
@@ -79,6 +80,13 @@ export const EXPLORE_EVENTS: ExploreEventDef[] = [
     choices: [
       { id: "giup", label: "Chia đồ trị thương", outcome: "Mất 1 món hồi khí huyết. ◆ Được cảm tạ 4–8 × chuyển nguyên thạch." },
       { id: "mac-ke", label: "Mặc kệ", outcome: "Không có gì." },
+    ] },
+  // tự chế (người chơi chốt 2026-12-22), trọng số tự đặt
+  { id: "co-su-chi-duong", name: "Cổ Sư qua đường", kind: "choice", weight: 3, hint: true,
+    text: "Một Cổ Sư lạ ngồi nghỉ bên đường, mắt không rời túi của bạn.",
+    choices: [
+      { id: "bat-chuyen", label: "Bắt chuyện", outcome: "Được chỉ một chỗ chưa tới, hay có đồ hợp tu vi: tan sương quanh đó và đánh dấu trên bản đồ." },
+      { id: "di-tiep", label: "Đi tiếp", outcome: "Không có gì." },
     ] },
   { id: "ruou-khi", name: "Rượu khỉ", kind: "choice", weight: 2.5,
     text: "Bầy khỉ giấu hũ rượu trái cây trong hốc cây.",

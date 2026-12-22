@@ -37,7 +37,10 @@ export default function RegionMapPicker({ region, value, onChange, detail, note 
   const box = useRef<HTMLDivElement>(null);
   const card = useRef<HTMLElement>(null);
   const color = REGIONS[region].color;
-  const labels = REGION_LABELS[region];
+  // triện đã ghi tên thế lực thì không ghi lại tên đó trên tranh
+  const labels = REGION_LABELS[region]?.filter((l) => !factions.some((f) => f.name === l.name));
+  /** phần có tranh: mép trên và chiều cao (px ảnh gốc) */
+  const [top, mapH] = map.dark ?? [0, REGION_MAP_H];
   const [[bw, bh], setBox] = useState([0, 0]);
   const [pointer, setPointer] = useState<[number, number] | null>(null);
   /** thế lực đang rê chuột / tập trung trong danh sách cuộn giấy: triện của nó nổi lên trên bản đồ */
@@ -72,16 +75,16 @@ export default function RegionMapPicker({ region, value, onChange, detail, note 
   // Khoảng trống cho bản đồ: dưới tiêu đề; màn ngang chừa cột phải cho cuộn giấy, màn dọc chừa phần đáy. Thu vừa trọn, đặt giữa.
   const wide = bw > bh;
   const aw = bw - (wide ? SCROLL_W : 0), ah = bh - HEAD_H - (wide ? 0 : bh * SCROLL_H);
-  const k = aw > 0 && ah > 0 ? Math.min(aw / REGION_MAP_W, ah / REGION_MAP_H) : 0;
+  const k = aw > 0 && ah > 0 ? Math.min(aw / REGION_MAP_W, ah / mapH) : 0;
   const width = REGION_MAP_W * k;
   const fx = (aw - width) / 2;
-  const fy = HEAD_H + (ah - REGION_MAP_H * k) / 2;
+  const fy = HEAD_H + (ah - mapH * k) / 2;
 
   /** ghi vị trí chuột (toạ độ ảnh gốc) để hiện tên địa danh nhỏ ở gần; gộp theo khung hình */
   const track = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.pointerType !== "mouse" || !width) return;
     const r = e.currentTarget.getBoundingClientRect();
-    const p: [number, number] = [((e.clientX - r.left) / width) * REGION_MAP_W, ((e.clientY - r.top) / width) * REGION_MAP_W];
+    const p: [number, number] = [((e.clientX - r.left) / width) * REGION_MAP_W, top + ((e.clientY - r.top) / width) * REGION_MAP_W];
     cancelAnimationFrame(raf.current);
     raf.current = requestAnimationFrame(() => setPointer(p));
   };
@@ -90,15 +93,15 @@ export default function RegionMapPicker({ region, value, onChange, detail, note 
     <div className="map-picker">
       <div className="region-map-scroll" ref={box}>
         <div
-          className="map-frame region-map"
-          style={{ ["--wall" as string]: color, left: fx, top: fy, width }}
+          className={`map-frame region-map${map.dark ? " is-dark" : ""}`}
+          style={{ ["--wall" as string]: color, left: fx, top: fy, width, aspectRatio: `${REGION_MAP_W} / ${mapH}` }}
           onPointerMove={track}
           onPointerLeave={() => setPointer(null)}
         >
           <img src={map.img} alt={`Bản đồ ${REGIONS[region].name}`} draggable={false} />
           {/* ảnh kiểu 2 không có chữ: vẽ tên địa danh lên */}
           {labels && (
-            <svg className="region-labels" viewBox={`0 0 ${REGION_MAP_W} ${REGION_MAP_H}`} preserveAspectRatio="none" aria-hidden="true">
+            <svg className="region-labels" viewBox={`0 ${top} ${REGION_MAP_W} ${mapH}`} preserveAspectRatio="none" aria-hidden="true">
               {labels.map((l) => {
                 const near = !l.big && pointer && Math.hypot(pointer[0] - l.at[0], pointer[1] - l.at[1]) < NEAR_R;
                 return (
@@ -119,7 +122,7 @@ export default function RegionMapPicker({ region, value, onChange, detail, note 
               key={f.id}
               type="button"
               className={`faction-pin ${on ? "on" : ""} ${lit === f.id ? "lit" : ""}`}
-              style={{ left: fx + px * k, top: fy + py * k, ["--d" as string]: `${(i * 0.37) % 2.4}s` }}
+              style={{ left: fx + px * k, top: fy + (py - top) * k, ["--d" as string]: `${(i * 0.37) % 2.4}s` }}
               aria-pressed={on}
               aria-label={`${f.name}${seat ? ` — ${seat}` : ""}`}
               onClick={() => onChange(on ? null : f)}

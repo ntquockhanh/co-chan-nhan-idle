@@ -4,7 +4,7 @@
  */
 import { EXPLORE_EVENTS, EVENT_BY_ID, type ExploreEventDef } from "../data/exploreEvents";
 import { BEAST_LOOT, BEE_HIVE, LOOT_BY_ID, lootName, type LootDef } from "../data/exploreLoot";
-import { EXPLORE_ZONES, ROUTE_AREAS, SITE_AREA, TRAVEL_STAMINA, areaKeyOf, defaultZoneId, zoneOf, type ExploreZone } from "../data/exploreZones";
+import { EXPLORE_ZONES, ROUTE_AREAS, SITE_AREA, TRAVEL_STAMINA, ZONE_BY_ID, areaKeyOf, defaultZoneId, zoneOf, type ExploreZone } from "../data/exploreZones";
 import { REGION_GATE_RANK, areaRegion } from "../data/worldMap";
 import { LOCAL_AREAS } from "../data/localAreas";
 import { REGIONS } from "../data/regions";
@@ -64,6 +64,7 @@ export const DANGER_PROFILE: Record<string, [number, number, number]> = {
 
 /** Trọng số sự kiện trong vùng */
 export function zoneEventWeight(z: ExploreZone, e: ExploreEventDef) {
+  if (e.hint) return 0; // chỉ bốc ở roadEvent khi có chỗ để chỉ
   let w = e.weight * (z.events?.[e.id] ?? 1);
   w *= DANGER_PROFILE[e.id]?.[z.danger - 1] ?? 1;
   if (e.id === "co-hoang" && !z.wildGu.length) w = 0;
@@ -438,6 +439,11 @@ export function resolveEvent(c: Character, p0: Progress, choiceId: string, rand:
       msg = `Mua ${ITEMS[o.item].name} ×${o.qty} giá ${o.price} nguyên thạch.`;
       break;
     }
+    case "co-su-chi-duong:bat-chuyen":
+      if (!pe.hint) { msg = "Người ấy lắc đầu, chẳng biết gì thêm."; break; }
+      p.soloHint = { ...pe.hint, t: Date.now() };
+      msg = `Người ấy chỉ cho một vùng gần ${ZONE_BY_ID[pe.hint.id]?.name ?? "đây"}, đã đánh dấu trên bản đồ.`;
+      break;
     case "dong-toc:giup": {
       const food = Object.values(ITEMS).filter((i) => i.heal && (p.items[i.id] ?? 0) > 0).sort((a, b) => (a.heal ?? 0) - (b.heal ?? 0))[0];
       if (!food) { msg = "Không có đồ trị thương để chia."; p.pendingEvent = pe; break; }

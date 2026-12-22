@@ -25,6 +25,8 @@ export interface FactionPin {
 export interface RegionMap {
   img: string;
   pins: Record<string, FactionPin>;
+  /** tranh tối 2:1 nằm giữa khung 3:2: [mép trên, chiều cao] phần có tranh (px ảnh gốc); tên địa danh đổi sang chữ sáng */
+  dark?: [number, number];
 }
 
 export const REGION_MAPS: Record<RegionId, RegionMap> = {
@@ -43,17 +45,18 @@ export const REGION_MAPS: Record<RegionId, RegionMap> = {
   },
   "nam-cuong": {
     img: namCuong,
-    // ảnh người chơi chọn 2026-12-18 (2:1, thu vào khung 1536×1024, dải mây trên dưới); chỗ từng thế lực theo ghi chú người chơi trên tranh
+    dark: [129, 766],
+    // ảnh người chơi chọn 2026-12-22 (2:1, đệm trên dưới cho đủ khung 1536×1024); chỗ từng thế lực theo thành / núi vẽ trên tranh
     pins: {
-      "co-nguyet": { at: [1365, 665], seat: "Thanh Mao Sơn" },
-      "bach": { at: [1413, 694], seat: "Thanh Mao Sơn (sau núi)" },
-      "hung": { at: [1318, 694], seat: "Thanh Mao Sơn (tiền sơn)" },
-      "thuong": { at: [763, 539], seat: "Thương Lương Sơn" },
-      "thiet": { at: [1252, 265], seat: "Vạn Thành Sơn (Thiết gia thành)" },
-      "vo": { at: [274, 808], seat: "Wu Yi Sơn (Vũ gia tổng bộ)" },
-      "kieu": { at: [584, 480], seat: "Giá Y Hồ" },
-      "ha-nc": { at: [596, 367], seat: "Hạ gia" },
-      "ba": { at: [322, 516], seat: "Ba gia" },
+      "co-nguyet": { at: [1390, 627], seat: "Thanh Mao Sơn" },
+      "bach": { at: [1438, 656], seat: "Thanh Mao Sơn (sau núi)" },
+      "hung": { at: [1343, 656], seat: "Thanh Mao Sơn (tiền sơn)" },
+      "thuong": { at: [740, 528], seat: "Thương Lương Sơn" },
+      "thiet": { at: [1243, 253], seat: "Vạn Thành Sơn (Thiết gia thành)" },
+      "vo": { at: [192, 758], seat: "Wu Yi Sơn (Vũ gia tổng bộ)" },
+      "kieu": { at: [456, 476], seat: "Giá Y Hồ" },
+      "ha-nc": { at: [505, 402], seat: "Hạ gia" },
+      "ba": { at: [486, 536], seat: "Ba gia" },
     },
   },
   "bac-nguyen": {

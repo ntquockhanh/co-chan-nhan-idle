@@ -8,7 +8,7 @@ import { EXPLORE_EVENTS } from "../data/exploreEvents";
 import { defaultZoneId } from "../data/exploreZones";
 import { currentZone, exploreTurn, log, zoneEventWeight } from "./explore";
 import { weightedPick } from "./rng";
-import type { Character, Journey, Progress } from "./types";
+import type { Character, Journey, PendingEvent, Progress } from "./types";
 
 /** Chặng đặc biệt đại diện cho huy hiệu Sơn trại trên bản đồ (chỉ dùng trong Journey, không lưu vào exploreZone) */
 export const VILLAGE_NODE = "__village__";
@@ -64,10 +64,16 @@ function arrive(c: Character, p: Progress, j: Journey, k: number, event: boolean
     if (doLog) log(p, k === 0 ? `Dừng chân, quay lại ${zone.name}.` : `${j.mode === "bay" ? "Bay" : "Đi"} tới ${zone.name}.${route}${partial}`);
     return;
   }
-  // biến cố dọc đường: một lượt thám hiểm ở chặng vừa tới (không trừ thêm thể lực của lượt)
-  const ev = weightedPick(EXPLORE_EVENTS.filter((e) => (e.minRank ?? 1) <= p.rank && e.id !== "yen-binh"), (e) => zoneEventWeight(zone, e), rand);
+  roadEvent(c, p, weights, rand, doLog);
+}
+
+/** Biến cố dọc đường (đột biến p): một lượt thám hiểm ở chỗ đang đứng (không trừ thêm thể lực của lượt) */
+export function roadEvent(c: Character, p: Progress, weights: Parameters<typeof exploreTurn>[3], rand: () => number, doLog = true, hint: PendingEvent["hint"] | null = null) {
+  const zone = currentZone(p);
+  const ev = weightedPick(EXPLORE_EVENTS.filter((e) => (e.minRank ?? 1) <= p.rank && e.id !== "yen-binh"), (e) => (e.hint && hint ? e.weight : zoneEventWeight(zone, e)), rand);
   p.stamina += zone.stamina;
   exploreTurn(c, p, null, weights, doLog, ev.id);
+  if (ev.hint && hint && p.pendingEvent) p.pendingEvent.hint = hint;
 }
 
 /** Một bước của vòng tick (đột biến bản sao p): cộng thời gian, đủ giờ thì tới nơi */

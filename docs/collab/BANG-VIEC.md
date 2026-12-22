@@ -18,6 +18,7 @@ Mẫu: `- [A] <việc> — file: src/game/x.ts, src/data/y.ts — từ 2026-12-0
 - Còn mở từ trước: Kim Hồng Nhất Kích dùng Cổ thật; sát chiêu tứ chuyển; đấu giá tỉ lệ cực thấp; nguồn Hợp Hồn Cổ.
 
 ## Đã xong
+- [A] Tranh Nam Cương mới + đi theo ô lục giác 32px, thú bước theo lượt — file: src/assets/art/maps/nam-cuong.jpg, src/data/{regionMaps,regionLabels,worldMap,hexTerrain,helpTexts}.ts, src/game/{hexMap,hexWalk,worldTravel,spawns,types,progression,save}.ts, src/screens/main/WorldMap.tsx, src/styles.css, tests/{spawns,hex,worldmap}.test.ts, src/screens/{RegionMapPicker,main/HexLayer}.tsx — 2026-12-22
 - [A] Sương trắng hơn; bản đồ riêng chỉ hiện thú / vật phẩm ở chỗ đã tan sương, dẫn đường thành dấu "?", vòng tầm nhìn luôn có điểm đi (src/data/worldMap.ts, src/game/spawns.ts, src/game/worldTravel.ts, src/screens/main/WorldMap.tsx, src/styles.css, tests/spawns.test.ts) — 2026-12-18
 - [A] Đi đường tốn thời gian thật: 1 thể lực = 1 phút, bay ×3/5/8, hoạt động "Đi đường", Dừng chân (`game/journey.ts`, `worldTravel.ts`, `zoneWalk.ts`, `explore.ts`, `types.ts`, `progression.ts`, `save.ts`, `vitality.ts`, `data/zoneLinks.ts`, `WorldMap.tsx`, `tests/journey.test.ts` + sửa 4 test cũ) — 2026-12-16
 - [A] Săn ở đây + đi xa mất giờ thật + dấu biến cố trên bản đồ; sương trắng, phóng mượt, bớt chồng tranh (`game/worldTravel.ts`, `game/siteBoons.ts`, `explore.ts`, `progression.ts`, `types.ts`, `save.ts`, `WorldMap.tsx`, `WorldFog.tsx`, `useWorldCamera.ts`, `ExploreTab.tsx`, `styles.css`, `tests/siteTrip.test.ts`) — 2026-12-15

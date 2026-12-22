@@ -40,6 +40,7 @@ export const HELP = {
     "Cổ Sư Nô đạo sợ nhất bị chém đầu: kẻ địch lách qua được {bypass} con để đánh thẳng vào chủ (nhiều hơn nếu nó nhanh hơn chủ, thuộc Phong / Ảnh đạo hay cao chuyển hơn bầy thú; ít hơn nếu bầy có thú vương hoặc có thú nhanh hơn nó), bầy đông hơn thế mới che chắn được.",
     "Hồn đạo làm bầy thú mất kiểm soát. Mỗi con trói buộc một Nô đạo Cổ, thú tử trận thì Cổ chết theo.",
     "Thú cần ăn; đói lả thì bỏ đi. Hồn lực tăng theo chuyển.",
+    "Thú đã thu phục hiện thành huy hiệu ở góc trái màn hình: vành đỏ là khí huyết, chạm để xem khí huyết và độ no. Cho ăn hay thả thì vào tab Cổ trùng.",
     "Gặp dã thú hợp loài khi thám hiểm thì chọn Thu phục.",
   ] },
   "sat-chieu": { title: "Sát chiêu", body: [
@@ -164,12 +165,18 @@ export const HELP = {
     "Thuê phòng: thể lực hồi nhanh gấp đôi trong một giờ. Thuê thêm thì cộng dồn thời gian.",
     "Chỉ để nghỉ, không cất đồ. Ở nhà cũng nghỉ được, hồi chậm hơn nhưng không tốn tiền.",
   ], canon: "Cổ Sư không nhà ở sơn trại thuê khách điếm, 2 viên nguyên thạch một lần." },
-  "thu-co-ban-do": { title: "Thú và Cổ trên bản đồ", body: [
-    "Vật liệu mọc thành bãi, dã Cổ ẩn lẻ, rải khắp vực theo địa hình; trong thành và sơn trại không có. Dã thú không nằm sẵn trên bản đồ mà tự xuất hiện ngẫu nhiên trong vòng tầm nhìn quanh mình, một con lẻ hoặc một bầy (có số con ở góc hình); săn bầy là đánh cả bầy trong một trận, hạ con đầu đàn thì bầy rã, không nô dịch được giữa bầy, đi tới đâu thú hiện tới đó; cứ {slot} phút con chưa săn bỏ đi, chỗ khác ra con mới. Sương mù che gần hết: chỉ thấy quanh chỗ đang đứng, quanh sơn trại và vài chỗ gần nhất chưa tới (hé mờ). Đi khỏi thì chỗ cũ bị sương phủ lại, nhưng chỗ đã từng tới vẫn nhớ đường để đi lại.",
-    "Rê chuột lên hình để xem tên và chỗ; vật liệu, dã Cổ thì thấy bậc hiếm, mình đang có bao nhiêu, có phải vật phẩm giới hạn không và dùng luyện Cổ gì; dã thú thì thấy nó mạnh hay yếu hơn mình (theo {sims} trận đánh thử với Cổ và khí huyết hiện tại: thắng từ {easy} trận là yếu hơn, dưới {risky} trận là mạnh hơn), chỉ số và gợi ý đối phó (chạm vào thú trên điện thoại cũng thấy mạnh / yếu). Chạm vào hình là đi thẳng tới đúng chỗ đó, không cần theo đường; tới nơi tự săn / nhặt. Rê chuột lên hình xem trước tốn bao nhiêu thể lực và mất bao lâu để tới. Tốn thể lực và thời gian theo quãng đường; không đủ thể lực thì đi một đoạn về phía đó rồi nghỉ. Tới đâu sương tan tới đó. Quanh gần mình, vật phẩm còn trong sương hiện thành dấu vết “?” (tối đa {guide} chỗ). Muốn đi hướng nào cứ chạm chỗ trống trong vòng tầm nhìn rồi Đi tới đây: đi được mọi hướng, sương tan tới đâu thấy tới đó.",
-    "Tới nơi thì tự săn (vào trận như gặp thú, vẫn chọn đánh hay chạy) hoặc bắt / nhặt, mỗi lần thêm {act} thể lực; đang đứng sẵn ở hình thì chạm là săn / nhặt ngay. Nhặt xong vật liệu thường thì gần đó lại mọc thêm một món cùng loại; dã Cổ và vật liệu từ bậc Hiếm trở lên thì không. Tới cửa sơn trại là vào trại ngay.",
-    "Mỗi {window} giờ vật liệu và Cổ làm mới. Ai tới trước được trước; lấy rồi thì hết, chờ khung sau.",
+  "thu-co-ban-do": { title: "Đi lại, thú và Cổ trên bản đồ", body: [
+    "Bản đồ chia thành ô lục giác, bước là tới ngay, không phải chờ. Chạm ô kề để bước; chạm ô xa hơn để xem đường rồi bấm Đi tới đây (hoặc chạm lại ô đó). Đang đi thì chạm bất kỳ chỗ nào để dừng.",
+    "Mỗi ô tốn thể lực theo địa hình: đường mòn, thành trấn {road}, đất bằng {plain}, rừng {woods}, đầm lầy {marsh}, núi {hill}; Cổ bộ pháp làm giảm. Sông chỉ qua được ở cầu và bến đò (dấu vàng). Bay thì không theo ô, vẫn mất thời gian.",
+    "Mình bước một bước, thú quanh đó cũng bước một bước; mình đứng yên thì chúng đứng yên. Thú dữ trong {hunt} ô sẽ đuổi (mình ở trong rừng thì {huntWoods} ô), ô đỏ là chỗ nó sắp tới: bước vào đó, hoặc để nó bắt kịp, là phải đánh. Thú nhát trong {prey} ô thường bỏ chạy.",
+    "Dã thú, vật liệu và dã Cổ không nằm sẵn trên bản đồ mà tự xuất hiện ngẫu nhiên trong vòng tầm nhìn quanh mình, tuỳ địa hình; trong thành và sơn trại không có. Vật liệu mọc thành bãi, dã Cổ ẩn lẻ, thú có con lẻ hoặc cả bầy (có số con ở góc hình); săn bầy là đánh cả bầy trong một trận, hạ con đầu đàn thì bầy rã, không nô dịch được giữa bầy, đi tới đâu hiện tới đó; cứ {slot} phút thú chưa săn, vật liệu thường chưa nhặt biến mất, chỗ khác ra lượt mới. Sương mù che kín những nơi chưa tới, không thấy cả hình lẫn tên: chỉ thấy quanh chỗ đang đứng, quanh sơn trại và những nơi đã đi qua. Nơi đã đi qua thì tan sương mãi, nhưng thú và vật phẩm chỉ thấy khi mình ở gần.",
+    "Rê chuột lên hình để xem tên và chỗ; vật liệu, dã Cổ thì thấy bậc hiếm, mình đang có bao nhiêu, có phải vật phẩm giới hạn không và dùng luyện Cổ gì; dã thú thì thấy nó mạnh hay yếu hơn mình (theo {sims} trận đánh thử với Cổ và khí huyết hiện tại: thắng từ {easy} trận là yếu hơn, dưới {risky} trận là mạnh hơn), chỉ số và gợi ý đối phó (chạm vào thú trên điện thoại cũng thấy mạnh / yếu). Chạm vào hình là tự đi tới đó theo đường đỡ tốn sức nhất, tới nơi tự săn / nhặt. Rê chuột lên hình xem trước tốn bao nhiêu thể lực, qua mấy ô. Không đủ thể lực thì đi một đoạn rồi nghỉ. Tới đâu sương tan tới đó.",
+    "Tới nơi thì tự săn (vào trận như gặp thú, vẫn chọn đánh hay chạy) hoặc bắt / nhặt, mỗi lần thêm {act} thể lực; đang đứng sẵn ở hình thì chạm là săn / nhặt ngay. Tới cửa sơn trại là vào trại ngay, đang trọng thương cũng vào được.",
+    "Dấu ? nền sáng trên sương là nơi gần nhất mình chưa tới. Chạm (hoặc rê chuột) vào dấu để nghe lời đồn về nơi ấy. Không có đường đi thẳng: phải tự bước từng chặng trong sương tới đó. Tới gần nơi ấy hoặc nhặt được đồ ở đó là xong, dấu ? mất hẳn.",
+    "Dọc đường có thể gặp Cổ Sư qua đường: bắt chuyện thì người ấy chỉ một chỗ mình chưa tới, hay có đồ hợp tu vi. Quanh chỗ đó tan sương, có thẻ ghi địa hình, đồ và thú hay gặp và quãng đường; chạm vào thẻ để đi. Tới gần thì dấu mất, rồi mới có thể được chỉ chỗ khác.",
+    "Dã Cổ và vật liệu từ bậc Hiếm trở lên là vật phẩm giới hạn: mỗi {window} giờ mới đổi một lần, đứng chờ không ra thêm. Ai tới trước được trước.",
     "Chỉ hiện những con mình lấy được: chỗ chưa đủ chuyển, thú mạnh hơn mình quá một chuyển hay dã Cổ cao chuyển hơn mình thì không hiện. Độ mạnh của thú theo chuyển của mình: phần lớn ngang chuyển, có con yếu hơn một chuyển, thỉnh thoảng gặp con mạnh hơn một chuyển.",
+    "Hình có quầng sát khí đỏ là thú mạnh: nhãn ghi số chuyển là hơn mình một chuyển, vương miện ♛ là thú vương. Thú vương khí huyết gấp {kingHp}, công gấp {kingAtk} con thường, trong người có một hai dã Cổ trợ chiến, thưởng gấp {kingReward}; hạ rồi thì chờ khung {window} giờ sau. Nó cũng là thú dữ, thấy là đuổi: chưa đủ sức thì tránh xa.",
   ] },
 } satisfies Record<string, HelpText>;
 
@@ -196,10 +203,10 @@ export const FIRST_SCENES: Record<string, SceneLine[]> = {
     { who: "ke", text: "Bầy thú lớn sinh ra thú vương; trong người nó có dã Cổ cộng sinh." },
     { who: "ke", text: "Phá từng tầng mới tới hang thú vương. Rút lui vẫn giữ được đồ đã nhặt." },
   ],
-  "cham-cho-trong": [
-    { who: "ke", text: "Sương mù phủ kín núi rừng Nam Cương, chỉ quanh mình là sáng." },
-    { who: "ke", text: "Chạm vào chỗ trống trong vùng sáng để bước tới đó." },
-    { who: "ke", text: "Đi tới đâu, sương tan tới đó; đi khỏi, sương lại phủ." },
+  "di-theo-o": [
+    { who: "ke", text: "Chạm ô kề bên để bước, chạm ô xa để xem đường." },
+    { who: "ke", text: "Mình bước một bước, thú quanh đó cũng bước một bước." },
+    { who: "ke", text: "Ô đỏ là chỗ thú dữ sắp vồ tới. Tránh đi, hoặc bước vào mà đánh." },
   ],
   inherit: [
     { who: "ke", text: "Cổ Sư trước khi chết thường để lại truyền thừa, ải nọ nối ải kia." },

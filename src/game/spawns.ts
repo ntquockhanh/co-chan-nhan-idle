@@ -1,7 +1,7 @@
 /**
  * Thú và Cổ hiện trên bản đồ (người chơi chốt 2026-12-18, thay vòng thám hiểm theo lượt ở bản đồ riêng một vực):
- * mỗi khung giờ, quanh các chỗ trong vực hiện dã thú và dã Cổ / vật liệu lấy từ bảng của chỗ đó. Người chơi tự đi tới rồi săn / nhặt.
- * Ai tới trước được trước: mọi người cùng thấy một bộ (hạt giống theo vực + khung giờ); bản ghi nhận (SpawnClaim) giữ rõ ai, lúc nào,
+ * dã thú, dã Cổ và vật liệu tự hiện ngẫu nhiên quanh người (ringBeasts, ringItems), lấy từ bảng của chỗ gần nhất. Người chơi tự đi tới rồi săn / nhặt.
+ * Ai tới trước được trước: mọi người cùng thấy một bộ (hạt giống theo vực + khung giờ / lượt); bản ghi nhận (SpawnClaim) giữ rõ ai, lúc nào,
  * khung nào để sau này máy chủ chốt người tới trước. Hiện chưa có máy chủ: mỗi máy chỉ biết bản ghi của chính mình.
  * Game (tự chế, chờ người chơi chốt): mọi con số dưới đây.
  */
@@ -13,35 +13,36 @@ import { GU_GAME, RECIPES } from "../data/guGame";
 import { lootName } from "../data/exploreLoot";
 import { RARITY_TIERS, goodRarity } from "../data/itemRarity";
 import type { RegionId } from "../data/regions";
+import { kingName } from "../data/beastTraits";
+import { PACKS } from "../data/packs";
+import { KING_WILD_GU } from "../data/wildGuHost";
 import { ENEMIES, playerFighter, simulateBattle, type EnemyDef } from "../combat/battle";
 import { newGu } from "./guSystem";
 import { encounterEnemy } from "./explore";
+import { rollWildGu } from "./wildGuHost";
 import { seeded } from "./trade";
 import { randInt, weightedPick } from "./rng";
-import type { Character, Progress, SpawnClaim } from "./types";
+import type { Character, Progress } from "./types";
 
 type Who = Pick<Character, "regionId" | "factionId">;
 
 /** Mỗi khung giờ làm mới một lần */
 export const SPAWN_WINDOW_MS = 2 * 3600_000;
-/** Rải theo lưới trên cả tranh vực: mỗi ô (cạnh này, pixel tranh Ngũ Vực) tối đa một cụm (bầy thú / bãi vật phẩm), lệch ngẫu nhiên trong ô */
-export const SPAWN_CELL = 85;
 /** Bãi vật liệu: số món cùng loại; dã Cổ hiếm nên đi lẻ một con */
 export const SPAWN_PATCH: readonly [number, number] = [2, 3];
 /** Bán kính cụm quanh ổ / tâm bãi (pixel tranh) */
 export const SPAWN_CLUSTER_R = 16;
-/** Mỗi cụm lấy loài / món theo chỗ gần nhất trong tầm này (đi thẳng tới hình nên chỗ xa cũng được); ô xa hơn thì bỏ */
-export const SPAWN_REACH = 400;
-/** Món bù cho chỗ lưới chưa phủ: đặt lệch khỏi chỗ ngần này (pixel tranh), không ra sát mép hơn mức này */
-export const SPAWN_PAD = 24;
-/** Mọi món lùi vào trong viền tranh ít nhất ngần này (pixel tranh; người chơi chốt 2026-12-18: lùi thêm 30px) */
-export const SPAWN_INSET = SPAWN_PAD + 30;
+/** Mọi món lùi vào trong viền tranh ít nhất ngần này (pixel tranh; người chơi chốt 2026-12-18) */
+export const SPAWN_INSET = 54;
 /** Không đặt dã thú, vật phẩm trong thành / trại (người chơi chốt 2026-12-18): món nào rơi vào vòng này quanh trại thế lực, cửa thành thì đẩy ra rìa (pixel tranh) */
 export const SPAWN_TOWN_R = 45;
 /** Hai món (thú / vật phẩm) cách nhau ít nhất ngần này (pixel tranh) để hình không đè nhau ở mức phóng to nhất */
 export const SPAWN_GAP = 16;
-/** Phần ô lưới có bãi vật liệu / dã Cổ (giữ mật độ cũ: dã thú không còn rải theo lưới mà tự sinh quanh người, xem ringBeasts) */
-export const SPAWN_ITEM_SHARE = 0.35;
+/** Game (tự đặt, chờ chốt): phần ô (RING_CELL) có đồ giới hạn (dã Cổ, vật liệu hiếm), gieo theo khung SPAWN_WINDOW_MS: đứng một chỗ chờ lượt không ra thêm.
+ *  Bằng mật độ rải sẵn trước đây (0,35 mỗi ô 85px) */
+export const LIMITED_CELL_CHANCE = 0.17;
+/** Game (tự đặt, chờ chốt): phần ô có bãi vật liệu thường, đổi theo lượt BEAST_SLOT_MS như dã thú */
+export const ITEM_CELL_CHANCE = 0.2;
 /** Trong phần dã Cổ / vật liệu: phần là dã Cổ (chỗ có dã Cổ) */
 export const SPAWN_GU_SHARE = 0.35;
 /** Đứng cách hình trong tầm này (pixel tranh) thì săn / nhặt được luôn: tới một con trong bầy là lấy được cả bầy */
@@ -50,8 +51,8 @@ export const SPAWN_NEAR = 40;
 export const SPAWN_ACT_STAMINA = 2;
 
 export type SpawnKind = "thu" | "co" | "vat";
-/** `at`: chỗ hiện trên bản đồ; `anchor`: chỗ (vùng / địa danh) gần đó, đứng ở đó mới săn / nhặt được; `until`: dã thú bỏ đi lúc này (ms); `pack`: số con theo con đầu đàn (bầy; không có = con lẻ) */
-export interface Spawn { id: string; kind: SpawnKind; def: string; anchor: string; window: number; at: [number, number]; until?: number; pack?: number }
+/** `at`: chỗ hiện trên bản đồ; `anchor`: chỗ (vùng / địa danh) gần đó, đứng ở đó mới săn / nhặt được; `until`: dã thú bỏ đi lúc này (ms); `pack`: số con theo con đầu đàn (bầy; không có = con lẻ); `king`: thú vương */
+export interface Spawn { id: string; kind: SpawnKind; def: string; anchor: string; window: number; at: [number, number]; until?: number; pack?: number; king?: boolean }
 
 export const spawnWindow = (now: number) => Math.floor(now / SPAWN_WINDOW_MS);
 
@@ -68,58 +69,6 @@ function anchorAt(c: Who, id: string): [number, number] {
   return k === SITE_AREA ? siteAt(c.regionId, id) : inRect(areaRect(k, c.regionId, c.factionId), ZONE_BY_ID[id].pos);
 }
 
-/** Bộ dã Cổ / vật liệu của vực trong khung giờ: bãi vật phẩm rải thưa theo lưới trên cả tranh, chừa lề viền (dã thú không rải ở đây, xem ringBeasts). Cùng hạt giống nên ngoài khu nhà chung
- *  mọi người thấy như nhau; id kèm tên chỗ để quanh khu nhà chung (mỗi thế lực một nơi) không lẫn bản ghi */
-const spawnCache = new Map<string, Spawn[]>();
-export function regionSpawns(c: Who, now: number): Spawn[] {
-  // hàm thuần, xếp chỗ tốn ~0,1 giây: giữ lại theo vực / thế lực / khung giờ (vài bộ gần nhất)
-  const key = `${c.regionId}/${c.factionId}/${spawnWindow(now)}`, hit = spawnCache.get(key);
-  if (hit) return hit;
-  const out = buildSpawns(c, now);
-  spawnCache.set(key, out);
-  if (spawnCache.size > 4) spawnCache.delete(spawnCache.keys().next().value!);
-  return out;
-}
-
-function buildSpawns(c: Who, now: number): Spawn[] {
-  const region = c.regionId as RegionId, window = spawnWindow(now), r = seeded(`spawn:${region}:${window}`), out: Spawn[] = [];
-  const v: Rect = SOLO_MAP[region]?.view ?? REGION_RECT[region];
-  const anchors = spawnAnchors(region).map((id) => [id, anchorAt(c, id)] as const);
-  // lưới phủ tới sát vạch lùi vào trong viền (SPAWN_INSET): góc, mép tranh không có món
-  const x0 = v.x + SPAWN_INSET, y0 = v.y + SPAWN_INSET, cols = Math.floor((v.w - 2 * SPAWN_INSET) / SPAWN_CELL), rows = Math.floor((v.h - 2 * SPAWN_INSET) / SPAWN_CELL);
-  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
-    // tâm cụm lệch trong phần giữa ô: giữa các cụm luôn có khoảng trống
-    const c0: [number, number] = [x0 + (i + 0.25 + 0.5 * r()) * SPAWN_CELL, y0 + (j + 0.25 + 0.5 * r()) * SPAWN_CELL];
-    const roll = r();
-    let best: string | null = null, bd = SPAWN_REACH;
-    for (const [id, [ax, ay]] of anchors) { const d = Math.hypot(ax - c0[0], ay - c0[1]); if (d < bd) { bd = d; best = id; } }
-    if (!best || roll >= SPAWN_ITEM_SHARE) continue;
-    // theo địa hình: cả cụm lấy từ bảng của chỗ nó nằm (ven sông ra cá; hang đá ra quặng…)
-    const z = ZONE_BY_ID[best], anchor = best, mats = Object.entries(z.gather);
-    let kind: SpawnKind, def: string, n: number;
-    if (z.wildGu.length && (r() < SPAWN_GU_SHARE || !mats.length)) {
-      // Cổ chuyển cao hiếm hơn, đi lẻ
-      kind = "co"; def = weightedPick(z.wildGu, (g) => 1 / (GU_GAME[g]?.rank ?? 1) ** 2, r); n = 1;
-    } else if (mats.length) {
-      kind = "vat"; def = weightedPick(mats, ([, w]) => w, r)[0]; n = randInt(SPAWN_PATCH[0], SPAWN_PATCH[1], r);
-    } else continue;
-    const a0 = r() * Math.PI * 2;
-    for (let k = 0; k < n; k++) {
-      const a = a0 + (k * Math.PI * 2) / n, rr = n === 1 ? 0 : SPAWN_CLUSTER_R * (0.8 + 0.2 * r());
-      out.push({ id: `${window}:${i}-${j}-${k}:${anchor}`, kind, def, anchor, window, at: [c0[0] + Math.cos(a) * rr, c0[1] + Math.sin(a) * rr] });
-    }
-  }
-  // chỗ nào lưới chưa phủ (quá sát chỗ khác, hay nằm sát mép) vẫn có cái ngay tại đó: một món vật liệu (chỗ nào có)
-  const has = new Set(out.map((s) => s.anchor));
-  for (const [id, [ax, ay]] of anchors) {
-    if (has.has(id)) continue;
-    const mats = Object.entries(ZONE_BY_ID[id].gather);
-    const at: [number, number] = [Math.min(Math.max(ax, v.x + SPAWN_PAD), v.x + v.w - SPAWN_PAD), Math.min(Math.max(ay - SPAWN_PAD / 2, v.y + SPAWN_PAD), v.y + v.h - SPAWN_PAD)];
-    if (mats.length) out.push({ id: `${window}:o:${id}`, kind: "vat", def: weightedPick(mats, ([, w]) => w, r)[0], anchor: id, window, at });
-  }
-  return settle(c, out, v);
-}
-
 /** Tâm các thành / trại trên tranh: ấn các thế lực trong vực và cổng các khu (sơn trại, cửa thành) */
 export function towns(c: Who): [number, number][] {
   const region = c.regionId as RegionId, r = SOLO_MAP[region]?.art ?? REGION_RECT[region], k = r.w / REGION_MAP_W;
@@ -128,46 +77,9 @@ export function towns(c: Who): [number, number][] {
   return [...pins, ...gates];
 }
 
-/** Xếp chỗ lần cuối: lùi vào trong viền tranh, đẩy khỏi thành ra rìa, nới các món đứng quá sát cho khỏi đè nhau. Lặp vài lượt vì
- *  nới ra có thể lại rơi vào thành, thành sát nhau thì đẩy khỏi thành này có thể rơi vào thành kia */
-function settle(c: Who, list: Spawn[], v: Rect): Spawn[] {
-  const t = towns(c), pts = list.map((s) => [s.at[0], s.at[1]]);
-  const inset = (q: number[]) => {
-    q[0] = Math.min(Math.max(q[0], v.x + SPAWN_INSET), v.x + v.w - SPAWN_INSET);
-    q[1] = Math.min(Math.max(q[1], v.y + SPAWN_INSET), v.y + v.h - SPAWN_INSET);
-  };
-  const outOfTown = (q: number[]) => {
-    // lùi vào trong viền tranh trước, rồi mới đẩy khỏi thành; đẩy ra rồi lại lùi vào trong viền
-    inset(q);
-    for (let it = 0; it < 8; it++) {
-      const hit = t.find(([x, y]) => Math.hypot(q[0] - x, q[1] - y) < SPAWN_TOWN_R);
-      if (!hit) return;
-      const dx = q[0] - hit[0], dy = q[1] - hit[1], d = Math.hypot(dx, dy) || 1;
-      q[0] = hit[0] + (dx / d || 1) * (SPAWN_TOWN_R + 2); q[1] = hit[1] + (dy / d) * (SPAWN_TOWN_R + 2);
-      inset(q);
-    }
-  };
-  for (let round = 0; round < 60; round++) {
-    pts.forEach(outOfTown);
-    let moved = false;
-    for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) {
-      const dx = pts[j][0] - pts[i][0], dy = pts[j][1] - pts[i][1], d = Math.hypot(dx, dy);
-      if (d >= SPAWN_GAP) continue;
-      // trùng hẳn chỗ: tách theo hướng cố định theo thứ tự (không ngẫu nhiên, mọi máy như nhau)
-      const [ux, uy] = d > 0.001 ? [dx / d, dy / d] : [Math.cos(i + j), Math.sin(i + j)], k = (SPAWN_GAP - d) / 2 + 0.05;
-      pts[i][0] -= ux * k; pts[i][1] -= uy * k; pts[j][0] += ux * k; pts[j][1] += uy * k;
-      outOfTown(pts[i]); outOfTown(pts[j]);
-      moved = true;
-    }
-    if (!moved) break;
-  }
-  pts.forEach(outOfTown);
-  return list.map((s, i) => (pts[i][0] === s.at[0] && pts[i][1] === s.at[1] ? s : { ...s, at: [pts[i][0], pts[i][1]] as [number, number] }));
-}
-
 /** Tên hiện trên thẻ */
 export function spawnName(s: Spawn): string {
-  if (s.kind === "thu") { const n = ENEMIES.find((e) => e.id === s.def)?.name ?? s.def; return s.pack ? `Bầy ${s.pack + 1} ${n}` : n; }
+  if (s.kind === "thu") { const n = ENEMIES.find((e) => e.id === s.def)?.name ?? s.def; return s.king ? kingName(n) : s.pack ? `Bầy ${s.pack + 1} ${n}` : n; }
   if (s.kind === "co") return GU_GAME[s.def]?.name ?? s.def;
   return lootName(s.def);
 }
@@ -182,47 +94,14 @@ export function spawnRankOk(p: Pick<Progress, "rank">, s: Spawn): boolean {
 
 /** Đang đứng đủ gần để săn / nhặt: đúng chỗ, và (bản đồ riêng) trong tầm hình */
 export const spawnHere = (p: Pick<Progress, "exploreZone" | "soloAt">, s: Spawn) =>
-  p.exploreZone === s.anchor && (!p.soloAt || Math.hypot(p.soloAt[0] - s.at[0], p.soloAt[1] - s.at[1]) <= SPAWN_NEAR);
+  p.soloAt ? Math.hypot(p.soloAt[0] - s.at[0], p.soloAt[1] - s.at[1]) <= SPAWN_NEAR : p.exploreZone === s.anchor;
 
-const claimed = (p: Pick<Progress, "spawnClaims">, id: string) => p.spawnClaims.some((c) => c.id === id);
+export const claimed = (p: Pick<Progress, "spawnClaims">, id: string) => p.spawnClaims.some((c) => c.id === id);
 
-/** Game: nhặt xong vật liệu thì món cùng loại mọc lại ở chỗ khác gần đó, cách ngần này (pixel tranh; người chơi chốt 2026-12-18) */
-export const REGROW_DIST: readonly [number, number] = [40, 90];
-/** Game: vật phẩm giới hạn không mọc lại: dã Cổ và vật liệu từ bậc này trở lên (3 = Hiếm, theo itemRarity) */
-export const REGROW_LIMIT_TIER = 3;
-
-/** Món này mọc lại sau khi nhặt không (vật liệu thường; dã Cổ, vật liệu hiếm trở lên thì không) */
-export const regrows = (s: Spawn) => s.kind === "vat" && goodRarity("mat", s.def) < REGROW_LIMIT_TIER;
-
-/**
- * Món mọc lại sau mỗi lần nhặt: suy ra từ bản ghi nhận (không cần lưu thêm), hạt giống theo id món vừa nhặt nên mọi máy như nhau.
- * Cùng loại, cùng chỗ đứng nhặt, đặt ngẫu nhiên cách món cũ REGROW_DIST, tránh thành / trại và viền tranh. Món mọc lại nhặt xong lại mọc tiếp.
- */
-function regrowSpawns(c: Who, p: Pick<Progress, "spawnClaims">, now: number, base: Spawn[]): Spawn[] {
-  const region = c.regionId as RegionId, window = spawnWindow(now), v: Rect = SOLO_MAP[region]?.view ?? REGION_RECT[region], t = towns(c);
-  const known = new Map(base.map((s) => [s.id, s])), out: Spawn[] = [];
-  for (const k of p.spawnClaims) {
-    const s = k.window === window ? known.get(k.id) : undefined;
-    if (!s || !regrows(s)) continue;
-    const r = seeded(`regrow:${s.id}`);
-    for (let tries = 0; tries < 8; tries++) {
-      const a = r() * Math.PI * 2, d = REGROW_DIST[0] + r() * (REGROW_DIST[1] - REGROW_DIST[0]);
-      const at: [number, number] = [s.at[0] + Math.cos(a) * d, s.at[1] + Math.sin(a) * d];
-      if (at[0] < v.x + SPAWN_INSET || at[0] > v.x + v.w - SPAWN_INSET || at[1] < v.y + SPAWN_INSET || at[1] > v.y + v.h - SPAWN_INSET) continue;
-      if (t.some(([x, y]) => Math.hypot(at[0] - x, at[1] - y) < SPAWN_TOWN_R)) continue;
-      const n: Spawn = { ...s, id: `${s.id}+`, at };
-      known.set(n.id, n); out.push(n);
-      break;
-    }
-  }
-  return out;
-}
-
-/** Những con thú / Cổ người chơi này còn thấy được (đủ chuyển, chưa lấy), kể cả món mọc lại sau khi nhặt */
-export function visibleSpawns(p: Pick<Progress, "rank" | "spawnClaims">, c: Who, now: number): Spawn[] {
-  const base = regionSpawns(c, now);
-  return [...base, ...regrowSpawns(c, p, now, base)].filter((s) => spawnRankOk(p, s) && !claimed(p, s.id));
-}
+/** Game: vật liệu từ bậc này trở lên (3 = Hiếm, theo itemRarity) là vật phẩm giới hạn, như dã Cổ */
+export const LIMIT_TIER = 3;
+/** Vật phẩm giới hạn: mỗi chỗ chỉ ra một lần trong khung SPAWN_WINDOW_MS, không đổi theo lượt */
+export const limited = (s: Pick<Spawn, "kind" | "def">) => s.kind === "co" || (s.kind === "vat" && goodRarity("mat", s.def) >= LIMIT_TIER);
 
 /** Game: dã thú tự sinh quanh người xét theo lưới ô cạnh này (pixel tranh), mỗi ô một ổ có thể ra bầy */
 export const RING_CELL = 60;
@@ -238,6 +117,16 @@ export const BEAST_CELL_CHANCE = 0.3;
 export const BEAST_SLOT_MS = 10 * 60_000;
 /** Game: độ nguy hiểm theo chuyển nhân vật (người chơi chốt 2026-12-18): [lệch so với chuyển mình, trọng số] — yếu hơn một chuyển / ngang / mạnh hơn một chuyển */
 export const BEAST_TIER_WEIGHT: [number, number][] = [[-1, 0.25], [0, 0.6], [1, 0.15]];
+
+/** Thú dữ: đuổi theo người (hexWalk.ts), và chỉ những loài này mới có thú vương trên bản đồ. Game (tự đặt, chờ chốt) */
+export const HUNTERS = new Set(["da-lang", "heo-rung", "loi-quan-lang", "dien-lang", "dung-dien-lang", "cuong-dien-lang", "gau-nui", "da-tru-vuong", "anh-bao", "ac-khuyen", "soi-gio", "soi-rau-doc", "phi-hung", "ung-minh", "ba-hoang"]);
+/** Game (tự đặt, chờ chốt): thú vương gieo theo lưới ô lớn cạnh này (pixel tranh), phần ô có thú vương trong mỗi khung SPAWN_WINDOW_MS (hạ rồi thì chờ khung mới) */
+export const KING_CELL = 240, KING_CELL_CHANCE = 0.25;
+/** Quanh thú vương ngần này (pixel tranh) không có ổ thú khác */
+export const KING_GAP = 40;
+/** Dã Cổ cộng sinh trong người thú vương này (nguyên tác: một hai con); gieo theo con thú nên ai gặp cũng như nhau */
+export const kingGu = (s: Spawn): string[] | undefined =>
+  s.king ? rollWildGu(s.def, ENEMIES.find((e) => e.id === s.def)?.rank ?? 1, KING_WILD_GU, seeded(`king-gu:${s.id}`)) : undefined;
 
 /**
  * Dã thú tự sinh trong vòng tròn (tâm `center`, bán kính `r`) quanh người (người chơi chốt 2026-12-18; thú không còn rải khắp bản đồ).
@@ -290,19 +179,69 @@ export function ringBeasts(c: Who, p: Pick<Progress, "rank" | "spawnClaims">, no
       if (!claimed(p, s.id)) dens.push({ s, roll });
     }
   }
+  // thú vương: gieo riêng theo ô lớn và khung giờ, ngang chuyển nhân vật, đứng một mình
+  const kings: Spawn[] = [], lords = [...pool].filter(([e]) => HUNTERS.has(e) && !PACKS[e]?.size[1]); // Lôi Quan Lang luôn dẫn bầy riêng (data/packs)
+  if (lords.length) for (let j = Math.floor((cy - r) / KING_CELL); j <= Math.floor((cy + r) / KING_CELL); j++) for (let i = Math.floor((cx - r) / KING_CELL); i <= Math.floor((cx + r) / KING_CELL); i++) {
+    const rr = seeded(`king:${region}:${window}:${i}:${j}`);
+    if (rr() >= KING_CELL_CHANCE) continue;
+    const at: [number, number] = [(i + rr()) * KING_CELL, (j + rr()) * KING_CELL];
+    if (d0(at) > r || !ok(at)) continue;
+    const anchor = pos.reduce((a, b) => (Math.hypot(b[1][0] - at[0], b[1][1] - at[1]) < Math.hypot(a[1][0] - at[0], a[1][1] - at[1]) ? b : a))[0];
+    const k = Math.max(...lords.map(([e]) => rankOf(e)!).filter((x) => x <= p.rank)), fit = lords.filter(([e]) => rankOf(e) === k), local = fit.filter(([e]) => ZONE_BY_ID[anchor].beasts[e]);
+    if (!fit.length) continue;
+    const s: Spawn = { id: `${window}:k-${i}-${j}:${anchor}`, kind: "thu", def: weightedPick(local.length ? local : fit, ([, w]) => w, rr)[0], anchor, window, at, until: (window + 1) * SPAWN_WINDOW_MS, king: true };
+    if (!claimed(p, s.id)) kings.push(s);
+  }
   const feet = (x: { s: Spawn }) => d0(x.s.at) < 1;
   const far = (x: { s: Spawn }) => d0(x.s.at) > SPAWN_NEAR;
   // ổ ngay dưới chân (vừa đi tới, có thể là ổ bù bên dưới) luôn giữ để săn
-  const pick = dens.filter((x) => x.roll < BEAST_CELL_CHANCE || feet(x));
+  const pick = dens.filter((x) => (x.roll < BEAST_CELL_CHANCE || feet(x)) && !kings.some((k) => Math.hypot(k.at[0] - x.s.at[0], k.at[1] - x.s.at[1]) < KING_GAP));
   // không có ổ nào để đi tới: ổ có số gieo nhỏ nhất (ngoài tầm đứng) vẫn ra thú
   if (!pick.some(far)) { const next = dens.filter((x) => far(x) && !pick.includes(x)).sort((a, b) => a.roll - b.roll)[0]; if (next) pick.push(next); }
-  return pick.map((x) => x.s);
+  return [...pick.map((x) => x.s), ...kings];
+}
+
+/**
+ * Dã Cổ / vật liệu tự sinh trong vòng tròn quanh người, như dã thú (người chơi chốt 2026-12-22; không còn rải sẵn khắp bản đồ).
+ * Lưới RING_CELL lệch nửa ô so với ổ thú. Mỗi ô: đồ giới hạn gieo theo khung giờ; không có thì vật liệu thường gieo theo lượt BEAST_SLOT_MS.
+ * Hạt giống theo vực nên ai đứng đó cũng thấy như nhau; món lấy từ bảng của chỗ gần nhất trong `anchors` (theo địa hình).
+ */
+export function ringItems(c: Who, p: Pick<Progress, "rank" | "spawnClaims">, now: number, center: [number, number], r: number, anchors: string[]): Spawn[] {
+  const region = c.regionId as RegionId, window = spawnWindow(now), slot = Math.floor(now / BEAST_SLOT_MS), v: Rect = SOLO_MAP[region]?.view ?? REGION_RECT[region];
+  const pos = anchors.map((id) => [id, anchorAt(c, id)] as const), t = towns(c), out: Spawn[] = [], [cx, cy] = center;
+  const ok = ([x, y]: [number, number]) => Math.hypot(x - cx, y - cy) <= r && x >= v.x + SPAWN_INSET && x <= v.x + v.w - SPAWN_INSET && y >= v.y + SPAWN_INSET && y <= v.y + v.h - SPAWN_INSET
+    && !t.some(([tx, ty]) => Math.hypot(x - tx, y - ty) < SPAWN_TOWN_R);
+  if (!pos.length) return out;
+  const reach = r + SPAWN_CLUSTER_R;
+  for (let j = Math.floor((cy - reach) / RING_CELL); j <= Math.ceil((cy + reach) / RING_CELL); j++) for (let i = Math.floor((cx - reach) / RING_CELL); i <= Math.ceil((cx + reach) / RING_CELL); i++) {
+    const at0 = [i * RING_CELL, j * RING_CELL];
+    const anchor = pos.reduce((a, b) => (Math.hypot(b[1][0] - at0[0], b[1][1] - at0[1]) < Math.hypot(a[1][0] - at0[0], a[1][1] - at0[1]) ? b : a))[0], z = ZONE_BY_ID[anchor], mats = Object.entries(z.gather);
+    let rr = seeded(`item:${region}:${window}:${i}:${j}`), pick: Pick<Spawn, "kind" | "def"> | null = null, key = "g", until: number | undefined;
+    if (rr() < LIMITED_CELL_CHANCE) {
+      if (z.wildGu.length && (rr() < SPAWN_GU_SHARE || !mats.length)) pick = { kind: "co", def: weightedPick(z.wildGu, (g) => 1 / (GU_GAME[g]?.rank ?? 1) ** 2, rr) }; // Cổ chuyển cao hiếm hơn
+      else if (mats.length) pick = { kind: "vat", def: weightedPick(mats, ([, w]) => w, rr)[0] };
+    }
+    if (!pick || !limited(pick)) {
+      rr = seeded(`item:${region}:s${slot}:${i}:${j}`); pick = null;
+      const common = mats.filter(([m]) => !limited({ kind: "vat", def: m }));
+      if (common.length && rr() < ITEM_CELL_CHANCE) { pick = { kind: "vat", def: weightedPick(common, ([, w]) => w, rr)[0] }; key = `v${slot}`; until = (slot + 1) * BEAST_SLOT_MS; }
+    }
+    if (!pick) continue;
+    // bãi vật liệu quây quanh tâm; dã Cổ đi lẻ
+    const n = pick.kind === "co" ? 1 : randInt(SPAWN_PATCH[0], SPAWN_PATCH[1], rr), a0 = rr() * Math.PI * 2;
+    for (let k = 0; k < n; k++) {
+      const a = a0 + (k * Math.PI * 2) / n, d = n === 1 ? 0 : SPAWN_CLUSTER_R, at: [number, number] = [at0[0] + Math.cos(a) * d, at0[1] + Math.sin(a) * d];
+      const s: Spawn = { id: `${window}:${key}-${i}-${j}-${k}:${anchor}`, ...pick, anchor, window, at, ...(until ? { until } : {}) };
+      if (ok(at) && spawnRankOk(p, s) && !claimed(p, s.id)) out.push(s);
+    }
+  }
+  return out;
 }
 
 /** Lý do chưa lấy được (null = được) */
 export function spawnBlock(p: Progress, s: Spawn, now: number): string | null {
   if (s.window !== spawnWindow(now)) return "Đã tan mất, khung giờ mới rồi.";
-  if (s.until && now >= s.until) return "Con thú đã bỏ đi mất.";
+  if (s.until && now >= s.until) return s.kind === "thu" ? "Con thú đã bỏ đi mất." : "Không còn ở đó nữa.";
   if (claimed(p, s.id)) return "Đã lấy rồi.";
   if (!spawnRankOk(p, s)) return "Tu vi chưa đủ.";
   if (p.travel) return "Đang đi đường.";
@@ -312,6 +251,13 @@ export function spawnBlock(p: Progress, s: Spawn, now: number): string | null {
   return null;
 }
 
+/** Ghi nhận món đã lấy (bản ghi chỉ giữ khung hiện tại) */
+const withClaim = (p: Progress, s: Spawn, now: number): Progress =>
+  ({ ...p, spawnClaims: [...p.spawnClaims.filter((c) => c.window === s.window), { id: s.id, window: s.window, at: now }] });
+/** Chạm trán một con thú / bầy trên bản đồ (bất biến): mở sự kiện dã thú */
+export const meetBeast = (p: Progress, s: Spawn, now: number): Progress =>
+  ({ ...withClaim(p, s, now), pendingEvent: { id: "da-thu", at: now, enemyId: s.def, ...(s.pack ? { pack: s.pack } : {}), ...(s.king ? { king: true, wildGu: kingGu(s) } : {}) } });
+
 /**
  * Săn / nhặt (bất biến). Thú: mở sự kiện dã thú như khi thám hiểm gặp (thẻ đánh, chiến lợi phẩm, đếm nhiệm vụ giữ nguyên).
  * Dã Cổ / vật liệu: cho luôn. Bản ghi nhận chỉ giữ khung hiện tại.
@@ -319,12 +265,12 @@ export function spawnBlock(p: Progress, s: Spawn, now: number): string | null {
 export function claimSpawn(p0: Progress, s: Spawn, now: number, rand: () => number = Math.random): { progress: Progress; message: string } {
   const why = spawnBlock(p0, s, now);
   if (why) return { progress: p0, message: why };
-  const claim: SpawnClaim = { id: s.id, window: s.window, at: now };
-  const p: Progress = { ...p0, stamina: p0.stamina - SPAWN_ACT_STAMINA, spawnClaims: [...p0.spawnClaims.filter((c) => c.window === s.window), claim] };
-  if (s.kind === "thu") return { progress: { ...p, pendingEvent: { id: "da-thu", at: now, enemyId: s.def, ...(s.pack ? { pack: s.pack } : {}) } }, message: `Đã đuổi kịp ${spawnName(s)}.` };
+  const paid = { ...p0, stamina: p0.stamina - SPAWN_ACT_STAMINA };
+  if (s.kind === "thu") return { progress: meetBeast(paid, s, now), message: `Đã đuổi kịp ${spawnName(s)}.` };
+  const p = withClaim(paid, s, now);
   if (s.kind === "co") return { progress: { ...p, gu: [...p.gu, newGu(s.def, "hoang", p.rank)] }, message: `Bắt được ${spawnName(s)}!` };
   const n = randInt(1, 2, rand);
-  return { progress: { ...p, materials: { ...p.materials, [s.def]: (p.materials[s.def] ?? 0) + n } }, message: `Nhặt được ${spawnName(s)} ×${n}.${regrows(s) ? " Gần đó lại mọc thêm." : ""}` };
+  return { progress: { ...p, materials: { ...p.materials, [s.def]: (p.materials[s.def] ?? 0) + n } }, message: `Nhặt được ${spawnName(s)} ×${n}.` };
 }
 
 /** Game: đòn thú trừ thủ mình còn từ phần này khí huyết của mình trở lên thì coi là đòn nặng */
@@ -346,13 +292,13 @@ export interface BeastIntel { rank: number; tier: BeastTier; label: string; enem
 /**
  * Đánh giá dã thú so với nhân vật (hiện khi rê chuột lên thú, người chơi chốt 2026-12-18): mạnh / yếu theo tỉ lệ thắng
  * của `INTEL_SIMS` trận đánh thử ngầm (seed cố định theo loài + số con nên nhãn không nhảy), và gợi ý đối phó theo chỉ số
- * (so với sức tay không của mình).
+ * (so với sức tay không của mình). `lordGu`: thú vương, kèm dã Cổ trong người nó (kingGu).
  */
-export function beastIntel(c: Character, p: Progress, enemyId: string, pack = 0): BeastIntel | null {
+export function beastIntel(c: Character, p: Progress, enemyId: string, pack = 0, lordGu?: string[]): BeastIntel | null {
   const one = ENEMIES.find((x) => x.id === enemyId);
   if (!one) return null;
-  const e = pack ? encounterEnemy({ enemyId, pack }) : one;
-  const me = playerFighter(c, p), rand = seeded(`intel:${enemyId}:${pack}`);
+  const e = pack || lordGu ? encounterEnemy({ enemyId, pack, king: !!lordGu, wildGu: lordGu }) : one;
+  const me = playerFighter(c, p), rand = seeded(`intel:${enemyId}:${pack}${lordGu ? ":vuong" : ""}`);
   let wins = 0;
   for (let i = 0; i < INTEL_SIMS; i++) if (simulateBattle(c, p, e, rand).outcome === "win") wins++;
   const tier: BeastTier = wins >= INTEL_SIMS * INTEL_WIN_EASY ? "yeu" : wins < INTEL_SIMS * INTEL_WIN_RISKY ? "manh" : "ngang";
@@ -362,13 +308,14 @@ export function beastIntel(c: Character, p: Progress, enemyId: string, pack = 0)
   if (e.def >= me.atk * INTEL_TOUGH) tips.push("Da dày: cần Cổ công mạnh");
   if (e.speed > me.speed) tips.push("Nhanh hơn mình: trọng thương khó thoát");
   else if (e.speed < me.speed) tips.push("Chậm hơn mình: dễ thoát nếu đuối");
+  if (e.king) tips.push("Thú vương: muốn thu phục cần Nô đạo Cổ hơn nó một chuyển");
   if (e.pack) tips.push(`Bầy ${e.pack.size + 1} con, đánh cả bầy một trận; hạ ${e.pack.leaderName} thì bầy rã, không nô dịch được`);
   if (e.wildGu?.length) tips.push("Mang dã Cổ ký sinh");
   return { rank: e.rank, tier, label, enemy: e, tips, wins };
 }
 
-/** Rê chuột lên vật liệu / dã Cổ: bậc hiếm, đang có bao nhiêu, có mọc lại không, dùng vào đâu (người chơi chốt 2026-12-18) */
-export interface ItemIntel { tier: number; tierLabel: string; have: number; regrow: boolean; uses: string[]; useCount: number; note?: string }
+/** Rê chuột lên vật liệu / dã Cổ: bậc hiếm, đang có bao nhiêu, có phải vật phẩm giới hạn không, dùng vào đâu (người chơi chốt 2026-12-18) */
+export interface ItemIntel { tier: number; tierLabel: string; have: number; limited: boolean; uses: string[]; useCount: number; note?: string }
 /** Số tên Cổ phương hiện trong thẻ (còn lại ghi "và N món khác") */
 export const INTEL_USES_SHOWN = 2;
 
@@ -378,11 +325,11 @@ export function itemIntel(p: Pick<Progress, "materials" | "gu">, s: Spawn): Item
   if (s.kind === "co") {
     const g = GU_GAME[s.def], tier = goodRarity("gu", s.def);
     const uses = RECIPES.filter((r) => r.gu.includes(s.def)).map((r) => r.name);
-    return { tier, tierLabel: RARITY_TIERS[tier].label, have: p.gu.filter((x) => x.defId === s.def).length, regrow: false,
+    return { tier, tierLabel: RARITY_TIERS[tier].label, have: p.gu.filter((x) => x.defId === s.def).length, limited: true,
       uses: uses.slice(0, INTEL_USES_SHOWN), useCount: uses.length, note: g ? `Cổ ${g.rank} chuyển` : undefined };
   }
   const tier = goodRarity("mat", s.def), uses = RECIPES.filter((r) => r.mats?.[s.def]).map((r) => r.name);
-  return { tier, tierLabel: RARITY_TIERS[tier].label, have: p.materials[s.def] ?? 0, regrow: regrows(s), uses: uses.slice(0, INTEL_USES_SHOWN), useCount: uses.length };
+  return { tier, tierLabel: RARITY_TIERS[tier].label, have: p.materials[s.def] ?? 0, limited: limited(s), uses: uses.slice(0, INTEL_USES_SHOWN), useCount: uses.length };
 }
 
 /** Tên chỗ có thú / Cổ */

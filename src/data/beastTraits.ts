@@ -65,4 +65,8 @@ export const KING_EYE_CHANCE = 0.5; // theo độ nguy hiểm vùng, mỗi lần
 export const KING_MULT = { hp: 2.5, atk: 1.4, def: 1.3, reward: 3 };
 /** Thú vương được tính như cao hơn nửa chuyển khi áp chế */
 export const KING_SUPPRESS_HALF = true;
+/** Mức nguy hiểm để vẽ hiệu ứng cảnh báo (bản đồ, thẻ gặp thú, trong trận): thú vương, hoặc hơn chuyển mình */
+export type Danger = "vuong" | "manh";
+export const dangerOf = (e: { king?: boolean; rank: number }, myRank: number): Danger | null => (e.king ? "vuong" : e.rank > myRank ? "manh" : null);
+export const DANGER_LABEL: Record<Danger, string> = { vuong: "Thú vương", manh: "Mạnh hơn ta" };
 export const kingName = (name: string) => (name.endsWith("Vương") ? `Thú vương · ${name}` : `${name} vương`);

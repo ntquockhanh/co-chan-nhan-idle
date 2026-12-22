@@ -48,29 +48,29 @@ export const SOLO_MAP: Partial<Record<RegionId, { img: string; view: Rect; art: 
 };
 
 /**
- * Địa danh đặt lại trên tranh vực riêng (pixel tranh vực 1536×1024), theo ghi chú của người chơi 2026-12-18.
+ * Địa danh đặt lại trên tranh vực riêng (pixel tranh vực 1536×1024), theo cảnh vẽ trên tranh 2026-12-22.
  * Chỉ người chơi thuộc vực đó dùng; địa danh không có ở đây giữ toạ độ Ngũ Vực cũ.
  */
 export const SOLO_SITE_AT: Partial<Record<RegionId, Record<string, [number, number]>>> = {
   "nam-cuong": {
-    "vnc-nhan-yen": [441, 268],
-    "vnc-van-truc": [179, 361],
-    "vnc-gia-y": [525, 551],
-    "vnc-vu-gia-ngan": [519, 700],
-    "vnc-vu-di": [274, 808],
-    "vnc-suong-phong": [620, 605],
-    "vnc-phuong-chuyen": [960, 504],
-    "vnc-tu-vu": [1008, 429],
-    "vnc-nhat-nguyet": [1014, 241],
-    "vnc-lanh-chien": [936, 367],
-    "vnc-ngoc-ho": [1133, 325],
-    "vnc-hon-moc": [1103, 402],
-    "vnc-tu-u": [1365, 438],
-    "vnc-tieu-nguyet": [1073, 498],
-    "vnc-hu-trach": [1312, 605],
-    "vnc-ne-gia": [1055, 647],
-    "vnc-noan-ngoc": [1282, 748],
-    "vnc-bach-thu-son": [1330, 838],
+    "vnc-nhan-yen": [405, 290],
+    "vnc-van-truc": [145, 368],
+    "vnc-gia-y": [435, 536],
+    "vnc-vu-gia-ngan": [530, 672],
+    "vnc-vu-di": [192, 758],
+    "vnc-suong-phong": [525, 628],
+    "vnc-phuong-chuyen": [980, 504],
+    "vnc-tu-vu": [1058, 462],
+    "vnc-nhat-nguyet": [975, 268],
+    "vnc-lanh-chien": [1010, 402],
+    "vnc-ngoc-ho": [1132, 360],
+    "vnc-hon-moc": [1096, 430],
+    "vnc-tu-u": [1440, 442],
+    "vnc-tieu-nguyet": [1160, 556],
+    "vnc-hu-trach": [1366, 558],
+    "vnc-ne-gia": [1085, 664],
+    "vnc-noan-ngoc": [1244, 768],
+    "vnc-bach-thu-son": [1312, 824],
   },
 };
 /** Toạ độ Ngũ Vực của một địa danh với người chơi thuộc vực `home` */
@@ -94,16 +94,16 @@ export const SOLO_AREA_W = 240;
 export const areaBaseW = (areaKey: string, homeRegion: RegionId) => AREA_W * REGION_RECT[areaRegion(areaKey, homeRegion)].w / REGION_MAP_W;
 /** Chỗ của khu trên tranh vực (tâm tranh khu). Khu theo vực (vd. "nam-cuong") thì đặt ở cờ thế lực của người chơi */
 const AREA_AT: Record<string, { region: RegionId; at: [number, number] }> = {
-  // Nam Cương: theo ghi chú người chơi trên tranh vực (2026-12-18). Thanh Mao Sơn ở thác nước góc đông nam
-  "thanh-mao-son": { region: "nam-cuong", at: [1365, 683] },
+  // Nam Cương: theo tranh vực người chơi chọn 2026-12-22. Thanh Mao Sơn ở thác nước phía đông nam
+  "thanh-mao-son": { region: "nam-cuong", at: [1390, 645] },
   // đường thương đội (đường chấm) giữa Tuyết Lôi sơn và Bạch Cốt sơn
-  "thuong-doi": { region: "nam-cuong", at: [1100, 560] },
-  "tam-xoa": { region: "nam-cuong", at: [859, 337] },
-  // khu lớn thêm 2026-12-16. Nam Cương: đặt theo tranh vực mới 2026-12-18 (thành Thương Lương, Thiết gia, núi Ỷ Thiên).
+  "thuong-doi": { region: "nam-cuong", at: [1085, 545] },
+  "tam-xoa": { region: "nam-cuong", at: [828, 343] },
+  // khu lớn thêm 2026-12-16. Nam Cương: đặt theo tranh vực 2026-12-22 (thành Thương Lương, Thiết gia, núi Ỷ Thiên).
   // Bắc Nguyên / Trung Châu: theo địa danh cũ trên tranh Ngũ Vực, toạ độ có thể nằm ngoài 0–1536
-  "thuong-gia-thanh": { region: "nam-cuong", at: [763, 539] },
-  "nghia-thien": { region: "nam-cuong", at: [751, 790] },
-  "thiet-gia-thanh": { region: "nam-cuong", at: [1252, 265] },
+  "thuong-gia-thanh": { region: "nam-cuong", at: [740, 528] },
+  "nghia-thien": { region: "nam-cuong", at: [725, 812] },
+  "thiet-gia-thanh": { region: "nam-cuong", at: [1243, 253] },
   "ho-tien": { region: "trung-chau", at: [145, 236] },
   "vuong-dinh": { region: "bac-nguyen", at: [-1050, 430] },
 };
@@ -172,24 +172,19 @@ export const FOG_REVEAL = {
 /** Độ dày sương ở nơi chưa tới (0–1) */
 export const FOG_ALPHA = 0.85; // người chơi chốt 2026-12-18: sương trắng hơn
 /** Game: bản đồ riêng (Nam Cương) nhìn được rất ít: tan sương quanh chỗ đã đặt chân (r theo px tranh),
- *  chặng kề có đường đi tới được thì hé mờ để luôn thấy lối tiếp */
+ *  chỗ gần nhất chưa tới có dấu "?" trên sương để luôn biết lối tiếp */
 export const SOLO_SIGHT = {
   here: { r: 100, a: 1 },
   visited: { r: 80, a: 1 },
-  near: { r: 60, a: 0.6 },
+  /** chỗ chưa tới cách nhau trong ngần này thì chung một dấu "?" (sương vẫn đặc) */
+  near: { r: 60 },
   village: { r: 100, a: 1 },
 };
-/** Game: mỗi chỗ đã tới hé thêm ngần này chỗ gần nhất chưa tới (dù xa), để không bao giờ kẹt trong sương */
+/** Game: điểm đã đi qua cách điểm nhớ gần nhất chưa tới ngần này px thì khỏi nhớ thêm (save gọn, viền sương vẫn liền) */
+export const SOLO_TRAIL_GAP = 40;
+/** Game: đánh dấu "?" ngần này chỗ gần nhất chưa tới (dù xa), để không bao giờ kẹt trong sương */
 export const SOLO_FRONTIER = 2;
-/** Game: hé tối đa ngần này cụm vật phẩm gần nhất lấy được (mỗi cụm một món) thành dấu vết trong sương, chỉ trong SOLO_GUIDE_MAX */
-export const SOLO_GUIDE = 3;
-/** Game: dã thú tự sinh trong phần này của bán kính vòng tầm nhìn (để cả bầy nằm hẳn trong chỗ tan sương) */
+/** Game (tự đặt, chờ chốt): chỗ Cổ Sư qua đường chỉ cho: tan sương vòng r px tranh, tới gần trong done px thì xoá dấu */
+export const SOLO_HINT = { r: 130, a: 1, done: 60 };
+/** Game: dã thú, vật phẩm tự sinh trong phần này của bán kính vòng tầm nhìn (để cả bầy nằm hẳn trong chỗ tan sương) */
 export const SOLO_RING_FILL = 0.85;
-/** Hai món dẫn đường cách nhau (và cách chỗ đứng) ít nhất ngần này pixel tranh, để mỗi món là một cụm khác */
-export const SOLO_GUIDE_GAP = 60;
-/** Game: dấu vết trong sương chỉ hiện gần người, cách chỗ đứng không quá ngần này pixel tranh (người chơi chốt 2026-12-18) */
-export const SOLO_GUIDE_MAX = 200;
-/** Game: bản đồ riêng đi thẳng, thời gian theo đúng quãng đường: giây đi bộ mỗi pixel tranh (100px ≈ 18 giây, băng ngang vực ≈ 4 phút; người chơi chốt 2026-12-18) */
-export const SOLO_WALK_SEC_PER_PX = 0.175;
-/** Quãng ngắn mấy cũng mất ít nhất ngần này giây */
-export const SOLO_WALK_MIN_SEC = 3;

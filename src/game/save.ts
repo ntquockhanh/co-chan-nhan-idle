@@ -19,6 +19,7 @@ import { newQuestState } from "./questBoard";
 import { DEFAULT_RECIPES } from "./trade";
 import { VITAL_FIRST_WILL_MULT, grantVitalRecipe } from "./guSystem";
 import { newMainQuest } from "./mainQuest";
+import { soloSeenOf } from "./worldTravel";
 import { MOVED_SITES, SITE_AREA, SITE_AT, areaKeyOf, defaultZoneId } from "../data/exploreZones";
 import { GU_GAME, OLD_SAVE_STRENGTH, PERMA_STRENGTH } from "../data/guGame";
 import type { RegionId } from "../data/regions";
@@ -125,6 +126,9 @@ export function loadSave(): SaveData | null {
     p.boonTurns ??= { key: "", n: 0 };
     p.spawnClaims ??= [];
     p.soloAt ??= null;
+    p.soloBeasts ??= []; // đi theo ô (2026-12-22)
+    p.soloSeen ??= soloSeenOf(ch, p.visitedZones); // nơi đã đi qua tan sương mãi (2026-12-22)
+    p.soloHint ??= null; // Cổ Sư chỉ đường (2026-12-22)
     p.seenHelp ??= [];
     p.rocks ??= [];
     p.denOffer ??= null;

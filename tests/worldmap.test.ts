@@ -39,6 +39,7 @@ import { journeySec, tickJourney } from '../src/game/journey';
 import { clone, resourceWeights } from '../src/game/progression';
 function arriveAll(c: any, s: any) { if (!s.travel) return s; const q: any = clone(s); tickJourney(c, q, journeySec(s.travel), resourceWeights(c)); return q; }
 const commitTravel = (c: any, p: any, plan: any) => { const s = startTravel(c, p, plan); return s === p ? p : arriveAll(c, s); };
+import { hexStep } from '../src/game/hexWalk';
 import { loadSave } from '../src/game/save';
 import { travelTo } from '../src/game/explore';
 const ids = WORLD_SITES.map((s) => s[0]);
@@ -53,7 +54,9 @@ const explored = [...roadGraph(c).nodes.values()].filter((n) => n.region === c.r
 const p3: any = { ...newProgress(c), rank: 3, stamina: 100, visitedZones: explored };
 ok(roadBlock(c, p3, 'vnc-khuong-son') === null, 'tam chuyển: tới được Khương sơn');
 const plan: any = planTravel(c, { ...p3, stamina: 1000 }, 'vnc-khuong-son', 'bo', () => 1);
-const t: any = commitTravel(c, { ...p3, stamina: 1000 }, plan);
+// bản đồ riêng đi theo ô (2026-12-22): bước lần lượt qua các ô đã xem trước, bỏ qua thú chặn đường
+let t: any = { ...p3, stamina: 1000 };
+for (const n of plan.cells) t = { ...hexStep(c, { ...t, soloBeasts: [], pendingEvent: null }, n, { goal: 'vnc-khuong-son', rand: () => 0.999 }).progress, pendingEvent: null };
 ok(t.areaKey === SITE_AREA && t.exploreZone === 'vnc-khuong-son' && t.stamina === 1000 - plan.cost && t.visitedZones.includes('vnc-khuong-son'), 'đi đường tới nơi: đứng ở đó, tốn thể lực, tan sương');
 ok(p3.areaKey !== SITE_AREA && p3.stamina === 100, 'bất biến: bản cũ không đổi');
 ok(fogPoints(c, t).length > fogPoints(c, p3).length, 'tới địa danh: tan thêm sương');
