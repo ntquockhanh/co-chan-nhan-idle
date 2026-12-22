@@ -4,14 +4,20 @@ import { playAncientSfx } from "../game/ancientSfx";
 /** Màn chờ mây phủ giữa các cảnh: mây dâng lên (IN), đổi màn bên dưới, chờ ảnh sẵn sàng rồi rẽ mây sang hai bên (OUT) */
 const VEIL_IN_MS = 360; // khớp hoạt ảnh mây dâng 0.36s: phủ xong mới đổi màn, khỏi dựng màn mới giữa lúc mây đang chạy
 const VEIL_MIN_MS = 480;
-const VEIL_MAX_MS = 2200;
+const VEIL_MAX_MS = 900; // mạng chậm thì mở màn trước, ảnh hiện sau, khỏi bắt chờ
 const VEIL_OUT_MS = 420; // khớp animation rẽ mây 0.42s trong styles.css
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** Chờ mọi ảnh đang có trên màn (img, image trong SVG, nền style="url(...)") giải mã xong */
+const inView = (el: Element) => {
+  const r = el.getBoundingClientRect();
+  return r.width > 0 && r.height > 0 && r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth;
+};
+
+/** Chờ ảnh đang thấy trong khung nhìn (img, image trong SVG, nền style="url(...)") giải mã xong; ảnh ẩn hay ở dưới thì không chờ */
 function artReady() {
   const urls = [...document.querySelectorAll<HTMLElement | SVGImageElement>("#root img, #root image, #root [style*='url(']")]
+    .filter(inView)
     .map((el) => el instanceof HTMLImageElement ? el.currentSrc || el.src
       : el instanceof SVGImageElement ? el.getAttribute("href")
       : el.style.backgroundImage.match(/url\("?(.*?)"?\)/)?.[1])
@@ -46,10 +52,12 @@ export function useVeil() {
   const [veil, setVeil] = useState<"off" | "in" | "out">("off");
   const [line, setLine] = useState<string>(VEIL_LINES[0]);
   const busy = useRef(false);
+  const run = useRef(0);
 
   const veiled = async (fn: () => void) => {
     if (busy.current) return; // bấm liên tiếp khi đang chuyển thì bỏ qua
     busy.current = true;
+    const id = ++run.current;
     setLine(VEIL_LINES[Math.floor(Math.random() * VEIL_LINES.length)]);
     const t0 = performance.now();
     playAncientSfx("cloud");
@@ -62,9 +70,9 @@ export function useVeil() {
     for (let i = 0; i < 3; i++) await new Promise((r) => requestAnimationFrame(r));
     await sleep(VEIL_MIN_MS - (performance.now() - t0));
     setVeil("out");
+    busy.current = false; // mây đang rẽ thì nút bên dưới đã bấm được: phải nhận lần chuyển cảnh kế tiếp
     await sleep(VEIL_OUT_MS);
-    setVeil("off");
-    busy.current = false;
+    if (run.current === id) setVeil("off"); // đã có lần chuyển cảnh mới thì để nó tự mở màn
   };
 
   const node = veil === "off" ? null : (

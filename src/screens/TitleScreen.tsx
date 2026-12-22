@@ -13,7 +13,7 @@ export default function TitleScreen({ onStart, reset }: { onStart: () => void; r
       </div>
       {reset && <p className="title-reset" role="status">Thế giới đã mở lại từ đầu. Mọi người chơi tạo nhân vật mới, cùng bắt đầu ở Nam Cương.</p>}
       <button className="btn btn-primary btn-lg" onClick={onStart}>Bắt đầu tu hành</button>
-      <p className="hint">Game idle · chơi trên web và điện thoại</p>
+      <p className="hint">Chơi trên web và điện thoại</p>
     </div>
   );
 }

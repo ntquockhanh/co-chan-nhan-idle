@@ -19399,3 +19399,100 @@ picture {
   font-size: 14px;
   line-height: 1.45;
 }
+
+/* ── Thanh trên khi chưa đủ chỗ cho một hàng (trừ Thám hiểm): hàng 1 nhân vật + việc đang làm + túi + nguyên thạch, hàng 2 bốn chỉ số ── */
+.char-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.top-bar :is(.char-state, .char-hurt) {
+  display: none;
+}
+
+@media (max-width: 1199px) {
+  .main-layout:not(.is-immersive) .top-bar {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 6px;
+    padding: max(8px, env(safe-area-inset-top)) 12px 8px;
+  }
+
+  .main-layout:not(.is-immersive) :is(.top-bar-left, .top-bar-right, .top-bar .stat-row) {
+    display: contents;
+  }
+
+  /* ngắt hàng: chỉ số không chen lên cạnh tên */
+  .main-layout:not(.is-immersive) .top-bar::after {
+    content: "";
+    order: 1;
+    flex: 0 0 100%;
+    margin-top: -6px;
+  }
+
+  .main-layout:not(.is-immersive) .top-char-btn {
+    flex: 1 1 120px;
+    min-width: 0;
+  }
+
+  .main-layout:not(.is-immersive) :is(.char-name, .char-sub, .char-state > span) {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .main-layout:not(.is-immersive) .char-name {
+    flex: none;
+    max-width: 100%;
+  }
+
+  .main-layout:not(.is-immersive) .top-bar .char-state {
+    display: flex;
+    min-width: 0;
+    font-size: 12px;
+  }
+
+  .main-layout:not(.is-immersive) .char-state::before {
+    flex: none;
+  }
+
+  .main-layout:not(.is-immersive) .top-bar .char-hurt {
+    display: inline;
+    color: var(--cinnabar);
+  }
+
+  .main-layout:not(.is-immersive) .top-bar :is(.badge-injured, .activity-now:not(.char-state)) {
+    display: none;
+  }
+
+  .main-layout:not(.is-immersive) .top-bar .stat {
+    order: 2;
+    flex: 1 1 calc(25% - 5px);
+  }
+
+  .main-layout:not(.is-immersive) .top-bar .stat-body {
+    flex: 1;
+  }
+}
+
+@media (max-width: 560px) {
+  .main-layout:not(.is-immersive) .top-bag-btn span {
+    display: none;
+  }
+
+  .main-layout:not(.is-immersive) .top-bag-btn {
+    padding: 5px 8px;
+  }
+
+  .main-layout:not(.is-immersive) .stone-count {
+    padding: 4px 8px;
+    font-size: 13px;
+  }
+
+  .main-layout:not(.is-immersive) .top-char-btn {
+    gap: 7px;
+    padding-right: 0;
+  }
+}

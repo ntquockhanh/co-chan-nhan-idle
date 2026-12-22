@@ -686,3 +686,8 @@ Mẫu: `- 2026-12-08 [A] …`
 - 2026-12-22 [A] Gộp `bec37ac` của upstream (tranh Nam Cương 3072px, toạ độ đặt tay `SOLO_ZONE_AT` / `zoneAt`): lấy tranh và toạ độ của upstream, giữ `dark` và cơ chế đi theo ô. Mọi địa điểm vẫn đi tới được. Cổ Nguyệt 1 chuyển không còn chỗ trong sương nên chưa gặp Cổ Sư qua đường tới khi lên 2 chuyển.
 - 2026-12-22 [A] Reset mọi người chơi: `save.ts` có `SAVE_EPOCH` (ghi vào save), `dropOldSave()` chạy lúc mở game bỏ save đợt cũ và cất bản sao ở `ccn-save-v1-truoc-reset`; tên key save giữ nguyên. Nhân vật mới chỉ bắt đầu ở `START_REGION` (Nam Cương), `RegionSelect` bỏ bước bản đồ Ngũ Vực; `WorldMapPicker.tsx` tạm không dùng. Muốn reset lần nữa: tăng `SAVE_EPOCH`.
 - 2026-12-22 [A] Popup Tử vong / Xuất quan quá dài không bấm được nút đóng: lớp `.modal-fit` + `.modal-scroll` (phần giữa cuộn, nút luôn thấy). Tử vong ghi thêm số Cổ mất.
+- 2026-12-22 [A] Sửa bốn lỗi sau lượt chơi thử (người chơi yêu cầu). Không đổi save, không đổi số cân bằng.
+  - Bản đồ sơn trại biến mất khi bấm lúc mây đang tan: `useVeil` (`Veil.tsx`) nhận lần chuyển cảnh kế tiếp ngay khi mây bắt đầu rẽ; `NavMap.tsx` tự trả bản đồ về sau `ZOOM_BACK_MS` nếu lệnh bị bỏ qua.
+  - Chuyển cảnh chỉ chờ ảnh đang thấy, tối đa 0,9 giây (`VEIL_MAX_MS`, trước 2,2). Lúc ảnh đã có sẵn thì vẫn 0,5–0,75 giây như cũ. Đo bằng khung trình duyệt đang ẩn sẽ ra số sai (chỉ vài khung hình mỗi giây).
+  - Thanh trên (`MainScreen.tsx`, `styles.css`, dưới 1200px, trừ Thám hiểm): còn hai hàng — tên, việc đang làm, trọng thương, túi, nguyên thạch; rồi bốn chỉ số.
+  - Chữ: bỏ "idle" ở tên trang và màn tiêu đề; thời gian luyện hóa bản mệnh theo tư chất; mô tả Tiểu Quang Cổ khớp luật Cổ bị động (`moonBoost` hiện không nơi nào dùng).

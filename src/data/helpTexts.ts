@@ -33,7 +33,7 @@ export const HELP = {
   "ban-menh": { title: "Bản mệnh Cổ", body: [
     "Cổ đầu tiên ngươi luyện hóa, sinh mệnh gắn liền với nó. Bản mệnh Cổ chết sẽ bị phản phệ.",
     "Đổi lại nó không chết khi hợp luyện thất bại (chỉ bị thương).",
-    "Game: bản mệnh Cổ nhận ở Kho gia tộc chỉ mang một nửa ý chí, để lần luyện hóa đầu tiên xong trong vài phút và ngươi ra núi thám hiểm được ngay.",
+    "Game: bản mệnh Cổ nhận ở Kho gia tộc chỉ mang một nửa ý chí, để lần luyện hóa đầu tiên nhanh hơn. Tư chất Bính đẳng mất vài phút; Đinh đẳng hồi chân nguyên chậm, có thể tới gần nửa giờ. Chọn Chủ động để luyện nhanh hơn.",
   ] },
   "luyen-hoa": { title: "Luyện hóa", body: [
     "Dùng chân nguyên mài mòn ý chí của Cổ. Đang luyện hóa thì không tu luyện / thám hiểm được; ngừng giữa chừng ý chí sẽ hồi lại.",

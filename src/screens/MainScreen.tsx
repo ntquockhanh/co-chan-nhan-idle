@@ -249,8 +249,13 @@ export default function MainScreen() {
               {p.injured && <i className="xact-dot" />}
             </span>
             <span className="top-char-info">
-              <span className="char-name">{c.name}</span>
+              <span className="char-line">
+                <span className="char-name">{c.name}</span>
+                {/* màn chưa đủ rộng cho một hàng: việc đang làm và trọng thương nằm cạnh tên (CSS ẩn bản bên phải) */}
+                <span className={`activity-now char-state act-${p.activity}`}><span>{ACTIVITY_LABEL[p.activity]}</span></span>
+              </span>
               <span className="char-sub">
+                {p.injured && <b className="char-hurt">Trọng thương · </b>}
                 <span style={{ color: essenceInk(p.rank) }}>{rankLabel(p.rank, p.stage)}</span>
                 {" · "}{faction?.name}
               </span>

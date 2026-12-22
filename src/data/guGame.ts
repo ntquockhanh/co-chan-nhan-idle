@@ -116,11 +116,11 @@ const GU_BASE: Record<string, GuGameDef> = {
     id: "moonlight-gu", name: "Nguyệt Quang Cổ", rank: 1, path: "nguyet", role: "combat",
     desc: "Phóng nguyệt nhận. Cổ đặc trưng của Cổ Nguyệt gia.", will: W1,
     food: { item: "nguyet-lan", amount: 2, restores: 50, drainPerDay: 100 },
-    combat: { skill: "Nguyệt Nhận", power: 1.8, costRatio: 0.1, wear: 2, trait: "Cân bằng — nguyệt nhận tầm xa, mạnh lên nhờ Tiểu Quang Cổ" },
+    combat: { skill: "Nguyệt Nhận", power: 1.8, costRatio: 0.1, wear: 2, trait: "Cân bằng — nguyệt nhận tầm xa, ghép Tiểu Quang Cổ thành sát chiêu" },
   },
   "little-light-gu": {
     id: "little-light-gu", name: "Tiểu Quang Cổ", rank: 1, path: "quang", role: "passive",
-    desc: "Gần gấp đôi uy lực nguyệt nhận.", will: W1 * 0.6,
+    desc: "Nguyên tác: gần gấp đôi uy lực nguyệt nhận. Game: chỉ phát huy khi làm Cổ phụ trong sát chiêu, hoặc đem hợp luyện.", will: W1 * 0.6,
     food: { item: "nguyet-lan", amount: 1, restores: 50, drainPerDay: 100 },
     passive: { moonBoost: 0.8 },
   },

@@ -17,6 +17,8 @@ interface Props {
 
 /** thời gian phóng vào điểm trước khi chuyển cảnh (ms), khớp với hoạt ảnh nmapZoom trong CSS */
 const ZOOM_MS = 240;
+/** chuyển cảnh không diễn ra (lệnh bị bỏ qua) thì sau chừng này trả bản đồ về như cũ, khỏi mờ mất luôn */
+const ZOOM_BACK_MS = 700;
 
 /** đường mòn nối các điểm trong viewBox w×h, toạ độ % lấy theo bộ (x,y) hoặc (wx,wy) */
 const trail = (w: number, h: number, wide: boolean) =>
@@ -37,6 +39,7 @@ export default function NavMap({ alerts, title, onPick, guide }: Props) {
     const a = f.getBoundingClientRect(), b = btn.getBoundingClientRect();
     setZoom(`${b.left + b.width / 2 - a.left}px ${b.top + b.height / 2 - a.top}px`);
     setTimeout(then, ZOOM_MS);
+    setTimeout(() => setZoom(null), ZOOM_MS + ZOOM_BACK_MS);
   };
 
   return (
