@@ -55,4 +55,6 @@ export const REGIONS: Record<RegionId, RegionDef> = {
   },
 };
 
+/** Vực duy nhất nhân vật mới được bắt đầu (người chơi chốt 2026-12-22) */
+export const START_REGION: RegionId = "nam-cuong";
 export const REGION_IDS = Object.keys(REGIONS) as RegionId[];

@@ -1,6 +1,6 @@
 import { ACADEMY_GIFT_STONES } from "../data/guGame";
 import { createStore } from "./store";
-import { loadSave, writeSave, clearSave } from "./save";
+import { clearSave, dropOldSave, loadSave, writeSave } from "./save";
 import { newProgress, simulateOffline, type TickSummary } from "./progression";
 import type { Character, Progress } from "./types";
 
@@ -9,6 +9,9 @@ export interface GameState {
   progress: Progress | null;
   offline: { seconds: number; away: number; summary: TickSummary } | null; // báo cáo khi quay lại (away: thời gian vắng thật)
 }
+
+/** Lần mở này vừa bỏ save của đợt chơi cũ (màn tiêu đề báo cho người chơi biết) */
+export const wasReset = dropOldSave();
 
 function init(): GameState {
   const save = loadSave();

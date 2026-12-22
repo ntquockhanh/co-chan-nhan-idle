@@ -93,3 +93,4 @@ Chỉ ghi điều người chơi đã đồng ý. Con số nằm trong code là 
 - **Sào huyệt và thú đã thu phục là huy hiệu (2026-12-22, người chơi):** sào huyệt nằm dưới sơn trại, thú nô dịch ở góc trái màn hình.
 - **Trận Tự né đòn khó hơn (2026-12-22, người chơi):** người chơi phải tính toán né nhiều hơn (thay ý "giữ nguyên các con số" cùng ngày). Bản đầu bị chê quá khó nên đã giảm bớt. Con số cụ thể do [A] tự đặt, chờ chốt.
 - **Hàng nút trận Tự né đòn không được phải cuộn (2026-12-22, người chơi).**
+- **Reset và nơi bắt đầu (2026-12-22, người chơi):** mọi người chơi tạo lại nhân vật; nhân vật mới chỉ bắt đầu ở Nam Cương.

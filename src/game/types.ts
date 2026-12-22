@@ -375,6 +375,7 @@ export interface DeathReport {
 
 export interface SaveData {
   version: 1;
+  epoch?: number; // đợt chơi (game/save.ts, SAVE_EPOCH); thiếu = save trước lần reset 2026-12-22
   character: Character;
   progress: Progress;
   lastSaved: number;

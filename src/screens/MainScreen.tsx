@@ -440,16 +440,16 @@ export default function MainScreen() {
 
       {p.lastDeath && !p.lastDeath.seen && (
         <div className="modal-backdrop">
-          <div className="modal death-modal" role="alertdialog" aria-label="Tử vong">
+          <div className="modal death-modal modal-fit" role="alertdialog" aria-label="Tử vong">
             <h3>Tử vong</h3>
             <p>{c.name} {p.lastDeath.cause}. Hồn phách được kéo về, nhưng cái giá phải trả:</p>
-            <ul className="reward-list">
+            <ul className="reward-list modal-scroll">
               <li>{p.lastDeath.stageLost ? <>Rơi khỏi <b>{p.lastDeath.stageLost}</b>, tu vi tiểu cảnh giới tiêu tán</> : <>Tu vi tiểu cảnh giới tiêu tán</>}</li>
               {p.lastDeath.carriedLost != null
                 ? <li>Chết khi thám hiểm: mất sạch đồ mang theo — <b>{p.lastDeath.stonesLost.toLocaleString("vi-VN")}</b> nguyên thạch và <b>{p.lastDeath.carriedLost}</b> món vật phẩm, vật liệu (đồ cất ở nhà vẫn còn)</li>
                 : <li>Mất <b>{p.lastDeath.stonesLost.toLocaleString("vi-VN")}</b> nguyên thạch ({Math.round(DEATH_STONE_LOSS * 100)}%)</li>}
-              <li>{p.lastDeath.guLost.length ? <>Thất lạc Cổ: <b>{p.lastDeath.guLost.join(", ")}</b></> : <>Không mất Cổ nào (bản mệnh Cổ luôn đi theo; Cổ khác mất ~{Math.round(DEATH_GU_LOSS * 100)}%)</>}</li>
               <li>Hồi sinh trong trạng thái <b>trọng thương</b>, chân nguyên cạn kiệt</li>
+              <li>{p.lastDeath.guLost.length ? <>Thất lạc <b>{p.lastDeath.guLost.length}</b> Cổ: <b>{p.lastDeath.guLost.join(", ")}</b></> : <>Không mất Cổ nào (bản mệnh Cổ luôn đi theo; Cổ khác mất ~{Math.round(DEATH_GU_LOSS * 100)}%)</>}</li>
             </ul>
             <button className="btn btn-primary btn-block" onClick={() => updateProgress((_c, pp) => markDeathSeen(pp))}>Hồi sinh</button>
           </div>
@@ -458,8 +458,9 @@ export default function MainScreen() {
 
       {offline && offline.seconds > 0 && (
         <div className="modal-backdrop" onClick={dismissOffline}>
-          <div className="modal" onClick={(e) => e.stopPropagation()}>
+          <div className="modal modal-fit" onClick={(e) => e.stopPropagation()}>
             <h3>Xuất quan</h3>
+            <div className="modal-scroll">
             <p>
               Ngươi vắng mặt <b>{formatDuration(offline.away)}</b>
               {offline.away > OFFLINE_CAP ? <>, chỉ tính tối đa <b>{formatDuration(OFFLINE_CAP)}</b></> : null}.
@@ -488,6 +489,7 @@ export default function MainScreen() {
               <p className="small error">Gặp sự kiện "{EVENT_BY_ID[offline.summary.pendingEvent]?.name}" — thám hiểm đang dừng chờ ngươi quyết định.</p>
             )}
             <p className="small muted">Mọi thứ trên đã được cộng sẵn.</p>
+            </div>
             <button className="btn btn-primary btn-block" onClick={dismissOffline}>Tiếp tục</button>
           </div>
         </div>

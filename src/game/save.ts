@@ -25,7 +25,22 @@ import { GU_GAME, OLD_SAVE_STRENGTH, PERMA_STRENGTH } from "../data/guGame";
 import type { RegionId } from "../data/regions";
 
 const KEY = "ccn-save-v1";
+/** Bản sao save bị bỏ khi reset, để còn cứu được nếu cần */
+const OLD_KEY = "ccn-save-v1-truoc-reset";
+/** Đợt chơi: tăng số này là mọi người chơi phải tạo lại nhân vật (người chơi chốt reset 2026-12-22) */
+const SAVE_EPOCH = 1;
 let memoryFallback: string | null = null; // khi trình duyệt chặn localStorage
+
+/** Gọi một lần lúc mở game, trước loadSave: save của đợt chơi cũ thì cất bản sao rồi bỏ. true = vừa bỏ save cũ */
+export function dropOldSave(): boolean {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw || (JSON.parse(raw) as SaveData).epoch === SAVE_EPOCH) return false;
+    localStorage.setItem(OLD_KEY, raw);
+    localStorage.removeItem(KEY);
+    return true;
+  } catch { return false; }
+}
 
 export function loadSave(): SaveData | null {
   try {
@@ -178,7 +193,7 @@ export function loadSave(): SaveData | null {
 }
 
 export function writeSave(data: SaveData) {
-  const raw = JSON.stringify(data);
+  const raw = JSON.stringify({ ...data, epoch: SAVE_EPOCH });
   try { localStorage.setItem(KEY, raw); } catch { memoryFallback = raw; }
 }
 

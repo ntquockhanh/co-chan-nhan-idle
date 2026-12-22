@@ -1,0 +1,20 @@
+// Reset đợt chơi: save cũ bị bỏ một lần (có bản sao), save mới thì giữ
+const LS: Record<string, string> = {}; (globalThis as any).localStorage = { getItem: (k: string) => LS[k] ?? null, setItem: (k: string, v: string) => { LS[k] = v; }, removeItem: (k: string) => { delete LS[k]; } };
+import { dropOldSave, loadSave, writeSave } from "../src/game/save";
+import { newProgress } from "../src/game/progression";
+import { START_REGION } from "../src/data/regions";
+import { factionsInRegion } from "../src/data/factions";
+let fail = 0; const ok = (cnd: unknown, m: string) => { if (!cnd) { fail++; console.log("FAIL", m); } else console.log("ok", m); };
+const KEY = "ccn-save-v1", c: any = { name: "Giáp", gender: "nam", regionId: "trung-chau", factionId: "tien-hac", aptitude: { percent: 50 }, createdAt: 1 };
+ok(!dropOldSave(), "chưa có save: không làm gì");
+const old = JSON.stringify({ version: 1, character: c, progress: newProgress(c), lastSaved: Date.now() });
+LS[KEY] = old;
+ok(dropOldSave() && loadSave() === null, "save cũ: bị bỏ, phải tạo lại nhân vật");
+ok(LS["ccn-save-v1-truoc-reset"] === old, "save cũ còn bản sao nguyên vẹn");
+const n = { ...c, regionId: START_REGION, factionId: "co-nguyet" };
+writeSave({ version: 1, character: n, progress: newProgress(n), lastSaved: Date.now() });
+ok(!dropOldSave() && loadSave()?.character.regionId === "nam-cuong", "nhân vật mới: mở lại game vẫn còn");
+LS[KEY] = "{hỏng"; ok(!dropOldSave() && loadSave() === null, "save hỏng: không sập");
+ok(START_REGION === "nam-cuong" && factionsInRegion(START_REGION).length > 0, "bắt đầu ở Nam Cương, có thế lực để chọn");
+console.log(fail ? `reset: ${fail} lỗi` : "reset: qua hết");
+if (fail) process.exit(1);

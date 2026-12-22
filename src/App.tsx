@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { game, startNewGame } from "./game/gameStore";
+import { game, startNewGame, wasReset } from "./game/gameStore";
 import { useStore } from "./game/store";
 import type { Aptitude, Gender } from "./game/types";
-import type { RegionId } from "./data/regions";
+import { START_REGION, type RegionId } from "./data/regions";
 import TitleScreen from "./screens/TitleScreen";
 import CreateCharacter from "./screens/CreateCharacter";
 import Awakening from "./screens/Awakening";
@@ -68,7 +68,7 @@ export default function App() {
 
     switch (step) {
       case "title":
-        return <TitleScreen onStart={() => go("create")} />;
+        return <TitleScreen reset={wasReset} onStart={() => go("create")} />;
       case "create":
         return (
           <CreateCharacter
@@ -80,9 +80,9 @@ export default function App() {
       case "region":
         return (
           <RegionSelect
-            veiled={veiled}
-            onConfirm={(regionId: RegionId, factionId: string) => {
-              setDraft((d) => ({ ...d, regionId, factionId }));
+            onBack={() => go("create")}
+            onConfirm={(factionId) => {
+              setDraft((d) => ({ ...d, regionId: START_REGION, factionId }));
               go("awaken");
             }}
           />

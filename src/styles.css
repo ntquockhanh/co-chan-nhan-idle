@@ -3289,6 +3289,23 @@ button.crumb:focus-visible {
   font-size: 22px;
 }
 
+/* báo cáo dài: phần giữa cuộn, tiêu đề và nút đóng luôn trong màn hình */
+.modal-fit {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 40px);
+}
+
+.modal-fit > :not(.modal-scroll) {
+  flex: none;
+}
+
+.modal-fit > .modal-scroll {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 .reward-list {
   list-style: none;
   padding: 0;
@@ -19368,4 +19385,17 @@ picture {
 /* popup "?" mở từ trong trận phải nằm trên nền trận (.bdark-backdrop: 120) */
 .modal-backdrop:has(> .help-modal) {
   z-index: 130;
+}
+
+/* màn tiêu đề: báo vừa reset đợt chơi */
+.title-reset {
+  max-width: 320px;
+  margin: 0 auto 12px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: rgba(246, 240, 226, .94);
+  color: var(--ink);
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.45;
 }
