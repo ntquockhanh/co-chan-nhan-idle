@@ -1,0 +1,25 @@
+// Bản đồ riêng Nam Cương: vùng của khu cố định đặt tay trên tranh (SOLO_ZONE_AT), chỗ khác vẫn rải theo khung khu
+const LS: Record<string, string> = {}; (globalThis as any).localStorage = { getItem: (k: string) => LS[k] ?? null, setItem: (k: string, v: string) => { LS[k] = v; }, removeItem: (k: string) => { delete LS[k]; } };
+import { SOLO_MAP, SOLO_ZONE_AT, areaRect, inRect, zoneAt } from "../src/data/worldMap";
+import { REGION_MAP_W } from "../src/data/regionMaps";
+import { ZONE_BY_ID, zonesOf } from "../src/data/exploreZones";
+import { zoneLinks } from "../src/data/zoneLinks";
+import { villagePos } from "../src/game/worldFog";
+import { roadGraph } from "../src/game/worldTravel";
+let fail = 0; const ok = (cnd: unknown, m: string) => { if (!cnd) { fail++; console.log("FAIL", m); } else console.log("ok", m); };
+const near = (a: number[], b: number[]) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-6;
+const nc: any = { regionId: "nam-cuong", factionId: "co-nguyet" };
+const solo = SOLO_MAP["nam-cuong"]!, k = solo.art.w / REGION_MAP_W, px = (at: number[]) => [solo.art.x + at[0] * k, solo.art.y + at[1] * k];
+const table = SOLO_ZONE_AT["nam-cuong"]!;
+ok(Object.keys(table).every((id) => ZONE_BY_ID[id]), "mọi vùng trong bảng đặt tay đều có thật");
+ok(near(zoneAt(nc, "thanh-mao-son", "tms-ven-trai"), px(table["tms-ven-trai"])), "vùng có trong bảng: lấy chỗ đặt tay");
+ok(near(villagePos(nc), px(table[zonesOf("thanh-mao-son")[0].id])), "sơn trại trên bản đồ riêng đứng ở cổng khu nhà đặt tay");
+ok(near(roadGraph(nc).nodes.get("td-bach-cot-son")!.at, px(table["td-bach-cot-son"])), "mạng đường dùng cùng chỗ");
+const z = zonesOf("nam-cuong")[1];
+ok(near(zoneAt(nc, "nam-cuong", z.id), inRect(areaRect("nam-cuong", "nam-cuong", "co-nguyet"), z.pos)), "khu chung theo cờ thế lực: vẫn rải theo khung khu");
+const tc: any = { regionId: "trung-chau", factionId: "tien-hac" };
+ok(near(zoneAt(tc, "thanh-mao-son", "tms-ven-trai"), inRect(areaRect("thanh-mao-son", "trung-chau", "tien-hac"), ZONE_BY_ID["tms-ven-trai"].pos)), "người vực khác (bản đồ Ngũ Vực) không dùng bảng đặt tay");
+const td = zoneLinks("thuong-doi").map(([a, b]) => `${a}>${b}`).join(" ");
+ok(/td-quan-dao>td-tuyet-loi-son.*td-deo-tuyet>td-hoang-kim-son.*td-doc-xuong>td-bach-cot-son/.test(td), "tuyến thương đội theo tranh: Tuyết Lôi → Hoàng Kim → Bạch Cốt");
+console.log(fail ? `solozone: ${fail} lỗi` : "solozone: qua hết");
+if (fail) process.exit(1);

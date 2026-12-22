@@ -53,24 +53,52 @@ export const SOLO_MAP: Partial<Record<RegionId, { img: string; view: Rect; art: 
  */
 export const SOLO_SITE_AT: Partial<Record<RegionId, Record<string, [number, number]>>> = {
   "nam-cuong": {
-    "vnc-nhan-yen": [441, 268],
-    "vnc-van-truc": [179, 361],
-    "vnc-gia-y": [525, 551],
-    "vnc-vu-gia-ngan": [519, 700],
-    "vnc-vu-di": [274, 808],
-    "vnc-suong-phong": [620, 605],
-    "vnc-phuong-chuyen": [960, 504],
-    "vnc-tu-vu": [1008, 429],
-    "vnc-nhat-nguyet": [1014, 241],
-    "vnc-lanh-chien": [936, 367],
-    "vnc-ngoc-ho": [1133, 325],
-    "vnc-hon-moc": [1103, 402],
-    "vnc-tu-u": [1365, 438],
-    "vnc-tieu-nguyet": [1073, 498],
-    "vnc-hu-trach": [1312, 605],
-    "vnc-ne-gia": [1055, 647],
-    "vnc-noan-ngoc": [1282, 748],
-    "vnc-bach-thu-son": [1330, 838],
+    "vnc-nhan-yen": [384, 272],
+    "vnc-van-truc": [119, 369],
+    "vnc-gia-y": [433, 501],
+    "vnc-vu-gia-ngan": [418, 714],
+    "vnc-vu-di": [185, 757],
+    "vnc-suong-phong": [533, 604],
+    "vnc-phuong-chuyen": [979, 500],
+    "vnc-tu-vu": [1020, 436],
+    "vnc-nhat-nguyet": [1022, 243],
+    "vnc-lanh-chien": [935, 366],
+    "vnc-ngoc-ho": [1131, 363],
+    "vnc-hon-moc": [1107, 427],
+    "vnc-tu-u": [1417, 448],
+    "vnc-tieu-nguyet": [1086, 506],
+    "vnc-hu-trach": [1330, 598],
+    "vnc-ne-gia": [1078, 647],
+    "vnc-noan-ngoc": [1313, 744],
+    "vnc-bach-thu-son": [1347, 830],
+    // Game: địa danh còn lại, đổi từ toạ độ Ngũ Vực sang tranh vực rồi dời theo tranh mới (2026-12-22)
+    "vnc-bach-tuong": [1480, 820],
+    "vnc-hac-ma": [50, 820],
+    "vnc-huyet-trieu": [1248, 590],
+    "vnc-dan-hoa": [920, 600],
+    "vnc-ngu-vuc-son": [1000, 835], // dãy núi đen sát mép nam (tranh không có năm vùng màu)
+    "vnc-quy-khoc": [695, 598],
+    "vnc-hong-dan": [560, 855],
+    "vnc-thiet-nha": [90, 700],
+    "vnc-khuong-son": [300, 510],
+    "vnc-cu-phong": [688, 680],
+    "vnc-cu-nhan": [381, 579],
+    "vnc-sinh-tu": [1054, 694],
+    "vnc-lo-tao": [662, 472],
+    "vnc-luc-xuyen": [45, 640],
+    "vnc-mo-bia": [545, 565],
+    "vnc-khuan-nhan": [1397, 674],
+    "vnc-nam-son": [450, 774],
+    "vnc-doat-anh": [269, 687],
+    "vnc-thien-khoc": [417, 669],
+    "vnc-loa-toan-cot": [1365, 532], // nguyên tác: hang duy nhất trên Bạch Cốt sơn = cửa hang ở khối đá xương
+    "vnc-linh-tuyen": [165, 850],
+    "vnc-thiet-moc": [1388, 827],
+    "vnc-vu-son": [495, 848],
+    "vnc-hi-vu": [771, 671],
+    "vnc-tuong-nha": [740, 600],
+    "vnc-huyen-tu": [1287, 696],
+    "vnc-chieu-trach": [226, 814],
   },
 };
 /** Toạ độ Ngũ Vực của một địa danh với người chơi thuộc vực `home` */
@@ -95,15 +123,15 @@ export const areaBaseW = (areaKey: string, homeRegion: RegionId) => AREA_W * REG
 /** Chỗ của khu trên tranh vực (tâm tranh khu). Khu theo vực (vd. "nam-cuong") thì đặt ở cờ thế lực của người chơi */
 const AREA_AT: Record<string, { region: RegionId; at: [number, number] }> = {
   // Nam Cương: theo ghi chú người chơi trên tranh vực (2026-12-18). Thanh Mao Sơn ở thác nước góc đông nam
-  "thanh-mao-son": { region: "nam-cuong", at: [1365, 683] },
+  "thanh-mao-son": { region: "nam-cuong", at: [1370, 667] },
   // đường thương đội (đường chấm) giữa Tuyết Lôi sơn và Bạch Cốt sơn
-  "thuong-doi": { region: "nam-cuong", at: [1100, 560] },
-  "tam-xoa": { region: "nam-cuong", at: [859, 337] },
+  "thuong-doi": { region: "nam-cuong", at: [1117, 564] },
+  "tam-xoa": { region: "nam-cuong", at: [830, 339] },
   // khu lớn thêm 2026-12-16. Nam Cương: đặt theo tranh vực mới 2026-12-18 (thành Thương Lương, Thiết gia, núi Ỷ Thiên).
   // Bắc Nguyên / Trung Châu: theo địa danh cũ trên tranh Ngũ Vực, toạ độ có thể nằm ngoài 0–1536
-  "thuong-gia-thanh": { region: "nam-cuong", at: [763, 539] },
-  "nghia-thien": { region: "nam-cuong", at: [751, 790] },
-  "thiet-gia-thanh": { region: "nam-cuong", at: [1252, 265] },
+  "thuong-gia-thanh": { region: "nam-cuong", at: [728, 540] },
+  "nghia-thien": { region: "nam-cuong", at: [713, 797] },
+  "thiet-gia-thanh": { region: "nam-cuong", at: [1243, 255] },
   "ho-tien": { region: "trung-chau", at: [145, 236] },
   "vuong-dinh": { region: "bac-nguyen", at: [-1050, 430] },
 };
@@ -128,6 +156,48 @@ export function areaRect(areaKey: string, homeRegion: RegionId, factionId: strin
 
 /** Điểm 0–1 trên tranh khu → toạ độ Ngũ Vực */
 export const inRect = (r: Rect, [u, v]: readonly [number, number]): [number, number] => [r.x + u * r.w, r.y + v * r.h];
+
+/**
+ * Game: bản đồ riêng đặt tay từng vùng của khu cố định lên hình trên tranh U Ám (pixel tranh vực 1536×1024, 2026-12-22).
+ * Vùng không có ở đây (khu chung "nam-cuong" quanh cờ thế lực) vẫn rải theo khung khu.
+ */
+export const SOLO_ZONE_AT: Partial<Record<RegionId, Record<string, [number, number]>>> = {
+  "nam-cuong": {
+    // thanh-mao-son
+    "tms-ven-trai": [1362, 672], "tms-rung-truc": [1325, 665], "tms-vach-hau": [1300, 640], "tms-loi-vach": [1330, 630],
+    "tms-khe-da": [1362, 640], "tms-ham-ngam": [1345, 610], "tms-thach-lam": [1305, 588], "tms-suon-gio": [1385, 628],
+    "tms-dinh-nui": [1408, 620], "tms-thac-nuoc": [1380, 655], "tms-doc-lien-minh": [1415, 662], "tms-lang-coc": [1450, 645],
+    "tms-dong-ngo-cong": [1475, 628],
+    // thuong-gia-thanh
+    "tgt-cong-thanh": [760, 556], "tgt-pho-doc": [725, 564], "tgt-ngoai-thanh": [690, 556], "tgt-pho-cho": [668, 535],
+    "tgt-cho": [650, 515], "tgt-duong-dau": [790, 562], "tgt-dau-truong": [815, 545], "tgt-dai-lo": [748, 535],
+    "tgt-noi-thanh": [732, 518], "tgt-duong-vuon": [765, 512], "tgt-trang-vien": [785, 498], "tgt-bac-da": [722, 500],
+    "tgt-dinh": [738, 484],
+    // thiet-gia-thanh
+    "tgia-tram": [1345, 292], "tgia-duong-doc": [1302, 281], "tgia-cong": [1265, 272], "tgia-pho-tay": [1222, 270],
+    "tgia-nha-da": [1190, 258], "tgia-duong-thap": [1215, 240], "tgia-tran-ma": [1243, 222], "tgia-pho-dong": [1285, 262],
+    "tgia-thap-thep": [1306, 250], "tgia-duong-phu": [1290, 226], "tgia-phu": [1262, 240],
+    // nghia-thien
+    "nts-nen-lang": [765, 820], "nts-loi-thung": [725, 835], "nts-thung-lung": [675, 830], "nts-song-nui": [660, 800],
+    "nts-dinh": [700, 785], "nts-doc-chien": [800, 830], "nts-chien-truong": [835, 812], "nts-khe-da": [820, 785],
+    "nts-hem-thac": [790, 765], "nts-vach-thac": [752, 768],
+    // tam-xoa
+    "tx-chan-nui": [828, 370], "tx-son-coc": [860, 352], "tx-phuc-dia": [828, 310], "tx-dam-doc": [815, 405],
+    "tx-hoa-than": [838, 440], "tx-deo-phi-lai": [785, 375], "tx-phi-lai": [742, 370],
+    // thuong-doi
+    "td-thanh-ngoai": [860, 540], "td-quan-dao": [918, 548], "td-tuyet-loi-son": [972, 572], "td-deo-tuyet": [1035, 560],
+    "td-hoang-kim-son": [1218, 470], "td-doc-xuong": [1295, 500], "td-bach-cot-son": [1345, 510],
+  },
+};
+/** Toạ độ Ngũ Vực của một vùng trong khu `area` với người chơi `c` (bản đồ riêng: lấy chỗ đặt tay nếu có) */
+export function zoneAt(c: Pick<Character, "regionId" | "factionId">, area: string, id: string): [number, number] {
+  const solo = SOLO_MAP[c.regionId], at = SOLO_ZONE_AT[c.regionId]?.[id];
+  if (solo && at && areaRegion(area, c.regionId) === c.regionId) {
+    const k = solo.art.w / REGION_MAP_W;
+    return [solo.art.x + at[0] * k, solo.art.y + at[1] * k];
+  }
+  return inRect(areaRect(area, c.regionId, c.factionId), ZONE_BY_ID[id].pos);
+}
 
 /** Khu chứa một vùng thám hiểm */
 export const AREA_OF_ZONE: Record<string, string> = Object.fromEntries(

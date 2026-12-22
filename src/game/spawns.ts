@@ -7,7 +7,7 @@
  */
 import { EXPLORE_ZONES, SITE_AREA, ZONE_BY_ID, zonesOf } from "../data/exploreZones";
 import { WORLD_SITES } from "../data/worldSites";
-import { AREA_OF_ZONE, REGION_RECT, SOLO_MAP, areaRect, areaRegion, inRect, siteAt, type Rect } from "../data/worldMap";
+import { AREA_OF_ZONE, REGION_RECT, SOLO_MAP, areaRegion, siteAt, zoneAt, type Rect } from "../data/worldMap";
 import { REGION_MAPS, REGION_MAP_W } from "../data/regionMaps";
 import { GU_GAME, RECIPES } from "../data/guGame";
 import { lootName } from "../data/exploreLoot";
@@ -65,7 +65,7 @@ export function spawnAnchors(region: RegionId): string[] {
 /** Toạ độ chỗ trên tranh của người chơi này (khu nhà chung nằm ở ấn thế lực mình, chỗ khác như nhau với mọi người) */
 function anchorAt(c: Who, id: string): [number, number] {
   const k = AREA_OF_ZONE[id];
-  return k === SITE_AREA ? siteAt(c.regionId, id) : inRect(areaRect(k, c.regionId, c.factionId), ZONE_BY_ID[id].pos);
+  return k === SITE_AREA ? siteAt(c.regionId, id) : zoneAt(c, k, id);
 }
 
 /** Bộ dã Cổ / vật liệu của vực trong khung giờ: bãi vật phẩm rải thưa theo lưới trên cả tranh, chừa lề viền (dã thú không rải ở đây, xem ringBeasts). Cùng hạt giống nên ngoài khu nhà chung

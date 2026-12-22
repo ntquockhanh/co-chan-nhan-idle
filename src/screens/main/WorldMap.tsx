@@ -5,7 +5,7 @@
  */
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { Character, Progress } from "../../game/types";
-import { AREA_FADE, MAX_AREA_ZOOM, REGION_FADE, REGION_GATE_RANK, REGION_RECT, SOLO_GUIDE, SOLO_MAP, WORLD_ART, siteAt, WORLD_H, WORLD_W, areaRegion, inRect } from "../../data/worldMap";
+import { AREA_FADE, MAX_AREA_ZOOM, REGION_FADE, REGION_GATE_RANK, REGION_RECT, SOLO_GUIDE, SOLO_MAP, WORLD_ART, siteAt, WORLD_H, WORLD_W, areaRegion, zoneAt } from "../../data/worldMap";
 import { REGIONS, REGION_IDS, type RegionId } from "../../data/regions";
 import { DANGER_LABEL, ROUTE_AREAS, SITE_AREA, SITE_REGION, ZONE_BY_ID, areaKeyOf, defaultZoneId, zonesOf } from "../../data/exploreZones";
 import { factionById } from "../../data/factions";
@@ -275,7 +275,7 @@ export default function WorldMap({ c, p, onMsg }: Props) {
   const homeRegion = areaRegion(home, c.regionId);
   /** toạ độ Ngũ Vực của một chặng (vùng khu nhà không có trong mạng đường thì lấy theo tranh khu) */
   const nodeAt = (id: string, area: string): [number, number] =>
-    id === VILLAGE_NODE ? villagePos(c) : (graph.nodes.get(id)?.at ?? inRect(areaBox(c, area), ZONE_BY_ID[id].pos));
+    id === VILLAGE_NODE ? villagePos(c) : (graph.nodes.get(id)?.at ?? zoneAt(c, area, id));
   /** vùng trong khu khác (không phải khu đang đứng) bị ẩn trên bản đồ: đường chỉ đỏ đi tới huy hiệu khu đó thay cho vùng */
   const inBadge = (id: string, area: string) => !solo && id !== VILLAGE_NODE && area !== SITE_AREA && area !== p.areaKey;
   const routeNodeAt = (id: string, area: string): [number, number] => {
@@ -902,7 +902,7 @@ export default function WorldMap({ c, p, onMsg }: Props) {
           {p.traps.map((t, i) => {
             const z = ZONE_BY_ID[t.zone];
             if (!z) return null;
-            const [x, y] = S(...(t.area === SITE_AREA ? siteAt(c.regionId, t.zone) : inRect(areaBox(c, t.area), z.pos)));
+            const [x, y] = S(...(t.area === SITE_AREA ? siteAt(c.regionId, t.zone) : zoneAt(c, t.area, t.zone)));
             const ready = now >= t.readyAt;
             const label = `Bẫy ở ${z.name}: ${ready ? "đã chín, gặp thú ở đó sẽ sa bẫy" : `chín sau ${formatDuration((t.readyAt - now) / 1000)}`}`;
             return (
