@@ -6,9 +6,10 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Character, Progress } from "../../game/types";
 import type { BattleResult, EnemyDef, PlayerAction } from "../../combat/battle";
-import { createDodge, fieldFor, FOE_R, HERO_R, HIT_RATE, LOCK_AT, LOW_HP, FOLLOW_CHANCE, STAND_LONG, spitAngles, SPIT_R, STAGGER, STEP, TIME_LIMIT, type Actor, type DodgeSession, type Field } from "../../combat/dodge";
+import { createDodge, DASH_CD, FAR_MULT, GUARD_CD, GUARD_PIERCED, GUARD_TIME, HIDE_CD, HIDE_ESCAPE, HIDE_TIME, PANIC, SCOUT_EARLY, fieldFor, INTERRUPT_CD, LEAD_CD, NEAR, NEAR_MULT, OPEN_MULT, FOE_R, HERO_R, HIT_RATE, LOCK_AT, LOW_HP, FOLLOW_CHANCE, STAND_LONG, spitAngles, SPIT_R, STAGGER, STEP, TIME_LIMIT, type Actor, type DodgeSession, type Field, type Tool } from "../../combat/dodge";
 import { playBattleSfx } from "../../combat/battleSfx";
-import { dangerOf, type Danger } from "../../data/beastTraits";
+import { counterMult, pathTrait, STATUS_LABEL } from "../../data/pathTraits";
+import { beastTrait, dangerOf, type Danger } from "../../data/beastTraits";
 import { BEAST_ART } from "../../data/beastArt";
 import { createFx, type DodgeFx } from "../../art/dodgeFx";
 import { drawMotes, groundOf, paintGround, stripOf, type GroundId } from "../../art/dodgeGround";
@@ -25,10 +26,13 @@ const STICK = 46;        // kéo chừng này điểm ảnh là chạy hết t�
 const HUD_EVERY = 6;     // số khung hình giữa hai lần vẽ lại thanh máu, nút
 const WIN_WAIT_MS = 1300;
 const RED = "196, 40, 28";
-const BEAST_ZOOM = 1.28;  // thú vẽ to hơn cỡ trên bản đồ
+const BEAST_ZOOM = 0.8;   // cỡ thú so với hình trên bản đồ
 const SEE_THROUGH = 0.45; // thú che nhân vật đứng phía sau thì mờ còn chừng này
 const FALL_TIME = 0.6;    // giây thú gục tan dần
 const SLOTS = 6, SLOTS_WIDE = 10, WIDE_PX = 760; // số ô ở hàng nút (kể cả nút Túi): điện thoại, màn hình rộng
+const TOOLS: { kind: Tool; label: string; key: string; hot: string }[] = [ // cụm nút nổi ở góc phải: Cổ di chuyển, phòng thủ, ẩn thân
+  { kind: "an", label: "Ẩn thân", key: "g", hot: "G" }, { kind: "ho", label: "Hộ thể", key: "f", hot: "F" }, { kind: "luot", label: "Lướt", key: " ", hot: "␣" },
+];
 const HEAD_PX = 84, FOOT_PX = 86; // chỗ thanh khí huyết, hàng nút đè lên sân
 const KEYS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], a: [-1, 0], ArrowRight: [1, 0], d: [1, 0], ArrowUp: [0, -1], w: [0, -1], ArrowDown: [0, 1], s: [0, 1] };
 
@@ -77,7 +81,7 @@ function drawTelegraph(g: CanvasRenderingContext2D, f: Actor, time: number) {
 
 interface Scene { d: DodgeSession; fx: DodgeFx; ground: HTMLCanvasElement | null; groundId: GroundId; won: boolean; end: number; shield: boolean; stick: { x: number; y: number } | null; danger: Danger | null }
 function draw(g: CanvasRenderingContext2D, { d, fx, ground, groundId, won, end, shield, stick, danger }: Scene) {
-  const { w, field } = d, h = w.hero, st = stanceOf(w, won, bodyY(w.foes[0]));
+  const { w, field } = d, h = w.hero, st = stanceOf(w, won, bodyY(w.aim));
   if (ground) g.drawImage(ground, 0, 0, field.w, field.h);
   g.save();
   const sh = fx.shake();
@@ -92,6 +96,12 @@ function draw(g: CanvasRenderingContext2D, { d, fx, ground, groundId, won, end, 
     g.setLineDash([16, 12]); g.lineDashOffset = -w.time * 60; g.lineWidth = 2.5; g.beginPath(); g.arc(k.x, k.y, k.r * 0.72, 0, 7); g.stroke(); g.setLineDash([]);
   }
   g.restore();
+  // vòng áp sát quanh con thú: đứng trong vòng thì đánh đau hơn
+  if (!end) {
+    const f = w.foes[0], inside = d.range() === "gan";
+    g.save(); g.setLineDash([10, 14]); g.lineWidth = inside ? 4 : 2.5; g.strokeStyle = inside ? "rgba(255, 212, 94, .9)" : "rgba(255, 240, 205, .38)";
+    g.beginPath(); g.arc(f.x, f.y, NEAR, 0, 7); g.stroke(); g.restore();
+  }
   fx.under(g, h, field);
   // vòng chân: chỗ này chạm vùng đỏ là trúng đòn
   if (!end) for (const f of w.foes) if (f.phase === "lao" || (f.phase === "ngam" && f.t > 0 && (f.attack === "lao" || f.attack === "vo"))) { g.fillStyle = `rgba(${RED}, .22)`; g.strokeStyle = `rgba(${RED}, .9)`; g.lineWidth = 3.5; g.beginPath(); g.arc(f.x, f.y, FOE_R, 0, 7); g.fill(); g.stroke(); } // thân thú lúc lao: hai vòng đụng nhau là trúng
@@ -105,7 +115,7 @@ function draw(g: CanvasRenderingContext2D, { d, fx, ground, groundId, won, end, 
     const wd = art.w * BEAST_ZOOM, ht = (wd * img.naturalHeight) / img.naturalWidth, aim = f.phase === "ngam" && f.t > 0 ? Math.min(1, f.t / f.dur) : 0;
     // lùi lấy đà lúc ngắm, vươn dài lúc lao, thở nhẹ lúc đi
     const sx = f.phase === "lao" ? 1.14 : 1 + aim * 0.08, sy = f.phase === "lao" ? 0.92 : 1 - aim * 0.1 + (f.phase === "di" ? Math.sin(w.time * 5 + f.y) * 0.018 : 0) - fall * 0.35;
-    const hitNow = f === w.foes[0], sway = fx.beast.sway(f, w.time);
+    const hitNow = f === w.aim, sway = fx.beast.sway(f, w.time);
     const bx = f.x - Math.cos(f.ang) * aim * 18 + (aim > LOCK_AT ? Math.sin(w.time * 70) * 2.5 : 0), by = f.y - Math.sin(f.ang) * aim * 18 + FOE_R * 0.6;
     const put = (x: number, y: number, a: number, src: HTMLImageElement | HTMLCanvasElement = img) => { g.save(); g.globalAlpha = a; g.translate(x, y - sway.lift); g.rotate(sway.rot); if (hitNow) { g.rotate(fx.knock()); g.scale(1, 1 - fx.squash() * 0.3); } g.scale(f.face > 0 ? -sx : sx, sy); g.drawImage(src, -wd / 2, -ht, wd, ht); g.restore(); };
     if (danger && !fall) fx.beast.menace(g, f, ht, danger, w.time);
@@ -113,7 +123,7 @@ function draw(g: CanvasRenderingContext2D, { d, fx, ground, groundId, won, end, 
     const hides = h.y < f.y && f.y - h.y < ht && Math.abs(h.x - f.x) < wd / 2 + HERO_R;
     put(bx, by, (hides ? SEE_THROUGH : f.phase === "choang" || w.foeStun > 0 ? 0.7 : 1) * (1 - fall));
     if (fall) { put(bx, by, 0.7 * (1 - fall), whiteOf(img)); return; }
-    if (f === w.foes[0] && fx.foeFlash()) put(bx, by, 0.75, whiteOf(img));
+    if (f === w.aim && fx.foeFlash()) put(bx, by, 0.75, whiteOf(img));
     if (f.phase === "choang" || w.foeStun > 0) {
       for (let i = 0; i < 4; i++) { const a = w.time * 5 + i * 1.57; g.fillStyle = "#ffe38a"; g.beginPath(); g.arc(f.x + Math.cos(a) * 38, by - ht - 6 + Math.sin(a) * 11, 5, 0, 7); g.fill(); }
       text(g, field, "Choáng", f.x, by - ht - 26, 26, "#ffe38a");
@@ -124,6 +134,8 @@ function draw(g: CanvasRenderingContext2D, { d, fx, ground, groundId, won, end, 
     if (!ready(img)) return;
     const z = HERO_H / FRAME_H, wd = img.naturalWidth * z, ht = img.naturalHeight * z, run = st.pose === "chay" || st.pose === "s-chay";
     g.save(); g.translate(st.x, st.y + (run ? Math.abs(Math.sin(w.time * 14)) * -6 : 0)); g.scale(st.face, run || h.cast > 0 ? 1 : 1 + Math.sin(w.time * 3.4) * 0.012); g.translate(0, -HIP); g.rotate(st.lean); g.translate(0, HIP);
+    if (h.dash > 0) for (const n of [3, 2, 1]) { g.globalAlpha = 0.34 - n * 0.08; g.drawImage(img, -wd / 2 - st.face * Math.cos(h.go) * n * 26, -ht - Math.sin(h.go) * n * 26, wd, ht); } // bóng kéo theo lúc lướt
+    g.globalAlpha = w.hide > 0 ? 0.35 : 1;
     g.drawImage(img, -wd / 2, -ht, wd, ht);
     if (h.hurt > 0.24) { g.globalAlpha = 0.6; g.drawImage(whiteOf(img), -wd / 2, -ht, wd, ht); }
     g.restore();
@@ -131,7 +143,7 @@ function draw(g: CanvasRenderingContext2D, { d, fx, ground, groundId, won, end, 
   };
   [...w.foes.map((f) => ({ y: f.y, go: () => foe(f) })), { y: h.y, go: hero }].sort((a, b) => a.y - b.y).forEach((x) => x.go());
   if (shield) fx.dome(g, h, w.time);
-  for (const b of w.shots) if (b.delay <= 0) fx.shot(g, b, st.tip, st.to.x, st.to.y, w.foes[0].y - 30, w.time);
+  for (const b of w.shots) if (b.delay <= 0) fx.shot(g, b, st.tip, st.to.x, st.to.y, w.aim.y - 30, w.time);
   if (!end) for (const k of w.spits) fx.beast.spit(g, k, w.foes[0].id, SPIT_R, w.time);
   if (!end) for (const c of w.circles) if (c.t > 0) fx.beast.falling(g, c, w.foes[0], heightOf(w.foes[0]), w.time);
   drawMotes(g, groundId, field, w.time);
@@ -166,7 +178,8 @@ export default function DodgeBattle({ c, p, enemy, onFinish, onCancel }: { c: Ch
   const canvas = useRef<HTMLCanvasElement>(null);
   const drag = useRef<{ id: number; x: number; y: number; dx: number; dy: number } | null>(null);
   const keys = useRef(new Set<string>());
-  const [state, setState] = useState<"cho" | "danh" | "dung" | "tui">("cho"); // chờ vào trận · đang đánh · tạm dừng · đang mở túi (trận cũng dừng)
+  const dir = useRef({ x: 0, y: 0 }); // hướng đang chạy, để lướt theo
+  const [state, setState] = useState<"cho" | "danh" | "dung" | "tui" | "chu">("cho"); // chờ vào trận · đang đánh · tạm dừng · đang mở túi · đang chọn Cổ chủ công (trận cũng dừng)
   const [food, setFood] = useState<string | null>(null); // món hồi máu đã chọn cho ô nhanh
   const [front, setFront] = useState<string | null>(null); // chiêu / Cổ vừa chọn trong túi, đưa ra hàng nút
   const [, setTick] = useState(0);
@@ -188,9 +201,10 @@ export default function DodgeBattle({ c, p, enemy, onFinish, onCancel }: { c: Ch
       const k = drag.current;
       let x = k ? k.dx / STICK : 0, y = k ? k.dy / STICK : 0;
       for (const q of keys.current) { x += KEYS[q][0]; y += KEYS[q][1]; }
+      dir.current = { x, y };
       for (; acc >= STEP && !d.done(); acc -= STEP) d.step({ x, y });
       if (state === "danh" && !d.done()) fx.beast.watch(d.w, dt, heightOf, danger);
-      if (d.w.cues.length) { const st = stanceOf(d.w, false, bodyY(d.w.foes[0])); for (const cue of d.w.cues) fx.onCue(cue, st, d.w.foes[0]); }
+      if (d.w.cues.length) { const st = stanceOf(d.w, false, bodyY(d.w.aim)); for (const cue of d.w.cues) fx.onCue(cue, st, d.w.aim); }
       d.w.cues.length = 0;
       if (d.done()) {
         if (!end && d.result().outcome === "win") fx.fall(d.w.foes[0].x, d.w.foes[0].y - 30);
@@ -212,7 +226,7 @@ export default function DodgeBattle({ c, p, enemy, onFinish, onCancel }: { c: Ch
       if (ground.current?.key !== key) ground.current = { key, el: paintGround(groundId, F, scale, ready(strip) ? strip : null) };
       g.setTransform(scale, 0, 0, scale, 0, 0);
       const box = el.getBoundingClientRect(), z = F.w / Math.max(1, box.width);
-      draw(g, { d, fx, ground: ground.current.el, groundId, danger, won: d.done() && d.result().outcome === "win", end, shield: d.view().player.shield > 0, stick: k ? { x: (k.x - box.left) * z, y: (k.y - box.top) * z } : null });
+      draw(g, { d, fx, ground: ground.current.el, groundId, danger, won: d.done() && d.result().outcome === "win", end, shield: d.view().player.shield > 0 || d.w.guard > 0, stick: k ? { x: (k.x - box.left) * z, y: (k.y - box.top) * z } : null });
       if (++frame % HUD_EVERY === 0 && state === "danh") setTick((n) => n + 1);
     };
     raf = requestAnimationFrame(loop);
@@ -220,15 +234,20 @@ export default function DodgeBattle({ c, p, enemy, onFinish, onCancel }: { c: Ch
   }, [d, state, fx, groundId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const act = (a: PlayerAction) => { if (state !== "danh" && state !== "tui") return; if (d.act(a) && a.type === "move") playBattleSfx("move"); setTick((n) => n + 1); };
-  type Btn = { key: string; kind: "chieu" | "co" | "do"; label: string; name?: string; sub: string; ok: boolean; cd?: number; cost?: boolean; art?: string; icon?: UiIconName; act: PlayerAction };
-  const moves: Btn[] = [...v.moves].sort((x, y) => Number(y.cat === "cong") - Number(x.cat === "cong") || y.cost - x.cost).map((m) => ({ key: m.id, kind: "chieu", label: m.name, sub: m.cd > 0 ? `chờ ${m.cd}` : `${m.cost}`, cost: m.cd <= 0, cd: m.cd, ok: m.cd <= 1 && v.essence >= m.cost, icon: m.cat === "thu" ? "shield" : "fight", act: { type: "move", id: m.id } }));
+  const useTool = (k: Tool) => { if (state !== "danh") return; if (d.tool(k, dir.current)) playBattleSfx("gu"); setTick((n) => n + 1); };
+  type Btn = { key: string; kind: "chieu" | "co" | "do"; label: string; name?: string; sub: string; ok: boolean; cd?: number; cost?: boolean; cuts?: boolean; art?: string; icon?: UiIconName; act: PlayerAction };
+  const moves: Btn[] = [...v.moves].sort((x, y) => Number(y.cat === "cong") - Number(x.cat === "cong") || y.cost - x.cost).map((m) => ({ key: m.id, kind: "chieu", cuts: m.breaks, label: m.name, sub: m.cd > 0 ? `chờ ${m.cd}` : `${m.cost}`, cost: m.cd <= 0, cd: m.cd, ok: m.cd <= 1 && v.essence >= m.cost, icon: m.cat === "thu" ? "shield" : "fight", act: { type: "move", id: m.id } }));
   const gus: Btn[] = v.gus.filter((g) => g.cat !== "cong").map((g) => ({ key: g.uid, kind: "co", label: g.skill, sub: `${g.cost}`, cost: true, ok: v.essence >= g.cost && g.wearLeft > 0, art: guArtOf(g.defId, g.path), act: { type: "gu", uid: g.uid } }));
   const foods: Btn[] = [...v.items].sort((x, y) => y.heal - x.heal).map((i) => ({ key: i.id, kind: "do", label: i.name, sub: `+${i.heal} · còn ${i.left}`, ok: v.player.hp < v.player.maxHp, art: itemArtOf(i.id), icon: "bag", act: { type: "item", id: i.id } }));
   // ô hồi máu nhanh: món vừa chọn trong túi; chưa chọn thì món nhỏ nhất đủ bù phần máu đã mất, không món nào đủ thì món mạnh nhất
+  // Cổ chủ công: mỗi loại Cổ công kích một lựa chọn; chỉ có một loại thì không cần nút
+  const attackGu = v.gus.filter((g, i, all) => g.cat === "cong" && all.findIndex((x) => x.defId === g.defId) === i), leadId = d.lead(), leadGu = attackGu.find((g) => g.defId === leadId);
+  const foePath = beastTrait(enemy.id).path;
+  const noteOf = (g: (typeof attackGu)[number]) => { const cm = counterMult(g.path, foePath), hit = pathTrait(g.path)?.onHit; return [cm > 1 ? "Khắc" : cm < 1 ? "Bị khắc" : "", hit ? STATUS_LABEL[hit.status] : ""].filter(Boolean).join(" · "); };
   const lack = v.player.maxHp - v.player.hp, healOf = (k: string) => v.items.find((i) => i.id === k)!.heal;
   const quick = foods.find((x) => x.key === food) ?? [...foods].reverse().find((x) => healOf(x.key) >= lack) ?? foods[0];
   // hàng nút luôn vừa màn hình: sát chiêu (chiêu đánh trước, tốn nhiều chân nguyên trước), ít nhất một Cổ khống chế, hồi máu; phần dư nằm trong túi
-  const skills = [...moves, ...gus], base = (window.innerWidth >= WIDE_PX ? SLOTS_WIDE : SLOTS) - (quick ? 1 : 0), more = skills.length > base || foods.length > 1;
+  const skills = [...moves, ...gus], base = (window.innerWidth >= WIDE_PX ? SLOTS_WIDE : SLOTS) - (quick ? 1 : 0) - (attackGu.length > 1 ? 1 : 0), more = skills.length > base || foods.length > 1;
   const cap = base - (more ? 1 : 0), nGu = Math.min(gus.length, Math.max(1, cap - moves.length)), row = [...moves.slice(0, cap - nGu), ...gus.slice(0, nGu)];
   const extra = skills.find((x) => x.key === front && !row.includes(x)); // vừa chọn trong túi: ra thay ô cùng loại cuối cùng
   if (extra) { const i = row.map((x) => x.kind).lastIndexOf(extra.kind); row[i < 0 ? row.length - 1 : i] = extra; }
@@ -238,7 +257,14 @@ export default function DodgeBattle({ c, p, enemy, onFinish, onCancel }: { c: Ch
   const isQueued = (a: PlayerAction) => !!d.queued() && JSON.stringify(d.queued()) === JSON.stringify(a);
   const pickBag = (b: Btn) => { if (!b.ok) return; if (b.kind === "do") setFood(b.key); else setFront(b.key); setState("danh"); act(b.act); };
   const toggleBag = () => setState((s) => (s === "danh" ? "tui" : s === "tui" ? "danh" : s));
-  const live = useRef({ act, buttons, bag, pickBag, toggleBag, more, state }); live.current = { act, buttons, bag, pickBag, toggleBag, more, state };
+  const pickLead = (defId: string) => { d.setLead(defId); setState("danh"); setTick((n) => n + 1); };
+  // có hai loại thì bấm là đổi qua lại; nhiều hơn thì mở bảng chọn (trận dừng)
+  const tapLead = () => {
+    if (state === "chu") { setState("danh"); return; }
+    if (state !== "danh" || done || attackGu.length < 2 || d.w.swap > 0) return;
+    if (attackGu.length === 2) pickLead(attackGu.find((g) => g.defId !== leadId)!.defId); else setState("chu");
+  };
+  const live = useRef({ useTool, act, buttons, bag, pickBag, toggleBag, more, state, tapLead, attackGu, pickLead }); live.current = { useTool, act, buttons, bag, pickBag, toggleBag, more, state, tapLead, attackGu, pickLead };
 
   useEffect(() => {
     const name = (e: KeyboardEvent) => (e.key.length === 1 ? e.key.toLowerCase() : e.key);
@@ -246,8 +272,10 @@ export default function DodgeBattle({ c, p, enemy, onFinish, onCancel }: { c: Ch
       const k = name(e);
       if (KEYS[k]) { keys.current.add(k); e.preventDefault(); }
       else if (e.repeat) return;
-      else if (/^[1-9]$/.test(k)) { const L = live.current, b = (L.state === "tui" ? L.bag : L.buttons)[Number(k) - 1]; if (b?.ok) (L.state === "tui" ? L.pickBag(b) : L.act(b.act)); }
+      else if (/^[1-9]$/.test(k)) { const L = live.current; if (L.state === "chu") { const g = L.attackGu[Number(k) - 1]; if (g) L.pickLead(g.defId); return; } const b = (L.state === "tui" ? L.bag : L.buttons)[Number(k) - 1]; if (b?.ok) (L.state === "tui" ? L.pickBag(b) : L.act(b.act)); }
       else if (k === "0") live.current.act({ type: "escape" });
+      else if (TOOLS.some((t) => t.key === k)) { e.preventDefault(); live.current.useTool(TOOLS.find((t) => t.key === k)!.kind); }
+      else if (k === "q") live.current.tapLead();
       else if (k === "e" && live.current.more) live.current.toggleBag();
     };
     const up = (e: KeyboardEvent) => { keys.current.delete(name(e)); };
@@ -268,7 +296,7 @@ export default function DodgeBattle({ c, p, enemy, onFinish, onCancel }: { c: Ch
     return () => clearTimeout(t);
   }, [done]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const foeSt = statusText(v.enemy.st), mySt = statusText(v.player.st);
+  const foeSt = statusText(v.enemy.st), mySt = [statusText(v.player.st), { gan: `Áp sát: đòn +${Math.round((NEAR_MULT - 1) * 100)}%`, vua: "", xa: `Đứng xa: đòn −${Math.round((1 - FAR_MULT) * 100)}%` }[d.range()]].filter(Boolean).join(" · ");
   return createPortal(
     <div className="modal-backdrop bdark-backdrop dodge-backdrop">
       <div className="modal dodge" role="dialog" aria-label={`Tự né đòn với ${enemy.name}`}>
@@ -292,9 +320,23 @@ export default function DodgeBattle({ c, p, enemy, onFinish, onCancel }: { c: Ch
             onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }} />
           {!done && state === "danh" && <button type="button" className="bskill-mini-btn dodge-pause" onClick={() => setState("dung")}>Dừng</button>}
           {!done && state === "danh" && <button type="button" className={`bskill-mini-btn dodge-flee${isQueued(flee) ? " on" : ""}`} onClick={() => act(flee)}>Bỏ chạy {v.escape}%</button>}
+          {!done && state === "danh" && (
+            <div className="dodge-tools">{TOOLS.map(({ kind, label, hot }) => {
+              const t = d.toolView(kind);
+              return t && (
+                <button key={kind} type="button" className={`dodge-tool${(kind === "ho" ? d.w.guard : kind === "an" ? d.w.hide : 0) > 0 ? " on" : ""}`} disabled={!t.ok} title={`${t.name}: ${t.cost} chân nguyên`} aria-label={`${label} bằng ${t.name}, ${t.cost} chân nguyên`}
+                  onPointerDown={(e) => { if (e.button === 0) useTool(kind); }} onClick={(e) => { if (e.detail === 0) useTool(kind); }}>
+                  <i className="dodge-key">{hot}</i>
+                  <img src={guArtOf(t.defId, t.path)} alt="" draggable={false} />
+                  <b>{label}</b><small className="is-cost">{t.cost}</small>
+                  {t.cd > 0 && <span className="dodge-tool-cd" aria-hidden="true">{Math.ceil(t.cd)}</span>}
+                </button>
+              );
+            })}</div>
+          )}
           {!done && (state === "cho" || state === "dung") && (
             <div className="dodge-cover">
-              <h3>{state === "cho" ? enemy.name : "Tạm dừng"} <HelpTip id="ne-don" vars={{ rate: Math.round((HIT_RATE - 1) * 100), limit: TIME_LIMIT, stand: STAND_LONG, follow: Math.round(FOLLOW_CHANCE * 100), low: Math.round(LOW_HP * 100), stagger: String(STAGGER).replace(".", ",") }} /></h3>
+              <h3>{state === "cho" ? enemy.name : "Tạm dừng"} <HelpTip id="ne-don" vars={{ open: String(OPEN_MULT).replace(".", ","), cutCd: INTERRUPT_CD, leadCd: LEAD_CD, near: Math.round((NEAR_MULT - 1) * 100), far: Math.round((1 - FAR_MULT) * 100), rate: Math.round((HIT_RATE - 1) * 100), limit: TIME_LIMIT, dashCd: String(DASH_CD).replace(".", ","), guardSec: String(GUARD_TIME).replace(".", ","), guardCd: GUARD_CD, pierced: Math.round((1 - GUARD_PIERCED) * 100), hideSec: String(HIDE_TIME).replace(".", ","), hideCd: HIDE_CD, hideEsc: Math.round(HIDE_ESCAPE * 100), early: String(SCOUT_EARLY).replace(".", ","), panic: String(PANIC).replace(".", ","), stand: STAND_LONG, follow: Math.round(FOLLOW_CHANCE * 100), low: Math.round(LOW_HP * 100), stagger: String(STAGGER).replace(".", ",") }} /></h3>
               <p>Kéo trên sân để chạy. Đứng yên thì tự thôi động Cổ.</p>
               <button type="button" className="btn btn-primary" onClick={() => setState("danh")}>{state === "cho" ? "Vào trận" : "Đánh tiếp"}</button>
               {state === "cho" && <button type="button" className="btn btn-sm" onClick={onCancel}>Quay lại</button>}
@@ -303,12 +345,25 @@ export default function DodgeBattle({ c, p, enemy, onFinish, onCancel }: { c: Ch
           {r && (
             <div className="dodge-cover end">
               <h3>{{ win: `Trảm sát ${enemy.name}!`, retreat: "Đã thoát thân an toàn", draw: "Bất phân thắng bại", death: "Thân tử đạo tiêu…" }[r.outcome]}</h3>
-              <p>Né {d.w.dodged} đòn, trúng {d.w.taken} đòn.</p>
+              <p>Né {d.w.dodged} đòn, {d.w.blocked > 0 && `đỡ ${d.w.blocked} đòn, `}trúng {d.w.taken} đòn.</p>
               {!won && <button type="button" className="btn btn-primary" onClick={finish}>Xong</button>}
             </div>
           )}
         </div>
-        {state === "tui" && !done && <div className="dodge-bag-veil" onClick={toggleBag} />}
+        {(state === "tui" || state === "chu") && !done && <div className="dodge-bag-veil" onClick={() => setState("danh")} />}
+        {state === "chu" && !done && (
+          <div className="dodge-bag" role="group" aria-label="Cổ chủ công">
+            <p>Trận đang dừng. Chọn Cổ tự thôi động khi đứng yên.</p>
+            <div className="dodge-bag-grid">{attackGu.map((g, i) => (
+              <button key={g.defId} type="button" className={`dodge-act k-chu${g.defId === leadId ? " on" : ""}`} onClick={() => pickLead(g.defId)}>
+                {i < 9 && <i className="dodge-key">{i + 1}</i>}
+                <img src={guArtOf(g.defId, g.path)} alt="" draggable={false} />
+                <b>{g.skill}</b><small>{g.mods[0]?.text}</small><small className="is-cost" aria-label={`${g.cost} chân nguyên`}>{g.cost}</small>
+                <small className="dodge-note">{noteOf(g)}</small>
+              </button>
+            ))}</div>
+          </div>
+        )}
         {state === "tui" && !done && (
           <div className="dodge-bag" role="group" aria-label="Túi">
             <p>Trận đang dừng. Chọn một món để dùng.</p>
@@ -322,8 +377,17 @@ export default function DodgeBattle({ c, p, enemy, onFinish, onCancel }: { c: Ch
           </div>
         )}
         <div className="dodge-acts">
+          {attackGu.length > 1 && leadGu && (
+            <button type="button" className={`dodge-act k-chu${state === "chu" ? " on" : ""}`} disabled={(state !== "danh" && state !== "chu") || done || d.w.swap > 0} aria-label={`Cổ chủ công: ${leadGu.skill}. Bấm để đổi`} onClick={tapLead}>
+              <i className="dodge-key">Q</i>
+              <img src={guArtOf(leadGu.defId, leadGu.path)} alt="" draggable={false} />
+              <b>{leadGu.skill}</b><small className="is-cost">{leadGu.cost}</small>
+              <span className="dodge-swap" aria-hidden="true">⇄</span>
+              {d.w.swap > 0 && <span className="dodge-cd" aria-hidden="true">{Math.ceil(d.w.swap)}</span>}
+            </button>
+          )}
           {buttons.map((b, i) => (
-            <button key={b.kind === "do" ? "hoi-mau" : b.key} type="button" className={`dodge-act k-${b.kind}${isQueued(b.act) ? " on" : ""}`} disabled={!b.ok || state !== "danh" || done} title={b.name} onClick={() => act(b.act)}>
+            <button key={b.kind === "do" ? "hoi-mau" : b.key} type="button" className={`dodge-act k-${b.kind}${isQueued(b.act) ? " on" : ""}${(b.kind === "co" || b.cuts) && b.ok && d.ready() && d.canCut() ? " cut" : ""}`} disabled={!b.ok || state !== "danh" || done} title={b.name} onClick={() => act(b.act)}>
               <i className="dodge-key">{i + 1}</i>
               {b.art ? <img src={b.art} alt="" draggable={false} /> : <UiIcon name={b.icon!} />}
               <b>{b.label}</b><small className={b.cost ? "is-cost" : undefined} aria-label={b.cost ? `${b.sub} chân nguyên` : undefined}>{b.sub}</small>

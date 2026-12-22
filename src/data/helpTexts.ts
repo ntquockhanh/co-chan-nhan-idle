@@ -17,10 +17,18 @@ export interface HelpText { title: string; body: string[]; canon?: string }
 
 export const HELP = {
   "ne-don": { title: "Tự né đòn", body: [
-    "Kéo trên sân (hoặc phím mũi tên, WASD) để chạy. Đứng yên thì tự thôi động Cổ chiến đấu mạnh nhất còn đủ chân nguyên, mỗi lượt một đòn.",
+    "Kéo trên sân (hoặc phím mũi tên, WASD) để chạy. Đứng yên thì tự thôi động Cổ chủ công, mỗi lượt một đòn; chưa đủ chân nguyên cho nó thì dùng con mạnh nhất còn đủ.",
     "Hết chân nguyên thì chỉ còn quyền cước: phải áp sát thú rồi đứng lại.",
     "Vùng đỏ báo trước đòn của thú: vệt dài là lao hoặc vồ, vòng tròn là đòn giáng xuống, nhiều vệt xòe ra là phun độc. Vòng dưới chân mình đụng vào phần đỏ, viên đạn hay vòng đỏ dưới chân thú đang lao là trúng; phần thân ở trên không tính.",
-    "Thú lao trượt vào rìa sân thì choáng {stagger} giây.",
+    "Thời cơ: thú lao trượt vào rìa sân thì choáng {stagger} giây. Đánh lúc thú choáng thì sát thương ×{open}. Đang chạy thì đòn của lượt đó được giữ lại, dừng chân đúng lúc mới tung ra; sát chiêu cũng nên để dành tới lúc này.",
+    "Lướt: mang Cổ di chuyển đã luyện hóa thì có nút Lướt (phím cách). Lướt theo hướng đang chạy; đứng yên mà bấm thì lướt ngang khỏi vệt đỏ. Chờ {dashCd} giây mới lướt tiếp. Đang lướt mà chạm đòn vẫn trúng.",
+    "Hộ thể: mang Cổ phòng thủ thì có nút Hộ thể (phím F). Bấm sát lúc đòn tới: giữ {guardSec} giây, đỡ trọn một đòn. Thú cao chuyển hơn Cổ thì đánh xuyên, chỉ bớt {pierced}% sát thương. Chờ {guardCd} giây mới bấm lại được.",
+    "Ẩn thân: mang Cổ ẩn thân thì có nút Ẩn thân (phím G). Thú mất dấu {hideSec} giây, không ra đòn mới, bỏ chạy dễ thêm {hideEsc}%. Tự ra tay thì lộ ngay. Chờ {hideCd} giây mới ẩn lại được.",
+    "Ba nút đó không tốn lượt, chỉ tốn chân nguyên và độ bền Cổ. Có Cổ trinh sát thì đòn bất ngờ và cú nối báo đỏ sớm thêm {early} giây, đòn nào sắp có cú nối cũng được báo trước.",
+    "Bầy thú: thủ lĩnh ngã thì cả bầy hoảng loạn {panic} giây (đánh lúc này đau như lúc choáng), vài con bỏ chạy, từ đó chúng lao từng con một.",
+    "Ngắt đòn: bấm Cổ khống chế, hoặc sát chiêu gây choáng / trói chân, đúng lúc thú đang ngắm (nút sáng lên) thì thú mất đòn đó và choáng. Sau {cutCd} giây mới ngắt được lần nữa. Thú vương không bị ngắt, chỉ ra đòn chậm lại.",
+    "Cổ chủ công: có từ hai loại Cổ công kích thì có nút đổi ở đầu hàng nút (phím Q). Đổi không tốn lượt, chờ {leadCd} giây mới đổi tiếp. Con rẻ chân nguyên để đánh lâu, con mạnh để đánh lúc thú choáng, con khắc lưu phái của thú thì đau hơn.",
+    "Khoảng cách: đứng trong vòng nét đứt quanh thú thì đòn của ngươi mạnh thêm {near}%, đứng quá xa thì yếu đi {far}%. Càng gần càng ít thời gian né.",
     "Từ đòn thứ hai, thú ngắm lúc nhanh lúc chậm: nhìn vệt đỏ mà né, đừng đếm nhịp. Khoảng {follow}% đòn lao, vồ, phun có thêm cú thứ hai (hiện chữ Nối đòn), nhắm vào chỗ ngươi đang chạy tới: đổi hướng hoặc dừng lại đúng lúc.",
     "Phun độc có kẽ hở giữa các viên: bước vào kẽ rồi đứng yên. Loạt thứ hai bắn lệch vào giữa kẽ cũ nên phải xem lại vệt. Càng đứng gần kẽ càng hẹp. Đòn giáng thì có thêm một vòng rơi muộn ngay dưới chân.",
     "Từ đòn thứ hai, thú có thể đánh bất ngờ, tên đòn hiện trên đầu nó. Chạy mãi một mạch: đón đầu. Đứng yên quá {stand} giây: vọt sang sườn rồi mới đánh. Khí huyết thú còn dưới {low}%: lao hai cú liền, hoặc phun / giáng khắp phía. Áp sát thú hay phun, hay giáng cũng dễ bị đánh khắp phía.",
@@ -125,6 +133,18 @@ export const HELP = {
     "Truyền thừa chung mở 08:00 và 20:00 mỗi ngày, mỗi đợt 2 giờ. Người phá ải trước lấy phần thưởng chính, người sau chỉ nhận 30% nguyên thạch. Ai phá ải cuối trước thì truyền thừa đóng với mọi người.",
     "Chế độ thử: luôn có đợt mở (mỗi 2 giờ một đợt). Người cùng test phải cùng bật.",
   ] },
+  "danh-luot": { title: "Đánh theo lượt", body: [
+    "Ai chạy tới cuối thanh tốc độ trước thì được ra tay. Tới lượt ta, chọn một Cổ, một sát chiêu, một vật phẩm hoặc bỏ chạy.",
+    "Đủ tâm lực thì làm thêm việc trong cùng lượt, mỗi việc thêm tốn {tam} tâm lực. Mỗi Cổ, mỗi sát chiêu chỉ dùng một lần trong một lượt.",
+    "Trên đầu địch ghi việc nó sắp làm. Đòn nặng đau gấp {nang} lần đòn thường và không ra hai lượt liền; lúc nó thủ thế thì nhận ít hơn {nhe}% sát thương, nên để dành sát chiêu.",
+    "Địch dồn đòn nặng thì trói chân, đóng băng hoặc làm choáng nó: đòn bị ngắt, nó mất lượt và lộ sơ hở. Thẻ nào ngắt được sẽ ghi rõ. Thú vương không mất lượt, chỉ hụt đà còn đòn thường.",
+    "Không có chiêu ngắt thì bấm Thủ thế: lượt địch tới bớt {cut}% sát thương. Đỡ trúng đòn nặng thì địch lộ sơ hở. Đang lộ sơ hở thì nhận thêm {ho}% sát thương tới hết lượt kế của ta.",
+    "Có Cổ trinh sát đã luyện hóa thì thấy thêm sát thương ước tính và việc địch làm lượt sau nữa.",
+    "Thẻ chiêu ghi chân nguyên phải tốn và tác dụng. Số ST là ước tính, chưa trừ phòng thủ của địch; ×3 là đánh ba lần.",
+    "Sát chiêu mạnh hơn nhưng phải hồi vài lượt và có thể hỏng: hỏng thì bị phản phệ, mất khí huyết. Chiêu ghi \"thủ\" vừa che thân vừa có thể gây sát thương.",
+    "Hết chân nguyên thì chỉ còn quyền cước. Tự đánh không ăn đồ hồi khí huyết, cũng không biết thủ thế hay chờ ngắt đòn; gặp thú mạnh thì nên tự bấm.",
+    "Chờ lâu thì bấm 1× để đổi sang 2×, hoặc chạm vào sân để bỏ qua phần diễn.",
+  ], canon: "Cổ điều tra là một nhóm Cổ riêng; sát chiêu có thể bị ngắt giữa chừng. Cách đọc ý định và các con số là của game." },
   party: { title: "Tổ đội", body: [
     `Tiểu tổ ${PARTY_MAX} người là đơn vị tính chiến công khi có lang triều. Ai giết sói người đó nhận công trạng; bảng chiến công cộng điểm cả tổ.`,
     "Thuê Cổ Sư gia tộc (1 ngày): sức chiến đấu bằng một phần người cùng chuyển, giữ một phần công trạng tự kiếm làm tiền công. Theo ta ra thủ làng khi lang triều; có thể tử trận, không hoàn tiền.",
@@ -217,10 +237,15 @@ export const FIRST_SCENES: Record<string, SceneLine[]> = {
     { who: "ke", text: "Bầy thú lớn sinh ra thú vương; trong người nó có dã Cổ cộng sinh." },
     { who: "ke", text: "Phá từng tầng mới tới hang thú vương. Rút lui vẫn giữ được đồ đã nhặt." },
   ],
+  "danh-luot": [
+    { who: "ke", text: "Nhìn chữ trên đầu thú: đó là việc nó sắp làm." },
+    { who: "ke", text: "Đòn nặng thì trói chân để ngắt, hoặc bấm Thủ thế để đỡ." },
+    { who: "ke", text: "Ngắt hay đỡ trúng thì nó lộ sơ hở. Lúc đó hãy tung sát chiêu." },
+  ],
   "ne-don": [
     { who: "ke", text: "Kéo tay trên sân để chạy. Đứng yên thì tự thôi động Cổ." },
     { who: "ke", text: "Vệt đỏ là đường thú sắp lao. Bước ra khỏi đó trước khi nó đậm hẳn." },
-    { who: "ke", text: "Sát chiêu, hồi máu nằm dưới sân. Mở Túi thì trận dừng." },
+    { who: "ke", text: "Đánh lúc thú choáng thì đau hơn hẳn. Áp sát cũng vậy, nhưng khó né." },
   ],
   "di-theo-o": [
     { who: "ke", text: "Chạm ô kề bên để bước, chạm ô xa để xem đường." },

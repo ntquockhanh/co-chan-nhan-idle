@@ -6,14 +6,14 @@ import type { DodgeSession } from "../combat/dodge";
 import { FIGHT_BACK, FIGHT_TIP, type FightPose } from "../data/fightArt";
 import { lookOf, type Look } from "./dodgeFx";
 
-export const HERO_H = 132;            // chiều cao khung dáng chuẩn trên sân
+export const HERO_H = 80;             // chiều cao khung dáng chuẩn trên sân
 export const FRAME_H = 439;           // chiều cao khung ấy trong ảnh
 const PX = HERO_H / FRAME_H;          // một điểm ảnh của dáng = chừng này đơn vị sân
-const SOLE = 14;                      // đế giày nằm dưới tâm chân
+const SOLE = 9;                       // đế giày nằm dưới tâm chân
 const BACK_SLOPE = 0.9;               // thú ở chếch lên dốc hơn mức này thì dùng dáng nhìn từ sau lưng
-const LUNGE = 5;                      // nhoài tới lúc ra đòn: nhỏ thôi, người không được rời khỏi vòng chân (vùng chạm)
+const LUNGE = 3;                      // nhoài tới lúc ra đòn: nhỏ thôi, người không được rời khỏi vòng chân (vùng chạm)
 const LEAN = 0.26, LEAN_BACK = 0.12;   // nghiêng người tối đa theo hướng đòn (rad); dáng sau lưng tay đã chỉ lên sẵn
-export const HIP = 58;                // tâm nghiêng: hông, để thân luôn nằm trên vòng chân
+export const HIP = 35;                // tâm nghiêng: hông, để thân luôn nằm trên vòng chân
 
 /** Thế ra đòn: [đòn thường, đổi qua lại], sát chiêu */
 const STRIKE: Record<Look, [FightPose[], FightPose]> = {
@@ -25,9 +25,9 @@ const AIMED = new Set<FightPose>(["chem", "nhay", "thuong", "nem", "vuot", "dam"
 
 /** `to`: giữa thân con thú, chỗ chiêu nhắm tới */
 export interface Stance { to: { x: number; y: number }; pose: FightPose; face: 1 | -1; lean: number; x: number; y: number; ang: number; tip: { x: number; y: number }; k: number }
-export function stanceOf(w: DodgeSession["w"], won: boolean, bodyY = w.foes[0].y - 30): Stance {
-  const h = w.hero, f = w.foes[0], act = h.cast > 0 ? h.act : null;
-  const dx = f.x - h.x, dy = bodyY - (h.y - 40), ang = Math.atan2(dy, dx), k = act ? 1 - h.cast / act.dur : 0;
+export function stanceOf(w: DodgeSession["w"], won: boolean, bodyY = w.aim.y - 30): Stance {
+  const h = w.hero, f = w.aim, act = h.cast > 0 ? h.act : null;
+  const dx = f.x - h.x, dy = bodyY - (h.y - 24), ang = Math.atan2(dy, dx), k = act ? 1 - h.cast / act.dur : 0;
   const run = h.moving && !(act?.big), sideways = Math.abs(run ? Math.cos(h.go) : dx), up = -(run ? Math.sin(h.go) : dy);
   let pose: FightPose = "thu";
   if (won) pose = "thang";

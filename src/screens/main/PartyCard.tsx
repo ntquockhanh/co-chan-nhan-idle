@@ -15,10 +15,15 @@ import { bundleEmpty, bundleText, giveFromChest, type Bundle } from "../../game/
 import { ITEMS, GU_GAME } from "../../data/guGame";
 import { HelpTip } from "./Help";
 import { lootName } from "../../data/exploreLoot";
+import type { GoodKind } from "../../game/trade";
+import GoodThumb from "./GoodThumb";
+import PartySeats, { type Seat } from "./PartySeats";
 
 export const villageClans = (factionId: string) =>
   villageOf(factionId) === "thanh-mao" ? ["Cổ Nguyệt", "Bạch", "Hùng"] : [FACTIONS.find((f) => f.id === factionId)?.name ?? "Gia tộc"];
 const hoursLeft = (t: number) => `${Math.max(0, Math.ceil((t - Date.now()) / 3600_000))} giờ`;
+
+type Tab = "nguoi" | "kho" | "thue";
 
 /** Tổ đội: lập tổ, xin vào, duyệt, đuổi, chuyển tổ trưởng, rời tổ, thuê Cổ Sư gia tộc */
 export default function PartyCard({ c, p }: { c: Character; p: Progress }) {
@@ -28,6 +33,9 @@ export default function PartyCard({ c, p }: { c: Character; p: Progress }) {
   const [name, setName] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
+  const [tab, setTab] = useState<Tab>("nguoi");
+  const [picked, setPicked] = useState<string | null>(null); // chỗ ngồi đang xem
+  const [sure, setSure] = useState<string | null>(null);     // việc đang chờ bấm lần hai (đuổi, giao tổ, rời tổ)
   const tag = playerTag(c.name);
   const village = villageOf(c.factionId);
   const me: Member = { tag, name: c.name, rank: p.rank, at: Date.now() };
@@ -61,93 +69,120 @@ export default function PartyCard({ c, p }: { c: Character; p: Progress }) {
 
   const leader = party?.leader === tag;
   const cands = hireCandidates(p, villageClans(c.factionId));
-  return (
-    <div className="card party-card">
-      <div className="row-between">
-        <h4>Tổ đội <HelpTip id="party" /></h4>
-        <small className="muted">{store?.kind === "chung" ? "kho chung" : "giả lập trên máy"}</small>
-      </div>
-      {err && <p className="small error">{err}</p>}
-      {party === undefined && <p className="small muted">Đang tải…</p>}
+  /** Việc khó lấy lại: bấm lần đầu hỏi lại, bấm lần hai mới làm */
+  const twice = (key: string, label: string, ask: string, fn: () => Promise<unknown>) => (
+    <button type="button" className={`btn btn-sm${sure === key ? " btn-danger" : ""}`} disabled={busy}
+      onClick={() => { if (sure !== key) { setSure(key); return; } setSure(null); setPicked(null); void run(fn); }}>{sure === key ? ask : label}</button>
+  );
+  const head = (title: string) => (
+    <div className="party-head">
+      <h4>{title} <HelpTip id="party" /></h4>
+      <small className="muted">{store?.kind === "chung" ? "kho chung" : "giả lập trên máy"}</small>
+    </div>
+  );
 
-      {party === null && <>
-        <p className="small muted">Tối đa {PARTY_MAX} người.</p>
-        <div className="row-gap">
-          <input value={name} placeholder="Tên tổ" maxLength={30} onChange={(e) => setName(e.target.value)} aria-label="Tên tổ" />
-          <button className="btn btn-sm btn-primary" disabled={busy || !store} onClick={() => run(() => createParty(store!, me, name, village))}>Lập tổ</button>
-        </div>
-        <h4 className="help-sub">Các tổ trong làng</h4>
-        {list.length === 0 && <p className="small muted">Chưa có tổ nào.</p>}
-        <ul className="inh-list">
-          {list.map((pt) => (
-            <li key={pt.id} className="inh-item row-between">
-              <span><b>{pt.name}</b> <small className="muted">· tổ trưởng {showWho(pt.leader)} · {partySize(pt)}/{PARTY_MAX}</small></span>
-              <button className="btn btn-sm" disabled={busy || partySize(pt) >= PARTY_MAX || pt.requests.some((r) => r.tag === tag)}
-                onClick={() => run(() => requestJoin(store!, pt.id, me))}>
-                {pt.requests.some((r) => r.tag === tag) ? "Đã xin" : "Xin vào"}
-              </button>
-            </li>
-          ))}
+  if (!party) return (
+    <div className="card party-card">
+      {head("Tổ đội")}
+      {err && <p className="small error" role="alert">{err}</p>}
+      {party === undefined ? <p className="small muted">Đang tải…</p> : <>
+        <form className="party-new" onSubmit={(e) => { e.preventDefault(); void run(() => createParty(store!, me, name, village)); }}>
+          <input value={name} placeholder={`Tổ của ${c.name}`} maxLength={30} onChange={(e) => setName(e.target.value)} aria-label="Tên tổ" />
+          <button className="btn btn-primary" disabled={busy || !store}>Lập tổ</button>
+        </form>
+        <h5 className="party-sub">Các tổ trong làng <small>{list.length}</small></h5>
+        {list.length === 0 && <p className="party-none">Chưa có tổ nào. Lập tổ rồi chờ người trong làng xin vào, hoặc thuê Cổ Sư gia tộc.</p>}
+        <ul className="party-rows">
+          {list.map((pt) => {
+            const asked = pt.requests.some((r) => r.tag === tag), n = partySize(pt), full = n >= PARTY_MAX;
+            return (
+              <li key={pt.id}>
+                <div className="party-who">
+                  <b>{pt.name}</b>
+                  <small>♛ {showWho(pt.leader)}</small>
+                  <span className="party-pips" role="img" aria-label={`${n} trên ${PARTY_MAX} người`}>{Array.from({ length: PARTY_MAX }, (_, i) => <i key={i} className={i < n ? "on" : ""} />)}</span>
+                </div>
+                <button className="btn btn-sm" disabled={busy || full || asked} onClick={() => run(() => requestJoin(store!, pt.id, me))}>{asked ? "Đã xin" : full ? "Đã đủ" : "Xin vào"}</button>
+              </li>
+            );
+          })}
         </ul>
       </>}
+    </div>
+  );
 
-      {party && <>
-        <p className="small"><b>{party.name}</b> · {partySize(party)}/{PARTY_MAX} người · thuê {hireCount(party)}/{HIRE_MAX_PER_PARTY}</p>
-        <ul className="inh-list">
-          {party.members.map((m) => (
-            <li key={m.tag} className="inh-item row-between">
-              <span>{party.leader === m.tag ? "♛ " : ""}<b>{m.name}</b> <small className="muted">· {m.rank} chuyển{m.tag === tag ? " · ta" : ""}</small></span>
-              {leader && m.tag !== tag && (
-                <span className="row-gap">
-                  <button className="btn btn-sm" disabled={busy} onClick={() => run(() => transfer(store!, party.id, tag, m.tag))}>Giao tổ trưởng</button>
-                  <button className="btn btn-sm" disabled={busy} onClick={() => run(() => kick(store!, party.id, tag, m.tag))}>Đuổi</button>
-                </span>
-              )}
-            </li>
-          ))}
-          {(party.hires ?? []).filter((h) => h.until > Date.now()).map((h) => (
-            <li key={h.id} className="inh-item row-between">
-              <span><b>{h.name}</b> <small className="muted">· {h.rank} chuyển · thuê bởi {showWho(h.owner)} · còn {hoursLeft(h.until)}</small></span>
-            </li>
-          ))}
-        </ul>
-        {leader && party.requests.length > 0 && <>
-          <h4 className="help-sub">Xin vào tổ</h4>
-          <ul className="inh-list">
+  const hires = (party.hires ?? []).filter((h) => h.until > Date.now());
+  const seats: Seat[] = [
+    ...party.members.map((m) => ({ key: m.tag, name: m.name, rank: m.rank, crown: party.leader === m.tag, me: m.tag === tag })),
+    ...hires.map((h) => ({ key: h.id, name: h.name, rank: h.rank, note: `thuê · ${hoursLeft(h.until)}` })),
+  ];
+  const who = party.members.find((m) => m.tag === picked), hired = hires.find((h) => h.id === picked);
+  const full = partySize(party) >= PARTY_MAX, hireFull = hireCount(party) >= HIRE_MAX_PER_PARTY;
+  const asks = leader ? party.requests.length : 0, chest = !bundleEmpty(party.chest);
+  const TABS: { id: Tab; label: string; dot: boolean; n?: number }[] = [
+    { id: "nguoi", label: "Tổ viên", dot: asks > 0, n: asks || undefined }, { id: "kho", label: "Kho tổ", dot: chest }, { id: "thue", label: "Thuê người", dot: false },
+  ];
+  return (
+    <div className="card party-card">
+      {head(party.name)}
+      <PartySeats seats={seats} size={PARTY_MAX} picked={picked} emptyText="Thuê" onEmpty={() => { setPicked(null); setTab("thue"); }}
+        onPick={(k) => { setSure(null); setPicked(picked === k ? null : k); }} />
+      {(who || hired) && (
+        <div className="party-pick">
+          <p><b>{(who ?? hired)!.name}</b> <small>{(who ?? hired)!.rank} chuyển{hired ? ` · thuê bởi ${showWho(hired.owner)} · còn ${hoursLeft(hired.until)}` : party.leader === who!.tag ? " · tổ trưởng" : " · tổ viên"}</small></p>
+          {leader && who && who.tag !== tag && (
+            <div className="party-btns">
+              {twice(`giao-${who.tag}`, "Giao tổ trưởng", "Bấm lần nữa để giao", () => transfer(store!, party.id, tag, who.tag))}
+              {twice(`duoi-${who.tag}`, "Đuổi khỏi tổ", "Bấm lần nữa để đuổi", () => kick(store!, party.id, tag, who.tag))}
+            </div>
+          )}
+        </div>
+      )}
+      {err && <p className="small error" role="alert">{err}</p>}
+      <div className="segmented party-tabs" role="tablist" aria-label="Mục tổ đội">
+        {TABS.map((t) => (
+          <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={tab === t.id ? "on" : ""} onClick={() => { setTab(t.id); setPicked(null); setSure(null); }}>
+            {t.label}{t.dot && <i className="party-dot">{t.n ?? ""}</i>}
+          </button>
+        ))}
+      </div>
+
+      {tab === "nguoi" && <>
+        {asks > 0 ? <>
+          <h5 className="party-sub">Xin vào tổ</h5>
+          <ul className="party-rows">
             {party.requests.map((r) => (
-              <li key={r.tag} className="inh-item row-between">
-                <span><b>{r.name}</b> <small className="muted">· {r.rank} chuyển</small></span>
-                <span className="row-gap">
-                  <button className="btn btn-sm btn-primary" disabled={busy} onClick={() => run(() => approve(store!, party.id, tag, r.tag))}>Nhận</button>
+              <li key={r.tag}>
+                <div className="party-who"><b>{r.name}</b><small>{r.rank} chuyển</small></div>
+                <div className="party-btns">
                   <button className="btn btn-sm" disabled={busy} onClick={() => run(() => reject(store!, party.id, tag, r.tag))}>Từ chối</button>
-                </span>
+                  <button className="btn btn-sm btn-primary" disabled={busy || full} onClick={() => run(() => approve(store!, party.id, tag, r.tag))}>Nhận</button>
+                </div>
               </li>
             ))}
           </ul>
-        </>}
-        <ChestPanel party={party} leader={leader} busy={busy} onGive={(to, b) => run(() => giveFromChest(store!, party.id, tag, to, b))} />
-        {DEBUG_ENABLED && store && (
-          <button className="btn btn-sm" disabled={busy} onClick={() => run(() => openPartyFight(store, { partyId: party.id, c, p, tag, enemy: ENEMIES.find((e) => e.id === "gau-nui")!, kind: "thu", ref: {}, title: "Trận thử (debug)" }))}>
-            Mở trận thử tổ đội (debug)
-          </button>
-        )}
-        <div className="row-gap">
-          <button className="btn btn-sm" disabled={busy} onClick={() => run(() => leave(store!, party.id, tag))}>Rời tổ{leader && party.members.length > 1 ? " (người vào lâu nhất lên thay)" : ""}</button>
+        </> : <p className="party-none">{leader ? "Chưa ai xin vào. Chạm một tổ viên ở trên để giao tổ hoặc đuổi." : "Tổ trưởng duyệt người xin vào và chia đồ trong kho."}</p>}
+        <div className="party-foot">
+          {twice("roi", "Rời tổ", leader && party.members.length > 1 ? "Rời? Người vào lâu nhất lên thay" : party.members.length > 1 ? "Bấm lần nữa để rời" : "Rời? Tổ sẽ giải tán", () => leave(store!, party.id, tag))}
+          {DEBUG_ENABLED && store && (
+            <button className="btn btn-sm" disabled={busy} onClick={() => run(() => openPartyFight(store, { partyId: party.id, c, p, tag, enemy: ENEMIES.find((e) => e.id === "gau-nui")!, kind: "thu", ref: {}, title: "Trận thử (debug)" }))}>Trận thử (debug)</button>
+          )}
         </div>
+      </>}
 
-        <h4 className="help-sub">Thuê Cổ Sư gia tộc (1 ngày)</h4>
-        <p className="small muted" title="Sức chiến đấu so với người cùng chuyển · phần công trạng tự kiếm giữ làm tiền công">
-          Sức {Math.round(HIRE_POWER * 100)}% · giữ {Math.round(HIRE_MERIT_CUT * 100)}% công trạng
-        </p>
-        <ul className="inh-list">
+      {tab === "kho" && <ChestPanel party={party} leader={leader} busy={busy} onGive={(to, b) => run(() => giveFromChest(store!, party.id, tag, to, b))} />}
+
+      {tab === "thue" && <>
+        <p className="party-none">Theo tổ 1 ngày · sức {Math.round(HIRE_POWER * 100)}% người cùng chuyển · giữ {Math.round(HIRE_MERIT_CUT * 100)}% công trạng · đã thuê {hireCount(party)}/{HIRE_MAX_PER_PARTY}</p>
+        <ul className="party-rows">
           {cands.map((h) => {
-            const owned = p.party.hires.some((x) => x.id === h.id && x.until > Date.now());
+            const owned = p.party.hires.some((x) => x.id === h.id && x.until > Date.now()), price = hirePrice(h.rank), poor = p.nguyenThach < price;
             return (
-              <li key={h.id} className="inh-item row-between">
-                <span><b>{h.name}</b> <small className="muted">· {h.rank} chuyển</small></span>
-                <button className="btn btn-sm" disabled={busy || owned || p.nguyenThach < hirePrice(h.rank) || hireCount(party) >= HIRE_MAX_PER_PARTY || partySize(party) >= PARTY_MAX}
-                  onClick={() => confirmSpend(hirePrice(h.rank), `Thuê ${h.name} một ngày`, () => run(async () => { const apply = await hire(store!, p, party.id, tag, h); updateProgress((_cc, pp) => apply(pp)); }))}>
-                  {owned ? "Đã thuê" : `Thuê · ◆ ${hirePrice(h.rank)}`}
+              <li key={h.id}>
+                <div className="party-who"><b>{h.name}</b><small>{h.rank} chuyển{!owned && poor ? " · thiếu nguyên thạch" : ""}</small></div>
+                <button className="btn btn-sm" disabled={busy || owned || poor || hireFull || full}
+                  onClick={() => confirmSpend(price, `Thuê ${h.name} một ngày`, () => run(async () => { const apply = await hire(store!, p, party.id, tag, h); updateProgress((_cc, pp) => apply(pp)); }))}>
+                  {owned ? "Đã thuê" : hireFull || full ? "Hết chỗ" : `Thuê ◆ ${price}`}
                 </button>
               </li>
             );
@@ -161,37 +196,46 @@ export default function PartyCard({ c, p }: { c: Character; p: Progress }) {
 /** Kho tổ: chiến lợi phẩm trận tổ đội; tổ trưởng chọn món, số lượng, người nhận */
 function ChestPanel({ party, leader, busy, onGive }: { party: Party; leader: boolean; busy: boolean; onGive: (to: string, b: Bundle) => void }) {
   const ch = party.chest;
-  const opts: { key: string; label: string; max: number; make: (n: number) => Bundle }[] = [];
+  const opts: { key: string; label: string; max: number; art?: [GoodKind, string]; make: (n: number) => Bundle }[] = [];
   if (ch?.stones) opts.push({ key: "stones", label: "Nguyên thạch", max: ch.stones, make: (n) => ({ stones: n }) });
-  for (const [k, n] of Object.entries(ch?.items ?? {})) opts.push({ key: `i:${k}`, label: ITEMS[k]?.name ?? k, max: n, make: (x) => ({ items: { [k]: x } }) });
-  for (const [k, n] of Object.entries(ch?.materials ?? {})) opts.push({ key: `m:${k}`, label: lootName(k), max: n, make: (x) => ({ materials: { [k]: x } }) });
+  for (const [k, n] of Object.entries(ch?.items ?? {})) opts.push({ key: `i:${k}`, label: ITEMS[k]?.name ?? k, max: n, art: ["item", k], make: (x) => ({ items: { [k]: x } }) });
+  for (const [k, n] of Object.entries(ch?.materials ?? {})) opts.push({ key: `m:${k}`, label: lootName(k), max: n, art: ["mat", k], make: (x) => ({ materials: { [k]: x } }) });
   const guCount: Record<string, number> = {};
   for (const id of ch?.gu ?? []) guCount[id] = (guCount[id] ?? 0) + 1;
-  for (const [k, n] of Object.entries(guCount)) opts.push({ key: `g:${k}`, label: `dã Cổ ${GU_GAME[k]?.name ?? k}`, max: n, make: (x) => ({ gu: Array(x).fill(k) }) });
+  for (const [k, n] of Object.entries(guCount)) opts.push({ key: `g:${k}`, label: `dã Cổ ${GU_GAME[k]?.name ?? k}`, max: n, art: ["gu", k], make: (x) => ({ gu: Array(x).fill(k) }) });
   const [pick, setPick] = useState("");
   const [to, setTo] = useState("");
   const [qty, setQty] = useState(1);
   const o = opts.find((x) => x.key === pick) ?? opts[0];
-  const who = to || party.members[0]?.tag || "";
+  const who = party.members.find((m) => m.tag === to) ?? party.members[0];
+  const n = o ? Math.min(qty, o.max) : 1;
   const waiting = Object.entries(party.mail ?? {}).filter(([, b]) => !bundleEmpty(b));
-  if (bundleEmpty(ch) && !waiting.length) return null;
   return (
-    <div className="inh-item">
-      <b>Kho tổ</b>
-      <p className="small">{bundleEmpty(ch) ? "Trống." : bundleText(ch!)}</p>
-      {waiting.length > 0 && <p className="small muted">Đã chia, chờ nhận: {waiting.map(([t, b]) => `${showWho(t)} (${bundleText(b)})`).join("; ")}</p>}
-      {leader && o ? (
-        <div className="chest-give">
-          <select aria-label="Món" value={o.key} onChange={(e) => { setPick(e.target.value); setQty(1); }}>
-            {opts.map((x) => <option key={x.key} value={x.key}>{x.label} (còn {x.max})</option>)}
-          </select>
-          <input type="number" aria-label="Số lượng" min={1} max={o.max} value={Math.min(qty, o.max)} style={{ width: 72 }} onChange={(e) => setQty(Math.max(1, Math.floor(Number(e.target.value) || 1)))} />
-          <select aria-label="Người nhận" value={who} onChange={(e) => setTo(e.target.value)}>
-            {party.members.map((m) => <option key={m.tag} value={m.tag}>{m.name}</option>)}
-          </select>
-          <button className="btn btn-sm btn-primary" disabled={busy || !who} onClick={() => onGive(who, o.make(Math.min(qty, o.max)))}>Chia</button>
+    <div className="party-chest">
+      {!opts.length && <p className="party-none">Kho trống. Chiến lợi phẩm trận tổ đội sẽ vào đây.</p>}
+      {opts.length > 0 && (
+        <div className="party-goods" role="group" aria-label="Đồ trong kho">{opts.map((x) => (
+          <button key={x.key} type="button" className={leader && x === o ? "on" : ""} aria-pressed={leader && x === o} disabled={!leader} onClick={() => { setPick(x.key); setQty(1); }}>
+            {x.art ? <GoodThumb kind={x.art[0]} id={x.art[1]} still /> : <span className="party-stone" aria-hidden="true">◆</span>}
+            <b>{x.label}</b><small>×{x.max}</small>
+          </button>
+        ))}</div>
+      )}
+      {leader && o && who && <>
+        <h5 className="party-sub">Chia cho</h5>
+        <div className="party-to" role="group" aria-label="Người nhận">{party.members.map((m) => (
+          <button key={m.tag} type="button" className={m === who ? "on" : ""} aria-pressed={m === who} onClick={() => setTo(m.tag)}>{m.name}</button>
+        ))}</div>
+        <div className="party-qty">
+          <button type="button" className="btn btn-sm" aria-label="Bớt một" disabled={n <= 1} onClick={() => setQty(n - 1)}>−</button>
+          <input type="number" inputMode="numeric" aria-label="Số lượng" min={1} max={o.max} value={n} onChange={(e) => setQty(Math.max(1, Math.floor(Number(e.target.value) || 1)))} />
+          <button type="button" className="btn btn-sm" aria-label="Thêm một" disabled={n >= o.max} onClick={() => setQty(n + 1)}>+</button>
+          <button type="button" className="btn btn-sm" disabled={n >= o.max} onClick={() => setQty(o.max)}>Hết</button>
         </div>
-      ) : !leader && !bundleEmpty(ch) ? <p className="small muted">Tổ trưởng chia đồ trong kho.</p> : null}
+        <button className="btn btn-primary btn-block" disabled={busy} onClick={() => onGive(who.tag, o.make(n))}>Chia {n} {o.label}</button>
+      </>}
+      {!leader && opts.length > 0 && <p className="party-none">Tổ trưởng chia đồ trong kho.</p>}
+      {waiting.length > 0 && <p className="party-none">Đã chia, chờ nhận: {waiting.map(([t, b]) => `${showWho(t)} (${bundleText(b)})`).join("; ")}</p>}
     </div>
   );
 }

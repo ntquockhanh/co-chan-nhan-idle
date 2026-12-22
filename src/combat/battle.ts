@@ -101,7 +101,7 @@ export type BattleEvent =
   /** thi triển sát chiêu; các đòn đánh của nó theo sau dưới dạng "attack" mang tên chiêu */
   | { type: "move"; name: string; fail: boolean; backlash?: number; cost?: number; heal?: number; shield?: number; playerHp: number; who?: string }
   /** trạng thái: choáng mất lượt, sát thương / hồi máu theo lượt (hp = máu sau đó của `target`) */
-  | { type: "status"; text: string; target?: Side; hp?: number }
+  | { type: "status"; text: string; target?: Side; hp?: number; good?: boolean /* điều lợi cho `target`: diễn như vận hộ thể, không phải trúng đòn */ }
   | { type: "end"; winner: "player" | "enemy"; outcome: BattleOutcome; reward: number; essenceUsed: number };
 
 export interface BattleResult {
@@ -235,12 +235,34 @@ function beastUnit(e: EnemyDef, side: Side, hp?: number, petUid?: string): Unit 
   };
 }
 
+// ── Ý định của địch trong trận theo lượt đánh một mình (người chơi chốt 2026-12-23; mọi con số tự đặt) ──
+/** thuong: đòn thường · nang: đòn nặng · thu: thủ thế · ho: vừa bị ngắt đòn nặng, lộ sơ hở và mất lượt */
+export type IntentKind = "thuong" | "nang" | "thu" | "ho";
+/** Tỉ lệ chọn đòn nặng / thủ thế; còn lại là đòn thường. Không ra đòn nặng hai lượt liền, lượt đầu trận luôn là đòn thường */
+export const INTENT_ODDS = { nang: 0.3, thu: 0.15 };
+/** Sát thương lượt đó so với đòn thường */
+export const INTENT_HIT: Record<IntentKind, number> = { thuong: 0.85, nang: 1.7, thu: 0.4, ho: 0 };
+/** Địch thủ thế: chỉ nhận chừng này sát thương */
+export const GUARD_TAKE = 0.6;
+/** Địch lộ sơ hở (bị ngắt hoặc bị đỡ trúng đòn nặng): nhận sát thương nhân lên, tới hết lượt kế của ta */
+export const OPEN_TAKE = 1.5;
+/** Ta thủ thế: bớt chừng này sát thương trong lượt địch kế tiếp; đỡ trúng đòn nặng thì địch lộ sơ hở */
+export const BRACE_CUT = 0.7;
+const rollIntent = (prev: IntentKind, rand: () => number): IntentKind => {
+  const x = rand();
+  if (prev !== "nang" && x < INTENT_ODDS.nang) return "nang";
+  return x >= 1 - INTENT_ODDS.thu ? "thu" : "thuong";
+};
+/** Trạng thái đủ sức ngắt đòn nặng */
+const BREAKS: StatusId[] = ["stun", "slow", "freeze"];
+
 /** Hành động người chơi chọn trong một lượt (chế độ tự thao tác) */
 export type PlayerAction =
   | { type: "auto" }                 // để Cổ Sư tự chọn theo chiến thuật
   | { type: "gu"; uid: string }      // đơn chiêu bằng một Cổ chiến đấu
   | { type: "move"; id: string }     // sát chiêu (công / thủ / hồi phục)
   | { type: "fist" }                 // quyền cước
+  | { type: "brace" }                // thủ thế: đỡ bớt sát thương lượt địch kế tiếp
   | { type: "item"; id: string }     // ăn vật phẩm hồi khí huyết
   | { type: "escape" }               // bỏ chạy
   | { type: "fuse" }                 // tổ đội: Tam Tâm Hợp Hồn
@@ -390,6 +412,23 @@ export function createBattle(c: Character, p: Progress, enemyDef: EnemyDef, rand
   /** Một đòn: né / bạo kích / thủ / áp chế / khắc chế; trúng thì có thể gây hiệu ứng */
   // ── Hiệu ứng sát chiêu kéo dài (né đòn, tăng sức thú nô dịch, tăng sức hợp kích) ──
   let evadeLeft = 0;
+  // ── Ý định: chỉ có khi đánh một mình theo lượt (tổ đội, tự né đòn: không) ──
+  const reads = !link && !live;
+  const scouts = (p.gu ?? []).some((g) => g.refined && defOf(g).util?.scout);
+  let intent: IntentKind = "thuong";
+  let nextIntent: IntentKind = reads ? rollIntent(intent, rand) : "thuong";
+  let braced = false;
+  let shown = false; // ý định này đã hiện trong một lượt của ta: đòn nặng chưa báo thì chưa được đánh (thú nhanh ra tay nhiều lần liền)
+  let openLeft = 0; // địch còn lộ sơ hở trong ngần này lượt của ta
+  const shiftIntent = () => { if (reads) { intent = nextIntent; shown = false; nextIntent = rollIntent(intent, rand); } };
+  /** Khống chế trúng lúc địch dồn đòn nặng thì ngắt đòn; thú vương chỉ hụt đà còn đòn thường */
+  const breakHeavy = (id: StatusId) => {
+    if (intent !== "nang" || !BREAKS.includes(id) || E.hp <= 0) return;
+    intent = E.king ? "thuong" : "ho";
+    if (!E.king) openLeft = 2; // lượt đang đánh và lượt kế
+    events.push({ type: "status", text: E.king ? `${E.name} hụt đà, chỉ còn đòn thường` : `Ngắt đòn nặng: ${E.name} lộ sơ hở`, target: "enemy", hp: E.hp });
+  };
+  let edge = 1; // trận tự né đòn: đánh lúc thú choáng thì nhân sát thương
   const petBuff = { mult: 1, turns: 0 }, teamBuff = { mult: 1, turns: 0 };
   const strike = (att: Unit, tgt: Unit, base: number, o: { skill: string; crit: number; pierce?: number; guRank?: number; path: PathId | null; mult?: number; accuracy?: number; onHit?: OnHit }) => {
     if (evadeLeft > 0 && att.side === "enemy" && tgt.side === "player") {
@@ -401,7 +440,7 @@ export function createBattle(c: Character, p: Progress, enemyDef: EnemyDef, rand
     const h = resolveHit({
       base: base * weakened(att) * buffMult, def: tgt.def * (1 - (tgt.st.defDown?.power ?? 0)), pierce: o.pierce, attackerRank: att.rank, defenderRank: tgt.rank,
       guRank: o.guRank, critChance: o.crit, atkSpeed: att.speed, defSpeed: tgt.speed, accuracy: o.accuracy,
-      dodgeAdd: tgt.dodgeAdd - (tgt.st.freeze?.power ?? 0), mult: (o.mult ?? 1) * counterMult(o.path, tgt.path),
+      dodgeAdd: tgt.dodgeAdd - (tgt.st.freeze?.power ?? 0), mult: (o.mult ?? 1) * counterMult(o.path, tgt.path) * (tgt === E ? edge * (openLeft > 0 ? OPEN_TAKE : intent === "thu" ? GUARD_TAKE : 1) : 1) * (braced && tgt === P ? 1 - BRACE_CUT : 1),
       attackerKing: att.king, defenderKing: tgt.king,
     }, rand);
     let dmg = h.damage;
@@ -415,6 +454,7 @@ export function createBattle(c: Character, p: Progress, enemyDef: EnemyDef, rand
       who: link ? P.name : undefined, // tổ đội: Cổ Sư của đòn này (người đánh, chủ thú, hoặc người bị đánh)
     });
     checkPack(tgt);
+    if (status && tgt === E && att !== E) breakHeavy(o.onHit!.status);
   };
 
   /** Đòn của người chơi bằng Cổ `g` (hoặc quyền cước) */
@@ -448,6 +488,29 @@ export function createBattle(c: Character, p: Progress, enemyDef: EnemyDef, rand
 
   /** Uy lực Cổ hạch tâm của sát chiêu: Cổ công kích dùng uy lực của nó, Cổ khác dùng mức theo chuyển */
   const corePower = (g: GuInstance) => { const cb = defOf(g).combat; return cb && cb.power > 0 ? cb.power : MOVE_CORE_POWER[defOf(g).rank] ?? 1; };
+  /** Tác dụng ghi trên thẻ sát chiêu; sát thương ước tính cùng cách với thẻ Cổ (chưa trừ phòng thủ địch) */
+  const moveMods = (m: Armed): { text: string; tone: "plus" | "minus" }[] => {
+    const e = m.def.effect, core = m.parts[0], path = defOf(core).path;
+    const mods: { text: string; tone: "plus" | "minus" }[] = [];
+    const add = (text: string) => mods.push({ text, tone: "plus" });
+    if (e.hits > 0 && e.power > 0) {
+      const each = Math.max(1, Math.round(guBase(core) * corePower(core) * effectiveness(core) * e.power * profPower(m.prof) * realmMult(p, path) * counterMult(path, E.path)));
+      add(`~${each}${e.hits > 1 ? `×${e.hits}` : ""} ST`);
+    }
+    if (e.shield) add(`+${Math.round(P.maxHp * e.shield)} Hộ thể`);
+    if (e.heal) add(`+${Math.round(P.maxHp * e.heal)} Khí huyết`);
+    if (e.stun) add(`Choáng ${e.stun} lượt`);
+    if (e.slow) add(`Chậm ${e.slow} lượt`);
+    if (e.crit) add(`+${Math.round(e.crit * 100)}% Bạo`);
+    if (e.defPierce) add(`Xuyên ${Math.round(e.defPierce * 100)}% thủ`);
+    if (e.evade) add(`Né ${e.evade} đòn`);
+    if (e.costCut) add(`−${Math.round(e.costCut.ratio * 100)}% CN ${e.costCut.casts} chiêu tới`);
+    if (e.petBuff) add(`Thú +${Math.round((e.petBuff.mult - 1) * 100)}% ST ${e.petBuff.turns} lượt`);
+    if (e.teamBuff) add(`Ta +${Math.round((e.teamBuff.mult - 1) * 100)}% ST ${e.teamBuff.turns} lượt`);
+    if (e.flee) add("Thoát chắc chắn");
+    if (e.overuseHp) mods.push({ text: `Dùng lại: −${Math.round(e.overuseHp * 100)}% khí huyết`, tone: "minus" });
+    return mods;
+  };
   const castCount: Record<string, number> = {};
   const castMove = (mv: Armed) => {
     const d = mv.def;
@@ -489,6 +552,7 @@ export function createBattle(c: Character, p: Progress, enemyDef: EnemyDef, rand
     for (let h = 0; h < e.hits && E.hp > 0; h++) playerHit(base, d.name, core, { crit: e.crit, pierce: e.defPierce });
     if (e.stun) E.st.stun = { turns: Math.max(e.stun, E.st.stun?.turns ?? 0), power: 0, src: 0 };
     if (e.slow) E.st.slow = { turns: Math.max(e.slow, E.st.slow?.turns ?? 0), power: 1 - SLOW_MULT, src: 0 };
+    if (e.stun || e.slow) breakHeavy(e.stun ? "stun" : "slow");
     if (e.costCut) { cutLeft = e.costCut.casts; cutRatio = e.costCut.ratio; }
     applyLasting(d);
     if (e.flee && !outcome) {
@@ -505,6 +569,9 @@ export function createBattle(c: Character, p: Progress, enemyDef: EnemyDef, rand
   };
   const usedThisTurn = new Set<string>(); // mỗi con Cổ / sát chiêu chỉ dùng một lần trong một lượt
   const guCost = (g: GuInstance) => cap * defOf(g).combat!.costRatio * essenceCostMult(p, defOf(g).rank);
+  let escapeAdd = 0; // trận tự né đòn: đang ẩn thân thì dễ thoát hơn
+  /** Trận tự né đòn: chân nguyên cho một lần bấm Cổ di chuyển / phòng thủ / ẩn thân (các Cổ này không có đòn đánh riêng) */
+  const toolCost = (g: GuInstance, ratio: number) => cap * ratio * essenceCostMult(p, defOf(g).rank);
   const guUsable = (g: GuInstance) => !usedThisTurn.has(g.uid) && essence >= guCost(g) && wearLeft(g, defOf(g).combat!.wear);
   const useGu = (g: GuInstance) => {
     usedThisTurn.add(g.uid);
@@ -525,6 +592,7 @@ export function createBattle(c: Character, p: Progress, enemyDef: EnemyDef, rand
     if (c.slow) {
       E.st.slow = { turns: Math.max(c.turns, E.st.slow?.turns ?? 0), power: 1 - SLOW_MULT, src: 0 };
       events.push({ type: "status", text: `${name}: ${E.name} bị trói chân ${c.turns} lượt`, target: "enemy", hp: E.hp });
+      breakHeavy("slow");
     }
     if (c.dodge) {
       if (dodgeLeft <= 0) { P.dodgeAdd += c.dodge; dodgeBuff = c.dodge; }
@@ -539,7 +607,7 @@ export function createBattle(c: Character, p: Progress, enemyDef: EnemyDef, rand
     const it = ITEMS[id]; const bm = it.bomb!;
     itemsUsed[id] = (itemsUsed[id] ?? 0) + 1; bombUsed = true;
     strike(P, E, GU_DMG_UNIT * quality * bm.mult, { skill: it.name, path: bm.path, crit: 0, mult: 1 });
-    if (bm.stun && E.hp > 0) E.st.stun = { turns: Math.max(bm.stun, E.st.stun?.turns ?? 0), power: 0, src: 0 };
+    if (bm.stun && E.hp > 0) { E.st.stun = { turns: Math.max(bm.stun, E.st.stun?.turns ?? 0), power: 0, src: 0 }; breakHeavy("stun"); }
   };
   const moveReadyNow = (m: Armed) => m.cd <= 0 && m.parts.every((g) => !usedThisTurn.has(g.uid)) && essence >= cap * m.ratio * (cutLeft > 0 ? 1 - cutRatio : 1)
     && m.parts.every((g) => wearLeft(g, moveWear(m.def, g)))
@@ -579,6 +647,11 @@ export function createBattle(c: Character, p: Progress, enemyDef: EnemyDef, rand
         return;
       }
     }
+    if (a.type === "brace" && reads && !braced) {
+      braced = true;
+      events.push({ type: "status", text: `${P.name} thủ thế, −${Math.round(BRACE_CUT * 100)}% sát thương lượt địch tới`, target: "player", hp: P.hp, good: true });
+      return;
+    }
     if (a.type === "fuse" && sh) {
       const why = sh.tryFuse(myIdx);
       if (!why) return;
@@ -592,7 +665,7 @@ export function createBattle(c: Character, p: Progress, enemyDef: EnemyDef, rand
     if (a.type === "unfuse" && sh && fused()) return sh.unfuse(myIdx);
     if (a.type === "escape" && fused()) return sh!.groupEscape(myIdx);
     if (a.type === "escape") {
-      const chance = escapeChance(P.speed, E.speed);
+      const chance = Math.min(0.95, escapeChance(P.speed, E.speed) + escapeAdd);
       const success = rand() < chance;
       events.push({ type: "escape", success, chance, who: link ? P.name : undefined });
       if (success) outcome = "retreat";
@@ -602,7 +675,7 @@ export function createBattle(c: Character, p: Progress, enemyDef: EnemyDef, rand
   };
 
   const beastHit = (att: Unit, tgt: Unit, mult = 1) =>
-    strike(att, tgt, att.atk * mult, { skill: att.skill, crit: att.crit, path: att.path, accuracy: pathTrait(att.path)?.accuracy, pierce: pathTrait(att.path)?.pierce, onHit: att.onHit });
+    strike(att, tgt, att.atk * mult, { skill: reads && att === E && intent === "nang" ? `${att.skill} (đòn nặng)` : att.skill, crit: att.crit, path: att.path, accuracy: pathTrait(att.path)?.accuracy, pierce: pathTrait(att.path)?.pierce, onHit: att.onHit });
 
   // ── Nhiều việc trong một lượt (tâm lực) ──
   let actionsThisTurn = 0;
@@ -685,11 +758,26 @@ export function createBattle(c: Character, p: Progress, enemyDef: EnemyDef, rand
       if (success) outcome = "retreat";
     }
   };
-  const enemyPhase = () => { const skip = foeStart(); foeAttack(skip); };
+  const enemyPhase = () => {
+    const stunned = foeStart();
+    const broken = intent === "ho";
+    const early = intent === "nang" && !shown && !stunned;
+    if (early) intent = "thuong"; // còn dồn sức: lượt này chỉ đánh thường, đòn nặng để lượt sau
+    if (broken && !stunned && !outcome) events.push({ type: "status", text: `${E.name} chưa gượng lại được, mất lượt`, target: "enemy", hp: E.hp });
+    foeAttack(stunned || broken, true, reads ? INTENT_HIT[intent] : 1);
+    if (braced && intent === "nang" && !stunned && !outcome) {
+      openLeft = 1;
+      events.push({ type: "status", text: `Đỡ được đòn nặng: ${E.name} lộ sơ hở`, target: "enemy", hp: E.hp });
+    }
+    if (early) { intent = "nang"; return; } // thế thủ của ta cũng giữ tới lúc đòn nặng ra
+    braced = false;
+    shiftIntent();
+  };
   const endPlayerPhase = () => {
     if (!outcome && E.hp <= 0) outcome = "win";
     if (petBuff.turns > 0) petBuff.turns--;
     if (teamBuff.turns > 0) teamBuff.turns--;
+    if (openLeft > 0) openLeft--;
     halfTurns++;
   };
   /** Cổ Sư đầy thanh: bắt đầu lượt. true = chờ người chơi chọn */
@@ -703,7 +791,7 @@ export function createBattle(c: Character, p: Progress, enemyDef: EnemyDef, rand
     if (ch) { events.push({ type: "status", text: `${P.name} đang vận ${ch}, chờ đồng đội`, target: "player" }); endPlayerPhase(); return false; }
     for (const m of armed) m.cd--;
     usedThisTurn.clear(); actionsThisTurn = 0;
-    awaiting = true; return true;
+    awaiting = true; shown = true; return true;
   };
   /** Đánh một mình: chạy đồng hồ thanh tốc độ tới khi cần người chơi chọn hoặc trận kết thúc (tổ đội: bên điều phối chạy) */
   const advance = () => {
@@ -778,6 +866,17 @@ export function createBattle(c: Character, p: Progress, enemyDef: EnemyDef, rand
       speed: P.speed,
       foeStart,
       foeAttack,
+      setEdge(m: number) { edge = m; },
+      setEscape(add: number) { escapeAdd = add; },
+      toolCost,
+      toolOk: (g: GuInstance, ratio: number, wear: number) => !outcome && essence >= toolCost(g, ratio) && wearLeft(g, wear),
+      /** Trả chân nguyên và độ bền cho một lần bấm Cổ di chuyển / phòng thủ / ẩn thân; không tốn lượt */
+      useTool(g: GuInstance, ratio: number, wear: number) {
+        const cost = toolCost(g, ratio);
+        essence -= cost; essenceUsed += cost;
+        guWear[g.uid] = (guWear[g.uid] ?? 0) + wear;
+        addXp(defOf(g).path, XP_GU_USE);
+      },
       /** Các đơn vị của người này đang tích thanh tốc độ: Cổ Sư và thú nô dịch còn sống */
       units: (): Unit[] => (outcome ? [] : [P, ...allies.filter((a) => a.hp > 0)]),
       isMaster: (u: Unit) => u === P,
@@ -860,7 +959,12 @@ export function createBattle(c: Character, p: Progress, enemyDef: EnemyDef, rand
 
       return {
         player: { hp: P.hp, maxHp: P.maxHp, shield: P.shield, st: { ...P.st }, effects: playerEffects },
-        enemy: { name: E.name, rank: E.rank, king: !!E.king, hp: E.hp, maxHp: E.maxHp, shield: E.shield, st: { ...E.st }, effects: enemyEffects, path: E.path, skill: E.skill },
+        enemy: { name: E.name, rank: E.rank, king: !!E.king, hp: E.hp, maxHp: E.maxHp, shield: E.shield, st: { ...E.st }, effects: enemyEffects, path: E.path, skill: E.skill,
+          // có Cổ trinh sát: thấy thêm sát thương ước tính và ý định lượt sau nữa
+          intent: reads ? { kind: intent, king: !!E.king, open: openLeft > 0,
+            hit: scouts && INTENT_HIT[intent] > 0 ? resolveHit({ base: E.atk * weakened(E) * INTENT_HIT[intent], def: P.def, pierce: pathTrait(E.path)?.pierce, attackerRank: E.rank, defenderRank: P.rank, critChance: 0, atkSpeed: E.speed, defSpeed: P.speed, dodgeAdd: -1, mult: counterMult(E.path, P.path) * (braced ? 1 - BRACE_CUT : 1), attackerKing: E.king }, () => 0.5).damage : null,
+            next: scouts ? nextIntent : null } : null },
+        brace: reads ? { on: braced, cut: Math.round(BRACE_CUT * 100) } : null,
         allies: allies.map((a) => ({ name: a.name, hp: a.hp, maxHp: a.maxHp, controlled: controlled(a), enemyId: (p.pets ?? []).find((x) => x.uid === a.petUid)?.enemyId ?? "" })),
         tam, tamMax: maxTamLuc(p), bypass: bypassNow(), screen: allies.filter(controlled).length, actions: actionsThisTurn, maxActions, extraCost: TAM_LUC_EXTRA_COST, canExtra: awaiting && actionsThisTurn > 0 && canExtra(),
         essence, cap, events,
@@ -878,20 +982,20 @@ export function createBattle(c: Character, p: Progress, enemyDef: EnemyDef, rand
           else if (cm < 0.995) mods.push({ text: `−${Math.round((1 - cm) * 100)}% Khắc`, tone: "minus" });
           if (rm > 1.005) mods.push({ text: `+${Math.round((rm - 1) * 100)}% Cảnh giới`, tone: "plus" });
           if (cb.crit) mods.push({ text: `+${Math.round(cb.crit * 100)}% Bạo`, tone: "plus" });
-          if (cb.ctrl?.slow) mods.push({ text: `−${Math.round(cb.ctrl.slow * 100)}% Công địch`, tone: "plus" });
+          if (cb.ctrl?.slow) mods.push({ text: `−${Math.round((1 - SLOW_MULT) * 100)}% Công địch`, tone: "plus" });
           if (cb.ctrl?.dodge) mods.push({ text: `+${Math.round(cb.ctrl.dodge * 100)}% Né`, tone: "plus" });
           if (eff < 0.99) mods.push({ text: `−${Math.round((1 - eff) * 100)}% Hiệu quả`, tone: "minus" });
           const cat: "cong" | "thu" | "phu" = cb.ctrl?.dodge ? "thu" : cb.ctrl ? "phu" : "cong";
-          return { uid: g.uid, defId: g.defId, path: def.path, name: def.name, skill: cb.skill, cat, cost: Math.round(guCost(g)), ok: guUsable(g), wearLeft: Math.max(0, g.durability - (guWear[g.uid] ?? 0)), mods };
+          return { breaks: !!cb.ctrl?.slow, uid: g.uid, defId: g.defId, path: def.path, name: def.name, skill: cb.skill, cat, cost: Math.round(guCost(g)), ok: guUsable(g), wearLeft: Math.max(0, g.durability - (guWear[g.uid] ?? 0)), mods };
         }),
         moves: armed.map((m) => {
           const guard = isGuard(m.def);
           const e = m.def.effect;
           const cat: "cong" | "thu" | "phu" = guard || !!e.shield ? "thu" : (e.costCut || !isAttack(m.def)) ? "phu" : "cong";
-          return { id: m.def.id, name: m.def.name, cat, cd: Math.max(0, m.cd), cost: Math.round(cap * m.ratio * (cutLeft > 0 ? 1 - cutRatio : 1)), ok: moveReadyNow(m), guard, fail: Math.round((failChance(m.prof) + m.failAdd) * 100) };
+          return { breaks: !!(e.stun || e.slow), id: m.def.id, name: m.def.name, cat, cd: Math.max(0, m.cd), cost: Math.round(cap * m.ratio * (cutLeft > 0 ? 1 - cutRatio : 1)), ok: moveReadyNow(m), guard, fail: Math.round((failChance(m.prof) + m.failAdd) * 100), mods: moveMods(m) };
         }),
         items: BATTLE_HEAL_ITEMS().filter((i) => itemLeft(i.id) > 0).map((i) => ({ id: i.id, name: i.name, left: itemLeft(i.id), heal: Math.round(P.maxHp * (i.heal ?? 0)) })),
-        escape: Math.round(escapeChance(P.speed, E.speed) * 100),
+        escape: Math.round(Math.min(0.95, escapeChance(P.speed, E.speed) + escapeAdd) * 100),
         // thanh tốc độ: vị trí từng bên trên thanh chung và thứ tự lượt sắp tới
         atb: {
           next: sh ? sh.preview(5) : atbPreview([P, ...allies.filter((a) => a.hp > 0), E], 5).map((u) => ({ name: u.name, side: u.side })),

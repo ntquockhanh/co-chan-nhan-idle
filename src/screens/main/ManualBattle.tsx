@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Character, Progress } from "../../game/types";
-import { createBattle, type BattleEvent, type BattleResult, type BattleSession, type EnemyDef, type PlayerAction } from "../../combat/battle";
+import { BRACE_CUT, GUARD_TAKE, INTENT_HIT, OPEN_TAKE, createBattle, type BattleEvent, type BattleResult, type BattleSession, type EnemyDef, type IntentKind, type PlayerAction } from "../../combat/battle";
 import { PATHS } from "../../data/paths";
 import { RANK_NAMES } from "../../data/gu";
 import { STATUS_LABEL, type StatusId } from "../../data/pathTraits";
@@ -10,6 +10,7 @@ import { GU_GAME } from "../../data/guGame";
 import { guArtOf } from "../../data/guArt";
 import { UiIcon } from "../../art/uiIcons";
 import BattleStage from "./BattleStage";
+import { FirstScene, HelpTip } from "./Help";
 
 export const describe = (ev: BattleEvent, me: string, enemy: string): string | null => {
   if (ev.type === "attack") {
@@ -37,6 +38,14 @@ export function HpBar({ hp, max, shield, color }: { hp: number; max: number; shi
 }
 export const statusText = (st: Partial<Record<StatusId, { turns: number }>>) =>
   Object.entries(st).map(([k, v]) => `${STATUS_LABEL[k as StatusId]} ${v!.turns}`).join(" · ");
+
+/** Ý định của địch: chữ trên sân, và chữ kèm cách đối phó ở bảng địch */
+const INTENT_UI: Record<IntentKind, { icon: string; name: string }> = {
+  thuong: { icon: "⚔", name: "Đòn thường" },
+  nang: { icon: "⚠", name: "Đòn nặng" },
+  thu: { icon: "🛡", name: "Thủ thế" },
+  ho: { icon: "✦", name: "Mất lượt" },
+};
 
 export type BattleView = ReturnType<BattleSession["view"]>;
 
@@ -68,6 +77,8 @@ export function ActionPanel({ v, disabled, onAct, onEnd }: { v: Omit<BattleView,
     ...v.moves.filter((m) => m.ok && matchCat(m.cat) && matchText(m.name)).map((m) => ({ kind: "move" as const, m })),
     ...v.moves.filter((m) => !m.ok && matchCat(m.cat) && matchText(m.name)).map((m) => ({ kind: "move" as const, m })),
   ];
+  /** Địch đang dồn đòn nặng: làm nổi chiêu ngắt được và nút Thủ thế */
+  const heavy = v.enemy.intent?.kind === "nang";
   const activeCards = skillTab === "move" ? moveCards : guCards;
   const moveReady = v.moves.some((m) => m.ok);
   const skillPages = Math.max(1, Math.ceil(activeCards.length / SKILL_PAGE));
@@ -85,7 +96,7 @@ export function ActionPanel({ v, disabled, onAct, onEnd }: { v: Omit<BattleView,
   const shownItems = sortedItems.slice(curItemPage * ITEM_PAGE, (curItemPage + 1) * ITEM_PAGE);
 
   return (
-    <div className="bskill-deck">
+    <div className={`bskill-deck${disabled ? " is-waiting" : ""}`}>
       <div className="bdark-panel-head-row">
         <div className="bskill-head-left">
           <div className="bskill-tabs" role="tablist" aria-label="Nhóm chiêu thức">
@@ -113,14 +124,19 @@ export function ActionPanel({ v, disabled, onAct, onEnd }: { v: Omit<BattleView,
           <button type="button" className="bskill-mini-btn" disabled={disabled} onClick={() => onAct({ type: "auto" })}>
             Tự đánh 1 lượt
           </button>
+          {v.brace && (
+            <button type="button" className={`bskill-mini-btn${heavy && !v.brace.on ? " is-hot" : ""}`} disabled={disabled || v.brace.on} onClick={() => onAct({ type: "brace" })}>
+              {v.brace.on ? "Đang thủ" : "Thủ thế"} (−{v.brace.cut}%)
+            </button>
+          )}
           <button type="button" className="bskill-mini-btn" disabled={disabled} onClick={() => onAct({ type: "escape" })}>
             Bỏ chạy ({v.escape}%)
           </button>
         </div>
       </div>
 
-      {/* Bộ lọc Công kích / Thủ / Phụ trợ + tìm kiếm nhanh tên Cổ / Sát chiêu */}
-      <div className="bskill-filter-row">
+      {/* Bộ lọc + tìm kiếm: chỉ hiện khi có hơn một trang chiêu (+1 = Quyền cước) */}
+      {Math.max(v.gus.length + 1, v.moves.length) > SKILL_PAGE && <div className="bskill-filter-row">
         <div className="bskill-cats" role="group" aria-label="Lọc loại chiêu">
           {SKILL_CATS.map(([id, label]) => (
             <button key={id} type="button" className={`bskill-cat${skillCat === id ? " on" : ""}`}
@@ -137,7 +153,7 @@ export function ActionPanel({ v, disabled, onAct, onEnd }: { v: Omit<BattleView,
             <button type="button" className="bskill-search-x" aria-label="Xóa từ khóa" onClick={() => { setSkillQuery(""); setSkillPage(0); }}>✕</button>
           )}
         </div>
-      </div>
+      </div>}
 
       {v.fuse && (
         <div className="bskill-extra">
@@ -172,7 +188,7 @@ export function ActionPanel({ v, disabled, onAct, onEnd }: { v: Omit<BattleView,
       {v.canExtra && (
         <div className="bskill-extra">
           <span>Tâm lực đủ: làm thêm việc {v.actions + 1}/{v.maxActions} (−{v.extraCost} tâm lực)</span>
-          <button type="button" className="bskill-mini-btn is-primary" onClick={onEnd}>Kết thúc lượt</button>
+          <button type="button" className="bskill-mini-btn is-primary" disabled={disabled} onClick={onEnd}>Kết thúc lượt</button>
         </div>
       )}
 
@@ -197,6 +213,12 @@ export function ActionPanel({ v, disabled, onAct, onEnd }: { v: Omit<BattleView,
                   </div>
                   <div className="bskill-name">{m.name}</div>
                   <div className="bskill-desc">Sát chiêu{m.guard ? " thủ" : ""}{m.fail ? ` · ${m.fail}% hỏng` : ""}</div>
+                  {(m.mods.length > 0 || (heavy && m.breaks)) && (
+                    <div className="bskill-mods">
+                      {heavy && m.breaks && <span className="bmod is-break">Ngắt được</span>}
+                      {m.mods.map((x, i) => <span key={i} className={`bmod ${x.tone}`}>{x.text}</span>)}
+                    </div>
+                  )}
                 </button>
               );
             }
@@ -209,9 +231,10 @@ export function ActionPanel({ v, disabled, onAct, onEnd }: { v: Omit<BattleView,
                     <span className="bskill-cost">{g.cost} CN</span>
                   </div>
                   <div className="bskill-name">{g.skill}</div>
-                  <div className="bskill-desc">{g.name} · bền {Math.round(g.wearLeft)}</div>
-                  {g.mods.length > 0 && (
+                  <div className="bskill-desc">bền {Math.round(g.wearLeft)} · {g.name}</div>
+                  {(g.mods.length > 0 || (heavy && g.breaks)) && (
                     <div className="bskill-mods">
+                      {heavy && g.breaks && <span className="bmod is-break">Ngắt được</span>}
                       {g.mods.map((m, i) => <span key={i} className={`bmod ${m.tone}`}>{m.text}</span>)}
                     </div>
                   )}
@@ -257,6 +280,21 @@ export function ActionPanel({ v, disabled, onAct, onEnd }: { v: Omit<BattleView,
   );
 }
 
+/** Khí huyết hai bên sau khi các đòn trong `events` đã chạm */
+const hpAfter = (hp: { p: number; e: number }, events: BattleEvent[]) => events.reduce((h, ev) => {
+  if (ev.type === "attack") return ev.actor !== "enemy" ? { ...h, e: ev.targetHp } : ev.toAlly ? h : { ...h, p: ev.targetHp };
+  if (ev.type === "move") return { ...h, p: ev.playerHp };
+  if (ev.type === "status" && ev.hp != null) return ev.target === "enemy" ? { ...h, e: ev.hp } : ev.target === "player" ? { ...h, p: ev.hp } : h;
+  return h;
+}, hp);
+/** Khí huyết ta lúc vào trận: thú nhanh hơn thì đã đánh trước khi màn trận mở */
+const hpAtStart = (v: BattleView) => {
+  const first = v.events.find((ev) => ev.type === "attack" && ev.actor === "enemy" && !ev.toAlly);
+  return first?.type === "attack" ? Math.min(v.player.maxHp, first.targetHp + (first.dodged ? 0 : first.damage)) : v.player.hp;
+};
+
+const vn = (n: number) => n.toFixed(1).replace(/\.0$/, "").replace(".", ",");
+
 const AUTO_GAP_MS = 320;
 const AUTO_GAP_FAST_MS = 160;
 
@@ -273,14 +311,25 @@ export default function ManualBattle({ c, p, enemy, onFinish, onCancel, auto = f
   const [logOpen, setLogOpen] = useState(false);
   const logRef = useRef<HTMLDivElement>(null);
   const v = s.view();
+  // Bảng chỉ số chỉ đổi theo đòn đã diễn: giữ bản lúc yên, đòn nào chạm thì trừ khí huyết đòn đó
+  const [landed, setLanded] = useState(0);
+  const [skip, setSkip] = useState(0);
+  const playing = stageBusy || landed < v.events.length;
+  const calm = useRef({ v: { ...v, player: { ...v.player, hp: hpAtStart(v) } }, n: 0 });
+  if (!playing) calm.current = { v, n: v.events.length };
+  const seenHp = hpAfter({ p: calm.current.v.player.hp, e: calm.current.v.enemy.hp }, v.events.slice(calm.current.n, landed));
+  const hud: BattleView = playing
+    ? { ...calm.current.v, essence: v.essence, player: { ...calm.current.v.player, hp: seenHp.p }, enemy: { ...calm.current.v.enemy, hp: seenHp.e } }
+    : v;
+  const it = hud.enemy.intent;
   const act = (a: PlayerAction) => { s.act(a); setTick((n) => n + 1); };
 
   useEffect(() => { logRef.current?.scrollTo({ top: logRef.current.scrollHeight }); });
   useEffect(() => {
-    if (!autoAll || s.done() || stageBusy) return;
+    if (!autoAll || s.done() || playing) return;
     const t = setTimeout(() => act({ type: "auto" }), fast ? AUTO_GAP_FAST_MS : AUTO_GAP_MS);
     return () => clearTimeout(t);
-  }, [autoAll, stageBusy, fast, v.events.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [autoAll, playing, fast, v.events.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const done = s.done();
   const r = done ? s.result() : null;
@@ -291,12 +340,12 @@ export default function ManualBattle({ c, p, enemy, onFinish, onCancel, auto = f
     onFinish(res);
   };
   useEffect(() => {
-    if (!done || !r || r.outcome !== "win" || stageBusy || finishedRef.current) return;
+    if (!done || !r || r.outcome !== "win" || playing || finishedRef.current) return;
     const t = setTimeout(() => finishOnce(r), fast ? 850 : 1350);
     return () => clearTimeout(t);
-  }, [done, r, stageBusy, fast]); // eslint-disable-line react-hooks/exhaustive-deps
-  const lines = v.events.map((ev) => describe(ev, c.name, v.enemy.name)).filter(Boolean) as string[];
-  const turnNum = Math.max(1, v.events.filter((e) => e.type === "attack" && e.actor === "enemy").length + 1);
+  }, [done, r, playing, fast]); // eslint-disable-line react-hooks/exhaustive-deps
+  const lines = v.events.slice(0, landed).map((ev) => describe(ev, c.name, v.enemy.name)).filter(Boolean) as string[];
+  const turnNum = Math.max(1, v.events.slice(0, landed).filter((e) => e.type === "attack" && e.actor === "enemy").length + 1);
 
   return createPortal(
     <div className="modal-backdrop bdark-backdrop">
@@ -308,14 +357,15 @@ export default function ManualBattle({ c, p, enemy, onFinish, onCancel, auto = f
             <div>
               <div className="bdark-name">
                 <b>CHIẾN ĐẤU</b>
-                <span>— {v.enemy.king ? "♛ " : ""}{v.enemy.name}</span>
+                <span><i>— </i> {v.enemy.king ? "♛ " : ""}{v.enemy.name}</span>
               </div>
               <div className="bdark-sub">
-                Hiệp <b>{turnNum}</b> · {done ? "Trận chiến kết thúc" : autoAll ? "Đang tự động giao chiến…" : `Lượt của ${c.name}`}
+                Hiệp <b>{turnNum}</b> · {done && !playing ? "Trận chiến kết thúc" : playing ? "Đang ra đòn…" : autoAll ? "Đang tự động giao chiến…" : `Lượt của ${c.name}`}
               </div>
             </div>
           </div>
           <div className="bdark-head-btns">
+            <HelpTip id="danh-luot" vars={{ tam: v.extraCost, nang: vn(INTENT_HIT.nang / INTENT_HIT.thuong), nhe: Math.round((1 - GUARD_TAKE) * 100), ho: Math.round((OPEN_TAKE - 1) * 100), cut: Math.round(BRACE_CUT * 100) }} />
             {!done && (
               <button type="button" className={`bskill-mini-btn${fast ? " is-primary" : ""}`} onClick={() => setFast((f) => !f)} title="Chuyển tốc độ diễn chiêu thức">
                 {fast ? "2×" : "1×"}
@@ -349,18 +399,18 @@ export default function ManualBattle({ c, p, enemy, onFinish, onCancel, auto = f
           {/* Thanh tốc độ chung: mọi bên chạy trên một thanh, ai chạm đích (phải) thì tới lượt */}
           <div className="batb" aria-label="Thanh tốc độ">
             <div className="batb-track">
-              {v.atb.track.map((m, i) => (
+              {hud.atb.track.map((m, i) => (
                 <span key={i} className={`batb-mark is-${m.side}${m.mine ? " is-mine" : ""}${m.acting ? " is-acting" : ""}`}
                   style={{ left: `${m.pct * 100}%`, zIndex: m.acting ? 3 : m.side === "enemy" ? 2 : 1 }}
                   title={`${m.name}: ${Math.round(m.pct * 100)}%`}>
-                  {m.side === "player" && m.mine ? "Ta" : m.name.split(" ").slice(-1)[0]}
+                  {m.side === "player" && m.mine ? "Ta" : m.name}
                 </span>
               ))}
               <i className="batb-goal" aria-hidden="true" />
             </div>
             <div className="batb-order" aria-label="Thứ tự lượt sắp tới">
               <span>Lượt tới:</span>
-              {v.atb.next.map((x, i) => <i key={i} className={`batb-pill is-${x.side}`}>{x.side === "player" && x.name === c.name ? "Ta" : x.name}</i>)}
+              {hud.atb.next.map((x, i) => <i key={i} className={`batb-pill is-${x.side}`}>{x.side === "player" && x.name === c.name ? "Ta" : x.name}</i>)}
             </div>
           </div>
           <div className="bdark-hud">
@@ -372,25 +422,25 @@ export default function ManualBattle({ c, p, enemy, onFinish, onCancel, auto = f
                   <span className="bdark-rank">{RANK_NAMES[p.rank]}</span>
                 </div>
                 <div className="bdark-chips">
-                  {v.player.shield > 0 && <span className="bdark-chip is-jade">🛡 {Math.round(v.player.shield)}</span>}
-                  {statusText(v.player.st) && <span className="bdark-chip is-warn">{statusText(v.player.st)}</span>}
+                  {hud.player.shield > 0 && <span className="bdark-chip is-jade">🛡 {Math.round(hud.player.shield)}</span>}
+                  {statusText(hud.player.st) && <span className="bdark-chip is-warn">{statusText(hud.player.st)}</span>}
                 </div>
               </div>
               <div className="bdark-bar-row">
-                <div className="bdark-bar-label"><span className="c-hp">Khí Huyết</span><b>{Math.max(0, Math.round(v.player.hp))} / {v.player.maxHp}</b></div>
-                <div className="bdark-bar"><i className="bdark-trail" style={{ width: `${barPct(v.player.hp, v.player.maxHp)}%` }} /><i className="fill-hp" style={{ width: `${barPct(v.player.hp, v.player.maxHp)}%` }} /></div>
+                <div className="bdark-bar-label"><span className="c-hp">Khí Huyết</span><b>{Math.max(0, Math.round(hud.player.hp))} / {hud.player.maxHp}</b></div>
+                <div className="bdark-bar"><i className="bdark-trail" style={{ width: `${barPct(hud.player.hp, hud.player.maxHp)}%` }} /><i className="fill-hp" style={{ width: `${barPct(hud.player.hp, hud.player.maxHp)}%` }} /></div>
               </div>
               <div className="bdark-bar-row">
-                <div className="bdark-bar-label"><span className="c-mp">Chân Nguyên</span><b>{Math.round(v.essence)} / {Math.round(v.cap)}</b></div>
-                <div className="bdark-bar"><i className="fill-mp" style={{ width: `${Math.max(0, Math.min(100, (v.essence / Math.max(v.cap, 1)) * 100))}%` }} /></div>
+                <div className="bdark-bar-label"><span className="c-mp">Chân Nguyên</span><b>{Math.round(hud.essence)} / {Math.round(hud.cap)}</b></div>
+                <div className="bdark-bar"><i className="fill-mp" style={{ width: `${Math.max(0, Math.min(100, (hud.essence / Math.max(hud.cap, 1)) * 100))}%` }} /></div>
               </div>
               <div className="bdark-meta">
-                <span>Tâm lực {Math.round(v.tam)}/{v.tamMax}{v.maxActions > 1 ? ` · ${v.maxActions} việc/lượt` : ""}</span>
-                {v.allies.length > 0 && <span> · Thú hộ vệ {v.screen}</span>}
+                <span>Tâm lực {Math.round(hud.tam)}/{hud.tamMax}{hud.maxActions > 1 ? ` · ${hud.maxActions} việc/lượt` : ""}</span>
+                {hud.allies.length > 0 && <span> · Thú hộ vệ {hud.screen}</span>}
               </div>
-              {v.player.effects.length > 0 && (
+              {hud.player.effects.length > 0 && (
                 <div className="bdark-effects" aria-label="Hiệu ứng hiện tại của nhân vật">
-                  {v.player.effects.map((ef, i) => (
+                  {hud.player.effects.map((ef, i) => (
                     <span key={i} className={`beff is-${ef.kind}`} title={`${ef.kind === "buff" ? "Có lợi" : "Bất lợi"}: ${ef.name} — ${ef.detail}`}>
                       <b>{ef.kind === "buff" ? "▲" : "▼"} {ef.name}</b>
                       <small>{ef.detail}</small>
@@ -404,25 +454,27 @@ export default function ManualBattle({ c, p, enemy, onFinish, onCancel, auto = f
             <div className="bdark-hud-card is-enemy">
               <div className="bdark-hud-top">
                 <div>
-                  <b>{v.enemy.king ? "♛ " : ""}{v.enemy.name}</b>
-                  <span className="bdark-rank is-enemy">Chuyển {v.enemy.rank}{v.enemy.path ? ` · ${PATHS[v.enemy.path].name}` : ""}</span>
+                  <b>{hud.enemy.king ? "♛ " : ""}{hud.enemy.name}</b>
+                  <span className="bdark-rank is-enemy">Chuyển {hud.enemy.rank}{hud.enemy.path ? ` · ${PATHS[hud.enemy.path].name}` : ""}</span>
                 </div>
                 <div className="bdark-chips">
-                  {v.enemy.shield > 0 && <span className="bdark-chip is-armor">🛡 {Math.round(v.enemy.shield)}</span>}
-                  {statusText(v.enemy.st) && <span className="bdark-chip is-warn">{statusText(v.enemy.st)}</span>}
+                  {hud.enemy.shield > 0 && <span className="bdark-chip is-armor">🛡 {Math.round(hud.enemy.shield)}</span>}
+                  {statusText(hud.enemy.st) && <span className="bdark-chip is-warn">{statusText(hud.enemy.st)}</span>}
                 </div>
               </div>
               <div className="bdark-bar-row">
-                <div className="bdark-bar-label"><span className="c-hp">Khí Huyết</span><b>{Math.max(0, Math.round(v.enemy.hp))} / {v.enemy.maxHp}</b></div>
-                <div className="bdark-bar"><i className="bdark-trail" style={{ width: `${barPct(v.enemy.hp, v.enemy.maxHp)}%` }} /><i className="fill-enemy" style={{ width: `${barPct(v.enemy.hp, v.enemy.maxHp)}%` }} /></div>
+                <div className="bdark-bar-label"><span className="c-hp">Khí Huyết</span><b>{Math.max(0, Math.round(hud.enemy.hp))} / {hud.enemy.maxHp}</b></div>
+                <div className="bdark-bar"><i className="bdark-trail" style={{ width: `${barPct(hud.enemy.hp, hud.enemy.maxHp)}%` }} /><i className="fill-enemy" style={{ width: `${barPct(hud.enemy.hp, hud.enemy.maxHp)}%` }} /></div>
               </div>
-              <div className="bdark-intent">
-                <span>Chiêu thức:</span>
-                <b>⚔ {v.enemy.skill}</b>
+              <div className={`bdark-intent${it ? ` is-${it.kind}` : ""}`}>
+                <span>{it ? "Sắp tới:" : "Chiêu thức:"}</span>
+                <b>{it ? `${INTENT_UI[it.kind].icon} ${INTENT_UI[it.kind].name}${it.hit != null ? ` ~${it.hit}` : ""}` : `⚔ ${hud.enemy.skill}`}</b>
               </div>
-              {v.enemy.effects.length > 0 && (
+              {it?.next && <div className="bdark-meta">Lượt sau nữa: {INTENT_UI[it.next].name.toLowerCase()}</div>}
+              {it?.open && <div className="bdark-meta is-open">✦ Lộ sơ hở: nhận +{Math.round((OPEN_TAKE - 1) * 100)}% sát thương</div>}
+              {hud.enemy.effects.length > 0 && (
                 <div className="bdark-effects" aria-label="Hiệu ứng hiện tại của đối thủ">
-                  {v.enemy.effects.map((ef, i) => (
+                  {hud.enemy.effects.map((ef, i) => (
                     <span key={i} className={`beff is-${ef.kind}`} title={`${ef.kind === "buff" ? "Có lợi" : "Bất lợi"}: ${ef.name} — ${ef.detail}`}>
                       <b>{ef.kind === "buff" ? "▲" : "▼"} {ef.name}</b>
                       <small>{ef.detail}</small>
@@ -433,6 +485,7 @@ export default function ManualBattle({ c, p, enemy, onFinish, onCancel, auto = f
             </div>
           </div>
 
+          <div className="bdark-stage-tap" onClick={() => { if (playing) setSkip((n) => n + 1); }}>
           <BattleStage
             c={c}
             enemy={enemy}
@@ -444,14 +497,18 @@ export default function ManualBattle({ c, p, enemy, onFinish, onCancel, auto = f
             enemySt={v.enemy.st}
             enemyPath={v.enemy.path ?? undefined}
             fast={fast}
+            skip={skip}
+            intent={it && { tone: it.kind, text: `${INTENT_UI[it.kind].icon} ${INTENT_UI[it.kind].name}${it.open ? " · sơ hở" : ""}` }}
+            onLanded={setLanded}
             onBusyChange={setStageBusy}
           />
+          </div>
         </div>
 
         {/* Khối dưới toàn chiều rộng: Thôi động Cổ trùng / Kết quả */}
         <div className="bdark-bottom is-single">
           <div className="bdark-panel bdark-skills">
-            {done && r ? (
+            {done && r && !playing ? (
               <div className="bdark-end">
                 <div className={`bdark-end-title o-${r.outcome}`}>
                   {{
@@ -474,19 +531,20 @@ export default function ManualBattle({ c, p, enemy, onFinish, onCancel, auto = f
                   </button>
                 )}
               </div>
-            ) : auto ? (
+            ) : auto || done ? (
               <div className="bdark-end">
-                <p className="bdark-end-sub">Đang tự động giao chiến theo chiến thuật…</p>
-                <button type="button" className="bskill-mini-btn is-primary" onClick={() => { while (!s.done()) s.act({ type: "auto" }); setTick((n) => n + 1); }}>
+                <p className="bdark-end-sub">{done ? "Đòn cuối…" : "Đang tự động giao chiến theo chiến thuật…"}</p>
+                <button type="button" className="bskill-mini-btn is-primary" onClick={() => { while (!s.done()) s.act({ type: "auto" }); setTick((n) => n + 1); setSkip((n) => n + 1); }}>
                   Xem kết quả ngay
                 </button>
               </div>
             ) : (
-              <ActionPanel v={v} disabled={autoAll} onAct={act} onEnd={() => { s.endTurn(); setTick((n) => n + 1); }} />
+              <ActionPanel v={hud} disabled={autoAll || playing} onAct={act} onEnd={() => { s.endTurn(); setTick((n) => n + 1); }} />
             )}
           </div>
         </div>
       </div>
+      {!auto && <FirstScene c={c} p={p} id="danh-luot" />}
     </div>,
     document.body
   );

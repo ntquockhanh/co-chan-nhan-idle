@@ -10,6 +10,7 @@ import {
 import { PARTY_KINDS, type FightInfo } from "../../game/partyKinds";
 import { updateProgress } from "../../game/gameStore";
 import { ActionPanel, HpBar, describe, statusText } from "./ManualBattle";
+import PartySeats from "./PartySeats";
 import { CHAR_ART } from "../../data/charArt";
 import { BEAST_ART } from "../../data/beastArt";
 
@@ -180,15 +181,22 @@ export default function PartyRoom({ store, party, c, p, tag, onFinish }: {
   // ── sảnh chờ ──
   if (room.status === "lobby") return (
     <div className="room-box room-dock" role="region" aria-label="Phòng trận tổ đội">
-      <p className="small"><b>{room.title}</b> · {room.enemy.king ? "♛ " : ""}{room.enemy.name} (chuyển {room.enemy.rank})</p>
-      <p className="small">Trong phòng: {room.seats.map((s) => `${s.tag === room.host ? "♛ " : ""}${s.name} (${s.rank} chuyển)${s.tag === tag ? " · ta" : ""}`).join(", ")}</p>
-      {!seated && joinBlock && <p className="small muted">{joinBlock}</p>}
-      <p className="small muted">Ai vào phòng mới tham chiến; mỗi lượt 30 giây, hết giờ Cổ Sư tự đánh theo chiến thuật. Chiến lợi phẩm về tay tổ trưởng chia.</p>
-      {err && <p className="small error">{err}</p>}
-      <div className="row-gap">
-        {!seated && <button className="btn btn-sm btn-primary" disabled={busy || !!joinBlock} onClick={join}>Vào trận</button>}
-        {isHost && <button className="btn btn-sm btn-primary" disabled={busy} onClick={start}>Bắt đầu ({room.seats.length} người)</button>}
-        {seated && <button className="btn btn-sm" disabled={busy} onClick={() => run(() => leaveRoom(store, id, tag))}>{isHost ? "Hủy phòng" : "Rời phòng"}</button>}
+      <div className="room-top">
+        {BEAST_ART[room.enemy.id] && <img src={BEAST_ART[room.enemy.id].src} alt="" draggable={false} />}
+        <p><small>{room.title}</small><b>{room.enemy.king ? "♛ " : ""}{room.enemy.name}</b><small>Chuyển {room.enemy.rank}</small></p>
+      </div>
+      <PartySeats size={party.members.length} seats={[
+        ...room.seats.map((s) => ({ key: s.tag, name: s.name, rank: s.rank, crown: s.tag === room.host, me: s.tag === tag, note: "đã vào" })),
+        ...party.members.filter((m) => !room.seats.some((s) => s.tag === m.tag)).map((m) => ({ key: m.tag, name: m.name, rank: m.rank, me: m.tag === tag, note: "chưa vào", dim: true })),
+      ]} />
+      <p className="party-none">Chỉ ai vào phòng mới tham chiến. Mỗi lượt 30 giây, hết giờ thì tự đánh. Đồ thắng được về kho tổ.</p>
+      {!seated && joinBlock && <p className="small error">{joinBlock}</p>}
+      {err && <p className="small error" role="alert">{err}</p>}
+      <div className="room-btns">
+        {seated && <button className="btn" disabled={busy} onClick={() => run(() => leaveRoom(store, id, tag))}>{isHost ? "Hủy phòng" : "Rời phòng"}</button>}
+        {!seated && <button className="btn btn-primary" disabled={busy || !!joinBlock} onClick={join}>Vào trận</button>}
+        {isHost && <button className="btn btn-primary" disabled={busy} onClick={start}>Bắt đầu ({room.seats.length} người)</button>}
+        {seated && !isHost && <p className="party-none">Chờ chủ phòng bắt đầu…</p>}
       </div>
     </div>
   );

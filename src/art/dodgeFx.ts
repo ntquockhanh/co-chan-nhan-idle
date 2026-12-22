@@ -215,7 +215,7 @@ export function createFx(calm: boolean) {
       if (c.attack) jolt(3, 0.1);
       flash = 0.16; flashRgb = rgb;
       for (let i = 0; i < 22; i++) { const a = rnd(0, 7), d = rnd(90, 150); bit({ x: hero.x + Math.cos(a) * d, y: hero.y - 40 + Math.sin(a) * d, vx: -Math.cos(a) * d * 3, vy: -Math.sin(a) * d * 3, life: 0.32, r: 5, rgb }); } // linh quang tụ vào người
-      if (c.guard || c.heal) { cast("sen", hero.x, hero.y, 92, 1.1, c.heal ? null : tintOf(c.path)); for (let i = 0; i < 3; i++) rings.push({ x: hero.x, y: hero.y - 8, t: -i * 0.12, life: 0.6, r: 110, w: 7, rgb, flat: 0.4 }); }
+      if (c.guard || c.heal) { cast("sen", hero.x, hero.y, 60, 1.1, c.heal ? null : tintOf(c.path)); for (let i = 0; i < 3; i++) rings.push({ x: hero.x, y: hero.y - 8, t: -i * 0.12, life: 0.6, r: 110, w: 7, rgb, flat: 0.4 }); }
       if (c.heal) heal = 1.3;
     } else if (c.type === "hit") {
       if (c.miss) { cone(c.x, c.y, c.ang, 0.4, 7, 420, { rgb: "230, 225, 210", shape: "tia", life: 0.3, r: 2 }); return; }
@@ -229,13 +229,16 @@ export function createFx(calm: boolean) {
       cone(c.x, c.y, c.ang, 0.7, 16, 420, { rgb: "190, 36, 30", g: 620, life: 0.55, r: 5 }); jet("xuyen", c.x, c.y, c.ang, 170, 0.34, "255, 120, 96", 0.8); // máu và vệt gió văng theo đường thú lao
       if (foePath && lookOf(foePath) !== "quyen") burst(c.x, c.y, foePath, false, 0.9, c.ang); // lưu phái của thú bung lên người trúng đòn
     } else if (c.type === "blocked") {
-      const bx = c.x - Math.cos(c.ang) * 58, by = c.y - Math.sin(c.ang) * 58; // chỗ đòn chạm màn hộ thể
+      const bx = c.x - Math.cos(c.ang) * 35, by = c.y - Math.sin(c.ang) * 35; // chỗ đòn chạm màn hộ thể
       jolt(5, 0.04); rings.push({ x: bx, y: by, t: 0, life: 0.35, r: 84, w: 10, rgb: "150, 240, 214", flat: 0.36, a: c.ang + Math.PI / 2 }); cone(bx, by, c.ang + Math.PI, 0.9, 14, 380, { rgb: "170, 250, 226", shape: "manh", life: 0.5, r: 7 });
     } else if (c.type === "blast") {
       jolt(6, 0.02); scars.push({ x: c.x, y: c.y, r: c.r, t: 0, rgb: foePath === "loi" ? GLOW.set : "210, 180, 130" });
       rings.push({ x: c.x, y: c.y, t: 0, life: 0.45, r: c.r * 1.35, w: 12, rgb: foePath === "loi" ? GLOW.set : "236, 214, 170", flat: 0.6 });
       if (foePath === "loi") strike(c.x, c.y, 420, null);
       else { cast("chan", c.x, c.y, c.r * 1.25, 0.55, null); cone(c.x, c.y, -Math.PI / 2, 1.1, 14, 420, { rgb: "125, 115, 100", shape: "manh", g: 900, life: 0.6, r: 10 }); } // đá vỡ tung
+    } else if (c.type === "cut") { // đòn bị ngắt: vòng sáng nổ quanh thân thú
+      jolt(5, 0.06); for (let i = 0; i < 2; i++) rings.push({ x: c.x, y: c.y - 30, t: -i * 0.08, life: 0.4, r: 120, w: 9, rgb: "150, 240, 214", flat: 0.7 });
+      spray(c.x, c.y - 30, 14, 360, { rgb: "170, 250, 226", shape: "manh", life: 0.45, r: 6 });
     } else { jolt(10, 0.05); spray(c.x, c.y, 16, 280, { rgb: "206, 184, 146", shape: "khoi", life: 0.7, r: 28 }); spray(c.x, c.y, 10, 340, { rgb: "92, 76, 56", shape: "manh", g: 700, life: 0.6, r: 8 }); }
   };
 
@@ -291,11 +294,11 @@ export function createFx(calm: boolean) {
     },
     /** Hộ thể còn thì có màn sáng quanh người */
     dome(g: CanvasRenderingContext2D, hero: { x: number; y: number }, time: number) {
-      const x = hero.x, y = hero.y - 46, rgb = "140, 236, 210";
-      g.save(); g.globalCompositeOperation = "lighter"; glow(g, x, y, 104, rgb, 0.22 + 0.06 * Math.sin(time * 5));
-      g.strokeStyle = `rgba(${rgb}, .75)`; g.lineWidth = 3; g.beginPath(); g.ellipse(x, y, 66, 80, 0, 0, 7); g.stroke();
+      const x = hero.x, y = hero.y - 28, rgb = "140, 236, 210";
+      g.save(); g.globalCompositeOperation = "lighter"; glow(g, x, y, 63, rgb, 0.22 + 0.06 * Math.sin(time * 5));
+      g.strokeStyle = `rgba(${rgb}, .75)`; g.lineWidth = 3; g.beginPath(); g.ellipse(x, y, 40, 49, 0, 0, 7); g.stroke();
       g.lineWidth = 1.5; g.globalAlpha = 0.55;
-      for (let i = 0; i < 3; i++) { g.beginPath(); g.ellipse(x, y, Math.abs(66 * Math.cos(time * 1.3 + i * 1.05)), 80, 0, 0, 7); g.stroke(); }
+      for (let i = 0; i < 3; i++) { g.beginPath(); g.ellipse(x, y, Math.abs(40 * Math.cos(time * 1.3 + i * 1.05)), 49, 0, 0, 7); g.stroke(); }
       g.restore();
     },
 

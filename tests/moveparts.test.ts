@@ -61,6 +61,18 @@ const strong = { ...ENEMIES[0], hp: 1e7, atk: 50 };
   const foeHits = after.filter((e: any) => e.type === "attack" && e.actor === "enemy");
   ok(foeHits.length > 0 && foeHits[0].dodged && foeHits[0].damage === 0, "Khí Cầu Trướng: đòn kế tiếp của địch bị né");
 }
+{ // thẻ sát chiêu ghi đúng tác dụng: số ước tính khớp đòn thật khi địch không có phòng thủ (dao động ±10%)
+  const bare = KILLER_MOVES.filter((d) => !d.party && !d.field).filter((d) => {
+    const v = createBattle(c, mk([d.core, ...d.supports.map((r) => r.gu ?? r.anyOf?.[0]).filter((x): x is string => !!x)], d.id), strong as any, () => 0.5, true).view();
+    return v.moves.some((m) => m.mods.length === 0);
+  }).map((d) => d.name);
+  ok(bare.length === 0, `mọi sát chiêu trong trận đều ghi tác dụng (thiếu: ${bare.join(", ")})`);
+  const b4 = createBattle(c, mk(["borrow-strength-gu", "six-flying-zombie-gu", "earth-chief-zombie-gu"], "luc-ty-thien-cuong-vuong"), { ...strong, rank: 5, def: 0, speed: 1 } as any, () => 0.5, true);
+  const est = Number(b4.view().moves[0].mods[0].text.match(/^~(\d+)/)?.[1]);
+  b4.act({ type: "move", id: "luc-ty-thien-cuong-vuong" } as any);
+  const real = b4.view().events.find((e: any) => e.type === "attack" && e.skill === "Lục Tý Thiên Cương Vương") as any;
+  ok(est > 0 && Math.abs(real.damage / est - 1) <= 0.11, `sát thương ghi trên thẻ khớp đòn thật (${est} / ${real?.damage})`);
+}
 { // Quang Huyễn Bức Dực: bỏ chạy chắc chắn
   const b3 = createBattle(c, mk(["bladewing-blood-bat-gu", "rainbow-light-gu"], "quang-huyen-buc-duc", 3), strong as any, () => 0.99, true);
   b3.act({ type: "move", id: "quang-huyen-buc-duc" } as any);

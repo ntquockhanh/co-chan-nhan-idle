@@ -81,7 +81,7 @@ type Act = { id: number; p: string; e: string; color?: string };
 type VfxItem =
   | { type: "particle"; x: number; y: number; vx: number; vy: number; size: number; color: string; life: number; decay: number }
   | { type: "ring"; x: number; y: number; r: number; maxR: number; color: string; life: number; decay: number }
-  | { type: "blade"; x: number; y: number; tx: number; ty: number; color: string; progress: number; crescent: boolean; hit?: { side: "p" | "e"; crit: boolean } };
+  | { type: "blade"; x: number; y: number; tx: number; ty: number; color: string; progress: number; crescent: boolean; land: () => void; hit?: { side: "p" | "e"; crit: boolean } };
 
 function stageEvent(ev: BattleEvent, id: number, enemyPath?: PathId): {
   act: Act;
@@ -157,6 +157,11 @@ function stageEvent(ev: BattleEvent, id: number, enemyPath?: PathId): {
   }
   if (ev.type === "status") {
     const side = ev.target === "enemy" ? "e" : "p";
+    if (ev.good) {
+      playBattleSfx("shield");
+      act[side] = "cast";
+      return { act, floats: [{ side, text: "Thủ thế", tone: "move" }], vfx: { kind: "shield", side, color: "#10b981" }, pfx: { fx: "divine-shield", side } };
+    }
     act[side] = "hit";
     floats.push({ side, text: ev.text.length > 24 ? ev.text.slice(0, 22) + "…" : ev.text, tone: "info" });
     return { act, floats, vfx: { kind: "burst", side, color: "#a855f7" }, pfx: { fx: "cursed", side } };
@@ -176,6 +181,9 @@ export default function BattleStage({
   enemyPath,
   fast = false,
   onBusyChange,
+  onLanded,
+  skip = 0,
+  intent,
 }: {
   c: Character;
   enemy: EnemyDef;
@@ -190,8 +198,14 @@ export default function BattleStage({
   fast?: boolean;
   /** Báo cho màn chiến đấu biết sân diễn còn đang chạy hiệu ứng hay đã xong */
   onBusyChange?: (busy: boolean) => void;
+  /** Báo số sự kiện đã chạm (đòn bay tới nơi mới tính) để khí huyết tụt đúng lúc trúng đòn */
+  onLanded?: (count: number) => void;
+  /** Tăng lên một là bỏ qua phần diễn còn lại */
+  skip?: number;
+  /** Nhãn ý định trên đầu địch */
+  intent?: { tone: string; text: string } | null;
 }) {
-  const seen = useRef(events.length);
+  const seen = useRef(0); // từ đầu trận: thú ra đòn trước cũng được diễn
   const queue = useRef<BattleEvent[]>([]);
   const nextId = useRef(0);
   const [act, setAct] = useState<Act>({ id: -1, p: "", e: "" });
@@ -399,6 +413,7 @@ export default function BattleStage({
           vfxCtx.restore();
           if (it.progress >= 1) {
             if (it.hit) landHit(it.hit.side, it.hit.crit);
+            it.land();
             for (let k = 0; k < 22; k++) {
               const ang = Math.random() * Math.PI * 2;
               const spd = 1.6 + Math.random() * 5.2;
@@ -438,7 +453,7 @@ export default function BattleStage({
     window.setTimeout(() => stageRef.current?.classList.remove("is-hitstop"), HITSTOP_MS);
   };
 
-  const spawnVfx = (v: NonNullable<ReturnType<typeof stageEvent>["vfx"]>, hit?: ReturnType<typeof stageEvent>["hit"]) => {
+  const spawnVfx = (v: NonNullable<ReturnType<typeof stageEvent>["vfx"]>, hit: ReturnType<typeof stageEvent>["hit"], land: () => void) => {
     const el = vfxRef.current;
     if (!el) return;
     const w = el.width, h = el.height;
@@ -450,7 +465,7 @@ export default function BattleStage({
 
     if (v.kind === "blade") {
       // đường chém bay tới mới chạm: mực bắn / dừng khung lúc tới nơi
-      list.push({ type: "blade", x: px + 24, y: py - 8, tx, ty, color: v.color, progress: 0, crescent: !!v.crescent, hit });
+      list.push({ type: "blade", x: px + 24, y: py - 8, tx, ty, color: v.color, progress: 0, crescent: !!v.crescent, hit, land });
       return;
     }
     if (hit) landHit(hit.side, hit.crit);
@@ -475,6 +490,7 @@ export default function BattleStage({
   };
 
   const timer = useRef(0);
+  const landRef = useRef(() => {});
   useEffect(() => () => clearTimeout(timer.current), []);
   const stageBusy = busy || pending > 0;
   useEffect(() => { onBusyChange?.(stageBusy); }, [stageBusy, onBusyChange]);
@@ -484,8 +500,17 @@ export default function BattleStage({
     const id = nextId.current++;
     const res = stageEvent(ev, id, enemyPath);
     setAct(res.act);
-    setFloats((f) => [...f.slice(-6), ...res.floats.map((x, i) => ({ ...x, id: id * 10 + i }))]);
-    if (res.vfx) spawnVfx(res.vfx, res.hit);
+    const count = seen.current - queue.current.length;
+    let landed = false;
+    const land = () => {
+      if (landed) return;
+      landed = true;
+      setFloats((f) => [...f.slice(-6), ...res.floats.map((x, i) => ({ ...x, id: id * 10 + i }))]);
+      onLanded?.(count);
+    };
+    landRef.current = land;
+    if (res.vfx?.kind !== "blade") land(); // đường chém thì đợi bay tới nơi
+    if (res.vfx) spawnVfx(res.vfx, res.hit, land);
     else if (res.hit) landHit(res.hit.side, res.hit.crit);
     if (res.guCast) {
       setGuCasts((list) => [...list.slice(-2), { key: id, name: res.guCast!.name, src: res.guCast!.src, color: res.guCast!.color }]);
@@ -497,8 +522,19 @@ export default function BattleStage({
       ? BEAT_FAST
       : Math.min(1300, Math.max(BEAT, Math.round(fxSec * 920)));
     const waitMs = fast ? Math.max(360, Math.round(baseMs * 0.55)) : baseMs;
-    timer.current = window.setTimeout(() => setBusy(false), waitMs);
+    timer.current = window.setTimeout(() => { land(); setBusy(false); }, waitMs);
   }, [busy, pending, fast]);
+
+  useEffect(() => {
+    if (!skip) return;
+    clearTimeout(timer.current);
+    queue.current = [];
+    vfxItems.current = [];
+    landRef.current(); // đòn đang bay: coi như đã chạm, lần báo sau khỏi kéo số đếm lùi
+    onLanded?.(seen.current);
+    setAct({ id: nextId.current++, p: "", e: "" });
+    setBusy(false);
+  }, [skip]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const end = !pending && !busy && outcome ? outcome : "";
   useEffect(() => {
@@ -534,6 +570,7 @@ export default function BattleStage({
       <canvas ref={vfxRef} className="bstage-vfx" />
       <div className="bstage-mist" />
       {!end && <div className="bstage-vs">ĐẤU</div>}
+      {!outcome && intent && <span className={`bstage-intent is-${intent.tone}`}>{intent.text}</span>}
 
       <div className={`bfig bfig-p ${pEnd ? `end-${pEnd}` : ""}`} style={{ ["--frame" as string]: String(FIGHT_FRAME) }}>
         {playerShield > 0 && <span className="bfig-aura is-jade" />}

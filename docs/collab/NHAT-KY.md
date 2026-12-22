@@ -691,3 +691,26 @@ Mẫu: `- 2026-12-08 [A] …`
   - Chuyển cảnh chỉ chờ ảnh đang thấy, tối đa 0,9 giây (`VEIL_MAX_MS`, trước 2,2). Lúc ảnh đã có sẵn thì vẫn 0,5–0,75 giây như cũ. Đo bằng khung trình duyệt đang ẩn sẽ ra số sai (chỉ vài khung hình mỗi giây).
   - Thanh trên (`MainScreen.tsx`, `styles.css`, dưới 1200px, trừ Thám hiểm): còn hai hàng — tên, việc đang làm, trọng thương, túi, nguyên thạch; rồi bốn chỉ số.
   - Chữ: bỏ "idle" ở tên trang và màn tiêu đề; thời gian luyện hóa bản mệnh theo tư chất; mô tả Tiểu Quang Cổ khớp luật Cổ bị động (`moonBoost` hiện không nơi nào dùng).
+- 2026-12-22 [A] Trận Tự né đòn thêm chiến thuật (người chơi chốt A + B, rồi thêm C). Không đổi save.
+  - Thời cơ: `OPEN_MULT` 1,5, `INTERRUPT_CD` 6, `KING_DELAY` 0,5. Khoảng cách: `NEAR` 190 / `NEAR_MULT` 1,25, `FAR` 420 / `FAR_MULT` 0,8 (chỉ đòn của người, thú nô dịch không tính). `battle.ts` thêm `party.setEdge(m)`: nhân sát thương đánh vào địch, chỉ `dodge.ts` dùng.
+  - Cổ chủ công: `setLead(defId)`, `LEAD_CD` 2; nút đầu hàng (phím Q) chỉ hiện khi có từ hai loại Cổ công kích. Hai loại: bấm là đổi; nhiều hơn: mở bảng, trận dừng.
+  - Bầy: con nào choáng thì chiêu bay vào con đó (`w.aim`).
+  - Thu nhỏ hai nấc, còn khoảng 61% cỡ đầu (người chơi yêu cầu hai lần): `HERO_R` 26 → 16, `FOE_R` 52 → 32, `HERO_H` 132 → 80, `BEAST_ZOOM` 1,28 → 0,8.
+  - `npm run sim -- ne` thêm cột "tính toán" (bot áp sát và ngắt đòn).
+- 2026-12-22 [A] Đánh theo lượt: sửa năm lỗi sau lượt chơi thử (người chơi yêu cầu). Không đổi save, không đổi số cân bằng.
+  - Điện thoại: màn trận phủ kín màn hình, hai bảng chỉ số nằm ngang, sân diễn co trước nên thẻ chiêu luôn bấm được; màn thấp thì lưới thẻ tự cuộn. Hàng vật phẩm hết đè lên thẻ (cả máy tính). Ô lọc và tìm chỉ hiện khi có hơn một trang chiêu; điện thoại bỏ ô tìm.
+  - `BattleStage.tsx`: `onLanded` báo đòn đã chạm, `ManualBattle.tsx` giữ bảng chỉ số cũ rồi trừ khí huyết theo từng đòn; nút khóa tới khi diễn xong; chạm sân thì bỏ qua phần diễn (`skip`). Thú nhanh hơn đánh trước thì đòn đó nay cũng được diễn.
+  - `battle.ts`: thẻ sát chiêu có `mods` (`moveMods`): sát thương ước tính, hộ thể, hồi máu, choáng… Test đối chiếu với đòn thật trong `moveparts.test.ts`.
+  - Hướng dẫn `danh-luot` (nút "?").
+- 2026-12-23 [A] Đánh theo lượt thêm ý định của địch và ngắt đòn (người chơi yêu cầu A + B). Không đổi save. Chỉ đánh một mình theo lượt (kể cả tự đánh, `simulateBattle`); tổ đội và Tự né đòn không đổi.
+  - `battle.ts`: `INTENT_ODDS` đòn nặng 0,3 / thủ thế 0,15; `INTENT_HIT` thường 0,85, nặng 1,7, thủ 0,4; `GUARD_TAKE` 0,6; `OPEN_TAKE` 1,5; `BRACE_CUT` 0,7. Số tự đặt, chờ chốt. Đòn nặng không ra hai lượt liền và luôn hiện trong ít nhất một lượt của ta.
+  - Trói chân / đóng băng / choáng lúc địch dồn đòn nặng: địch mất lượt, lộ sơ hở tới hết lượt kế của ta; thú vương chỉ còn đòn thường. Hành động mới `brace` (Thủ thế). Cổ trinh sát: thấy sát thương ước tính và ý định lượt sau nữa.
+  - Đo (200 trận mỗi loại, máu còn lại): tự đánh gần như cũ (gấu vương 55% → 50%); đọc ý và đối phó thì gấu vương 74%, heo rừng 65% so với tự đánh 48%. Thạch Hầu với 1 Cổ khó hơn trước (chơi kỹ 66% thắng → 46–54%).
+- 2026-12-23 [A] Trận Tự né đòn thêm 5 mục theo nguyên tác (người chơi duyệt "làm 5 mục"). Không đổi save.
+  - `dodge.ts`: chạy chậm lại (`HERO_RUN` 270 → 230). Ba nút không tốn lượt: Lướt (Cổ có `passive.speed`; `DASH_COST` 0,02, chờ 2,2 giây), Hộ thể (Cổ có `guard`; giữ 0,6 giây, đỡ một đòn, chờ 5 giây, thú cao chuyển hơn thì còn ăn 50%), Ẩn thân (Liễm Tức Cổ; 2,5 giây, chờ 12 giây, chân nguyên 10%, bỏ chạy +20%). Cổ trinh sát: đòn bất ngờ, cú nối báo sớm thêm 0,25 giây. Thủ lĩnh ngã: bầy hoảng loạn 1,5 giây, vài con rời sân, sau đó lao từng con. Sát chiêu gây choáng / trói chân cũng ngắt đòn. Số tự đặt, chờ chốt.
+  - `battle.ts`: móc `party.toolCost / toolOk / useTool / setEscape`. Cổ bị động vẫn không tự cộng chỉ số trong trận.
+  - Đo (24 trận mỗi loại, bot né): thú lẻ vẫn thắng 96–100%; bầy Lôi Quan ba con 17% → khoảng 58%.
+  - Chưa có trong game: Ẩn Thạch Cổ (nhất chuyển), Ẩn Lân Cổ (nhị chuyển).
+- 2026-12-23 [A] Giao diện tổ đội (người chơi yêu cầu "cải thiện lại giao diện của tổ đội"). Chỉ giao diện, luật và dữ liệu tổ không đổi.
+  - `PartyCard.tsx`: hàng 5 chỗ ngồi (`PartySeats.tsx` mới), ba mục Tổ viên / Kho tổ / Thuê người; chạm người mới hiện Giao tổ trưởng, Đuổi; đuổi, giao tổ, rời tổ phải bấm hai lần; kho tổ chọn bằng ô hình thay ô chọn.
+  - `PartyRoom.tsx`: sảnh chờ hiện hình địch, ai đã vào / chưa vào. Màn đánh giữ nguyên.
