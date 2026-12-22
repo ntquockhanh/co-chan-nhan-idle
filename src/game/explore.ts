@@ -337,6 +337,7 @@ export function resolveEvent(c: Character, p0: Progress, choiceId: string, rand:
   } else switch (`${pe.id}:${choiceId}`) {
     case "da-thu:danh":
     case "da-thu:danh-tay":
+    case "da-thu:ne-don":
     case "da-thu:thu-phuc": {
       const enemy = encounterEnemy(pe);
       const tame = choiceId === "thu-phuc" ? enslaveCheck(p, enemy, !!pe.king, ENEMIES) : null;

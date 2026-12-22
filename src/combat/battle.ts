@@ -260,6 +260,7 @@ export function simulateBattle(c: Character, p: Progress, enemyDef: EnemyDef, ra
 }
 
 /**
+ * `live`: trận tự né đòn (combat/dodge.ts) tự giữ nhịp, gọi các móc `party`; ở đây không chạy thanh tốc độ.
  * Phiên trận đấu theo lượt. `manual`: người chơi tự chọn hành động mỗi lượt của mình (không tự bỏ chạy).
  * Gọi act() khi waiting() = true; result() khi done().
  */
@@ -309,7 +310,7 @@ interface PartyShared {
   track(i: number): AtbMark[];
 }
 
-export function createBattle(c: Character, p: Progress, enemyDef: EnemyDef, rand: () => number = Math.random, manual = false, link?: PartyLink) {
+export function createBattle(c: Character, p: Progress, enemyDef: EnemyDef, rand: () => number = Math.random, manual = false, link?: PartyLink, live = false) {
   const player = playerFighter(c, p);
   const foe = link?.foe ?? makeFoe(enemyDef);
   const { enemy, E, wild } = foe;
@@ -600,8 +601,8 @@ export function createBattle(c: Character, p: Progress, enemyDef: EnemyDef, rand
     playerHit(P.atk, "Quyền cước");
   };
 
-  const beastHit = (att: Unit, tgt: Unit) =>
-    strike(att, tgt, att.atk, { skill: att.skill, crit: att.crit, path: att.path, accuracy: pathTrait(att.path)?.accuracy, pierce: pathTrait(att.path)?.pierce, onHit: att.onHit });
+  const beastHit = (att: Unit, tgt: Unit, mult = 1) =>
+    strike(att, tgt, att.atk * mult, { skill: att.skill, crit: att.crit, path: att.path, accuracy: pathTrait(att.path)?.accuracy, pierce: pathTrait(att.path)?.pierce, onHit: att.onHit });
 
   // ── Nhiều việc trong một lượt (tâm lực) ──
   let actionsThisTurn = 0;
@@ -654,11 +655,11 @@ export function createBattle(c: Character, p: Progress, enemyDef: EnemyDef, rand
   };
   /** Đầu lượt địch (trạng thái theo lượt); true = mất lượt */
   const foeStart = () => { const skip = startTurn(E); if (E.hp <= 0) outcome = "win"; return skip; };
-  /** Địch ra đòn vào Cổ Sư này (hoặc thú che chắn của người này) */
-  const foeAttack = (skip = false) => {
+  /** Địch ra đòn vào Cổ Sư này (hoặc thú che chắn của người này). Trận tự né đòn: `hit` = false là người chơi đã né được, `mult` nhân sát thương vì đòn thưa hơn lượt */
+  const foeAttack = (skip = false, hit = true, mult = 1) => {
     if (outcome) return;
     if (!skip) {
-      beastHit(E, pickTarget());
+      if (hit) beastHit(E, pickTarget(), mult);
       // dã Cổ ký sinh ra tay
       foe.wildTurn++;
       for (const g of wild) {
@@ -667,7 +668,7 @@ export function createBattle(c: Character, p: Progress, enemyDef: EnemyDef, rand
           const h = Math.round(E.maxHp * WILD_GU_HEAL); E.hp = Math.min(E.maxHp, E.hp + h);
           events.push({ type: "status", text: `Dã Cổ ${g.name} trong người ${E.name} hồi +${h}`, target: "enemy", hp: E.hp });
         }
-        if (g.combat && g.combat.power > 0 && foe.wildTurn % WILD_GU_EVERY === 0) {
+        if (hit && g.combat && g.combat.power > 0 && foe.wildTurn % WILD_GU_EVERY === 0) {
           // sức dã Cổ theo sức thú chủ: Cổ uy lực 5 ≈ một cú vồ × WILD_GU_POWER
           strike(E, pickTarget(), enemy.atk * (g.combat.power / 5) * WILD_GU_POWER, { skill: `Dã Cổ · ${g.name}`, path: g.path, crit: CRIT_BASE + (g.combat.crit ?? 0) });
         }
@@ -706,7 +707,7 @@ export function createBattle(c: Character, p: Progress, enemyDef: EnemyDef, rand
   };
   /** Đánh một mình: chạy đồng hồ thanh tốc độ tới khi cần người chơi chọn hoặc trận kết thúc (tổ đội: bên điều phối chạy) */
   const advance = () => {
-    if (link) return;
+    if (link || live) return;
     while (!outcome) {
       if (halfTurns >= MAX_TURNS) { outcome = E.hp <= 0 ? "win" : "draw"; break; }
       const u = atbNext([P, ...allies.filter((a) => a.hp > 0), E]);

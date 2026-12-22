@@ -82,8 +82,14 @@ Chỉ ghi điều người chơi đã đồng ý. Con số nằm trong code là 
 - **Dấu "?" ở nơi chưa tới (2026-12-22, người chơi):** vệt sáng của nơi chưa tới phải có dấu "?"; chạm chỉ nghe lời đồn bí ẩn (ở đó có gì, vì sao nên tới), không lộ tên; không có nút đi tới, phải tự đi.
   - Đã nhặt được đồ ở đó hoặc đã tới gần thì dấu "?" mất hẳn, không hiện lại. Con số chờ chốt: tới trong 100px (bằng tầm nhìn), đồ trong 120px.
 - **Nơi đã đi tới thì hết sương luôn (2026-12-22, người chơi):** thay quyết định 2026-12-18 "đi khỏi thì sương phủ lại". Tính cả đoạn đường đã đi, không chỉ địa điểm.
+- **Trận Tự né đòn (2026-12-22, người chơi):** chọn kiểu này trong sáu kiểu ở `docs/ke-hoach/mo-phong-chien-dau.html`. [A] hiểu là thêm cạnh Chiến đấu / Tự thao tác ở thẻ gặp dã thú; con số và phạm vi áp dụng chờ chốt.
+- **Số liệu trận Tự né đòn (2026-12-22, người chơi):** giữ nguyên các con số [A] đã đặt. Sân mở rộng ra trọn màn hình, thêm hiệu ứng đòn đánh, sát chiêu và sân đẹp hơn.
+- **Hiệu ứng và vùng chạm trận Tự né đòn (2026-12-22, người chơi):** hiệu ứng phải đúng hướng đánh, tư thế phải khớp hiệu ứng (không chỉ đẩy chưởng), hình vẽ không được lệch vùng chạm thật.
+- **Dã thú trong trận Tự né đòn (2026-12-22, người chơi):** có hiệu ứng di chuyển, đòn đánh, tung chiêu; có điều kiện tung chiêu bất ngờ, không theo một hướng cố định. Bốn kiểu đòn bất ngờ và các con số do [A] tự đặt, chờ chốt.
 - **Dã thú mạnh trên bản đồ (2026-12-22, người chơi):** bản đồ phải có dã thú mạnh, và thú mạnh có hiệu ứng nguy hiểm. Mật độ thú vương do [A] tự đặt, chờ chốt.
 - **Còn sương thì không thấy gì (2026-12-22, người chơi):** trên bản đồ riêng sương che kín hình và tên địa danh; chỉ còn dấu "?" và dấu nhiệm vụ nằm trên sương.
 - **Vật phẩm xuất hiện ngẫu nhiên như dã thú (2026-12-22, người chơi):** thay việc rải sẵn khắp bản đồ và mọc lại sau khi nhặt. Con số chờ chốt: vật liệu thường 20% mỗi ô, đổi mỗi 10 phút; dã Cổ / vật liệu hiếm 17% mỗi ô, đổi mỗi 2 giờ.
 - **Trọng thương vẫn vào sơn trại được (2026-12-22, người chơi):** đứng ở cổng trại là vào được để dưỡng thương; ở xa thì vẫn chưa đi bộ được.
 - **Sào huyệt và thú đã thu phục là huy hiệu (2026-12-22, người chơi):** sào huyệt nằm dưới sơn trại, thú nô dịch ở góc trái màn hình.
+- **Trận Tự né đòn khó hơn (2026-12-22, người chơi):** người chơi phải tính toán né nhiều hơn (thay ý "giữ nguyên các con số" cùng ngày). Bản đầu bị chê quá khó nên đã giảm bớt. Con số cụ thể do [A] tự đặt, chờ chốt.
+- **Hàng nút trận Tự né đòn không được phải cuộn (2026-12-22, người chơi).**

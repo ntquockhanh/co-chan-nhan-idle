@@ -16,6 +16,20 @@ import { PARTY_MAX } from "./tide";
 export interface HelpText { title: string; body: string[]; canon?: string }
 
 export const HELP = {
+  "ne-don": { title: "Tự né đòn", body: [
+    "Kéo trên sân (hoặc phím mũi tên, WASD) để chạy. Đứng yên thì tự thôi động Cổ chiến đấu mạnh nhất còn đủ chân nguyên, mỗi lượt một đòn.",
+    "Hết chân nguyên thì chỉ còn quyền cước: phải áp sát thú rồi đứng lại.",
+    "Vùng đỏ báo trước đòn của thú: vệt dài là lao hoặc vồ, vòng tròn là đòn giáng xuống, nhiều vệt xòe ra là phun độc. Vòng dưới chân mình đụng vào phần đỏ, viên đạn hay vòng đỏ dưới chân thú đang lao là trúng; phần thân ở trên không tính.",
+    "Thú lao trượt vào rìa sân thì choáng {stagger} giây.",
+    "Từ đòn thứ hai, thú ngắm lúc nhanh lúc chậm: nhìn vệt đỏ mà né, đừng đếm nhịp. Khoảng {follow}% đòn lao, vồ, phun có thêm cú thứ hai (hiện chữ Nối đòn), nhắm vào chỗ ngươi đang chạy tới: đổi hướng hoặc dừng lại đúng lúc.",
+    "Phun độc có kẽ hở giữa các viên: bước vào kẽ rồi đứng yên. Loạt thứ hai bắn lệch vào giữa kẽ cũ nên phải xem lại vệt. Càng đứng gần kẽ càng hẹp. Đòn giáng thì có thêm một vòng rơi muộn ngay dưới chân.",
+    "Từ đòn thứ hai, thú có thể đánh bất ngờ, tên đòn hiện trên đầu nó. Chạy mãi một mạch: đón đầu. Đứng yên quá {stand} giây: vọt sang sườn rồi mới đánh. Khí huyết thú còn dưới {low}%: lao hai cú liền, hoặc phun / giáng khắp phía. Áp sát thú hay phun, hay giáng cũng dễ bị đánh khắp phía.",
+    "Vừa tung sát chiêu xong, thú có thể đánh trả ngay. Đòn nào cũng có vệt đỏ báo trước, và cả lượt đòn vẫn gây sát thương như đòn thường.",
+    "Hàng nút dưới sân (phím 1–9): đỏ là sát chiêu, viền lam là Cổ khống chế, xanh lá là hồi máu nhanh; chấm lam là chân nguyên phải tốn. Món dư nằm trong Túi (phím E): mở túi thì trận dừng, chọn món nào thì món đó ra hàng nút cho lần sau. Bỏ chạy ở góc trên bên trái (phím 0).",
+    "Mỗi lượt một việc, tâm lực cao thì được thêm; chưa tới lượt thì chiêu đợi sẵn rồi tự ra.",
+    "Sát thương, chân nguyên và hao mòn Cổ tính như trận thường. Đứng chịu đòn thì đau hơn tự động khoảng {rate}%.",
+    "Quá {limit} giây chưa xong thì bất phân thắng bại. Chết ở đây vẫn là chết thật.",
+  ] },
   "ban-menh": { title: "Bản mệnh Cổ", body: [
     "Cổ đầu tiên ngươi luyện hóa, sinh mệnh gắn liền với nó. Bản mệnh Cổ chết sẽ bị phản phệ.",
     "Đổi lại nó không chết khi hợp luyện thất bại (chỉ bị thương).",
@@ -202,6 +216,11 @@ export const FIRST_SCENES: Record<string, SceneLine[]> = {
   lair: [
     { who: "ke", text: "Bầy thú lớn sinh ra thú vương; trong người nó có dã Cổ cộng sinh." },
     { who: "ke", text: "Phá từng tầng mới tới hang thú vương. Rút lui vẫn giữ được đồ đã nhặt." },
+  ],
+  "ne-don": [
+    { who: "ke", text: "Kéo tay trên sân để chạy. Đứng yên thì tự thôi động Cổ." },
+    { who: "ke", text: "Vệt đỏ là đường thú sắp lao. Bước ra khỏi đó trước khi nó đậm hẳn." },
+    { who: "ke", text: "Sát chiêu, hồi máu nằm dưới sân. Mở Túi thì trận dừng." },
   ],
   "di-theo-o": [
     { who: "ke", text: "Chạm ô kề bên để bước, chạm ô xa để xem đường." },

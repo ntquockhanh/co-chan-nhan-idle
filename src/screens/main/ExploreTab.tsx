@@ -30,6 +30,9 @@ import ExploreEventCard from "./ExploreEventCard";
 import ExploreActs from "./ExploreActs";
 import InheritanceCard from "./InheritanceCard";
 import ManualBattle from "./ManualBattle";
+import DodgeBattle from "./DodgeBattle";
+import { warmFight } from "../../art/fightImages";
+import { groundOf, stripOf } from "../../art/dodgeGround";
 import KhuyenVuongCard from "./KhuyenVuongCard";
 import TinVuongCard from "./TinVuongCard";
 import BaoVuongCard from "./BaoVuongCard";
@@ -38,7 +41,7 @@ import ExploreLog from "./ExploreLog";
 import BagDrawer from "./BagDrawer";
 import { stepReady } from "../../game/mainQuest";
 import { questReady } from "../../game/questBoard";
-import { ENEMIES, type EnemyDef } from "../../combat/battle";
+import { ENEMIES, type BattleResult, type EnemyDef } from "../../combat/battle";
 import { BEAST_LOOT } from "../../data/exploreLoot";
 import { ITEMS } from "../../data/guGame";
 import { EXPLORE_EVENTS } from "../../data/exploreEvents";
@@ -198,8 +201,10 @@ export default function ExploreTab({ c, p }: { c: Character; p: Progress }) {
     if (p.pendingEvent?.id !== "da-thu" || !enemy) return;
     setFight({ choice: "danh", enemy });
   }, [p.autoFight, p.pendingEvent, enemy, fight, p.injured]);
+  // gặp thú là tải sẵn hình sân đấu, để bấm "Tự né đòn" vào trận ngay
+  useEffect(() => { if (enemy) warmFight(stripOf(groundOf(c, p, enemy.id)), enemy.id); }, [enemy?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const choose = (choiceId: string) => {
-    if (choiceId === "danh-tay" && enemy) { setFight({ choice: choiceId, enemy }); return; }
+    if ((choiceId === "danh-tay" || choiceId === "ne-don") && enemy) { setFight({ choice: choiceId, enemy }); return; }
     const auto = eventBattle(p, choiceId);
     if (auto) { setFight({ choice: choiceId, enemy: auto }); return; }
     let msg = "";
@@ -219,6 +224,21 @@ export default function ExploreTab({ c, p }: { c: Character; p: Progress }) {
       return res.progress;
     });
     if (msg) pushToast(msg, tone);
+  };
+
+  /** Trận xem / tự đánh xong: áp kết quả vào sự kiện đang chờ */
+  const finishFight = (r: BattleResult) => {
+    let lootMsg = "";
+    updateProgress((cc, pp) => {
+      const res = resolveEvent(cc, pp, fight!.choice, Math.random, r);
+      if (res.progress.exploreLog?.[0]) lastLogRef.current = res.progress.exploreLog[0];
+      lootMsg = res.message;
+      return res.progress;
+    });
+    if (lootMsg) {
+      pushToast(lootMsg, r.outcome === "win" ? "buy" : r.outcome === "death" ? "warn" : "info");
+    }
+    setFight(null);
   };
 
   const startLabel = p.injured ? "Đang trọng thương" : p.stamina < zone.stamina ? "Thiếu thể lực"
@@ -441,22 +461,9 @@ export default function ExploreTab({ c, p }: { c: Character; p: Progress }) {
                 </div>
               );
             })()}
-            {fight && ev && (
-              <ManualBattle key={fight.choice} c={c} p={p} enemy={fight.enemy} auto={fight.choice !== "danh-tay"} onCancel={() => setFight(null)}
-                onFinish={(r) => {
-                  let lootMsg = "";
-                  updateProgress((cc, pp) => {
-                    const res = resolveEvent(cc, pp, fight.choice, Math.random, r);
-                    if (res.progress.exploreLog?.[0]) lastLogRef.current = res.progress.exploreLog[0];
-                    lootMsg = res.message;
-                    return res.progress;
-                  });
-                  if (lootMsg) {
-                    pushToast(lootMsg, r.outcome === "win" ? "buy" : r.outcome === "death" ? "warn" : "info");
-                  }
-                  setFight(null);
-                }} />
-            )}
+            {fight && ev && (fight.choice === "ne-don"
+              ? <DodgeBattle c={c} p={p} enemy={fight.enemy} onCancel={() => setFight(null)} onFinish={finishFight} />
+              : <ManualBattle key={fight.choice} c={c} p={p} enemy={fight.enemy} auto={fight.choice !== "danh-tay"} onCancel={() => setFight(null)} onFinish={finishFight} />)}
           </div>
           <div className="xfield-bottom">
             {/* màn rộng: ngã rẽ + kết quả dạt sang phải đường mòn (không ép nhân vật); màn hẹp: nằm trên thanh dưới như cũ */}
