@@ -64,9 +64,10 @@ const LINKS: Record<string, [string, string][]> = {
     ["tms-doc-lien-minh", "tms-lang-coc"], ["tms-lang-coc", "tms-dong-ngo-cong"],
   ],
   "thuong-doi": [
-    ["td-thanh-ngoai", "td-quan-dao"], ["td-quan-dao", "td-hoang-kim-son"],
-    ["td-hoang-kim-son", "td-deo-tuyet"], ["td-deo-tuyet", "td-tuyet-loi-son"],
-    ["td-tuyet-loi-son", "td-doc-xuong"], ["td-doc-xuong", "td-bach-cot-son"],
+    // theo tranh U Ám, người chơi chốt 2026-12-22: Thương gia → Tuyết Lôi → Hoàng Kim → Bạch Cốt
+    ["td-thanh-ngoai", "td-quan-dao"], ["td-quan-dao", "td-tuyet-loi-son"],
+    ["td-tuyet-loi-son", "td-deo-tuyet"], ["td-deo-tuyet", "td-hoang-kim-son"],
+    ["td-hoang-kim-son", "td-doc-xuong"], ["td-doc-xuong", "td-bach-cot-son"],
   ],
   "tam-xoa": [
     ["tx-chan-nui", "tx-son-coc"], ["tx-son-coc", "tx-phuc-dia"],

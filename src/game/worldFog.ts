@@ -1,5 +1,5 @@
 // Sương trên bản đồ lớn: tới nơi nào thì tan sương quanh nơi đó (hàm thuần, toạ độ Ngũ Vực). Số liệu ở data/worldMap.ts.
-import { AREA_OF_ZONE, FOG_REVEAL, HOME_VILLAGE_AT, SOLO_MAP, VILLAGE_AT, areaRect, inRect, type Rect } from "../data/worldMap";
+import { AREA_OF_ZONE, FOG_REVEAL, HOME_VILLAGE_AT, SOLO_MAP, VILLAGE_AT, areaRect, inRect, zoneAt, type Rect } from "../data/worldMap";
 import { ROUTE_AREAS, ZONE_BY_ID, areaKeyOf, zonesOf } from "../data/exploreZones";
 import { zoneLinks } from "../data/zoneLinks";
 import type { Character, Progress } from "./types";
@@ -22,6 +22,7 @@ export function villageLocalPos(c: Who): [number, number] {
 /** Chỗ sơn trại nhà mình (toạ độ Ngũ Vực) */
 export function villagePos(c: Who): [number, number] {
   const home = areaKeyOf(c);
+  if (SOLO_MAP[c.regionId]) return zoneAt(c, home, zonesOf(home)[0].id);
   return inRect(areaBox(c, home), villageLocalPos(c));
 }
 
@@ -47,7 +48,7 @@ export function fogPoints(c: Who, p: Pick<Progress, "visitedZones" | "exploreZon
     const z = ZONE_BY_ID[id], k = AREA_OF_ZONE[id];
     if (!z || !k) return;
     const box = areaBox(c, k);
-    out.push({ at: inRect(box, z.pos), r: f.r * box.w, a: f.a });
+    out.push({ at: zoneAt(c, k, id), r: f.r * box.w, a: f.a });
   };
   visited.forEach((id) => add(id, FOG_REVEAL.visited));
   near.forEach((id) => add(id, FOG_REVEAL.near));

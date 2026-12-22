@@ -6,9 +6,10 @@
  */
 import { useEffect, useRef, useState } from "react";
 import type { Character, Progress } from "../../game/types";
-import { ZONE_BY_ID } from "../../data/exploreZones";
+import { zoneAt } from "../../data/worldMap";
 import { claimMainStep, currentScene, currentStep, markSceneSeen, questZone, rewardText, stepReady } from "../../game/mainQuest";
 import { currentZone } from "../../game/explore";
+import { areaBox } from "../../game/worldFog";
 import { updateProgress } from "../../game/gameStore";
 import SceneDialog from "./SceneDialog";
 import { UiIcon } from "../../art/uiIcons";
@@ -37,7 +38,8 @@ export default function QuestMarker({ c, p, walking, onWalk }: { c: Character; p
   useEffect(() => { if (!float) return; const t = setTimeout(() => setFloat(null), 1600); return () => clearTimeout(t); }, [float]);
 
   const show = !!step && (fresh || ready);
-  const [x, y] = ZONE_BY_ID[zoneId].pos;
+  // chỗ trong khung khu đang đứng (0–1), theo đúng chỗ của vùng trên bản đồ lớn (bản đồ riêng đặt tay từng vùng)
+  const b = areaBox(c, p.areaKey), at = zoneAt(c, p.areaKey, zoneId), x = (at[0] - b.x) / b.w, y = (at[1] - b.y) / b.h;
 
   /** Chạm dấu: chưa ở đó thì đi tới; ở đó thì nhận thưởng hoặc mở cảnh */
   function act() {

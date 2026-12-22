@@ -3,7 +3,7 @@
 // Người chơi chốt hướng 2026-12-15 (đường mòn + xem trước tuyến; Cổ di chuyển thay "cước lực"; bỏ kiểu bấm đâu đi đó).
 import { EXPLORE_ZONES, SITE_AREA, SITE_AT, SITE_REGION, ZONE_BY_ID, areaKeyOf, defaultZoneId, zonesOf } from "../data/exploreZones";
 import { REGIONS, type RegionId } from "../data/regions";
-import { REGION_GATE_RANK, SOLO_FRONTIER, SOLO_HINT, SOLO_MAP, SOLO_RING_FILL, SOLO_SIGHT, SOLO_TRAIL_GAP, areaBaseW, areaRegion, inRect, siteAt } from "../data/worldMap";
+import { REGION_GATE_RANK, SOLO_FRONTIER, SOLO_HINT, SOLO_MAP, SOLO_RING_FILL, SOLO_SIGHT, SOLO_TRAIL_GAP, areaBaseW, areaRegion, siteAt, zoneAt } from "../data/worldMap";
 export { REGION_GATE_RANK };
 import { MAP_ASPECT, ROAD_EVENT_CHANCE, TRAVEL_SEC_PER_STAMINA, WALK_STAMINA_PER, zoneLinks } from "../data/zoneLinks";
 import { GU_GAME } from "../data/guGame";
@@ -57,8 +57,8 @@ export function roadGraph(c: Who): Graph {
   const nodes = new Map<string, Node>();
   for (const id of Object.keys(SITE_AT)) nodes.set(id, { id, area: SITE_AREA, at: siteAt(c.regionId, id), region: SITE_REGION[id] });
   for (const area of allAreas) {
-    const box = areaBox(c, area), reg = areaRegion(area, c.regionId) as RegionId;
-    for (const z of zonesOf(area)) nodes.set(z.id, { id: z.id, area, at: inRect(box, z.pos), region: reg });
+    const reg = areaRegion(area, c.regionId) as RegionId;
+    for (const z of zonesOf(area)) nodes.set(z.id, { id: z.id, area, at: zoneAt(c, area, z.id), region: reg });
   }
   const set = new Set<string>();
   const add = (a: string, b: string) => { if (a !== b) set.add(a < b ? `${a}|${b}` : `${b}|${a}`); };
@@ -108,7 +108,7 @@ export const hereId = (p: Pick<Progress, "exploreZone">) => p.exploreZone;
 /** Chỗ nhân vật đang đứng (toạ độ Ngũ Vực) */
 export function herePos(c: Who, p: Progress): [number, number] {
   if (SOLO_MAP[c.regionId] && p.soloAt) return p.soloAt;
-  return p.areaKey === SITE_AREA ? siteAt(c.regionId, p.exploreZone) : inRect(areaBox(c, p.areaKey), currentZone(p).pos);
+  return p.areaKey === SITE_AREA ? siteAt(c.regionId, p.exploreZone) : zoneAt(c, p.areaKey, currentZone(p).id);
 }
 
 /** Khoá theo chuyển và vực bích (không xét đang bận): null = mở */

@@ -5,7 +5,7 @@
  */
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { Character, Progress } from "../../game/types";
-import { AREA_FADE, MAX_AREA_ZOOM, REGION_FADE, REGION_GATE_RANK, REGION_RECT, SOLO_MAP, SOLO_SIGHT, WORLD_ART, siteAt, WORLD_H, WORLD_W, areaRegion, inRect } from "../../data/worldMap";
+import { AREA_FADE, MAX_AREA_ZOOM, REGION_FADE, REGION_GATE_RANK, REGION_RECT, SOLO_MAP, SOLO_SIGHT, WORLD_ART, siteAt, WORLD_H, WORLD_W, areaRegion, zoneAt } from "../../data/worldMap";
 import { REGIONS, REGION_IDS, type RegionId } from "../../data/regions";
 import { DANGER_LABEL, ROUTE_AREAS, SITE_AREA, SITE_REGION, ZONE_BY_ID, areaKeyOf, defaultZoneId, zonesOf } from "../../data/exploreZones";
 import { factionById } from "../../data/factions";
@@ -35,7 +35,7 @@ import { PLACE_ART } from "../../data/placeArt";
 import { CHAR_ART } from "../../data/charArt";
 import { currentZone, encounterEnemy, villageBlock } from "../../game/explore";
 import { crossLeft, pathStamina, planWalk, walkBlock, walkPath } from "../../game/zoneWalk";
-import { areaBox, fogPoints, knownZones, villageLocalPos, villagePos } from "../../game/worldFog";
+import { areaBox, fogPoints, knownZones, villagePos } from "../../game/worldFog";
 import { updateProgress } from "../../game/gameStore";
 import { BEAST_SLOT_MS, INTEL_SIMS, INTEL_WIN_EASY, INTEL_WIN_RISKY, SPAWN_ACT_STAMINA, beastIntel, itemIntel, kingGu, SPAWN_WINDOW_MS, claimSpawn, spawnHere, spawnName, spawnPlace, spawnWindow, type Spawn } from "../../game/spawns";
 import { BEAST_ART } from "../../data/beastArt";
@@ -226,7 +226,8 @@ export default function WorldMap({ c, p, onMsg }: Props) {
   const faction = factionById(c.factionId);
   const villageWhy = villageBlock(c, p);
   const vCost = villageLegCost(c);
-  const vLocal = villageLocalPos(c);
+  // chỗ ấn sơn trại trong khung khu nhà (0–1), tính từ đúng chỗ sơn trại trên bản đồ lớn (bản đồ riêng đặt tay từng vùng)
+  const vBox = areaBox(c, home), vAt = villagePos(c), vLocal = [(vAt[0] - vBox.x) / vBox.w, (vAt[1] - vBox.y) / vBox.h];
   const here = currentZone(p);
   const atSite = p.areaKey === SITE_AREA;
   // đứng ở địa danh: mốc phóng vẫn theo tranh khu nhà
@@ -314,7 +315,7 @@ export default function WorldMap({ c, p, onMsg }: Props) {
   const homeRegion = areaRegion(home, c.regionId);
   /** toạ độ Ngũ Vực của một chặng (vùng khu nhà không có trong mạng đường thì lấy theo tranh khu) */
   const nodeAt = (id: string, area: string): [number, number] =>
-    id === VILLAGE_NODE ? villagePos(c) : (graph.nodes.get(id)?.at ?? inRect(areaBox(c, area), ZONE_BY_ID[id].pos));
+    id === VILLAGE_NODE ? villagePos(c) : (graph.nodes.get(id)?.at ?? zoneAt(c, area, id));
   /** vùng trong khu khác (không phải khu đang đứng) bị ẩn trên bản đồ: đường chỉ đỏ đi tới huy hiệu khu đó thay cho vùng */
   const inBadge = (id: string, area: string) => !solo && id !== VILLAGE_NODE && area !== SITE_AREA && area !== p.areaKey;
   const routeNodeAt = (id: string, area: string): [number, number] => {
@@ -1044,7 +1045,7 @@ export default function WorldMap({ c, p, onMsg }: Props) {
           {p.traps.map((t, i) => {
             const z = ZONE_BY_ID[t.zone];
             if (!z) return null;
-            const [x, y] = S(...(t.area === SITE_AREA ? siteAt(c.regionId, t.zone) : inRect(areaBox(c, t.area), z.pos)));
+            const [x, y] = S(...(t.area === SITE_AREA ? siteAt(c.regionId, t.zone) : zoneAt(c, t.area, t.zone)));
             const ready = now >= t.readyAt;
             const label = `Bẫy ở ${z.name}: ${ready ? "đã chín, gặp thú ở đó sẽ sa bẫy" : `chín sau ${formatDuration((t.readyAt - now) / 1000)}`}`;
             return (

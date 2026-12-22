@@ -57,7 +57,9 @@ for (const f of ["co-nguyet", "vo", "thiet", "ba"]) {
 }
 
 // ── Cổ Sư qua đường chỉ chỗ ──
-for (const f of ["co-nguyet", "vo", "ba"]) {
+// Cổ Nguyệt 1 chuyển: mọi chỗ vào được đều nằm sẵn trong tầm nhìn ở nhà, không còn gì để chỉ
+ok(pickHint(c, fresh(), () => 0.5) === null && pickHint(c, { ...fresh(), rank: 2 }, () => 0.5) !== null, "không còn chỗ trong sương thì không chỉ; lên chuyển có chỗ mới thì chỉ");
+for (const f of ["bach", "vo", "ba"]) {
   const cf: any = { ...c, factionId: f }, p0: any = { ...newProgress(cf), rank: 1, stamina: 100, activity: "nghi" };
   const h = pickHint(cf, p0, () => 0.5)!;
   ok(h && !p0.visitedZones.includes(h.id) && !soloClear(cf, p0, h.at), `${f}: chỉ một chỗ chưa tới, còn trong sương`);
@@ -79,7 +81,7 @@ for (const f of ["co-nguyet", "vo", "ba"]) {
 }
 
 // ── vệt hé mờ của nơi chưa tới không để trống: chỗ nào cũng có huy hiệu "?" ──
-for (const f of ["co-nguyet", "vo", "ba", "thiet"]) {
+for (const f of ["bach", "vo", "ba", "thiet"]) {
   const cf: any = { ...c, factionId: f }, p0: any = { ...newProgress(cf), rank: 1, stamina: 100, activity: "nghi" };
   const pos = (id: string) => roadGraph(cf).nodes.get(id)!.at;
   let badges = 0, bad = 0, p = p0;
@@ -105,7 +107,7 @@ for (const f of ["co-nguyet", "vo", "ba", "thiet"]) {
 }
 
 // ── tới gần hoặc nhặt được đồ thì dấu "?" mất hẳn, đi khỏi không hiện lại ──
-for (const f of ["co-nguyet", "vo", "ba", "thiet"]) {
+for (const f of ["bach", "vo", "ba", "thiet"]) {
   const cf: any = { ...c, factionId: f }, home: any = { ...newProgress(cf), rank: 1, stamina: 100, activity: "nghi" };
   // còn đúng một vệt sáng ở xa: các chỗ khác đã tới
   const { nodes } = roadGraph(cf), all = [...reachableNodes(cf, home)], far = all.filter((id) => soloUnknown(cf, { ...home, visitedZones: all.filter((x) => x !== id) }).length);
