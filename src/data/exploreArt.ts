@@ -33,7 +33,7 @@ import type { UiIconName } from "../art/uiIcons";
 
 /** Icon cho nút lựa chọn của sự kiện (thay cho chữ dài; tên icon trong art/uiIcons.tsx) */
 export const CHOICE_ICON: Record<string, UiIconName> = {
-  danh: "fight", "danh-tay": "manual", "ne-don": "dodge", "thu-phuc": "tame", chay: "flee", lay: "take", mua: "buy", nop: "give", trom: "steal", vao: "enter", giup: "help", "bat-chuyen": "talk",
+  danh: "fight", "danh-tay": "manual", "ne-don": "dodge", "ban-co": "flag", "thu-phuc": "tame", chay: "flee", lay: "take", mua: "buy", nop: "give", trom: "steal", vao: "enter", giup: "help", "bat-chuyen": "talk",
   "bo-qua": "leave", "bo-di": "leave", "mac-ke": "leave", "di-tiep": "leave", "tu-choi": "leave",
 };
 

@@ -31,6 +31,7 @@ import ExploreActs from "./ExploreActs";
 import InheritanceCard from "./InheritanceCard";
 import ManualBattle from "./ManualBattle";
 import DodgeBattle from "./DodgeBattle";
+import BoardBattle from "./BoardBattle";
 import { warmFight } from "../../art/fightImages";
 import { groundOf, stripOf } from "../../art/dodgeGround";
 import KhuyenVuongCard from "./KhuyenVuongCard";
@@ -204,7 +205,7 @@ export default function ExploreTab({ c, p }: { c: Character; p: Progress }) {
   // gặp thú là tải sẵn hình sân đấu, để bấm "Tự né đòn" vào trận ngay
   useEffect(() => { if (enemy) warmFight(stripOf(groundOf(c, p, enemy.id)), enemy.id); }, [enemy?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const choose = (choiceId: string) => {
-    if ((choiceId === "danh-tay" || choiceId === "ne-don") && enemy) { setFight({ choice: choiceId, enemy }); return; }
+    if (["danh-tay", "ne-don", "ban-co"].includes(choiceId) && enemy) { setFight({ choice: choiceId, enemy }); return; }
     const auto = eventBattle(p, choiceId);
     if (auto) { setFight({ choice: choiceId, enemy: auto }); return; }
     let msg = "";
@@ -264,7 +265,7 @@ export default function ExploreTab({ c, p }: { c: Character; p: Progress }) {
   const sight = scoutSight(p);
   // bản đồ lớn nằm dưới mọi thứ; nhân vật chỉ là dấu ấn, không còn cảnh đi bộ
   // thông báo từ bản đồ (bắt / nhặt được, lý do chưa đi được) hiện ở hộp giữa màn hình (người chơi chốt 2026-12-18)
-  const map = <WorldMap c={c} p={p} onMsg={(text, tone) => pushToast(text, tone ?? "warn")} />;
+  const map = <WorldMap c={c} p={p} locked={!!(ev || fight)} onMsg={(text, tone) => pushToast(text, tone ?? "warn")} />;
   const warn = hint && WARN_HINTS.has(hint.id) ? hint : null;
   // cảnh báo vì sao chưa đi được (trọng thương, bận, hết thể lực…): báo một lần ở hộp giữa màn hình khi vừa xuất hiện
   useEffect(() => { if (warn) pushToast(warn.text, "warn"); }, [warn?.id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -463,6 +464,8 @@ export default function ExploreTab({ c, p }: { c: Character; p: Progress }) {
             })()}
             {fight && ev && (fight.choice === "ne-don"
               ? <DodgeBattle c={c} p={p} enemy={fight.enemy} onCancel={() => setFight(null)} onFinish={finishFight} />
+              : fight.choice === "ban-co"
+              ? <BoardBattle c={c} p={p} enemy={fight.enemy} onCancel={() => setFight(null)} onFinish={finishFight} />
               : <ManualBattle key={fight.choice} c={c} p={p} enemy={fight.enemy} auto={fight.choice !== "danh-tay"} onCancel={() => setFight(null)} onFinish={finishFight} />)}
           </div>
           <div className="xfield-bottom">

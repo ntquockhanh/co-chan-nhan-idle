@@ -1,5 +1,5 @@
-import { useState } from "react";
-import type { Character, GuInstance, Progress } from "../../game/types";
+import { memo, useState } from "react";
+import type { Character, Progress } from "../../game/types";
 import { goTo, updateProgress } from "../../game/gameStore";
 import { ItemLink } from "./ItemHelpModal";
 import { capacityOf, nurtureMaxOf, formatDuration, regenOf } from "../../game/progression";
@@ -180,7 +180,12 @@ export default function GuTab({ c, p }: { c: Character; p: Progress }) {
               </p>
             )}
             <div className="compact-grid scroll-pane tall">
-              {refined.map((g) => <GuCard key={g.uid} c={c} g={g} p={p} />)}
+              {refined.map((g) => {
+                const def = defOf(g);
+                return <GuCard key={g.uid} uid={g.uid} def={def} vital={g.vital} satiety={floor1(g.satiety)} durability={floor1(g.durability)}
+                  stock={usableCount(p, def.food.item)} // ở trong làng tính cả đồ cất ở nhà
+                  springNo={def.id === "spring-egg-gu" ? springBlock(p, g.uid, capacityOf(c, p)) : null} />;
+              })}
             </div>
           </div>
         </div>
@@ -244,37 +249,37 @@ export default function GuTab({ c, p }: { c: Character; p: Progress }) {
   );
 }
 
-function GuCard({ c, g, p }: { c: Character; g: GuInstance; p: Progress }) {
-  const def = defOf(g);
+const floor1 = (n: number) => Math.floor(n * 10) / 10;
+
+/** Chỉ nhận đúng số đang hiện, để mỗi giây không phải vẽ lại mọi thẻ */
+const GuCard = memo(function GuCard({ uid, def, vital, satiety, durability, stock, springNo }: { uid: string; def: GuGameDef; vital: boolean; satiety: number; durability: number; stock: number; springNo: string | null }) {
   const f = def.food;
-  const stock = usableCount(p, f.item); // ở trong làng tính cả đồ cất ở nhà
-  const eff = Math.round(effectiveness(g) * 100);
-  const hoursLeft = f.drainPerDay > 0 ? (g.satiety / f.drainPerDay) * 24 : Infinity;
-  const springNo = def.id === "spring-egg-gu" ? springBlock(p, g.uid, capacityOf(c, p)) : null;
+  const eff = Math.round(effectiveness({ durability }) * 100);
+  const hoursLeft = f.drainPerDay > 0 ? (satiety / f.drainPerDay) * 24 : Infinity;
   return (
-    <div className={`gu-row rarity-${Math.min(5, Math.max(1, def.rank))} ${g.satiety < 25 ? "danger" : ""}`}>
+    <div className={`gu-row rarity-${Math.min(5, Math.max(1, def.rank))} ${satiety < 25 ? "danger" : ""}`}>
       <Art def={def} />
       <div className="gu-row-main">
-        <div className="gu-title"><b><ItemLink kind="gu" id={def.id} /></b>{g.vital && <span className="chip vital">Bản mệnh</span>}</div>
+        <div className="gu-title"><b><ItemLink kind="gu" id={def.id} /></b>{vital && <span className="chip vital">Bản mệnh</span>}</div>
         <small className="muted">{RANK_NAMES[def.rank]} · {ROLE_LABEL[def.role]}{def.role !== "cultivate" ? ` · hiệu quả ${eff}%` : ""}</small>
-        {f.drainPerDay > 0 && <Bar value={g.satiety} color="#3f7a4a" label="No" />}
-        {(def.role === "combat" || g.durability < 100) && <Bar value={g.durability} color="#8c7236" label="Bền" />}
+        {f.drainPerDay > 0 && <Bar value={satiety} color="#3f7a4a" label="No" />}
+        {(def.role === "combat" || durability < 100) && <Bar value={durability} color="#8c7236" label="Bền" />}
         <small className="muted">
           {f.drainPerDay > 0
-            ? <><ItemLink kind="item" id={f.item} short={stock < f.amount}>{foodLabel(def)}</ItemLink> · còn {stock} · {g.satiety > 0 ? `đói sau ~${hoursLeft >= 24 ? `${Math.floor(hoursLeft / 24)} ngày` : `${Math.max(1, Math.floor(hoursLeft))} giờ`}` : ""}</>
+            ? <><ItemLink kind="item" id={f.item} short={stock < f.amount}>{foodLabel(def)}</ItemLink> · còn {stock} · {satiety > 0 ? `đói sau ~${hoursLeft >= 24 ? `${Math.floor(hoursLeft / 24)} ngày` : `${Math.max(1, Math.floor(hoursLeft))} giờ`}` : ""}</>
             : "Dùng một lần, không phải nuôi."}
         </small>
         {def.id === "spring-egg-gu" && springNo && <small className="muted">{springNo}</small>}
       </div>
       {def.id === "spring-egg-gu" ? (
-        <button className="btn btn-sm" disabled={!!springNo} onClick={() => updateProgress((cc, pp) => plantSpringEgg(pp, g.uid, capacityOf(cc, pp)))}>
+        <button className="btn btn-sm" disabled={!!springNo} onClick={() => updateProgress((cc, pp) => plantSpringEgg(pp, uid, capacityOf(cc, pp)))}>
           Chôn — sinh suối linh
         </button>
       ) : f.drainPerDay > 0 ? (
-        <button className="btn btn-sm" disabled={stock < f.amount || g.satiety >= 100} onClick={() => updateProgress((_c, pp) => feedGu(pp, g.uid))}>
+        <button className="btn btn-sm" disabled={stock < f.amount || satiety >= 100} onClick={() => updateProgress((_c, pp) => feedGu(pp, uid))}>
           Cho ăn
         </button>
       ) : null}
     </div>
   );
-}
+});

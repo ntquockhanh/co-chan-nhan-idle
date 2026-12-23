@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { Character, Progress } from "../../game/types";
 import { confirmSpend, updateProgress } from "../../game/gameStore";
 import { ItemLink } from "./ItemHelpModal";
@@ -9,7 +9,7 @@ import {
   TAM_TAM_COST, TAM_TAM_ID, COMBO_COST,
 } from "../../data/killerMoves";
 import {
-  cancelDeduce, deduceChanceRange, deduceSeconds, deduceStones, failChance, matchMove, moveCostRatio, reqStatus, setTactic, startDeduce,
+  cancelDeduce, deduceChanceRange, deduceSeconds, deduceStones, failChance, moveCostRatio, reqStatus, setTactic, startDeduce,
 } from "../../game/killerMoves";
 import { formatDuration } from "../../game/progression";
 import { HelpTip } from "./Help";
@@ -39,7 +39,7 @@ const CANON_TAG = { "nguyen-tac": "Tên nguyên tác", "tu-che": "Tự chế" } 
 function MoveRow({ p, def }: { p: Progress; def: KillerMoveDef }) {
   const prof = p.moves.known[def.id] ?? 0;
   const st = reqStatus(p, def);
-  const parts = matchMove(def, p.gu);
+  const parts = st.parts;
   const on = !!parts && st.rankOk; // đủ Cổ, đủ chuyển: tự mang vào trận
   const cost = parts ? Math.round(moveCostRatio(def, parts, prof, (r) => essenceCostMult(p, r)) * 100) : null;
   return (
@@ -131,6 +131,9 @@ function DeducePanel({ c, p }: { c: Character; p: Progress }) {
 /** Mục Sát chiêu trong tab Cổ trùng */
 export default function KillerMovesCard({ c, p }: { c: Character; p: Progress }) {
   const known = Object.keys(p.moves.known).map((id) => MOVE_BY_ID[id]).filter(Boolean);
+  // ghép Cổ cho mọi chiêu khá nặng khi có vài trăm Cổ: chỉ làm lại khi thứ nó dùng tới thay đổi, không phải mỗi giây
+  const sig = JSON.stringify([p.rank, p.stage, p.paths?.mix, p.moves.known, p.items, p.gu.map((g) => (g.refined ? g.uid + Math.ceil(g.durability) : 0))]);
+  const rows = useMemo(() => known.map((d) => <MoveRow key={d.id} p={p} def={d} />), [sig]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="card">
       <div className="row-between">
@@ -145,7 +148,7 @@ export default function KillerMovesCard({ c, p }: { c: Character; p: Progress })
       {known.length === 0 && (
         <p className="small muted">Chưa học sát chiêu nào.</p>
       )}
-      {known.map((d) => <MoveRow key={d.id} p={p} def={d} />)}
+      {rows}
       <h4 className="help-sub">Suy diễn <HelpTip id="suy-dien" /></h4>
       <DeducePanel c={c} p={p} />
     </div>

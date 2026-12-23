@@ -52,6 +52,7 @@ export const EXPLORE_EVENTS: ExploreEventDef[] = [
     choices: [
       { id: "danh", label: "Chiến đấu", outcome: "Đánh tự động bằng Cổ chiến đấu. Thắng: thịt thú + vật liệu thú. Thua: thoát thân và trọng thương, hoặc tử vong." },
       { id: "ne-don", label: "Tự né đòn", outcome: "Tự chạy né đòn của thú; đứng yên thì tự thôi động Cổ, bấm nút để ra sát chiêu. Thắng, thua như Chiến đấu." },
+      { id: "ban-co", label: "Trận bàn cờ", outcome: "Sân lục giác, mỗi lượt 10 nhịp: xếp trước đường đi và chiêu, rồi hai bên cùng ra tay. Đang thử nghiệm. Thắng, thua như Chiến đấu." },
       { id: "danh-tay", label: "Tự thao tác", outcome: "Tự chọn từng lượt: đơn chiêu, sát chiêu công / thủ, ăn đồ hồi khí huyết, bỏ chạy." },
       { id: "chay", label: "Bỏ chạy", outcome: "Tỉ lệ thoát theo tốc độ (30–90%). Thất bại: trúng một đòn, −10 thể lực." },
       { id: "thu-phuc", label: "Thu phục", outcome: "Cần Nô đạo Cổ hợp loài và đủ hồn lực. Đánh gục rồi nô dịch (60% + 15% mỗi chuyển Cổ dư); Cổ trói buộc với con thú." },

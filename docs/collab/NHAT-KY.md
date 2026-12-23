@@ -726,3 +726,52 @@ Mẫu: `- 2026-12-08 [A] …`
   - Lưới ô vẽ trên lớp GPU (`WorldMap.tsx`), không thì sông vẽ lại che mất ô.
   - Đo (Chrome ẩn, M1 Pro, 390×844, giảm CPU 6 lần): kéo khoảng 55 khung/giây; 300 thú: bản cũ 6, bản mới 55; lang triều 54–56. Chưa thử điện thoại thật. Thú đi vẫn là một hình tĩnh nhún nhảy, muốn có bước chân phải vẽ thêm ảnh.
 - 2026-12-23 [A] Mở bộ hiệu ứng mới cho mọi người chơi (người chơi yêu cầu). Bỏ công tắc DEV "Hiệu ứng mới" (`debugNewFx`); mặc định Tự chỉnh, đổi ở nút ✦ cạnh nút nhạc. Không đổi save / luật chơi. Diễn lang triều, ép ngày đêm, thú giả vẫn ở bảng DEV.
+- 2026-12-23 [A] Viết đặc tả trận bàn cờ lục giác (`docs/ke-hoach/TRAN-BAN-CO.md`) theo lựa chọn của người chơi. Chưa viết code; chờ chốt mục 7.
+- 2026-12-23 [A] Trận bàn cờ lục giác, bước 1–2 (người chơi "đồng ý cả ba, bắt đầu làm đi"). Chưa có giao diện, người chơi chưa thấy gì. Không đổi save.
+  - Mới: `combat/boardField.ts` (ô, 10 nhịp), `combat/board.ts` (phiên trận, thú, Tự đánh), `data/guRange.ts` (tầm đánh, tự chế, chờ duyệt), `tests/board.test.ts`, bot `npm run sim -- bc <chuyển> [số trận] [địa hình] [sức thú]`.
+  - `battle.ts`: thêm móc `party.board`, `party.drain`, `party.fist`; `view()` có thêm `est`, `uids`. Đánh theo lượt, Tự né đòn, tổ đội không đổi luật.
+  - Số tự đặt, chờ chốt: đầu `board.ts` và `boardField.ts` (`FOE_RATE` 2, `GUARD_DRAIN` 1%, `SPEED_GAP` 5, ẩn thân 8 nhịp…).
+- 2026-12-23 [A] Trận bàn cờ lục giác, bước 3–5: người chơi duyệt bảng tầm đánh, màn chơi và hướng dẫn đã xong. Không đổi save (chỉ thêm hai mã `ban-co`, `ban-co-buoc` vào `seenHelp`).
+  - Mới: `screens/main/BoardBattle.tsx`; gặp dã thú có thêm lựa chọn "Trận bàn cờ" (`ban-co`) cạnh Tự né đòn và Tự thao tác, ai cũng thấy. Kiểu dáng: lớp `.bb-*` cuối `styles.css`.
+  - `boardField.ts`: `frameAt()` (cảnh theo nhịp), sự kiện `hp`; sửa lỗi chặng đi đầu bị chặn thì chặng sau nhảy cóc sang ô không kề. `board.ts`: `aimed()`, `flee()`, `missed()`.
+  - Sân nằm ngang, mỗi bên 9×9 (người chơi yêu cầu): `COLS` 18 × `SIZE` 9, đứng giữa nửa sân của mình, cách nhau 9 ô (tự đặt). Màn hẹp thì vuốt ngang.
+  - Biên giới ở giữa sân (người chơi yêu cầu): không ai bước qua (`sameSide`), đứng bên mình tung chiêu sang. Tự đặt, chờ chốt: thú cận chiến lao qua vồ mọi ô cách chỗ đã nhắm 1 ô (đòn nặng 2 ô, thú nhanh hơn hẳn thêm 1 ô) rồi lui về, không giới hạn tầm; thú nô dịch cắn được khi cách địch `PET_LEAP` 3 ô.
+  - Đo (20 trận mỗi loại, lệch trung bình so với đánh theo lượt): chuyển 1 là 7 điểm, chuyển 2 và 3 là 19. Chưa chốt: bỏ chạy vẫn gọn trong một lượt (4 ô tới mép + 2 nhịp), kể cả gặp thú vương.
+  - Cân bằng lại (người chơi báo không thắng nổi dã thú): `FOE_RATE` 2 → 1, `FOE_RATIO_MAX` 2 → 1,25. Bot `bc` thêm cột "chơi thường" (tiến lại gần, có chiêu gì đánh nấy, không né) và bộ "tay không": so với đánh theo lượt trước đây thấp hơn 17 / 44 / 15 điểm ở chuyển 1 / 2 / 3, nay cao hơn 3 / 9 / 1 điểm (20 trận mỗi loại). Từ nay chỉnh số theo cột này, không theo Tự đánh (né gần như hoàn hảo).
+  - Hướng dẫn chơi (người chơi báo chế độ quá mới): dòng Mẹo luôn chỉ việc nên làm tiếp và chỗ cần bấm (`advice()` trong `board.ts`), ô né được tô xanh, nút Gợi ý (dùng `autoPlan`), nút Chờ một nhịp (việc mới `{k:"cho"}`), chỉ từng bước lại từ đầu (mã `ban-co-day` thay `ban-co-buoc`). Test: chỉ làm theo mẹo, mang một Cổ, thắng heo rừng 20/20 trận.
+  - Sân phủ kín màn hình (người chơi yêu cầu): khí huyết, Mẹo và bảng xếp việc nổi trên sân, nút Ẩn bảng để thấy trọn sân. Bảng che mất phần dưới thì sân tự đẩy lên theo chỗ người chơi đứng. Màn dọc thì cả màn trận xoay ngang 90° (lớp `bb-turned` trên `<html>`, `Coach` trong `Help.tsx` có tính theo). Bỏ kiểu vuốt ngang sân. Chỉ đổi giao diện, không đổi luật / save.
+- 2026-12-23 [B] Nâng cấp bố cục và thẩm mỹ giao diện Trận bàn cờ (`BoardBattle.tsx`, `.bb-*` trong `styles.css`): thanh pill giữa trên cùng (`Lượt`, `?`, `Tự đánh`, `1×/2×`, `Bỏ chạy`) + Mẹo; hai thẻ khí huyết đối xứng có viền nhấn màu & phông serif; sân bàn cờ có chiều sâu vignette, biên giới 2 lớp, chấm đích đường đi và ô nguy hiểm nhấp nháy nhẹ; bảng 10 nhịp có nhãn dòng (`Nhịp`/`Thú`/`Ta`), vạch chia 5–5 và màu phân loại theo việc; nút `Ra tay` chu sa nổi bật, chip nhịp/chân nguyên gọn, nút nhanh cố định bên trái danh sách thẻ chiêu có viền màu theo loại; thẻ mở đầu kèm chân dung thú và địa hình sân. Chỉ đổi giao diện, không đổi luật / save.
+- 2026-12-23 [A] Trận bàn cờ: sửa lỗi sau khi chơi thử, diễn trận mượt hơn. Không đổi luật, cân bằng, save.
+  - Lỗi: gặp thú khi cảnh thoại đầu của bản đồ chưa đóng thì kẹt màn hình (`WorldMap` có thêm `locked`); bị choáng nay có bảng báo và ghi lại lượt đã mất; lượt / ý định trên thanh không còn nhảy sang lượt sau khi đang diễn; số trên thẻ (`Option.hit`, `dealEst` trong `battle.ts`) đã trừ phòng thủ và tính lúc thủ thế, `est` cũ giữ nguyên cho Tự đánh; sân tự đẩy để cả người lẫn thú không bị bảng che; chữ Ngọc Bì Cổ và Cổ di chuyển khi luyện hóa.
+  - Mượt: bước đi trôi đều (`--step`), chữ nổi mờ dần, thanh máu tụt cùng đòn, ô sân tách thành `Cell` (memo). Bỏ `backdrop-filter` ở `.bb-*` và nhấp nháy vô hạn của ô đỏ vì tốn máy: đừng thêm lại.
+- 2026-12-23 [A] Trận bàn cờ: bố cục ba cột (người chơi chọn, thay kiểu bảng nổi trên sân). Không đổi luật, cân bằng, save.
+  - Cột trái: ta + Chờ / Lướt / Hộ thể / Ẩn thân / Bỏ chạy. Giữa: trọn sân 9 hàng, dưới là một dòng nhịp còn lại + Mẹo. Cột phải: thú, lượt, Tự đánh, "?" (lúc diễn thành 1× / 2×), Gợi ý (lúc diễn thành Bỏ qua), Hoàn tác, Ra tay. Dải dưới: dòng Thú / Ta và thẻ. Bỏ nút Ẩn bảng, bỏ phần sân tự đẩy, bỏ hàng số nhịp riêng (số nằm trong dòng Thú).
+  - Ô nhỏ hơn (khoảng 30px ở 844×390) nên chạm ô khác thì thay chặng đi vừa xếp, không nối thêm. Riêng ô xanh để né vẫn nối sau việc trước.
+- 2026-12-23 [A] Trận bàn cờ: bầy đàn hiện đủ con (người chơi báo chỉ thấy một con). Chỉ là hình, không đổi luật bầy / cân bằng / save.
+  - `packLeft()`, `packCells()` trong `board.ts`: số con còn lại tính từ khí huyết chung (đầu đàn ngã trước, rồi con theo vơi dần), chỗ đứng là các ô quanh con dẫn đầu. Con theo không chặn đường, không bị nhắm riêng; mỗi đòn một con lao ra.
+  - Số tự đặt: con theo vẽ nhỏ còn 0,72 (`MATE_SIZE`).
+- 2026-12-23 [A] Trận bàn cờ: phạm vi trúng cho chiêu của Cổ. Không đổi save; đánh theo lượt và Tự né đòn không đổi.
+  - Mới: `data/guShape.ts` (bảng tên Cổ / sát chiêu → kiểu, hằng số). `boardField.ts`: `areaOf()`, sự kiện `act` có thêm `area`, `part`. `board.ts`: `areaMult()` nhân sát thương theo chỗ đứng và số con theo. Thêm Cổ mới thì ghi tên vào `GU_SHAPES`, không ghi là đơn.
+  - Màn: vùng trúng màu xanh lam, biểu tượng và chữ trên thẻ (thẻ rộng 118px).
+  - Phải trúng con dẫn đầu mới tính là trúng; chỉ con theo nằm trong vùng thì vẫn trượt.
+  - Đo (bot, 60–144 trận mỗi ô): đánh một con không đổi; đánh bầy bằng cột chơi thường lệch trong 5 điểm, Tự đánh với bầy 3 tăng tới 22 điểm (quạt Nguyệt Mang, chuyển 2).
+- 2026-12-23 [A] Sửa lag khi có vài trăm Cổ. Không đổi luật, số liệu hay save.
+  - `combat/board.ts`: `options()` tính một lần mỗi lượt; `tryAct()` thử nhanh từng thẻ (đòn cùng nhịp, tầm, phạm vi chỉ thử một lần). Ai thêm chỗ làm đổi trạng thái trận ngoài `resolve()` thì phải đặt `memo = null`.
+  - `BoardBattle.tsx`: hàng thẻ chỉ vẽ lại khi đổi kế hoạch hoặc sang lượt. Thẻ giãn kín hàng, hết khoảng trống bên phải.
+  - `GuTab.tsx`: `GuCard` chỉ nhận số đang hiện; `KillerMovesCard.tsx` chỉ ghép lại Cổ khi thứ nó dùng thay đổi; thẻ ngoài màn hình không vẽ (`content-visibility`).
+- 2026-12-23 [A] Trận bàn cờ: mỗi con trong bầy có máu riêng. Không đổi save; đánh theo lượt và Tự né đòn không đổi.
+  - `Field.herd` = máu từng con ([0] đầu đàn, 0 đã ngã, −1 bỏ chạy); `herdCells()` ra ô từng con; sự kiện `act` có `hits` thay cho `part`. Bỏ `packLeft`, `PACK_BONUS`.
+  - `battle.ts`: `board.herdHit / setHp / breakPack`; trên bàn cờ `E.hp` chỉ là tổng, `checkPack` tắt.
+  - Đo (12 trận mỗi loài): Tự đánh với bầy 3 con tăng nhiều ở bộ mạnh (chuyển 3 đủ bộ 7 → 65%), chơi thường lệch −10 đến +12 điểm. Chưa chỉnh, chờ người chơi chốt.
+- 2026-12-23 [A] Thử nghiệm sân 3D cho trận bàn cờ (three.js), CHỈ hiện khi bật DEV: nút "Sân 3D / Sân 2D" ở góc sân, nhớ ở `localStorage["ccn-board3d"]`. Sân SVG vẫn là mặc định; luật và save không đổi.
+  - `BoardStage3D.tsx` chỉ vẽ, nhận dữ liệu từ `BoardBattle.tsx`; ô, vùng trúng, vị trí từng con (`marks`, `herdAt`, `petAt`) hai sân dùng chung.
+  - Thêm gói `three`, `@types/three`: máy khác phải chạy `npm install`. Gói 3D tách riêng 556 kB (nén 141 kB), chỉ tải khi mở sân 3D.
+  - Chưa có hướng dẫn cho người chơi, chưa thử trên điện thoại thật.
+- 2026-12-23 [A] Sân 3D đợt 2 (vẫn sau công tắc DEV): góc nhìn cố định mới, bỏ kéo xoay (`FOV`, `TILT`, `LOW` trong `BoardStage3D.tsx`); thú có viền sáng và đứng giãn ra (`LINE`, `PACK_FIT`); hiệu ứng riêng theo kiểu phạm vi, màu theo lưu phái (`cast()`, dùng `glowOf` của `dodgeFx.ts`); thú trúng đòn đỏ lên và rung; cảnh nền núi, cây quanh sân (`buildFar()`). Luật và save không đổi.
+- 2026-12-23 [A] Trận bàn cờ chỉ còn sân 3D: gỡ phần vẽ SVG, nút đổi sân và CSS của nó. Luật và save không đổi; phím mũi tên và nhãn cho trình đọc màn hình vẫn giữ.
+  - Máy không có WebGL hoặc tải hỏng `BoardStage3D`: sân hiện lời báo, nút Tự đánh / Bỏ chạy vẫn dùng được. Thú chưa có tranh hiện chữ 獸.
+  - `marks` giờ chỉ còn dấu `red blast flash can cur`; ô né được (`can`) đè màu đỏ.
+- 2026-12-23 [A] Trận bàn cờ: thêm bốn thông tin trước khi Ra tay (người chơi "Làm cả bốn mục"). Không đổi luật, cân bằng, save.
+  - Thẻ sát chiêu ghi % hỏng (`Option.fail`); ô còn nhịp đi tới ngả xanh (`reach()`, `walkable()`); chạm thẻ Ngoài tầm / Rừng che thì ô đứng đánh tới viền vàng (`stands()`); cột phải có dòng Dự kiến và Đủ hạ / Có thể hạ (`forecast()`).
+  - `marks` của sân 3D có thêm `go`, `stand`. Dự kiến không tính thú nô dịch, vật phẩm, bạo kích.
+  - Sát thương của thú vẫn chỉ hiện khi có Cổ trinh sát. Không thêm đẩy lùi.

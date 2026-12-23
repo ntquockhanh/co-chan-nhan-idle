@@ -36,7 +36,7 @@ const log = (p: Progress, msg: string) => {
 export const defOf = (g: GuInstance): GuGameDef => GU_GAME[g.defId];
 
 /** Hiệu quả theo độ bền: 100 → 100%, 0 → 30% */
-export const effectiveness = (g: GuInstance) => 0.3 + 0.7 * (g.durability / 100);
+export const effectiveness = (g: Pick<GuInstance, "durability">) => 0.3 + 0.7 * (g.durability / 100);
 
 /** Có luyện hóa được Cổ này không (Cổ cao hơn mình từ 2 chuyển trở lên thì không) */
 export const canRefine = (def: GuGameDef, playerRank: number) => def.rank <= playerRank + 1;

@@ -81,7 +81,7 @@ export function reqStatus(p: Progress, def: KillerMoveDef) {
   const items = Object.entries(def.items ?? {}).map(([id, n]) => ({ id, n, ok: (p.items[id] ?? 0) >= n }));
   const parts = matchMove(def, p.gu);
   const mix = parts ? mixInfo(parts) : null;
-  return { core: !!core, supports, items, rankOk: p.rank >= def.minRank, mix, mixOk: !mix || mix.count <= (p.paths?.mix ?? 1) };
+  return { core: !!core, parts, supports, items, rankOk: p.rank >= def.minRank, mix, mixOk: !mix || mix.count <= (p.paths?.mix ?? 1) };
 }
 export const moveReady = (p: Progress, def: KillerMoveDef) => {
   const s = reqStatus(p, def);

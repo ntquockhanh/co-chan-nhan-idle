@@ -232,9 +232,9 @@ const LABEL_CLEAR = 0.85;
 /** Huy hiệu "?" cách mép trên chưa tới ngần này px thì thẻ gợi ý nằm phía dưới; nửa bề ngang thẻ, để giữ thẻ trong khung */
 const UNKNOWN_CARD_ROOM = 250, UNKNOWN_CARD_HALF = 128;
 
-interface Props { c: Character; p: Progress; onMsg: (m: string, tone?: "buy" | "warn") => void }
+interface Props { c: Character; p: Progress; onMsg: (m: string, tone?: "buy" | "warn") => void; /** bản đồ đang bị khóa chạm (gặp chuyện, đang đánh): đừng mở cảnh thoại, không bấm được */ locked?: boolean }
 
-export default function WorldMap({ c, p, onMsg }: Props) {
+export default function WorldMap({ c, p, onMsg, locked }: Props) {
   const home = areaKeyOf(c);
   const homeGateId = defaultZoneId(home);
   const homeGate = ZONE_BY_ID[homeGateId];
@@ -1383,7 +1383,7 @@ export default function WorldMap({ c, p, onMsg }: Props) {
         )}
         {/* nút hướng dẫn bản đồ và cảnh thoại lần đầu (góc trên phải) */}
         <div className="wmap-help" onPointerDown={(e) => e.stopPropagation()}>
-          {solo && !noFog && <FirstScene c={c} p={p} id="di-theo-o" />}
+          {solo && !noFog && !locked && <FirstScene c={c} p={p} id="di-theo-o" />}
           {solo && <HelpTip id="thu-co-ban-do" vars={{ road: TERRAIN.duong.cost, plain: TERRAIN.dat.cost, woods: TERRAIN.rung.cost, marsh: TERRAIN.dam.cost, hill: TERRAIN.nui.cost, hunt: HUNT_SIGHT, huntWoods: HUNT_SIGHT_WOODS, prey: PREY_SIGHT, act: SPAWN_ACT_STAMINA, window: SPAWN_WINDOW_MS / 3600_000, slot: BEAST_SLOT_MS / 60_000, sims: INTEL_SIMS, easy: Math.ceil(INTEL_SIMS * INTEL_WIN_EASY), risky: Math.ceil(INTEL_SIMS * INTEL_WIN_RISKY), kingHp: String(KING_MULT.hp).replace(".", ","), kingAtk: String(KING_MULT.atk).replace(".", ","), kingReward: KING_MULT.reward }} />}
         </div>
 

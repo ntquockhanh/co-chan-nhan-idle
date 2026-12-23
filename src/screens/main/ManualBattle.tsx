@@ -41,7 +41,7 @@ export const statusText = (st: Partial<Record<StatusId, { turns: number }>>) =>
   Object.entries(st).map(([k, v]) => `${STATUS_LABEL[k as StatusId]} ${v!.turns}`).join(" · ");
 
 /** Ý định của địch: chữ trên sân, và chữ kèm cách đối phó ở bảng địch */
-const INTENT_UI: Record<IntentKind, { icon: string; name: string }> = {
+export const INTENT_UI: Record<IntentKind, { icon: string; name: string }> = {
   thuong: { icon: "⚔", name: "Đòn thường" },
   nang: { icon: "⚠", name: "Đòn nặng" },
   thu: { icon: "🛡", name: "Thủ thế" },

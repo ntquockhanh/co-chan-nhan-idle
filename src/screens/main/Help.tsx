@@ -95,7 +95,8 @@ export function Coach({ root, steps, onDone }: { root: RefObject<HTMLElement | n
     el.classList.add("coach-hi");
     try { el.scrollIntoView({ block: "nearest" }); } catch { /* trình duyệt cũ */ }
     const r = el.getBoundingClientRect();
-    setBelow(r.top + r.height / 2 < innerHeight / 2); // phần sáng ở nửa trên màn → lời nhắc nằm dưới
+    const turned = document.documentElement.classList.contains("bb-turned"); // màn trận bàn cờ xoay 90°: mép trên của nó là mép phải máy
+    setBelow(turned ? r.left + r.width / 2 > innerWidth / 2 : r.top + r.height / 2 < innerHeight / 2); // phần sáng ở nửa trên màn → lời nhắc nằm dưới
     setH(box.scrollHeight);
     const go = () => setTimeout(() => setI((n) => n + 1), 0);
     if (st.tap) el.addEventListener("pointerdown", go);

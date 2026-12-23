@@ -24,8 +24,11 @@ function powerLines(def: GuGameDef): string[] {
   if (def.combat) {
     out.push(`Chiêu thức ${def.combat.skill} — ${def.combat.trait}`);
   }
-  // Cổ bị động không có tác dụng trong trận (người chơi chốt 2026-12-21)
-  if (def.role === "passive") out.push("Bị động: không có tác dụng trong trận");
+  // Cổ bị động không có tác dụng trong trận (người chơi chốt 2026-12-21), trừ nút bấm thêm ở Tự né đòn và Trận bàn cờ
+  if (def.role === "passive") {
+    const tool = def.guard ? "Hộ thể" : def.passive?.speed ? "Lướt" : null;
+    out.push(tool ? `Bị động: cho nút ${tool} ở Tự né đòn và Trận bàn cờ` : "Bị động: không có tác dụng trong trận");
+  }
   if (def.cultivate) {
     out.push(`Ôn dưỡng khiếu bích +${Math.round(def.cultivate.nurture * 100)}%`);
   }

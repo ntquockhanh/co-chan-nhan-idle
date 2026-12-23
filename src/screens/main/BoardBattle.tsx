@@ -1,0 +1,448 @@
+/**
+ * Màn trận bàn cờ lục giác với dã thú: xếp việc vào 10 nhịp, xem bóng mờ, bấm Ra tay rồi xem hai bên cùng diễn.
+ * Luật nằm ở combat/board.ts và combat/boardField.ts; ở đây chỉ vẽ và nhận thao tác. Kết quả trả về như ManualBattle.
+ */
+import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type KeyboardEvent } from "react";
+import { createPortal } from "react-dom";
+import type { Character, Progress } from "../../game/types";
+import type { BattleResult, EnemyDef } from "../../combat/battle";
+import { CAST_BASE, CAST_MAX, CTRL_BEATS, GUARD_DRAIN, GUARD_PIERCED, GU_BEATS, TURN_LIMIT, advice, autoPlan, createBoard, type BoardSession, type Option } from "../../combat/board";
+import { BEATS, CELLS, COLS, DASH_CELLS, ESCAPE_BEATS, HIDE_BEATS, HILL_RANGE, NEXT, SPEED_GAP, SWAMP_COST, actBeats, frameAt, herdCells, hexDist, packCells, pathTo, sameSide, toward, type Act, type BeatEvent, type Field } from "../../combat/boardField";
+import { DASH_COST, HIDE_COST } from "../../combat/dodge";
+import { playBattleSfx } from "../../combat/battleSfx";
+import { glowOf } from "../../art/dodgeFx";
+import { BEAST_ART } from "../../data/beastArt";
+import { PACKS } from "../../data/packs";
+import { FIGHT_ART, type FightPose } from "../../data/fightArt";
+import { guArtOf } from "../../data/guArt";
+import { GU_GAME } from "../../data/guGame";
+import { FAR, MID, RANGE_NAME } from "../../data/guRange";
+import { CONE_LEN, SHAPES, type Shape } from "../../data/guShape";
+import { itemArtOf } from "../../data/itemArt";
+import { MOVE_BY_ID } from "../../data/killerMoves";
+import type { Terrain } from "../../data/hexTerrain";
+import type { Board3DProps, Unit3D } from "./BoardStage3D";
+import { UiIcon } from "../../art/uiIcons";
+import { hasSeenHelp, markHelpSeen } from "../../game/help";
+import { hexGrid } from "../../game/hexMap";
+import { updateProgress } from "../../game/gameStore";
+import { hexHere } from "../../game/worldTravel";
+import { Coach, FirstScene, HelpTip, type CoachStep } from "./Help";
+import { HpBar, INTENT_UI, statusText } from "./ManualBattle";
+
+const BEAT_MS = 460, IDLE_MS = 130; // thời gian diễn một nhịp có chuyện / không có chuyện
+const STUN_MS = 1100; // dừng lại cho kịp đọc bảng báo choáng
+const GLIDE_MS = 260; // lui về, dạt đi ở nhịp ngắn vẫn trượt chừng này, không giật
+const AUTO_WAIT_MS = 350, WIN_WAIT_MS = 1300;
+const COACH_ID = "ban-co-day";
+const W = 40; // bề ngang một ô khi đo cỡ tranh người và thú; BoardStage3D nhận theo đơn vị ô
+const colX = (n: number) => (n % COLS) + (Math.floor(n / COLS) % 2) / 2; // vị trí ngang của ô, để biết bên nào ở trái
+/** Màn dọc: xoay cả màn trận 90° cho sân nằm theo chiều dài máy */
+const TURNED = "(orientation: portrait) and (max-width: 759px), (orientation: portrait) and (pointer: coarse)";
+const TERRAIN_NAME: Partial<Record<Terrain, string>> = { rung: "rừng", dam: "đầm", nui: "núi", vuc: "vực" };
+const COACH: CoachStep[] = [
+  { sel: ".bb-tip", text: "Không biết làm gì thì nhìn dòng này: nó luôn chỉ việc nên làm tiếp, chỗ cần bấm sẽ sáng viền vàng." },
+  { sel: ".bb-foe-row", text: "Ô đỏ là đòn của thú: đầu ô là lúc nó nhắm, cuối ô là lúc nó đánh. Chữ Trúng đổi thành Né được là ngươi đã xếp đúng." },
+  { sel: ".bb-board", text: "Chạm một ô bên nửa sân của ngươi để đi tới đó. Chạm vào thú để lại gần nó. Chạm nhầm thì chạm ô khác để đổi. Không ai bước qua biên giới ở giữa." },
+  { sel: ".bb-cards", text: "Chạm thẻ để xếp một chiêu vào sau việc trước đó, vuốt ngang để xem thêm thẻ. Thẻ mờ thì ghi rõ vì sao chưa dùng được. Chờ, Hộ thể, Bỏ chạy nằm ở cột trái." },
+  { sel: ".bb-me-row", text: "Việc đã xếp nằm ở dòng này. Chạm vào để bỏ. Chạm số nhịp ở dòng của thú để xem lúc đó ai đứng đâu." },
+  { sel: ".bb-go", text: "Xếp xong thì bấm Ra tay: hai bên cùng làm một lúc. Lưỡng lự thì bấm Gợi ý để xem một cách xếp hay." },
+];
+
+const HELP_TIP = <HelpTip id="ban-co" vars={{ beats: BEATS, gap: SPEED_GAP, gu: GU_BEATS, ctrl: CTRL_BEATS, cast: CAST_BASE, castMax: CAST_MAX, mid: MID, far: FAR, swamp: SWAMP_COST, hill: HILL_RANGE, dash: DASH_CELLS, hide: HIDE_BEATS, drain: GUARD_DRAIN * 100, pierced: GUARD_PIERCED * 100, escape: ESCAPE_BEATS, limit: TURN_LIMIT, cone: CONE_LEN, rim: SHAPES.no.rim * 100, net: SHAPES.giang.rim * 100, bigR: SHAPES.lon.r, bigRim: SHAPES.lon.rim * 100 }} />;
+const terrainHere = (c: Character, p: Progress): Terrain => { const g = hexGrid(c.regionId); return g ? g.terrain[hexHere(c, p)] : "dat"; };
+interface Show { base: Field; acts: Act[]; events: BeatEvent[]; beat: number; from: [me: number, foe: number]; stunned?: boolean; turn: number; meLine: string; foeLine: string; next: string }
+
+/** three.js nặng nên chỉ tải khi vào trận; tải hỏng (mất mạng) thì báo như máy không dựng được sân */
+const BoardStage3D = lazy((): Promise<{ default: ComponentType<Board3DProps> }> => import("./BoardStage3D").catch(() => ({ default: function NoStage({ onFail }: { onFail: () => void }) { useEffect(onFail, [onFail]); return null; } })));
+/** Biểu tượng phạm vi trên thẻ */
+const SHAPE_ICON: Partial<Record<Shape, string>> = {
+  xuyen: "M2 8h11M9.5 4.5 13 8l-3.5 3.5",
+  quat: "M2.5 8 12 2.5M2.5 8 12 13.5M12 2.5q3 5.5 0 11",
+  no: "M8 1.5v3M8 11.5v3M1.5 8h3M11.5 8h3M3.4 3.4l2 2M10.6 10.6l2 2M12.6 3.4l-2 2M5.4 10.6l-2 2",
+  giang: "M8 1.8 13.5 5v6L8 14.2 2.5 11V5zM2.5 5l11 6M13.5 5l-11 6M8 1.8v12.4",
+  lon: "M8 .8v4M8 11.2v4M.8 8h4M11.2 8h4M2.9 2.9l2.6 2.6M10.5 10.5l2.6 2.6M13.1 2.9l-2.6 2.6M5.5 10.5l-2.6 2.6M8 6.4a1.6 1.6 0 1 0 .01 0",
+};
+const MATE_SIZE = 0.72; // con theo vẽ nhỏ hơn con đầu đàn
+
+/** Tên và hình của một việc */
+function actLook(a: Act, o: Option | undefined, p: Progress): { name: string; art?: string } {
+  const guArt = (uid: string) => { const g = p.gu.find((x) => x.uid === uid); return g && guArtOf(g.defId, GU_GAME[g.defId]?.path); };
+  if (a.k === "di") return { name: `Đi ${a.path.length}` };
+  if (a.k === "luot") return { name: "Lướt", art: guArt(a.ref) };
+  if (a.k === "ho") return { name: a.ref ? "Hộ thể" : "Tắt hộ thể", art: a.ref ? guArt(a.ref) : undefined };
+  if (a.k === "an") return { name: "Ẩn thân", art: guArt(a.ref) };
+  if (a.k === "thoat") return { name: "Rời trận" };
+  if (a.k === "cho") return { name: "Chờ" };
+  const core = a.kind === "move" ? MOVE_BY_ID[a.ref].core : null;
+  return { name: o?.name ?? "Quyền cước", art: a.kind === "gu" ? guArt(a.ref) : a.kind === "item" ? itemArtOf(a.ref) : core ? guArtOf(core, GU_GAME[core]?.path) : undefined };
+}
+
+export default function BoardBattle({ c, p, enemy, onFinish, onCancel }: { c: Character; p: Progress; enemy: EnemyDef; onFinish: (r: BattleResult) => void; onCancel: () => void }) {
+  const ref = useRef<BoardSession | null>(null);
+  if (!ref.current) ref.current = createBoard(c, p, enemy, terrainHere(c, p));
+  const b = ref.current;
+  const box = useRef<HTMLDivElement>(null);
+  const [petIds] = useState(() => (p.pets ?? []).filter((x) => x.hp > 1).map((x) => x.enemyId)); // cùng thứ tự với thú trên sân
+  const [started, setStarted] = useState(false);
+  const [plan, setPlan] = useState<Act[]>([]);
+  const [picked, setPicked] = useState<number | null>(null); // việc đang chọn trong dòng nhịp
+  const [dash, setDash] = useState(false);                   // đang chọn ô để lướt
+  const [aimFor, setAimFor] = useState<Option | null>(null); // thẻ ngoài tầm vừa chạm: viền vàng các ô đứng đánh tới
+  const [look, setLook] = useState<number | null>(null);     // nhịp đang xem trước
+  const [cursor, setCursor] = useState<number | null>(null); // ô đang chọn bằng phím mũi tên
+  const [show, setShow] = useState<Show[]>([]);              // các lượt đang diễn, lượt đầu danh sách diễn trước
+  const [auto, setAuto] = useState(false);
+  const [fast, setFast] = useState(false);
+  const [hinted, setHinted] = useState<Act[] | null>(null); // kế hoạch do nút Gợi ý xếp
+  const [note, setNote] = useState("");
+  const [noStage, setNoStage] = useState(false); // máy không dựng được sân 3D
+  const stageFail = useCallback(() => setNoStage(true), []);
+  const [coached, setCoached] = useState(() => hasSeenHelp(p, COACH_ID));
+
+  const v = b.s.view(), f = b.field(), done = b.done(), cur = show[0];
+  const busy = !!cur || done || !started;
+  const r = done && !cur ? b.result() : null, won = r?.outcome === "win";
+  const held = useRef(b.tools()); // đang diễn thì giữ nguyên các nút, trận đã ngã ngũ cũng không biến mất giữa chừng
+  if (!busy) held.current = b.tools();
+  const tools = held.current, turn = b.turn(), { plan: foePlan, hidden } = b.shown();
+  const pre = useMemo(() => b.preview(plan), [b, plan, turn]);
+  const opts = b.options();
+  const optOf = (a: Act) => (a.k === "danh" ? opts.find((o) => o.act.k === "danh" && o.act.kind === a.kind && o.act.ref === a.ref) : undefined);
+  const heroEnd = pre.field.hero.cell;
+
+  // ── Diễn ──
+  const play = (acts: Act[]) => {
+    const base = f, from: Show["from"] = [v.player.hp, v.enemy.hp], sure = b.aimed(acts), events = b.resolve(sure);
+    const list: Show[] = [{ base, acts: sure, events, beat: 1, from, turn, meLine, foeLine, next: nextLine }];
+    for (const lost of b.missed()) { // lượt choáng: diễn tiếp từ chỗ lượt trước dừng
+      const last = list[list.length - 1], end = frameAt(last.base, last.events, BEATS);
+      list.push({ acts: [], base: {  ...last.base, hero: { ...last.base.hero, cell: end.hero }, foe: { ...last.base.foe, cell: end.foe }, pets: last.base.pets.map((q, i) => ({ ...q, cell: end.pets[i] })) }, events: lost, beat: 1, from: end.hp ? [end.hp.me, end.hp.foe] : last.from, stunned: true, turn: turn + list.length, meLine: "Choáng, mất lượt", foeLine: "", next: "" });
+    }
+    setShow(list); setPlan([]); setPicked(null); setDash(false); setAimFor(null); setLook(null);
+    const lostTurns = list.slice(1).map((x) => x.turn);
+    setNote(lostTurns.length ? `Ngươi bị choáng, đã mất lượt ${lostTurns.join(", ")}` : "");
+  };
+  const lastBeat = cur ? Math.max(1, ...cur.events.map((e) => e.beat)) : 0;
+  const now = cur ? cur.events.filter((e) => e.beat === cur.beat && e.type !== "hp") : [];
+  const pace = fast ? 2 : 1, wait = (cur?.stunned && cur.beat === 1 ? STUN_MS : now.length ? BEAT_MS : IDLE_MS) / pace;
+  useEffect(() => {
+    if (!cur) return;
+    for (const e of now) {
+      if (e.type === "act") playBattleSfx(e.act.k === "danh" && e.act.kind === "move" ? "move" : e.act.k === "danh" && e.act.range === 0 ? "heal" : "gu");
+      else if (e.type === "strike" && e.hit) playBattleSfx("impact");
+    }
+    const t = setTimeout(() => setShow((s) => (cur.beat < lastBeat ? [{ ...cur, beat: cur.beat + 1 }, ...s.slice(1)] : s.slice(1))), wait);
+    return () => clearTimeout(t);
+  }, [cur]); // eslint-disable-line react-hooks/exhaustive-deps
+  const coaching = started && !coached;
+  useEffect(() => {
+    if (!auto || busy || coaching) return;
+    const t = setTimeout(() => play(autoPlan(b)), AUTO_WAIT_MS / (fast ? 2 : 1));
+    return () => clearTimeout(t);
+  }, [auto, busy, coaching, turn]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const sent = useRef(false);
+  const finish = () => { if (r && !sent.current) { sent.current = true; onFinish(r); } };
+  useEffect(() => {
+    if (!r) return;
+    playBattleSfx(won ? "victory" : "defeat");
+    if (!won) return;
+    const t = setTimeout(finish, WIN_WAIT_MS);
+    return () => clearTimeout(t);
+  }, [!!r]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ── Xếp việc ──
+  const put = (acts: Act[]) => { setPlan(acts); setPicked(null); setDash(false); setAimFor(null); setLook(null); setNote(""); };
+  const add = (a: Act) => { const why = b.planWhy([...plan, a]); if (why) setNote(why); else put([...plan, a]); };
+  /** Bỏ một việc. Bỏ bước đi thì các việc xếp sau không còn đúng chỗ đứng, bỏ luôn */
+  const drop = (i: number) => put(plan[i].k === "di" || plan[i].k === "luot" ? plan.slice(0, i) : plan.filter((_, k) => k !== i));
+  /** Nhắm lại được: đòn bắn xa, hoặc đòn kề khi có cả bầy để chọn con */
+  const canAim = (a: Extract<Act, { k: "danh" }>) => a.range > 1 || (a.range > 0 && !!f.herd);
+  const tapCell = (n: number) => {
+    if (busy || auto) return;
+    setCursor(null);
+    const a = picked == null ? null : plan[picked];
+    if (a?.k === "danh" && canAim(a)) { put(plan.map((x) => (x === a ? { ...a, cell: n } : x))); return; } // nhắm lại
+    if (dash) {
+      const mid = NEXT[heroEnd].find((m) => NEXT[m].includes(n) && f.terrain[m] !== "vuc" && sameSide(m, n));
+      const path = !sameSide(heroEnd, n) ? null : NEXT[heroEnd].includes(n) ? [n] : hexDist(heroEnd, n) === 2 && mid != null ? [mid, n] : null;
+      if (!path || f.terrain[n] === "vuc") setNote(`Lướt được tới ${DASH_CELLS} ô`); else add({ k: "luot", path, ref: tools.luot!.uid });
+      return;
+    }
+    // chạm liền hai ô thì ô sau thay ô trước, để chạm nhầm là sửa được ngay; riêng ô né (tô xanh) tính từ chỗ đang đứng nên nối thêm
+    const head = plan[plan.length - 1]?.k === "di" && !tip?.safe?.includes(n) ? plan.slice(0, -1) : plan, from = b.preview(head).field.hero.cell;
+    if (n === from) { put(head); return; }
+    if (f.terrain[n] === "vuc") { setNote("Vực, không vào được"); return; }
+    const onFoe = n === f.foe.cell || n === pre.field.foe.cell || herd.includes(n);
+    if (!onFoe && !sameSide(n, from)) { setNote("Không bước qua biên giới được"); return; }
+    const path = onFoe ? toward(f.terrain, from, n, 1) : pathTo(f.terrain, from, (m) => m === n, f.pets.map((q) => q.cell)) ?? pathTo(f.terrain, from, (m) => m === n); // vòng qua thú nhà, không vòng được thì cứ đi thẳng
+    if (!path?.length) { setNote(path ? "Đã đứng gần nhất có thể" : "Không có đường tới"); return; }
+    while (path.length && b.planWhy([...head, { k: "di", path }])) path.pop();
+    if (!path.length) { setNote("Hết nhịp"); return; }
+    const next: Act[] = [...head, { k: "di", path }];
+    put(next);
+    if (b.preview(next).field.hero.cell !== path[path.length - 1]) setNote("Có kẻ chắn đường, không đi hết được");
+  };
+  const move = (e: KeyboardEvent) => {
+    const d = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -COLS, ArrowDown: COLS }[e.key], at = cursor ?? heroEnd;
+    if (d != null) { e.preventDefault(); if (at + d >= 0 && at + d < CELLS) setCursor(at + d); }
+    else if ((e.key === "Enter" || e.key === " ") && cursor != null) { e.preventDefault(); tapCell(cursor); }
+  };
+  /** Vì sao thẻ này chưa xếp được: hết nhịp, thiếu chân nguyên, hoặc tới lúc ra đòn thì chưa tới tầm (`far`: đổi chỗ đứng thì được) */
+  const whyNot = (o: Option): { why: string; far: boolean } | null => {
+    const a = o.act as Extract<Act, { k: "danh" }>, w = b.planWhy([...plan, a]);
+    if (w) return { why: w, far: false };
+    const e = b.tryAct(plan, a);
+    return e && !e.hit ? { why: e.why ?? "Trượt", far: true } : null;
+  };
+  const stands = useMemo(() => new Set(aimFor?.act.k === "danh" ? b.stands(plan, aimFor.act) : []), [b, aimFor, plan, turn]);
+  const showStands = (o: Option) => {
+    if (aimFor === o) { setAimFor(null); setNote(""); return; }
+    setPicked(null); setDash(false); setLook(null); setAimFor(o);
+    setNote(o.act.k === "danh" && b.stands(plan, o.act).length ? `${o.name}: tới ô viền vàng thì đánh tới` : `${o.name}: lượt này chưa tới được chỗ đánh trúng`);
+  };
+  const guardOn = plan.reduce<string | null>((g, a) => (a.k === "ho" ? a.ref : g), f.guard);
+
+  // ── Cảnh đang vẽ: lúc diễn thì theo nhịp, lúc xếp thì theo nhịp đang xem ──
+  const scene = cur ? frameAt(cur.base, cur.events, cur.beat) : frameAt(f, pre.events, look ?? 0);
+  const ghost = !cur && look == null && !done ? frameAt(f, pre.events, BEATS) : null;
+  // hai dòng nhịp: lúc xếp là bóng mờ, lúc diễn là chuyện thật (đòn của thú hiện dần khi nó thu mình)
+  const line = cur ? cur.events : pre.events, acts = cur ? cur.acts : plan, carry = cur ? cur.base.carry : f.carry;
+  const aims = line.filter((e) => e.type === "aim" && (!cur || e.beat <= cur.beat)) as Extract<BeatEvent, { type: "aim" }>[], strikes = line.filter((e) => e.type === "strike");
+  const zones = cur || look != null ? scene.zones : done ? [] : aims.map((e) => ({ zone: e.zone, at: e.at }));
+  const danger = new Map<number, number>();
+  for (const z of zones) for (const n of z.zone) if (!danger.has(n)) danger.set(n, z.at);
+  const route = ghost ? [f.hero.cell, ...pre.events.flatMap((e) => (e.type === "step" && e.who === "hero" ? [e.to] : []))] : [];
+  const hud = cur ? { me: scene.hp?.me ?? cur.from[0], foe: scene.hp?.foe ?? cur.from[1], essence: scene.hp?.essence ?? v.essence } : { me: v.player.hp, foe: v.enemy.hp, essence: v.essence };
+  const has = (t: BeatEvent["type"], who?: string) => now.some((e) => e.type === t && (!who || ("who" in e && e.who === who)));
+  const hurt = now.some((e) => e.type === "strike" && e.hit && e.target < 0), shots = now.flatMap((e) => (e.type === "act" && e.act.k === "danh" && e.act.range > 0 ? [e] : []));
+  // vùng trúng của chiêu: lúc xếp là chiêu đang chọn (không chọn thì chiêu xếp sau cùng), lúc diễn thì lóe lên đúng nhịp ra đòn
+  const aimAct = cur ? null : (picked != null ? plan[picked] : [...plan].reverse().find((a) => a.k === "danh" && a.range > 0)) ?? null;
+  const blast = new Set([...(cur ? shots.flatMap((e) => (e.act.k === "danh" && e.act.shape !== "don" ? e.area : [])) : look != null ? [] : pre.events.flatMap((e) => (e.type === "act" && e.act === aimAct && e.act.k === "danh" && e.act.shape !== "don" ? e.area : [])))].filter((n) => !sameSide(n, scene.hero))); // bên mình không ai trúng, khỏi tô
+  const pose: FightPose = done && !cur ? (won ? "thang" : "trung") : hurt ? "trung" : shots.length ? ((shots[0].act as { range: number }).range > 1 ? "chieu" : "dam") : has("step", "hero") ? "chay" : "thu";
+  // thú vồ: lao tới sát chỗ đã nhắm rồi nhịp sau lui về nửa sân của nó
+  const pounce = now.find((e) => e.type === "strike" && !e.far), leapTo = pounce?.type === "strike" ? NEXT[pounce.cell].reduce((a, n) => (hexDist(n, scene.foe) < hexDist(a, scene.foe) ? n : a)) : scene.foe;
+  // bầy: mỗi đòn một con khác lao ra
+  const herdHp = scene.herd ?? [1], cells = herdCells(f.terrain, scene.foe, scene.herd), slots = packCells(f.terrain, scene.foe, herdHp.length - 1);
+  const living = herdHp.flatMap((hp, i) => (hp > 0 ? [i] : [])), leaper = pounce && living.length ? living[strikes.findIndex((e) => e === pounce) % living.length] : -1;
+  const herd = cells.filter((n) => n >= 0 && n !== scene.foe);
+  const spit = now.find((e) => e.type === "strike" && e.far), bites = now.flatMap((e) => (e.type === "bite" ? [e.i] : []));
+  /** Chữ nổi ở một nhịp */
+  const popsAt = (s: Show, beat: number) => {
+    const out: { at: number; text: string; tone: string; low?: boolean }[] = [], here = frameAt(s.base, s.events, beat), was = beat > 1 ? frameAt(s.base, s.events, beat - 1).hp : null;
+    const me = here.hp ? (was?.me ?? s.from[0]) - here.hp.me : 0, foe = here.hp ? (was?.foe ?? s.from[1]) - here.hp.foe : 0;
+    if (here.herd) { // bầy: số riêng trên đầu từng con
+      const old = (beat > 1 ? frameAt(s.base, s.events, beat - 1).herd : s.base.herd)!, at = herdCells(s.base.terrain, here.foe, old);
+      old.forEach((hp, i) => { const left = here.herd![i]; if (hp > 0 && left < hp) out.push({ at: at[i], text: left < 0 ? "Bỏ chạy" : `−${Math.round(hp - left)}`, tone: left < 0 ? "miss" : "foe", low: true }); });
+      if (old[0] > 0 && here.herd[0] <= 0 && here.herd.some((hp) => hp > 0)) out.push({ at: here.foe, text: "Đầu đàn ngã, bầy rối loạn!", tone: "foe" });
+    } else if (foe > 0) out.push({ at: here.foe, text: `−${Math.round(foe)}`, tone: "foe" });
+    if (me > 0) out.push({ at: here.hero, text: `−${Math.round(me)}`, tone: "me" });
+    if (me < 0) out.push({ at: here.hero, text: `+${Math.round(-me)}`, tone: "heal" });
+    for (const e of s.events) {
+      if (e.beat !== beat) continue;
+      if (e.type === "strike" && !e.hit) out.push({ at: here.hero, text: "Né!", tone: "heal" });
+      if (e.type === "strike" && e.hit && e.target < 0 && me <= 0) out.push({ at: here.hero, text: "Đỡ hết", tone: "heal" });
+      if (e.type === "act" && !e.hit) out.push({ at: e.cell, text: e.why ?? "Trượt", tone: "miss" });
+      if (e.type === "cut") out.push({ at: e.who === "foe" ? here.foe : here.hero, text: e.who === "foe" ? "Ngắt đòn!" : "Đứt chiêu!", tone: e.who === "foe" ? "foe" : "me" });
+    }
+    return out;
+  };
+  // chữ của nhịp trước mờ dần chứ không tắt phụt
+  const pops = cur ? [cur.beat - 1, cur.beat].flatMap((beat) => (beat < 1 ? [] : popsAt(cur, beat).map((q, i, all) => ({ ...q, i: q.low ? 0 : all.slice(0, i).filter((o) => o.at === q.at && !o.low).length, key: `${cur.turn}-${beat}-${i}`, old: beat < cur.beat })))) : [];
+
+  // ── Sân nằm trọn trong cột giữa, không bảng nào đè lên ──
+  const area = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  useLayoutEffect(() => {
+    const mq = matchMedia(TURNED), root = document.documentElement, turn90 = () => root.classList.toggle("bb-turned", mq.matches);
+    const read = () => setSize({ w: area.current!.clientWidth, h: area.current!.clientHeight });
+    const ro = new ResizeObserver(read);
+    turn90(); read(); ro.observe(area.current!); mq.addEventListener("change", turn90);
+    return () => { ro.disconnect(); mq.removeEventListener("change", turn90); root.classList.remove("bb-turned"); };
+  }, []);
+
+  const mate = BEAST_ART[PACKS[enemy.id]?.member ?? enemy.id], mateW = Math.min(88, (mate?.w ?? 140) * 0.44) * MATE_SIZE, beast = BEAST_ART[enemy.id], beastW = Math.min(88, (beast?.w ?? 140) * 0.44);
+
+  let spent = 0; // chân nguyên các việc đã xếp
+  for (const a of plan) spent += a.k === "luot" ? v.cap * DASH_COST : a.k === "an" ? v.cap * HIDE_COST : optOf(a)?.cost ?? 0;
+  let start = carry?.left ?? 0;
+  const chips = acts.map((a) => { const from = start, n = actBeats(cur?.base ?? f, a); start += n; return { a, from, n }; });
+  const free = Math.max(0, BEATS - start);
+  const hitOf = (a: Act) => line.find((e) => e.type === "act" && e.act === a);
+  const chosen = picked == null ? null : plan[picked];
+  const intent = foePlan?.intent, est = b.nextIntent() && foePlan ? Math.round(b.foeEst() * foePlan.strikes.reduce((s, k) => s + k.mult, 0)) : 0;
+  const foeLine = done ? "" : [b.open() ? "Lộ sơ hở" : "", intent ? `${INTENT_UI[intent].icon} ${INTENT_UI[intent].name}${est ? ` ~${est}` : ""}` : "Choáng, mất lượt", hidden ? `+${hidden} đòn giấu` : "", statusText(v.enemy.st)].filter(Boolean).join(" · ");
+  const nextLine = b.nextIntent() && !done ? `Lượt sau: ${INTENT_UI[b.nextIntent()!].name.toLowerCase()}` : "";
+  const meLine = [statusText(v.player.st), f.guard ? "Hộ thể đang bật" : "", f.hide > 0 ? `Ẩn thân ${f.hide} nhịp` : ""].filter(Boolean).join(" · ");
+  const hint = cur ? `Nhịp ${cur.beat}`
+    : done ? "" : note || (chosen ? (chosen.k === "danh" && canAim(chosen) ? (f.herd ? "Chạm con muốn đánh" : "Chạm một ô để nhắm lại") : actLook(chosen, optOf(chosen), p).name)
+      : dash ? `Chọn ô để lướt, tối đa ${DASH_CELLS} ô` : look != null ? `Đang xem nhịp ${look}` : `Còn ${free} nhịp${spent ? ` · tốn ${Math.round(spent)} chân nguyên` : ""}`);
+  const rank = (o: Option) => (o.act.k !== "danh" ? 9 : o.act.kind === "move" ? 0 : o.act.kind === "gu" ? 1 : o.act.kind === "fist" ? 2 : 3);
+  const chipTone = (a: Act) => (a.k === "di" || a.k === "luot" ? "k-di" : a.k === "danh" ? (a.range === 0 ? "k-phu" : "k-danh") : "k-phu");
+  const terrainTags = useMemo(() => [...new Set(f.terrain.map((t) => TERRAIN_NAME[t]).filter(Boolean))], [f.terrain]);
+  const idleStatus = !cur && !done && !note && !chosen && !dash && look == null;
+  const coachDone = useCallback(() => { setCoached(true); updateProgress((_c, pp) => markHelpSeen(pp, COACH_ID)); }, []);
+  const lock = busy || auto;
+  // chỗ thẻ không đổi khi xếp thêm việc; đang diễn thì giữ nguyên, khỏi vẽ lại vài trăm thẻ mỗi nhịp
+  const cards = useMemo(() => [...opts].sort((x, y) => rank(x) - rank(y)).map((o) => {
+    const a = o.act as Extract<Act, { k: "danh" }>, l = actLook(a, o, p), item = a.kind === "item" ? v.items.find((i) => i.id === a.ref) : null;
+    const full = !!item?.heal && v.player.hp >= v.player.maxHp, no = lock ? null : full ? { why: "Khí huyết đầy", far: false } : whyNot(o), why = no?.why, far = !!no?.far;
+    return (
+      <button key={a.kind + a.ref} type="button" disabled={lock || (!!why && !far)} aria-pressed={far ? aimFor === o : undefined} className={`dodge-act${far ? " is-far" : ""}${aimFor === o ? " on" : ""} k-${a.kind === "move" ? "chieu" : a.kind === "item" ? "do" : "co"}${a.breaks && intent === "nang" && !why && !lock ? " cut" : ""}`} onClick={() => (far ? showStands(o) : add(a))}>
+        {l.art ? <img src={l.art} alt="" draggable={false} /> : <UiIcon name={a.kind === "item" ? "bag" : "fight"} />}
+        <b>{o.name}</b>
+        {a.shape && SHAPE_ICON[a.shape] && <svg className="bb-shape" viewBox="0 0 16 16" aria-hidden="true"><path d={SHAPE_ICON[a.shape]} /></svg>}
+        <small>{a.beats} nhịp · {a.range === 0 ? "bản thân" : RANGE_NAME[a.range].toLowerCase()}{a.shape && a.shape !== "don" ? ` · ${a.shape === "lon" ? "lớn" : SHAPES[a.shape].name.toLowerCase()}` : ""}</small>
+        <small className={why ? "bb-why" : o.cost ? "is-cost" : ""}>{why ?? (item ? (item.heal ? `+${item.heal} · còn ${item.left}` : `còn ${item.left}`) : o.cost ? `${o.cost}${o.hit ? ` · ~${o.hit}` : ""}` : `~${o.hit}`)}</small>
+        {o.fail > 0 && <small className="bb-fail">{o.fail}% hỏng</small>}
+      </button>
+    );
+  }), [opts, plan, lock, aimFor]); // eslint-disable-line react-hooks/exhaustive-deps
+  const tip = useMemo(() => (lock ? null : plan === hinted ? { text: "Đây là một cách xếp hay. Xem bóng mờ rồi bấm Ra tay, hoặc sửa lại.", at: "go" as const, safe: undefined } : advice(b, plan)), [b, plan, turn, lock, hinted]);
+  // ô còn nhịp đi tới: ẩn khi đang chọn việc khác trên sân, để khỏi rối
+  const reach = useMemo(() => new Set(lock || dash || aimFor || picked != null || look != null ? [] : b.reach(plan)), [b, plan, turn, lock, dash, aimFor, picked, look]);
+  const cast = useMemo(() => (busy ? null : b.forecast(plan)), [b, plan, turn, busy]);
+  const castLine = !cast?.deal ? "" : `Dự kiến −${cast.deal}${cast.all ? ` · ${cast.sure ? "đủ" : "có thể"} hạ${f.herd ? " cả bầy" : ""}` : cast.down ? ` · có thể hạ ${cast.down} con` : ""}`;
+  const glow = (at: string) => (tip?.at === at ? " bb-glow" : "");
+
+  const marks = f.terrain.map((_, n) => `${reach.has(n) ? " go" : ""}${stands.has(n) ? " stand" : ""}${danger.has(n) ? " red" : ""}${blast.has(n) ? (cur ? " blast flash" : " blast") : ""}${dash && hexDist(heroEnd, n) <= DASH_CELLS && n !== heroEnd && sameSide(n, heroEnd) && f.terrain[n] !== "vuc" ? " can" : ""}${tip?.safe?.includes(n) ? " can" : ""}${cursor === n ? " cur" : ""}`);
+  const boardLabel = `Sân đấu. Phím mũi tên chọn ô, Enter để đi tới.${cursor != null ? ` Ô ${(cursor % COLS) + 1}, hàng ${Math.floor(cursor / COLS) + 1}${TERRAIN_NAME[f.terrain[cursor]] ? `, ${TERRAIN_NAME[f.terrain[cursor]]}` : ""}` : ""}`;
+  /** Con thứ i trong bầy đứng đâu lúc này; con đã ngã vẫn vẽ tại chỗ cho nó mờ dần */
+  const herdAt = (i: number) => {
+    const lead = cells[i] === scene.foe, leaps = leaper === i, home = cells[i] >= 0 ? cells[i] : i ? slots[i - 1] ?? scene.foe : scene.foe;
+    return { lead, leaps, cell: leaps ? leapTo : home, point: lead && tip?.at === "foe", dead: herdHp[i] <= 0 || won };
+  };
+  const petAt = (i: number) => (bites.includes(i) ? NEXT[scene.foe][0] : scene.pets[i]);
+  const left = (a: number, z: number) => colX(z) < colX(a);
+  const units3D = (): Unit3D[] => {
+    const hero = (cell: number, foe: number, key: string, ps: FightPose): Unit3D => ({ key, src: FIGHT_ART[ps], cell, w: 60 / W, h: 54 / W, flip: left(cell, foe) });
+    const wild = (cell: number, to: number, key: string, src?: string, w = beastW): Unit3D => ({ key, src, cell, w: w / W, h: w / W, flip: !left(cell, to), foe: true });
+    return [
+      ...(ghost && ghost.foe !== scene.foe ? [{ ...wild(ghost.foe, ghost.hero, "gf", beast?.src), ghost: true }] : []),
+      ...(ghost && ghost.hero !== scene.hero ? [{ ...hero(ghost.hero, ghost.foe, "gh", "thu"), ghost: true }] : []),
+      ...f.pets.flatMap((_, i) => (petAt(i) >= 0 ? [{ ...wild(petAt(i), scene.foe, `p${i}`, (petIds[i] && BEAST_ART[petIds[i]]?.src) || beast?.src, 44), foe: false }] : [])),
+      ...herdHp.map((hp, i) => { const q = herdAt(i); return { ...wild(q.cell, scene.hero, `h${i}`, i ? mate?.src : beast?.src, i ? mateW : beastW), dead: q.dead, point: q.point, crouch: scene.zones.length > 0, hurt: struck.has(i) ? `${cur?.turn}-${cur?.beat}` : undefined, hp: scene.herd && hp / b.herdMax[i] }; }),
+      { ...hero(scene.hero, scene.foe, "me", pose), faded: f.hide > 0 && !cur },
+    ];
+  };
+  /** Màu hiệu ứng theo lưu phái của Cổ (sát chiêu: Cổ hạch tâm); không có thì vàng nhạt */
+  const castColor = (a: Act) => { const id = a.k !== "danh" ? undefined : a.kind === "gu" ? p.gu.find((g) => g.uid === a.ref)?.defId : a.kind === "move" ? MOVE_BY_ID[a.ref]?.core : undefined, path = id ? GU_GAME[id]?.path : null; return path ? `rgb(${glowOf(path)})` : undefined; };
+  const struck = new Set(cur ? shots.flatMap((e) => (e.hit ? e.hits.map((h) => h.i) : [])) : []);
+  const aims3D = cur ? [] : plan.flatMap((a, i) => { const e = pre.events.find((x) => x.type === "act" && x.act === a); return e?.type === "act" && a.k === "danh" && (a.range > 1 || a.cell != null) ? [{ cell: e.cell, on: picked === i }] : []; });
+
+  return createPortal(
+    <div className="modal-backdrop bdark-backdrop dodge-backdrop">
+      <div className="modal dodge bb" role="dialog" aria-label={`Trận bàn cờ với ${enemy.name}`} ref={box}>
+        <div className="bb-board" ref={area}>
+          {noStage ? <p className="bb-load" role="alert">Không dựng được sân 3D (máy không hỗ trợ hoặc mất mạng). Bấm Tự đánh để đấu tiếp, hoặc tải lại trang rồi vào trận lại.</p> : <Suspense fallback={<p className="bb-load">Đang dựng sân…</p>}><BoardStage3D w={size.w} h={size.h} stepMs={Math.max(wait, GLIDE_MS / pace)} terrain={f.terrain} marks={marks} units={units3D()} route={route} aims={aims3D}
+            shots={cur ? [...shots.map((e, i) => ({ key: `${cur.turn}-${cur.beat}-${i}`, from: scene.hero, to: e.cell, area: e.area, color: castColor(e.act), shape: e.act.k === "danh" && e.area.length ? e.act.shape : undefined })), ...(spit?.type === "strike" ? [{ key: `${cur.turn}-${cur.beat}-s`, from: scene.foe, to: spit.cell, spit: true }] : [])] : []}
+            pops={pops.map((q) => ({ key: q.key, at: q.at, text: q.text, tone: q.tone, old: q.old, lift: (q.low ? -14 : 12) + q.i * 16 }))} label={boardLabel} onCell={tapCell} onKeyDown={move} onFail={stageFail} /></Suspense>}
+          {cur?.stunned && cur.beat === 1 && <div className="bb-stun" role="alert"><b>Choáng!</b><span>Ngươi mất lượt {cur.turn}</span></div>}
+        </div>
+
+        <section className="bb-side is-me" aria-label="Phía ngươi">
+          <b>{c.name}</b>
+          <HpBar hp={hud.me} max={v.player.maxHp} shield={cur ? 0 : v.player.shield} color="#a3392b" />
+          <HpBar hp={hud.essence} max={Math.round(v.cap)} color="#2f7d74" />
+          <small className="dodge-st">{cur?.meLine ?? meLine}</small>
+          <div className="bb-btns">
+          <button type="button" className={`bb-q${glow("wait")}`} disabled={lock || !!b.planWhy([...plan, { k: "cho" }])} onClick={() => add({ k: "cho" })}><UiIcon name="clock" /><b>Chờ</b><small>1 nhịp</small></button>
+          {tools.luot && <button type="button" className={`bb-q${dash ? " on" : ""}`} disabled={lock || !!b.planWhy([...plan, { k: "luot", path: [heroEnd], ref: tools.luot.uid }])} aria-pressed={dash} onClick={() => { setDash(!dash); setPicked(null); setAimFor(null); setLook(null); }}>
+              <img src={actLook({ k: "luot", path: [], ref: tools.luot.uid }, undefined, p).art} alt="" draggable={false} /><b>Lướt</b><small className="is-cost">{Math.round(v.cap * DASH_COST)} · 1 nhịp</small></button>}
+          {(tools.ho || guardOn) && <button type="button" className={`bb-q${guardOn ? " on" : ""}`} disabled={lock || !!b.planWhy([...plan, { k: "ho", ref: null }])} aria-pressed={!!guardOn} onClick={() => add({ k: "ho", ref: guardOn ? null : tools.ho!.uid })}>
+              <UiIcon name="shield" /><b>{guardOn ? "Tắt hộ thể" : "Hộ thể"}</b><small>{guardOn ? "1 nhịp" : `đỡ ${b.blockOf(tools.ho!.uid)}`}</small></button>}
+          {tools.an && <button type="button" className="bb-q" disabled={lock || !!b.planWhy([...plan, { k: "an", ref: tools.an.uid }])} onClick={() => add({ k: "an", ref: tools.an!.uid })}>
+              <img src={actLook({ k: "an", ref: tools.an.uid }, undefined, p).art} alt="" draggable={false} /><b>Ẩn thân</b><small className="is-cost">{Math.round(v.cap * HIDE_COST)} · 1 nhịp</small></button>}
+            <button type="button" className={`bskill-mini-btn${glow("flee")}`} disabled={lock} onClick={() => { const out = b.flee(); put(out); setNote(!out.length ? "Bị vây, không có đường ra mép" : out[out.length - 1].k === "thoat" ? "Rời trận trong lượt này" : "Chưa tới mép, lượt sau chạy tiếp"); }}>Bỏ chạy</button>
+          </div>
+        </section>
+
+        <section className="bb-side is-foe" aria-label="Phía thú">
+          <b>{enemy.king ? "♛ " : ""}{enemy.name}</b>
+          <HpBar hp={hud.foe} max={v.enemy.maxHp} shield={cur ? 0 : v.enemy.shield} color="#8a6a48" />
+          {enemy.pack && <small className="dodge-st">Còn {living.length}/{herdHp.length} con{herdHp[0] > 0 ? "" : ", mất đầu đàn"}</small>}
+          <small className="dodge-st">{cur?.foeLine ?? foeLine}</small>
+          <small className="dodge-st">{cur?.next ?? nextLine}</small>
+          {castLine && <small className={`dodge-st bb-cast${cast!.all ? " is-kill" : ""}`} role="status">{castLine}</small>}
+          <div className="bb-btns">
+            <span className="bb-turn">Lượt {cur?.turn ?? turn}/{TURN_LIMIT}</span>
+            <div className="bb-pair">
+              <button type="button" className={`bskill-mini-btn${auto ? " on" : ""}`} aria-pressed={auto} disabled={done || !started} onClick={() => { put([]); setAuto(!auto); }}>{auto ? "Dừng" : "Tự đánh"}</button>
+              {cur || auto ? <button type="button" className="bskill-mini-btn" aria-label={`Tốc độ diễn ${pace}×`} onClick={() => setFast(!fast)}>{pace}×</button> : HELP_TIP}
+            </div>
+            {cur ? <button type="button" className="bskill-mini-btn" onClick={() => setShow([])}>Bỏ qua</button>
+              : <button type="button" className="bskill-mini-btn" disabled={lock} onClick={() => { const out = autoPlan(b); put(out); setHinted(out); }}>Gợi ý</button>}
+            <button type="button" className="bskill-mini-btn" disabled={lock || !plan.length} onClick={() => drop(picked ?? plan.length - 1)}>{chosen ? "Bỏ việc này" : "Hoàn tác"}</button>
+            <button type="button" className={`btn btn-primary bb-go${plan.length > 0 && !lock ? " is-ready" : ""}${glow("go")}`} disabled={lock} onClick={() => play(plan)}>Ra tay</button>
+          </div>
+        </section>
+
+        <div className="bb-line">
+          <p className={`bb-status${note ? " is-note" : ""}`} role="status">
+            {idleStatus ? <>Còn <b>{free}</b> nhịp{spent > 0 && <> · tốn {Math.round(spent)} chân nguyên</>}</> : hint}
+          </p>
+          <p className="bb-tip" role="status">{tip && <><b>Mẹo</b><span>{tip.text}</span></>}</p>
+        </div>
+
+        <div className={`bb-deck${cur ? " playing" : ""}`}>
+          <div className="bb-time">
+            <div className="bb-row bb-foe-row" aria-label="Việc của thú">
+              <i className="bb-row-lbl is-foe">Thú</i>
+              {Array.from({ length: BEATS }, (_, i) => (
+                <button key={i} type="button" disabled={busy} aria-pressed={look === i + 1} aria-label={`Xem nhịp ${i + 1}`} style={{ gridColumn: i + 2 }} onClick={() => setLook(look === i + 1 ? null : i + 1)}>{i + 1}</button>
+              ))}
+              {(cur || !done) && aims.map((e, i) => { const s = strikes.find((x) => x.beat === e.at); return (
+                <span key={i} className={(!cur || cur.beat >= e.at) && !s?.hit ? "miss" : ""} style={{ gridColumn: `${e.beat + 1} / ${e.at + 2}` }}>{cur && cur.beat < e.at ? "Thu mình" : s ? (s.hit ? (s.target < 0 ? "Trúng" : "Cắn thú ta") : "Né được") : "Bị ngắt"} {e.at}</span>
+              ); })}
+              {!cur && !done && !aims.length && <small>{foePlan ? "Không đánh tới ngươi" : "Choáng, đứng yên"}</small>}
+              {(cur || look != null) && <em style={{ gridColumn: (cur ? cur.beat : look!) + 1 }} />}
+            </div>
+            <div className="bb-row bb-me-row" aria-label="Việc của ngươi">
+              <i className="bb-row-lbl is-me">Ta</i>
+              {carry && <span style={{ gridColumn: `2 / ${Math.min(BEATS, carry.left) + 2}` }}>{actLook(carry.act, optOf(carry.act), p).name}</span>}
+              {chips.map(({ a, from, n }, i) => { const l = actLook(a, optOf(a), p), e = hitOf(a), miss = e?.type === "act" && !e.hit; return (
+                <button key={i} type="button" className={`${chipTone(a)}${picked === i ? " on" : ""}${miss ? " miss" : ""}`} disabled={lock} style={{ gridColumn: `${from + 2} / ${Math.min(BEATS, from + n) + 2}` }} aria-label={`${l.name}, nhịp ${from + 1} đến ${from + n}${miss ? ", sẽ trượt" : ""}`} onClick={() => { setPicked(picked === i ? null : i); setAimFor(null); setNote(""); }}>
+                  {l.art ? <img src={l.art} alt="" draggable={false} /> : null}{(!l.art || n > 1) && <b>{l.name}</b>}
+                </button>
+              ); })}
+              {!cur && !plan.length && !carry && !done && <small>Chạm sân để đi, hoặc chọn thẻ</small>}
+            </div>
+          </div>
+          <div className={`bb-cards${glow("cards")}`}>
+          <div className="bb-tools">
+            {cards}
+          </div>
+          </div>
+        </div>
+
+        {!started && (
+          <div className="dodge-cover">
+            <div className="bb-cover-card">
+              {beast?.src && <img className="bb-cover-art" src={beast.src} alt="" draggable={false} />}
+              <h3>{enemy.king ? "♛ " : ""}{enemy.name} {HELP_TIP}</h3>
+              <p>Xếp việc vào {BEATS} nhịp, rồi hai bên cùng ra tay.</p>
+              {terrainTags.length > 0 && <small className="bb-cover-meta">Địa hình sân: {terrainTags.join(" · ")}</small>}
+              <div className="bb-cover-acts">
+                <button type="button" className="btn btn-primary bb-go" onClick={() => setStarted(true)}>Vào trận</button>
+                <button type="button" className="btn btn-sm" onClick={onCancel}>Quay lại</button>
+              </div>
+            </div>
+          </div>
+        )}
+        {r && (
+          <div className="dodge-cover end">
+            <div className={`bb-cover-card is-${r.outcome}`}>
+              <h3>{{ win: `Trảm sát ${enemy.name}!`, retreat: "Đã thoát thân an toàn", draw: "Bất phân thắng bại", death: "Thân tử đạo tiêu…" }[r.outcome]}</h3>
+              <p>Trận kéo dài {turn} lượt.</p>
+              {!won && <div className="bb-cover-acts"><button type="button" className="btn btn-primary bb-go" onClick={finish}>Xong</button></div>}
+            </div>
+          </div>
+        )}
+        {coaching && <Coach root={box} steps={COACH} onDone={coachDone} />}
+      </div>
+      <FirstScene c={c} p={p} id="ban-co" />
+    </div>,
+    document.body,
+  );
+}
