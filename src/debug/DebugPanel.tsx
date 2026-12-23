@@ -340,9 +340,10 @@ export default function DebugPanel() {
                       gu: [...pp.gu.map((g) => ({ ...g, refined: true, will: 0, satiety: 100, durability: 100 })), ...Object.keys(GU_GAME).filter((id) => !have.has(id)).map((id) => ({ ...newGu(id, "hoc-duong", pp.rank), refined: true, will: 0 }))],
                       materials: { ...pp.materials, ...Object.fromEntries(MAT_OPTIONS.map(([id]) => [id, (pp.materials[id] ?? 0) + 20])) },
                       items: { ...pp.items, ...Object.fromEntries(Object.keys(ITEMS).map((id) => [id, (pp.items[id] ?? 0) + 20])) },
+                      moves: { ...cloneMoves(pp.moves), known: { ...Object.fromEntries(KILLER_MOVES.map((m) => [m.id, 0])), ...pp.moves.known } },
                     };
                   });
-                  flash("Đã có mọi Cổ và dùng được hết, +20 mỗi vật liệu và vật phẩm");
+                  flash(`Đã có mọi Cổ và dùng được hết, học hết ${KILLER_MOVES.length} sát chiêu, +20 mỗi vật liệu và vật phẩm`);
                 }}>Sở hữu tất cả</button>
                 <button className={freeGu ? "on" : ""} aria-pressed={freeGu} title="Cổ cao chuyển hơn chỉ tốn chân nguyên như Cổ cùng chuyển" onClick={() => setDebugFreeGu(!freeGu)}>Dùng được mọi Cổ: {freeGu ? "bật" : "tắt"}</button>
               </div>
