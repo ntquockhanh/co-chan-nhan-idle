@@ -40,5 +40,10 @@ export const debugNight = createStore<"ngay" | "dem" | null>(null);
 export const debugPixiCrowd = createStore<number>(0);
 export const debugMapFps = createStore<boolean>(false);
 
+/** DEV: Cổ cao chuyển hơn chỉ tốn chân nguyên như Cổ cùng chuyển, để dùng thử được mọi Cổ. Nhớ qua lần tải lại trang */
+const FREE_GU_KEY = "ccn-debug-free-gu";
+export const debugFreeGu = createStore<boolean>(DEBUG_ENABLED && globalThis.localStorage?.getItem(FREE_GU_KEY) === "1");
+export const setDebugFreeGu = (on: boolean) => { debugFreeGu.set(on); try { localStorage.setItem(FREE_GU_KEY, on ? "1" : "0"); } catch { /* trình duyệt chặn lưu: chỉ bật trong phiên này */ } };
+
 /** DEV: lần đổi save kế tiếp không bật bảng "Luyện hóa thành công" (nút Sở hữu tất cả) */
 export const debugSkipAwaken = { once: false };

@@ -1,0 +1,7 @@
+*.npz
+*.npy
+*.bin
+*.png
+*.json
+*.webp
+__pycache__/

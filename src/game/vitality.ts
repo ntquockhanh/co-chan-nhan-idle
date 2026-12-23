@@ -8,6 +8,7 @@
  *    mất một số Cổ trùng.
  * Số liệu "game" chỉnh ở các hằng số dưới.
  */
+import { debugFreeGu } from "../debug/debugState";
 import { ITEMS } from "../data/guGame";
 import { STAGES } from "../data/realms";
 import { cloneGuState, defOf, guBonus } from "./guSystem";
@@ -72,7 +73,7 @@ export const powerOf = (p: Progress) => Math.pow(2, p.rank - 1) * (1 + p.stage *
 export const STAGE_COST_HALVING = 0.5;
 export const RANK_COST_FACTOR = 16;
 export const essenceCostMult = (p: Progress, guRank: number) =>
-  Math.pow(RANK_COST_FACTOR, guRank - p.rank) * Math.pow(STAGE_COST_HALVING, p.stage);
+  Math.pow(RANK_COST_FACTOR, (debugFreeGu.get() ? Math.min(guRank, p.rank) : guRank) - p.rank) * Math.pow(STAGE_COST_HALVING, p.stage);
 
 /** Chỉ số thân thể lúc tạo nhân vật: ngẫu nhiên đều trong khoảng (game) */
 export const BODY_RANGES = { hp: [70, 90], str: [8, 12], def: [0, 2], speed: [5, 7] } as const;

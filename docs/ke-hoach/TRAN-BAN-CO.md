@@ -6,7 +6,7 @@ Lập 2026-12-23 [A], người chơi đã duyệt. **Tiến độ:** bước 1�
 
 - **Cách C:** mỗi lượt chia 10 nhịp, hai bên cùng lên kế hoạch rồi cùng giải. **Cộng cách A:** cùng một nhịp thì bên tốc độ cao ra tay trước.
 - Áp dụng cho **đánh dã thú**.
-- Sân **lục giác, mỗi bên 9×9** (hai nửa ghép liền thành 18×9, nằm ngang). Giữa có **biên giới**: không ai bước qua, đứng bên mình tung chiêu sang. Thú cận chiến lao qua vồ vùng đỏ quanh chỗ đã nhắm rồi lui về (tự chế); thú nô dịch cắn được khi cách địch 3 ô (tự chế).
+- Sân **lục giác 18×9**, nằm ngang, một sân liền: hai bên đi khắp sân (người chơi bỏ biên giới 2026-12-23), không đứng chung ô. Mọi đòn đánh vào ô người chơi chọn; ô ngoài tầm thì tự đi tới chỗ đánh được. Thú cận chiến lao tới vồ vùng đỏ quanh chỗ đã nhắm dù ở xa, rồi lui về (tự chế); thú nô dịch cắn được khi cách địch 3 ô (tự chế).
 - Chiều sâu chiến thuật **chỉ lấy phần bám nguyên tác**: chân nguyên, Cổ phòng ngự hao theo nhịp, ẩn nấp và điều tra, hợp kích, độ bền Cổ.
 
 Phạm vi trúng của chiêu (xuyên, quạt, nổ, giăng): lúc đầu không làm, người chơi yêu cầu thêm 2026-12-23, xem `src/data/guShape.ts`.

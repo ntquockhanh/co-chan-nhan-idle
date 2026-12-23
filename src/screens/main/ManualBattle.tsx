@@ -55,7 +55,7 @@ const SKILL_PAGE = 5;
 const ITEM_PAGE = 4;
 type SkillCat = "all" | "cong" | "thu" | "phu";
 const SKILL_CATS: [SkillCat, string][] = [["all", "Tất cả"], ["cong", "Công kích"], ["thu", "Thủ"], ["phu", "Phụ trợ"]];
-const normVi = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
+export const normVi = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
 
 export function ActionPanel({ v, disabled, onAct, onEnd }: { v: Omit<BattleView, "events">; disabled?: boolean; onAct: (a: PlayerAction) => void; onEnd: () => void }) {
   const [skillTab, setSkillTab] = useState<"gu" | "move">(() => (v.moves.some((m) => m.ok) ? "move" : "gu"));

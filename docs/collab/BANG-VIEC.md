@@ -18,6 +18,8 @@ Mẫu: `- [A] <việc> — file: src/game/x.ts, src/data/y.ts — từ 2026-12-0
 - Còn mở từ trước: Kim Hồng Nhất Kích dùng Cổ thật; sát chiêu tứ chuyển; đấu giá tỉ lệ cực thấp; nguồn Hợp Hồn Cổ.
 
 ## Đã xong
+- [A] Trận bàn cờ: bỏ biên giới, chọn ô để dùng chiêu, chia ngăn Cổ / vật phẩm + bộ lọc — 2026-12-23
+- [A] Người chơi 3D trên sân bàn cờ — file: src/art/{hero3d,skill3d}.ts (mới), src/screens/main/{BoardStage3D,BoardBattle}.tsx, tests/hero3d.test.ts (mới) — 2026-12-23
 - [A] Trận bàn cờ hiện thêm thông tin: % hỏng, ô đi được, ô đứng đánh tới, sát thương dự kiến — file: src/combat/{board,boardField}.ts, src/screens/main/{BoardBattle,BoardStage3D}.tsx, src/data/helpTexts.ts, src/styles.css, tests/board.test.ts — 2026-12-23
 - [A] Trận bàn cờ: sửa lỗi sau khi chơi thử, diễn trận mượt hơn; cảnh thoại bản đồ làm kẹt màn hình — file: src/screens/main/{BoardBattle,ExploreTab,WorldMap,GuRefinedModal}.tsx, src/combat/{board,battle}.ts, src/data/helpTexts.ts, src/styles.css, tests/board.test.ts — 2026-12-23
 - [B] Sắp xếp lại bố cục giao diện Trận bàn cờ gọn gàng (tách nút phụ lên thanh giữa trên, căn đối xứng 2 bên khí huyết, gọn thanh hành động dưới, cố định nhóm nút nhanh cạnh thanh cuộn thẻ chiêu, gom thẻ màn đầu/cuối) — file: src/screens/main/BoardBattle.tsx, src/styles.css — 2026-12-23

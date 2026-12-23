@@ -6,7 +6,7 @@
  */
 import { GUARD_TAKE, INTENT_HIT, OPEN_TAKE, createBattle, rollIntent, type EnemyDef, type IntentKind } from "./battle";
 import { DASH_COST, HIDE_COST, attacksOf } from "./dodge";
-import { BEATS, CELLS, COLS, HIDE_BEATS, NEXT, SIZE, SPEED_GAP, actBeats, hexDist, isEdge, pathTo, rateOf, reachWhy, runBeats, sameSide, toward, walkable, type Act, type BeatEvent, type Field, type FoePlan, type Strike } from "./boardField";
+import { BEATS, CELLS, COLS, HIDE_BEATS, NEXT, SPEED_GAP, actBeats, beastsOf, hexDist, isAimed, isEdge, pathTo, rateOf, reachWhy, runBeats, stood, toward, walkable, type Act, type BeatEvent, type Field, type FoePlan, type Strike } from "./boardField";
 import { GU_GAME, ITEMS } from "../data/guGame";
 import { MID, NEAR, guRange } from "../data/guRange";
 import { SHAPES, guShape, moveShape, shapeRange, type Shape } from "../data/guShape";
@@ -24,13 +24,14 @@ export const TURN_LIMIT = 30;                      // quá thì bất phân th�
 export const FOE_RATE = 1;                         // sức thú cả lượt so với trận theo thanh tốc độ: 1 = người chơi không né thắng ngang trận đánh theo lượt
 export const FOE_RATIO_MIN = 0.6, FOE_RATIO_MAX = 1.25; // tỉ số tốc độ thú / người tính vào sức đó
 const BOMB_RANGE = MID;
+const AIM_TRIES = 5;                               // số lần nhắm lại khi thú vừa đi vừa bị nhắm
 const HIT_LOW = 0.9;                               // sát thương thấp nhất so với số ước tính (resolveHit lệch ±10%)
 
 /** Nhịp ra đòn của thú theo ý định: đòn cận chiến và đòn bắn xa */
 const NEAR_BEATS: Record<FoePlan["intent"], [at: number, lock: number, leap: number][]> = { thuong: [[5, 3, 1], [10, 3, 1]], nang: [[8, 4, 2]], thu: [[10, 3, 1]] };
 const FAR_BEATS: Record<FoePlan["intent"], [at: number, lock: number, leap: number][]> = { thuong: [[3, 2, 0], [6, 2, 0], [9, 2, 0]], nang: [[4, 2, 0], [8, 2, 0]], thu: [[9, 2, 0]] };
 
-/** Sân theo địa hình ô đang đứng trên bản đồ lớn. Hai bên luôn ra được tới biên giới */
+/** Sân theo địa hình ô đang đứng trên bản đồ lớn. Hai bên luôn có đường tới nhau */
 export function boardTerrain(kind: Terrain, rand: () => number): Terrain[] {
   const LOTS: Partial<Record<Terrain, [Terrain, number][]>> = { rung: [["rung", 32]], dam: [["dam", 36], ["rung", 8]], nui: [["nui", 24], ["vuc", 12]], dat: [["rung", 10], ["nui", 4]], duong: [["rung", 8]], thanh: [] };
   for (;;) {
@@ -39,7 +40,7 @@ export function boardTerrain(kind: Terrain, rand: () => number): Terrain[] {
       let at = Math.floor(rand() * CELLS);
       for (let k = 2 + Math.floor(rand() * 3); k > 0 && left > 0; k--) { if (t[at] === "dat" && at !== HERO_AT && at !== FOE_AT) t[at] = what; left--; at = NEXT[at][Math.floor(rand() * NEXT[at].length)]; }
     }
-    if (pathTo(t, HERO_AT, (n) => n % COLS === SIZE - 1) && pathTo(t, FOE_AT, (n) => n % COLS === SIZE)) return t;
+    if (pathTo(t, HERO_AT, (n) => n === FOE_AT)) return t;
   }
 }
 export const HERO_AT = 4 * COLS + 4, FOE_AT = 4 * COLS + 13; // sân nằm ngang: người chơi giữa nửa trái, thú giữa nửa phải (người chơi chốt 2026-12-23)
@@ -225,7 +226,7 @@ export function createBoard(c: Character, p: Progress, enemy: EnemyDef, kind: Te
       const o = list.find((x) => x.act.k === "danh" && x.act.kind === a.kind && x.act.ref === a.ref);
       if (!o?.ok) return "Chưa dùng được";
       const ids = o.uids.length ? o.uids : [a.ref];
-      if (ids.some((u) => used.has(u))) return "Cổ đã xếp";
+      if (ids.some((u) => used.has(u))) return a.kind === "item" ? "Đã xếp" : "Cổ đã xếp";
       ids.forEach((u) => used.add(u));
       cost += o.cost;
     }
@@ -244,13 +245,37 @@ export function createBoard(c: Character, p: Progress, enemy: EnemyDef, kind: Te
     const head = headOf(acts), left = BEATS - head.reduce((n, a) => n + actBeats(field, a), field.carry?.left ?? 0);
     return left > 0 ? walkable(field, preview(head).field.hero.cell, left) : [];
   };
-  /** Các ô đi tới rồi tung đòn `a` thì trúng, theo những gì đang thấy được */
-  const stands = (acts: Act[], a: Extract<Act, { k: "danh" }>): number[] => {
-    const head = headOf(acts), from = preview(head).field.hero.cell, pets = field.pets.map((q) => q.cell);
-    return [from, ...reach(acts)].filter((n) => {
-      const path = n === from ? [] : pathTo(terrain, from, (m) => m === n, pets)!, next: Act[] = [...head, ...(path.length ? [{ k: "di" as const, path }] : []), a];
-      return !planWhy(next) && preview(next).events.some((e) => e.type === "act" && e.act === a && e.hit);
-    });
+  /**
+   * Kế hoạch tung đòn `a` vào ô `n`, trống hay có thú đều được. Ô ngoài tầm thì thêm chặng đi ngắn nhất tới chỗ đánh được.
+   * Chọn đúng ô một con thú thì nhắm chỗ con đó sẽ đứng lúc ra đòn. `at`: nhắm lại đòn đã xếp ở vị trí này, không thêm chặng đi
+   */
+  const castAt = (acts: Act[], a: Extract<Act, { k: "danh" }>, n: number, at = acts.length): { acts: Act[]; act: Act } | { why: string } => {
+    const head = acts.slice(0, at), tail = acts.slice(at + 1), from = preview(head).field.hero.cell, who = beastsOf(field).indexOf(n);
+    if (n === from && isAimed(a.shape)) return { why: "Chọn ô khác chỗ đang đứng" };
+    /** Con thú đã chọn đứng đâu lúc đòn `act` tung ra, và đòn có trúng ai không */
+    const after = (next: Act[], act: Act) => {
+      const now: Field = { ...field, hero: { ...field.hero }, foe: { ...field.foe }, pets: field.pets.map((q) => ({ ...q })) };
+      for (const e of preview(next).events) {
+        if (e.type === "act" && e.act === act) return { cell: beastsOf(now)[who], hit: e.hit };
+        if (e.type === "step") (e.who === "hero" ? now.hero : e.who === "foe" ? now.foe : now.pets[e.i!]).cell = e.to;
+      }
+      return { cell: beastsOf(now)[who], hit: false };
+    };
+    const still0: Act = { ...a, cell: n };
+    let cell = who < 0 ? n : after([...head, still0, ...tail], still0).cell, found: { acts: Act[]; act: Act } | null = null, why = "Không có đường tới";
+    for (let k = 0; k < AIM_TRIES; k++) {
+      const near = reachWhy(field, from, cell, a.range), path = near ? pathTo(terrain, from, (m) => m !== cell && !reachWhy(field, m, cell, a.range), stood(field)) : [];
+      if (near && at < acts.length) { why = near; break; }
+      if (!path) break;
+      const act: Act = { ...a, cell }, next: Act[] = [...head, ...(path.length ? [{ k: "di" as const, path }] : []), act, ...tail], no = planWhy(next);
+      if (no) { why = path.length && no === "Hết nhịp" ? `${near}, lượt này đi không kịp` : no; break; }
+      found = { acts: next, act };
+      if (who < 0) break;
+      const r = after(next, act);
+      if (r.hit || r.cell === cell) break;
+      cell = r.cell; // thú đuổi theo chỗ đứng mới nên ô của nó đổi: nhắm lại
+    }
+    return found ?? { why };
   };
   /**
    * Các chiêu đã xếp dự kiến gây bao nhiêu (không kể thú nô dịch, bom, bạo kích), hạ được mấy con.
@@ -274,7 +299,7 @@ export function createBoard(c: Character, p: Progress, enemy: EnemyDef, kind: Te
   };
   /** Kế hoạch chạy ra mép sân rồi rời trận; chưa kịp trong lượt này thì chạy được tới đâu hay tới đó */
   const flee = (): Act[] => {
-    const path = pathTo(terrain, field.hero.cell, isEdge, [field.foe.cell, ...field.pets.map((q) => q.cell)]);
+    const path = pathTo(terrain, field.hero.cell, isEdge, stood(field));
     if (!path) return [];
     const go: Act[] = path.length ? [{ k: "di", path }] : [];
     if (!planWhy([...go, { k: "thoat" }])) return [...go, { k: "thoat" }];
@@ -284,7 +309,7 @@ export function createBoard(c: Character, p: Progress, enemy: EnemyDef, kind: Te
 
   begin();
   return {
-    s, log, options, tools, preview, planWhy, tryAct, shown, aimed, flee, reach, stands, forecast,
+    s, log, options, tools, preview, planWhy, tryAct, shown, aimed, flee, reach, castAt, forecast,
     missed: () => missed,
     field: () => field, turn: () => turn, done: () => s.done(), result: () => s.result(),
     open: () => open > 0, nextIntent: () => (scouts ? next : null),
@@ -311,10 +336,10 @@ const LOW_HP = 0.3, MORE_BEATS = 3; // còn chừng này khí huyết thì khuy�
 export type AdviceAt = "foe" | "cards" | "move" | "wait" | "flee" | "go";
 /** Các ô chạy tới ngay bây giờ thì né được đòn ở nhịp `beat` */
 function dodgeCells(b: BoardSession, plan: Act[], beat: number): number[] {
-  const f = b.field(), me = b.preview(plan).field.hero.cell, pets = f.pets.map((q) => q.cell);
+  const f = b.field(), me = b.preview(plan).field.hero.cell, busy = stood(f);
   return f.terrain.map((_, n) => n).filter((n) => {
-    if (n === me || !sameSide(n, me) || hexDist(n, me) > DODGE_LOOK || f.terrain[n] === "vuc") return false;
-    const path = pathTo(f.terrain, me, (m) => m === n, pets), next: Act[] = path ? [...plan, { k: "di", path }] : [];
+    if (n === me || hexDist(n, me) > DODGE_LOOK || f.terrain[n] === "vuc") return false;
+    const path = pathTo(f.terrain, me, (m) => m === n, busy), next: Act[] = path ? [...plan, { k: "di", path }] : [];
     return !!path && !b.planWhy(next) && b.preview(next).events.some((e) => e.type === "strike" && e.beat === beat && !e.hit);
   });
 }
@@ -326,7 +351,7 @@ export function advice(b: BoardSession, plan: Act[]): { text: string; at: Advice
   const hits = plan.some((a) => a.k === "danh" && a.range > 0);
   if (!plan.length && v.player.hp <= v.player.maxHp * LOW_HP) return { text: "Khí huyết còn ít: ăn đồ hồi khí huyết, hoặc Bỏ chạy.", at: "flee" };
   if (plan.some((a) => a.k === "thoat")) return { text: "Đã xếp đường chạy. Bấm Ra tay.", at: "go" };
-  if (!can && !hits && free > 0 && toward(f.terrain, pre.field.hero.cell, pre.field.foe.cell, 1).length && !plan.some((a) => a.k === "di")) return { text: "Thú còn ngoài tầm. Chạm vào thú để lại gần.", at: "foe" };
+  if (!can && !hits && free > 0 && toward(f.terrain, pre.field.hero.cell, pre.field.foe.cell, 1, stood(pre.field)).length && !plan.some((a) => a.k === "di")) return { text: "Thú còn ngoài tầm. Chạm vào thú để lại gần, hoặc chọn thẻ rồi chạm thú.", at: "foe" };
   const blow = pre.events.find((e) => e.type === "strike" && e.hit && e.target < 0), aim = blow && pre.events.filter((e) => e.type === "aim" && e.at === blow.beat)[0];
   if (blow && aim && !pre.field.guard) { // đòn sẽ trúng: rời vùng đỏ sau nhịp thú thu mình
     const now = BEATS - free;
@@ -336,7 +361,7 @@ export function advice(b: BoardSession, plan: Act[]): { text: string; at: Advice
     }
     if (now < aim.beat && !can) return { text: `Thú nhắm ở nhịp ${aim.beat}. Bấm Chờ tới đó rồi mới chạy.`, at: "wait" };
   }
-  if (can && !hits) return { text: "Thú đã vào tầm. Chạm một thẻ sáng để đánh.", at: "cards" };
+  if (can && !hits) return { text: "Thú đã vào tầm. Chạm một thẻ sáng rồi chạm vào thú.", at: "cards" };
   if (can && free >= MORE_BEATS) return { text: `Còn ${free} nhịp, đánh thêm được.`, at: "cards" };
   if (blow) return { text: pre.field.guard ? "Hộ thể sẽ đỡ bớt đòn. Bấm Ra tay." : `Nhịp ${blow.beat} sẽ trúng đòn. Muốn né thì bỏ bớt việc, không thì bấm Ra tay.`, at: "go" };
   return { text: "Lượt này ổn rồi. Bấm Ra tay.", at: "go" };
@@ -344,6 +369,7 @@ export function advice(b: BoardSession, plan: Act[]): { text: string; at: Advice
 
 // ── Tự đánh ──
 export const AUTO_TRIES = 80; // số kế hoạch thử mỗi lượt
+const MANY = 12;              // nhiều thẻ hơn chừng này thì không bốc bừa nữa
 const DEAL_WEIGHT = 1.2;      // điểm khi gây hết khí huyết địch
 const THRIFT = 0.7, THRIFT_EASY = 0.2; // dè chân nguyên: phần giá trị của chân nguyên bị tính là mất, khi không đủ / khi thừa chân nguyên để hạ địch
 /** Kế hoạch cho nút Tự đánh: thử nhiều cách xếp ngẫu nhiên, xem trước rồi chọn cách lợi nhất. Chỉ dùng những gì người chơi thấy được */
@@ -354,8 +380,10 @@ export function autoPlan(b: BoardSession, tries = AUTO_TRIES): Act[] {
   const list = b.options().filter((o) => o.ok && !(o.act.k === "danh" && o.act.kind === "item") && (!o.self || low || (o.act.k === "danh" && o.act.kind === "gu")));
   const attacks = list.filter((o) => o.act.k === "danh" && (o.act.est > 0 || o.act.breaks || o.self));
   const est = b.foeEst(), blocked = (uid: string | null) => b.blockOf(uid);
+  // có cả trăm Cổ mà chỉ bốc bừa thì hiếm khi gặp con rẻ mà mạnh: quá MANY thẻ thì thử riêng con đáng chân nguyên nhất và quyền cước (luôn đứng cuối danh sách)
+  const thrifty = (o: Option) => (o.cost > 0 ? (o.act as { est: number }).est / o.cost : 0), top1 = (l: Option[], by: (o: Option) => number) => l.reduce((a, z) => (by(z) > by(a) ? z : a));
   // một điểm chân nguyên đáng bao nhiêu sát thương: theo Cổ hiệu quả nhất đang dùng được
-  const eff = Math.max(0, ...attacks.map((o) => (o.cost > 0 ? (o.act as { est: number }).est / o.cost : 0)));
+  const eff = Math.max(0, ...attacks.map(thrifty));
   const spendWeight = (v.cap * eff / Math.max(1, v.enemy.hp)) * DEAL_WEIGHT * (v.essence * eff < v.enemy.hp ? THRIFT : THRIFT_EASY);
   let best: Act[] = [], top = -Infinity;
   const consider = (acts: Act[]) => {
@@ -386,19 +414,19 @@ export function autoPlan(b: BoardSession, tries = AUTO_TRIES): Act[] {
     score -= hexDist(r.field.hero.cell, r.field.foe.cell) * 0.004 + acts.length * 0.001 + spent * spendWeight; // hoà thì đừng chạy xa, đừng làm việc thừa
     if (score > top) { top = score; best = final; }
   };
-  const walk = (from: number, n: number): number[] => { const out: number[] = []; let at = from; for (let i = 0; i < n; i++) { const c = NEXT[at].filter((m) => f.terrain[m] !== "vuc" && sameSide(at, m) && !out.includes(m)); if (!c.length) break; at = pick(c); out.push(at); } return out; };
+  const walk = (from: number, n: number): number[] => { const out: number[] = []; let at = from; for (let i = 0; i < n; i++) { const c = NEXT[at].filter((m) => f.terrain[m] !== "vuc" && !out.includes(m)); if (!c.length) break; at = pick(c); out.push(at); } return out; };
   consider([]);
   for (let k = 0; k < tries; k++) {
     const acts: Act[] = []; let at = f.hero.cell, left = [...attacks];
     if (f.guard ? rnd() < 0.3 : T.ho && rnd() < 0.4) acts.push({ k: "ho", ref: f.guard ? null : T.ho!.uid });
-    if (hurt && k % 3 === 0) { const out = pathTo(f.terrain, at, isEdge, [f.foe.cell]); if (out) { if (out.length) acts.push({ k: "di", path: out }); acts.push({ k: "thoat" }); consider(acts); continue; } }
+    if (hurt && k % 3 === 0) { const out = pathTo(f.terrain, at, isEdge, stood(f)); if (out) { if (out.length) acts.push({ k: "di", path: out }); acts.push({ k: "thoat" }); consider(acts); continue; } }
     for (let i = 0; i < 5; i++) {
       const x = rnd();
       if (x < 0.45) { // đi: lại gần thú, hoặc dạt đi vài ô
-        const n = 1 + Math.floor(rnd() * 4), to = rnd() < 0.5 ? toward(f.terrain, at, f.foe.cell, 1).slice(0, n) : walk(at, n);
+        const n = 1 + Math.floor(rnd() * 4), to = rnd() < 0.5 ? toward(f.terrain, at, f.foe.cell, 1, stood(f)).slice(0, n) : walk(at, n);
         if (to.length) { acts.push({ k: "di", path: to }); at = to[to.length - 1]; }
       } else if (x < 0.55 && T.luot && !acts.some((a) => a.k === "luot")) { const to = walk(at, 2); if (to.length) { acts.push({ k: "luot", path: to, ref: T.luot.uid }); at = to[to.length - 1]; } }
-      else if (left.length) { const o = rnd() < 0.6 ? left.reduce((a, z) => ((z.act as { est: number }).est > (a.act as { est: number }).est ? z : a)) : pick(left); if (o.name !== "Quyền cước") left = left.filter((z) => z !== o && !z.uids.some((u) => o.uids.includes(u))); acts.push(o.act); }
+      else if (left.length) { const o = rnd() < 0.6 ? top1(left, (z) => (z.act as { est: number }).est) : left.length > MANY && rnd() < 0.7 ? (rnd() < 0.7 ? top1(left, thrifty) : left[left.length - 1]) : pick(left); if (o.name !== "Quyền cước") left = left.filter((z) => z !== o && !z.uids.some((u) => o.uids.includes(u))); acts.push(o.act); }
     }
     consider(acts);
   }

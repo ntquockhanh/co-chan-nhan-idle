@@ -1,12 +1,12 @@
 /**
- * Bàn cờ lục giác của trận bàn cờ, mỗi bên 9×9 ghép liền thành 18×9 (người chơi chốt 2026-12-23): ô, tầm nhìn, đường đi và cách giải 10 nhịp.
+ * Bàn cờ lục giác của trận bàn cờ, một sân liền 18×9, hai bên đi khắp sân (người chơi chốt 2026-12-23): ô, tầm nhìn, đường đi và cách giải 10 nhịp.
  * Hàm thuần, dữ liệu vào ra đều chép được thành JSON. Chỉ biết vị trí và nhịp; sát thương, chân nguyên do `hooks` lo (combat/board.ts),
  * nhờ vậy cùng một hàm vừa giải trận thật, vừa vẽ bóng mờ xem trước, vừa cho bot thử kế hoạch.
  */
 import { SHAPES, type Shape } from "../data/guShape";
 import type { Terrain } from "../data/hexTerrain";
 
-export const SIZE = 9, COLS = SIZE * 2, CELLS = COLS * SIZE; // mỗi bên SIZE × SIZE, hai nửa ghép liền theo chiều ngang
+export const SIZE = 9, COLS = SIZE * 2, CELLS = COLS * SIZE; // SIZE hàng, COLS cột
 export const BEATS = 10;                 // số nhịp một lượt (người chơi chốt)
 // ── Con số game tự đặt, chờ chốt ──
 export const SPEED_GAP = 5;              // nhanh hơn địch từng này thì một nhịp đi được 2 ô
@@ -14,7 +14,7 @@ export const SWAMP_COST = 2;             // vào ô đầm tốn gấp chừng n
 export const SLOW_COST = 2;              // bị trói chân / đóng băng: đi tốn gấp chừng này nhịp
 export const HILL_RANGE = 1;             // đứng trên núi: đòn bắn xa thêm chừng này ô tầm
 export const FOE_KEEP = 3;               // thú bắn xa giữ khoảng cách này
-export const PET_LEAP = 3;               // thú nô dịch lao qua biên giới cắn được khi cách địch từng này ô
+export const PET_LEAP = 3;               // thú nô dịch lao vào cắn được khi cách địch từng này ô
 
 /** Ô kề (đỉnh ở trên, hàng lẻ lệch nửa ô: cùng kiểu với bản đồ lớn, game/hexMap.ts) */
 export const NEXT: number[][] = Array.from({ length: CELLS }, (_, n) => {
@@ -27,8 +27,6 @@ export function hexDist(a: number, b: number) {
   const [q, r] = cube(a), [s, t] = cube(b), x = q - s, z = r - t;
   return Math.max(Math.abs(x), Math.abs(z), Math.abs(x + z));
 }
-/** Hai ô cùng một nửa sân. Biên giới ở giữa: không ai bước qua, chỉ chiêu bay qua (người chơi chốt 2026-12-23) */
-export const sameSide = (a: number, b: number) => (a % COLS < SIZE) === (b % COLS < SIZE);
 export const isEdge = (n: number) => NEXT[n].length < 6;
 /** Ô thứ i trên đường thẳng từ a qua b (i = khoảng cách thì đúng b, lớn hơn thì đi tiếp quá b). −1 = ra ngoài sân */
 function rayCell(a: number, b: number, i: number) {
@@ -45,10 +43,12 @@ export function clearShot(terrain: Terrain[], a: number, b: number) {
   for (let i = 1, n = hexDist(a, b); i < n; i++) if (terrain[rayCell(a, b, i)] === "rung") return false;
   return true;
 }
+/** Chiêu phóng theo hướng: không nhắm vào chính ô đang đứng được. Chiêu nổ, giăng thì nổ quanh mình được */
+export const isAimed = (shape: Shape = "don") => shape === "don" || shape === "xuyen" || shape === "quat";
 /** Các ô một chiêu trùm tới, kèm phần sát thương so với tâm. `range` đã tính thêm tầm trên núi */
 export function areaOf(terrain: Terrain[], from: number, cell: number, range: number, shape: Shape): Map<number, number> {
   const out = new Map<number, number>(), { r, mid, rim } = SHAPES[shape];
-  if (from === cell || shape === "don") return out.set(cell, 1);
+  if (shape === "don" || (from === cell && isAimed(shape))) return out.set(cell, 1);
   if (shape === "xuyen") { // rừng chặn phần phía sau nó
     for (let i = 1; i <= range; i++) { const n = rayCell(from, cell, i); if (n < 0) break; out.set(n, 1); if (terrain[n] === "rung") break; }
     return out;
@@ -74,7 +74,7 @@ export function pathTo(terrain: Terrain[], a: number, goal: (n: number, cost: nu
     done.add(n);
     if (goal(n, cost.get(n)!)) { const out: number[] = []; for (let q = n; q !== a; q = prev.get(q)!) out.unshift(q); return out; }
     for (const m of NEXT[n]) {
-      if (terrain[m] === "vuc" || taken.includes(m) || !sameSide(n, m)) continue;
+      if (terrain[m] === "vuc" || taken.includes(m)) continue;
       const d = cost.get(n)! + weight(terrain, m, false);
       if (d < (cost.get(m) ?? Infinity)) { cost.set(m, d); prev.set(m, n); (bins[d] ??= []).push(m); }
     }
@@ -85,13 +85,13 @@ export function pathTo(terrain: Terrain[], a: number, goal: (n: number, cost: nu
 /** Các ô đi bộ tới được từ `from` trong `beats` nhịp */
 export function walkable(f: Field, from: number, beats: number): number[] {
   const out: number[] = [];
-  pathTo(f.terrain, from, (n, cost) => { if (n !== from && Math.ceil((cost * (f.hero.slow ? SLOW_COST : 1)) / f.hero.rate) <= beats) out.push(n); return false; }, f.pets.map((q) => q.cell));
+  pathTo(f.terrain, from, (n, cost) => { if (n !== from && Math.ceil((cost * (f.hero.slow ? SLOW_COST : 1)) / f.hero.rate) <= beats) out.push(n); return false; }, stood(f));
   return out;
 }
 
-/** Đường tới chỗ gần `to` nhất trong nửa sân của mình (không gần hơn `want` ô, và thoả `ok`). Rỗng = đang đứng chỗ tốt nhất */
+/** Đường tới chỗ gần `to` nhất (không gần hơn `want` ô, và thoả `ok`). Rỗng = đang đứng chỗ tốt nhất */
 export function toward(terrain: Terrain[], from: number, to: number, want: number, taken: number[] = [], ok: (n: number) => boolean = () => true): number[] {
-  const far = (n: number) => Math.max(want, hexDist(n, to)), fit = (n: number) => sameSide(n, from) && terrain[n] !== "vuc" && ok(n) && (n === from || !taken.includes(n));
+  const far = (n: number) => Math.max(want, hexDist(n, to)), fit = (n: number) => terrain[n] !== "vuc" && ok(n) && (n === from || !taken.includes(n));
   const spots = terrain.map((_, n) => n).filter(fit), dists = [...new Set(spots.map(far))].sort((a, b) => a - b);
   for (const d of dists) { const way = pathTo(terrain, from, (n) => fit(n) && far(n) === d, taken); if (way) return way; }
   return [];
@@ -102,7 +102,7 @@ export function toward(terrain: Terrain[], from: number, to: number, want: numbe
 export type Act =
   | { k: "di"; path: number[] }                 // đi
   | { k: "luot"; path: number[]; ref: string }  // Cổ di chuyển: 1 nhịp, tới 2 ô, không kể địa hình (trừ vực)
-  /** range 0: tác dụng lên mình · cell: ô nhắm của đòn bắn xa (null = ô địch đang đứng lúc ra đòn, chỉ dùng khi xem trước) */
+  /** range 0: tác dụng lên mình · cell: ô nhắm (null = ô địch đang đứng lúc ra đòn, chỉ dùng khi xem trước) */
   | { k: "danh"; beats: number; range: number; cell: number | null; ref: string; kind: "gu" | "move" | "item" | "fist"; est: number; breaks: boolean; /** phạm vi trúng, bỏ trống = đơn */ shape?: Shape }
   | { k: "ho"; ref: string | null }             // bật Cổ phòng ngự (null = tắt)
   | { k: "an"; ref: string }
@@ -110,7 +110,7 @@ export type Act =
   | { k: "thoat" };                             // rời trận ở ô mép
 export const TOOL_BEATS = 1, ESCAPE_BEATS = 2, DASH_CELLS = 2;
 
-/** Một đòn của thú: ra ở nhịp `at`, đứng thu mình / ngắm `lock` nhịp trước đó (kể cả nhịp ra đòn). Đòn vồ lao qua biên giới, trùm mọi ô cách chỗ đã nhắm `leap` ô, rồi lui về */
+/** Một đòn của thú: ra ở nhịp `at`, đứng thu mình / ngắm `lock` nhịp trước đó (kể cả nhịp ra đòn). Đòn vồ lao tới dù đang ở xa, trùm mọi ô cách chỗ đã nhắm `leap` ô, rồi lui về */
 export interface Strike { at: number; lock: number; leap: number; far: boolean; mult: number }
 export interface FoePlan { intent: "thuong" | "nang" | "thu"; strikes: Strike[] }
 
@@ -146,19 +146,23 @@ const reachOf = (f: Field, from: number, range: number) => range + (range > 1 &&
 
 /** Một con trúng đòn: con thứ `i` trong bầy (thú đi lẻ: 0), `part`: phần sát thương so với ở tâm */
 export interface Hit { i: number; part: number }
-/** Chỗ đứng của `n` con theo: các ô gần con dẫn đầu bên nửa sân của nó, ưu tiên phía sau lưng */
-export function packCells(terrain: Terrain[], foe: number, n: number): number[] {
+/** Chỗ đứng của `n` con theo: các ô gần con dẫn đầu, ưu tiên phía sau lưng, chừa các ô `avoid` đã có người */
+export function packCells(terrain: Terrain[], foe: number, n: number, avoid: number[] = []): number[] {
   const front = (m: number) => (m % COLS < foe % COLS ? 1 : 0);
-  return terrain.map((_, m) => m).filter((m) => m !== foe && sameSide(m, foe) && terrain[m] !== "vuc" && hexDist(m, foe) <= 3)
+  return terrain.map((_, m) => m).filter((m) => m !== foe && !avoid.includes(m) && terrain[m] !== "vuc" && hexDist(m, foe) <= 3)
     .sort((a, b) => hexDist(a, foe) + front(a) - hexDist(b, foe) - front(b) || a - b).slice(0, Math.max(0, n));
 }
 /** Ô của từng con trong bầy (−1 = không còn). Con còn sống đầu tiên dẫn bầy, đứng ở `foe`; con khác giữ chỗ của mình */
-export function herdCells(terrain: Terrain[], foe: number, herd: number[] = [1]): number[] {
-  const slots = packCells(terrain, foe, herd.length - 1), lead = herd.findIndex((hp) => hp > 0);
+export function herdCells(terrain: Terrain[], foe: number, herd: number[] = [1], avoid: number[] = []): number[] {
+  const slots = packCells(terrain, foe, herd.length - 1, avoid), lead = herd.findIndex((hp) => hp > 0);
   return herd.map((hp, i) => (hp <= 0 ? -1 : i === lead ? foe : slots[i - 1] ?? -1));
 }
+/** Ô của từng con thú lúc này, chừa chỗ người chơi và thú nô dịch đang đứng */
+export const beastsOf = (f: Field) => herdCells(f.terrain, f.foe.cell, f.herd, [f.hero.cell, ...f.pets.map((q) => q.cell)]);
+/** Các ô người chơi không bước vào được vì đang có thú (của ta và của địch) */
+export const stood = (f: Field) => [...f.pets.map((q) => q.cell), ...beastsOf(f)].filter((n) => n >= 0);
 /** Chưa chọn ô: nhắm con dẫn bầy, nó ngoài tầm thì nhắm con khác tới được */
-const autoAim = (f: Field, range: number) => herdCells(f.terrain, f.foe.cell, f.herd).filter((n) => n >= 0).sort((a, b) => Number(b === f.foe.cell) - Number(a === f.foe.cell)).find((n) => !reachWhy(f, f.hero.cell, n, range)) ?? f.foe.cell;
+const autoAim = (f: Field, range: number) => beastsOf(f).filter((n) => n >= 0).sort((a, b) => Number(b === f.foe.cell) - Number(a === f.foe.cell)).find((n) => !reachWhy(f, f.hero.cell, n, range)) ?? f.foe.cell;
 
 export type BeatEvent = { beat: number } & (
   | { type: "step"; who: "hero" | "foe" | "pet"; i?: number; from: number; to: number; leap?: boolean }
@@ -193,10 +197,10 @@ export function runBeats(f0: Field, acts: Act[], plan: FoePlan | null, hooks: Ho
   const strikes = (plan?.strikes ?? []).map((s) => ({ ...s }));
   let over = false, escaped = false, wasCut = false, budget = 0, foeBudget = 0, aim: { cell: number; zone: number[] } | null = null, beat = 1;
   const bites = f.pets.map((p) => p.bites);
-  const taken = (skip: "hero" | "foe" | number) => [...(skip === "hero" ? [] : [f.hero.cell]), ...(skip === "foe" ? [] : [f.foe.cell]), ...f.pets.filter((p, i) => i !== skip && p.cell >= 0).map((p) => p.cell)];
+  const taken = (skip: "hero" | "foe" | number) => [...(skip === "hero" ? [] : [f.hero.cell]), ...(skip === "foe" ? [] : beastsOf(f)), ...f.pets.filter((p, i) => i !== skip && p.cell >= 0).map((p) => p.cell)];
   const targetCell = () => (f.target >= 0 ? f.pets[f.target].cell : f.hide > 0 ? f.seen : f.hero.cell);
   const realCell = () => (f.target >= 0 ? f.pets[f.target].cell : f.hero.cell);
-  const canStep = (a: number, b: number) => NEXT[a].includes(b) && sameSide(a, b);
+  const canStep = (a: number, b: number) => NEXT[a].includes(b);
   const see = () => { if (f.hide <= 0) f.seen = f.hero.cell; };
 
   const heroBeat = () => {
@@ -226,9 +230,9 @@ export function runBeats(f0: Field, acts: Act[], plan: FoePlan | null, hooks: Ho
     if (a.k === "thoat") { if (isEdge(f.hero.cell)) { escaped = over = true; events.push({ beat, type: "escape" }); } return; }
     if (a.k === "ho") { if (hooks.act?.(a, [])?.ok !== false) f.guard = a.ref; return; }
     if (a.k === "an") { if (hooks.act?.(a, [])?.ok !== false) { f.seen = f.hero.cell; f.hide = HIDE_BEATS + 1; } return; }
-    const cell = a.range === 0 ? f.hero.cell : (a.range > 1 || f.herd ? a.cell : null) ?? autoAim(f, a.range);
+    const cell = a.range === 0 ? f.hero.cell : a.cell ?? autoAim(f, a.range);
     const why = reachWhy(f, f.hero.cell, cell, a.range), area = a.range > 0 && !why ? areaOf(f.terrain, f.hero.cell, cell, reachOf(f, f.hero.cell, a.range), a.shape ?? "don") : new Map([[cell, 1]]);
-    const hits: Hit[] = a.range === 0 || why ? [] : herdCells(f.terrain, f.foe.cell, f.herd).flatMap((n, i) => (area.has(n) ? [{ i, part: area.get(n)! }] : [])), hit = a.range === 0 || hits.length > 0;
+    const hits: Hit[] = a.range === 0 || why ? [] : beastsOf(f).flatMap((n, i) => (area.has(n) ? [{ i, part: area.get(n)! }] : [])), hit = a.range === 0 || hits.length > 0;
     const r = hooks.act?.(a, hits) ?? {};
     if (hooks.herd) f.herd = hooks.herd();
     if (r.ok === false) return;
@@ -250,7 +254,7 @@ export function runBeats(f0: Field, acts: Act[], plan: FoePlan | null, hooks: Ho
       else if (canStart(s)) {
         s.at = beat + s.lock - 1; // chưa có đường bắn thì đòn trễ theo
         const t = targetCell();
-        aim = { cell: t, zone: s.far ? [t] : Array.from({ length: CELLS }, (_, n) => n).filter((n) => sameSide(n, t) && hexDist(n, t) <= s.leap && f.terrain[n] !== "vuc") };
+        aim = { cell: t, zone: s.far ? [t] : Array.from({ length: CELLS }, (_, n) => n).filter((n) => hexDist(n, t) <= s.leap && f.terrain[n] !== "vuc") };
         events.push({ beat, type: "aim", zone: aim.zone, at: s.at });
       }
     }
@@ -268,7 +272,7 @@ export function runBeats(f0: Field, acts: Act[], plan: FoePlan | null, hooks: Ho
       if (r.over) over = true;
       return;
     }
-    // men theo biên giới cho gần mục tiêu; thú bắn xa thì giữ khoảng cách và tìm chỗ có đường bắn
+    // áp sát mục tiêu; thú bắn xa thì giữ khoảng cách và tìm chỗ có đường bắn
     const t = targetCell(), way = plan ? toward(f.terrain, f.foe.cell, t, s?.far ? FOE_KEEP : 1, taken("foe"), s?.far ? (n) => clearShot(f.terrain, n, t) : undefined) : [];
     if (!way.length) { foeBudget = 0; return; }
     foeBudget += f.foe.rate;

@@ -16,7 +16,7 @@ import { EXPLORE_EVENTS } from "../data/exploreEvents";
 import { exploreTurn, pickEnemy } from "../game/explore";
 import { loadSave } from "../game/save";
 import { useFx } from "../game/fxLevel";
-import { CARAVAN_PREVIEW_MS, debugCaravan, debugMapFps, debugNight, debugNoFog, debugOpenAll, debugPixiCrowd, debugSkipAwaken, debugSpeed, debugTideShow } from "./debugState";
+import { CARAVAN_PREVIEW_MS, debugCaravan, debugFreeGu, debugMapFps, debugNight, debugNoFog, debugOpenAll, debugPixiCrowd, debugSkipAwaken, debugSpeed, debugTideShow, setDebugFreeGu } from "./debugState";
 import { ROUTE_AREAS, SITE_REGION, ZONE_BY_ID, areaKeyOf, zonesOf } from "../data/exploreZones";
 import type { Progress } from "../game/types";
 import { GU_GAME, ITEMS } from "../data/guGame";
@@ -48,7 +48,7 @@ const DBG_TABS: { id: DbgTab; label: string }[] = [
 export default function DebugPanel() {
   const { character: c, progress: p } = useStore(game);
   const speed = useStore(debugSpeed);
-  const noFog = useStore(debugNoFog);
+  const noFog = useStore(debugNoFog), freeGu = useStore(debugFreeGu);
   const fxOff = useFx() === "tat", tideShow = useStore(debugTideShow), night = useStore(debugNight), crowd = useStore(debugPixiCrowd), fps = useStore(debugMapFps);
   const openBak = useStore(debugOpenAll);
   const [open, setOpen] = useState(false);
@@ -323,17 +323,22 @@ export default function DebugPanel() {
               <div className="dbg-row">
                 <button onClick={() => {
                   debugSkipAwaken.once = true;
+                  setDebugFreeGu(true);
                   up((pp) => {
                     const have = new Set(pp.gu.map((g) => g.defId));
                     return {
                       ...pp,
-                      gu: [...pp.gu, ...Object.keys(GU_GAME).filter((id) => !have.has(id)).map((id) => ({ ...newGu(id, "hoc-duong", pp.rank), refined: true, will: 0 }))],
+                      // Cổ có sẵn mà chưa luyện hóa, đói hay sứt mẻ cũng dùng được luôn
+                      ...(pp.refiningUid ? { refiningUid: null, activity: "nghi" as const } : {}),
+                      chanNguyen: cap,
+                      gu: [...pp.gu.map((g) => ({ ...g, refined: true, will: 0, satiety: 100, durability: 100 })), ...Object.keys(GU_GAME).filter((id) => !have.has(id)).map((id) => ({ ...newGu(id, "hoc-duong", pp.rank), refined: true, will: 0 }))],
                       materials: { ...pp.materials, ...Object.fromEntries(MAT_OPTIONS.map(([id]) => [id, (pp.materials[id] ?? 0) + 20])) },
                       items: { ...pp.items, ...Object.fromEntries(Object.keys(ITEMS).map((id) => [id, (pp.items[id] ?? 0) + 20])) },
                     };
                   });
-                  flash("Đã có mọi Cổ (luyện hóa sẵn), +20 mỗi vật liệu và vật phẩm");
+                  flash("Đã có mọi Cổ và dùng được hết, +20 mỗi vật liệu và vật phẩm");
                 }}>Sở hữu tất cả</button>
+                <button className={freeGu ? "on" : ""} aria-pressed={freeGu} title="Cổ cao chuyển hơn chỉ tốn chân nguyên như Cổ cùng chuyển" onClick={() => setDebugFreeGu(!freeGu)}>Dùng được mọi Cổ: {freeGu ? "bật" : "tắt"}</button>
               </div>
               <div className="dbg-row">
                 <input list="dbg-mats" placeholder="Thêm vật liệu (gõ tên)…" value={matId} onChange={(e) => setMatId(e.target.value)} aria-label="Vật liệu" style={{ flex: 1, minHeight: 32 }} />

@@ -775,3 +775,20 @@ Mẫu: `- 2026-12-08 [A] …`
   - Thẻ sát chiêu ghi % hỏng (`Option.fail`); ô còn nhịp đi tới ngả xanh (`reach()`, `walkable()`); chạm thẻ Ngoài tầm / Rừng che thì ô đứng đánh tới viền vàng (`stands()`); cột phải có dòng Dự kiến và Đủ hạ / Có thể hạ (`forecast()`).
   - `marks` của sân 3D có thêm `go`, `stand`. Dự kiến không tính thú nô dịch, vật phẩm, bạo kích.
   - Sát thương của thú vẫn chỉ hiện khi có Cổ trinh sát. Không thêm đẩy lùi.
+- 2026-12-23 [A] Trận bàn cờ: người chơi là hình 3D (`art/hero3d.ts`), thay tranh `fight/*`. Không đổi luật, cân bằng, save.
+  - `Unit3D.hero = { pose, face, beat }`; thêm thế mới thì thêm vào `HeroPose` và `poseAt()`. Thế viết cho lúc đánh sang phải, sang trái tự lật.
+  - Trang phục kiểu B (người chơi chọn từ tờ 4 kiểu). Vạt áo, tay áo, đai, tóc có xương riêng, chuyển động ở `drape()`; đầu ngẩng thêm `CHIN_UP` độ cho thấy mặt. Tranh `fight/*` và chân dung vẫn là áo xám, chưa đổi theo.
+- 2026-12-23 [A] Trận bàn cờ: bộ động tác mới (18 thế, `MOVES` / `poseAt` trong `art/hero3d.ts`) và kỹ năng 3D mới (`art/skill3d.ts`). Không đổi luật, cân bằng, save.
+  - Trúng đòn: gập người rồi khuỵu một gối; mất sạch máu thì gục hai gối. Đòn kề thay nhau đấm / chưởng / đá; chiêu xa theo phạm vi (`SHAPE_POSE` trong `BoardBattle.tsx`); đang tụ lực, né, đỡ hết, vận công, lướt có thế riêng.
+  - Kỹ năng: mỗi lưu phái một pháp tướng và một loại vật chất (`NATURE`), mỗi phạm vi một cách dựng cảnh, sát chiêu lớn hơn. Hình và độ dài tự chế. Mức hiệu ứng Nhẹ / Tắt thì bớt nửa số hạt; máy bật giảm chuyển động thì không tối trời, không rung.
+  - Người chơi đã là mô hình thật: dựng bằng Meshy (tài khoản người chơi, gói miễn phí) từ `NV-3D-DUNG`, giảm 166.960 → 17.827 mặt, phủ màu từ hai hình trước / sau. Cách dựng lại: `tools/nguoi-3d/README.md`. File gốc `art-inbox/NV-3D.glb` không vào git, đừng xoá.
+  - **CC BY 4.0: phải giữ dòng ghi nguồn Meshy** ở cuối hướng dẫn "Trận bàn cờ" (`helpTexts.ts`).
+  - Dáng chạy là chuyển động thu từ người thật (Meshy, `running()`); 17 thế còn lại viết tay. `nam` trong `Pose` là mức nắm tay. Nét mực `HERO_LINE` mảnh đi (0,012 / 0,03 → 0,005 / 0,016) cho hợp mô hình mới.
+  - Đứng yên thì sân vẽ thưa lại (`BREATH_MS`); máy bật giảm chuyển động thì đứng im hẳn. Chưa đo trên điện thoại thật.
+  - Tranh `fight/*` vẫn dùng ở trận né đòn và trận cũ, đừng xoá.
+- 2026-12-23 [A] Trận bàn cờ: bỏ biên giới, chọn ô, chia ngăn thẻ.
+  - Bỏ `sameSide`. `beastsOf(f)` = ô từng con thú, `stood(f)` = ô không bước vào được. `packCells` / `herdCells` nhận thêm `avoid` (ô có người chơi, thú nhà): gọi mà quên truyền thì con theo vẽ chồng lên người.
+  - `castAt(acts, act, ô, at?)` lo cả tung chiêu lẫn nhắm lại, tự thêm chặng đi, chạm vào thú thì nhắm chỗ nó sẽ đứng. Thay cho `stands()` (đã bỏ, cùng dấu `stand`; dấu mới là `fit` = ô trong tầm).
+  - Tự đánh / Gợi ý đứng ì khi có hàng chục Cổ mạnh (lỗi có từ trước, hoà 30 lượt): quá `MANY` = 12 thẻ thì thử riêng con đáng chân nguyên nhất và quyền cước.
+  - Bot (đủ bộ, sân đất, 25–60 trận), không né, trước → sau: một con c1 90→100, c2 80→100, c3 24→52; bầy 4 con c1 63→93, c2 13→53, c3 0→24. Tự đánh gần như không đổi. Dễ hơn vì thú tự áp sát. Chưa chỉnh số, chờ người chơi.
+- 2026-12-23 [A] DEV: công tắc "Dùng được mọi Cổ" (`debugFreeGu`, nhớ ở `localStorage["ccn-debug-free-gu"]`, chỉ có tác dụng khi `DEBUG_ENABLED`): Cổ cao chuyển hơn tốn chân nguyên như Cổ cùng chuyển (`essenceCostMult`). Nút "Sở hữu tất cả" tự bật nó, luyện hoá và hồi no / bền cho Cổ có sẵn. Đo cân bằng thì nhớ tắt.
