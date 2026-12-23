@@ -18,6 +18,7 @@ Mẫu: `- [A] <việc> — file: src/game/x.ts, src/data/y.ts — từ 2026-12-0
 - Còn mở từ trước: Kim Hồng Nhất Kích dùng Cổ thật; sát chiêu tứ chuyển; đấu giá tỉ lệ cực thấp; nguồn Hợp Hồn Cổ.
 
 ## Đã xong
+- [A] Kỹ năng 3D chân thật hơn — file: src/art/{beast3d,herd3d,pelt3d}.ts (mới), src/art/{skill3d,hero3d}.ts, src/data/skillForms.ts, src/screens/main/BoardStage3D.tsx — 2026-12-24
 - [A] Kỹ năng 3D theo truyện + phòng tập chiêu — file: src/art/skill3d.ts, src/data/skillForms.ts (mới), src/debug/{TrainRoom.tsx,trainRoom.css} (mới), src/debug/DebugPanel.tsx, src/screens/main/{BoardStage3D,BoardBattle}.tsx, tests/skillForms.test.ts (mới) — 2026-12-24
 - [A] Trận bàn cờ: bỏ biên giới, chọn ô để dùng chiêu, chia ngăn Cổ / vật phẩm + bộ lọc — 2026-12-23
 - [A] Người chơi 3D trên sân bàn cờ — file: src/art/{hero3d,skill3d}.ts (mới), src/screens/main/{BoardStage3D,BoardBattle}.tsx, tests/hero3d.test.ts (mới) — 2026-12-23

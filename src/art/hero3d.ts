@@ -8,7 +8,7 @@ import model from "../assets/art/3d/nguoi.json";
 import skinUrl from "../assets/art/3d/nguoi.webp";
 
 /** thu thủ thế · chay · luot lướt · dam đấm · chuong chưởng · da đá · tu tụ lực trước khi ra chiêu · chieu đẩy hai chưởng · xuyen đâm chỉ · quat quét tay · no giơ trời dộng xuống ·
- *  giang quỳ áp chưởng xuống đất · van vận công lên mình · ne né · do khoanh tay đỡ · trung trúng đòn khuỵu một gối · guc gục thua · thang chắp tay */
+ *  giang quỳ áp chưởng xuống đất · van vận công lên mình · ne né · do khoanh tay đỡ · trung trúng đòn khuỵu một gối · guc gục thua · thang chắp tay · bay lơ lửng dang tay · lenh ở trên không chỉ tay ra lệnh */
 export type HeroPose = "thu" | "chay" | "luot" | "dam" | "chuong" | "da" | "tu" | "chieu" | "xuyen" | "quat" | "no" | "giang" | "van" | "ne" | "do" | "trung" | "guc" | "thang";
 const CHIN_UP = 18; // sân nhìn từ trên cao: đầu ngẩng thêm mấy độ cho thấy mặt
 
@@ -128,23 +128,52 @@ function running(t: number): Stand {
 }
 const standAt = (name: HeroPose, t: number): Stand => (name === "chay" ? running(t) : solve(poseAt(name, t)));
 
+/** Chuỗi đòn không nghỉ của bóng Vạn Ngã: lấy đà rồi ra đòn nối nhau thành vòng, đã làm mượt nên không có nhịp dừng. TỰ CHẾ */
+export const COMBO = { beat: 0.6, wind: 0.24, hit: 0.44 }; // giây: mỗi đòn dài bao lâu · lấy đà xong lúc nào · đòn tới đích lúc nào
+const CHAIN: [Pose, Pose][] = [[WIND, PUNCH], [CHAMBER, KICK], [PALM_WIND, PALM], [WIND, THRUST], [COIL, SWEEP]], TICK = 40, SOFT = 0.055; // TICK: khung mỗi giây · SOFT: độ làm mượt (giây)
+export const COMBO_SPAN = CHAIN.length * COMBO.beat;
+let chain: Stand[] | null = null, tall: number[] | null = null; // tall: hông cao bao nhiêu ở từng khung, làm mượt để đổi chân trụ không nấc
+function combo(): Stand[] {
+  if (chain) return chain;
+  const keys = CHAIN.flatMap(([a, b], i): [number, Pose][] => [[i * COMBO.beat + COMBO.wind, a], [i * COMBO.beat + COMBO.hit, b]]), n = Math.round(COMBO_SPAN * TICK);
+  const raw = Array.from({ length: n }, (_, f) => { const t = f / TICK; let j = keys.findIndex(([at]) => at > t); if (j < 0) j = keys.length; const [a, from] = keys[(j + keys.length - 1) % keys.length], [b, to] = keys[j % keys.length], t0 = j === 0 ? a - COMBO_SPAN : a, t1 = j === keys.length ? b + COMBO_SPAN : b; return solve(blend(from, to, (t - t0) / (t1 - t0))); });
+  const wide = Math.ceil(SOFT * 3 * TICK), near = Array.from({ length: wide * 2 + 1 }, (_, i) => i - wide), at = (f: number) => raw[((f % n) + n) % n];
+  const mean = (f: number, late: number, read: (s: Stand) => number) => { let v = 0, all = 0; for (const d of near) { const w = Math.exp(-(((d + late) / (SOFT * TICK)) ** 2) / 2); v += read(at(f + d)) * w; all += w; } return v / all; };
+  return (chain = raw.map((s, f) => { const two = (k: "up" | "quy", i: 0 | 1) => mean(f, 0, (o) => o[k][i]);
+    return { q: NAMES.map((b, i) => { const c = s.q[i], late = (1 - (LEAD[b] ?? 1)) * 0.07 * TICK, side = (o: Stand) => (o.q[i].dot(c) < 0 ? -1 : 1); return new THREE.Quaternion(mean(f, late, (o) => o.q[i].x * side(o)), mean(f, late, (o) => o.q[i].y * side(o)), mean(f, late, (o) => o.q[i].z * side(o)), mean(f, late, (o) => o.q[i].w * side(o))).normalize(); }), up: [two("up", 0), two("up", 1)], quy: [two("quy", 0), two("quy", 1)], lift: mean(f, 0, (o) => o.lift) }; }));
+}
+
 const SOLE = 0.058; // cổ chân cao hơn đế giày
 let shared: { geo: THREE.BufferGeometry; map: THREE.Texture | null } | null = null;
+let thin: THREE.BufferGeometry | null = null, fair: THREE.BufferGeometry | null = null; // lưới cho bóng: máy yếu, máy khoẻ
+export const HERO_TALL = 1.75, HERO_LEAN = 0.3; // cao mấy ô, ngả ra sau mấy radian cho đỡ bẹp khi nhìn từ trên cao
 export class Hero3D {
   root = new THREE.Group(); private bones: THREE.Bone[]; private skeleton: THREE.Skeleton; private mats: THREE.Material[] = [];
   private now: Stand; private name: HeroPose = "thu"; private beat?: string; private t = 0; private wave = 0; private rise = 0; private yaw = 0; aim = 0;
   /** ready: gọi khi ảnh màu tải xong, để sân vẽ lại */
-  constructor(line: number, rim: number, ready?: () => void) {
+  constructor(line: number, rim: number, ready?: () => void, bare = false) { // bare: chỉ lấy bộ xương, da do HeroShades khoác
     if (!shared) { const map = typeof skinUrl === "string" ? new THREE.TextureLoader().load(skinUrl, ready) : null; if (map) { map.colorSpace = THREE.SRGBColorSpace; map.flipY = false; map.anisotropy = 4; } shared = { geo: body(), map }; }
     this.bones = model.bones.map(([n, , x, y, z]) => { const b = new THREE.Bone(); b.name = n as string; b.position.set(x as number, y as number, z as number); return b; });
     model.bones.forEach(([, up], i) => { if (up) this.bones[ID[up as Bone]].add(this.bones[i]); });
     this.root.add(this.bones[0]);
     const one = new THREE.Vector3(1, 1, 1), sk = (this.skeleton = new THREE.Skeleton(this.bones, model.bind.map(([x, y, z, a, b, c, d]) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion(a, b, c, d), one).invert())));
+    this.now = solve(GUARD); if (bare) { this.step(0, true); return; }
     const add = (m: THREE.Material, order: number) => { const q = new THREE.SkinnedMesh(shared!.geo, m); q.bind(sk, new THREE.Matrix4()); q.frustumCulled = false; q.renderOrder = order; this.mats.push(m); this.root.add(q); return q; };
     add(shell("#fff4dc", rim, false), 1); add(shell("#1d1816", line), 2);
     add(new THREE.MeshLambertMaterial({ map: shared.map, emissiveMap: shared.map, emissive: shared.map ? "#ffffff" : "#000000", emissiveIntensity: GLOW, fog: false, transparent: true, side: THREE.DoubleSide }), 3).castShadow = true;
-    this.now = solve(GUARD); this.step(0, true);
+    this.step(0, true);
   }
+  /** Da của một cái bóng khoác lên bộ xương này, đặt đâu cũng được. Khối bao đặt sẵn, kẻo three.js duyệt từng đỉnh lúc bóng vừa hiện làm khựng một nhịp */
+  cloak(m: THREE.Material, light: boolean) { const q = new THREE.SkinnedMesh(light ? (thin ??= slim(shared!.geo, 0.026)) : (fair ??= slim(shared!.geo, 0.013)), m); q.bindMode = "detached"; q.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.5, 0), 1); q.bind(this.skeleton, new THREE.Matrix4()); q.frustumCulled = false; return q; }
+  /** Dáng ở giây t của chuỗi đòn liên tục. Chỉ phụ thuộc t nên hai bộ xương cùng t thì giống hệt nhau */
+  flow(t: number) {
+    const all = combo();
+    if (!tall) { const raw = all.map((s) => { this.now = s; this.bones.forEach((o, j) => o.quaternion.copy(s.q[j])); this.stand(false); return this.bones[0].position.y; }), n = raw.length, wide = Math.round(SOFT * 4 * TICK); tall = raw.map((_, i) => { let v = 0, sum = 0; for (let d = -wide; d <= wide; d++) { const w = Math.exp(-((d / (SOFT * 1.4 * TICK)) ** 2) / 2); v += raw[(i + d + n) % n] * w; sum += w; } return v / sum; }); }
+    const f = (((t % COMBO_SPAN) + COMBO_SPAN) % COMBO_SPAN) * TICK, i = Math.floor(f) % all.length, k = f - Math.floor(f), back = Math.sin(this.aim) < -0.01, a = back ? flip(all[i]) : all[i], b = back ? flip(all[(i + 1) % all.length]) : all[(i + 1) % all.length], two = (p: [number, number], q: [number, number]): [number, number] => [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k];
+    this.now = { q: a.q.map((q, j) => q.clone().slerp(b.q[j], k)), up: two(a.up, b.up), quy: two(a.quy, b.quy), lift: 0, high: tall[i] + (tall[(i + 1) % all.length] - tall[i]) * k }; this.root.rotation.y = this.yaw = this.aim; this.wave = t;
+    this.bones.forEach((o, j) => o.quaternion.copy(this.now.q[j])); this.bones[ID.dau].quaternion.multiply(turn(-CHIN_UP, 0, 0)); this.stand(false); this.drape(true); this.settle();
+  }
+  settle() { this.root.updateMatrixWorld(true); }
   /** beat đổi mà thế không đổi thì ra đòn lại từ đầu (hai đòn liền nhau); chạy và đứng thì nối tiếp */
   play(name: HeroPose, beat?: string) {
     if (name === this.name && (beat === this.beat || LOOPS.has(name) || CALMING.has(name))) return;
@@ -187,9 +216,11 @@ export class Hero3D {
     const hip = this.bones[0]; hip.position.y = 0.5; this.root.updateMatrixWorld(true);
     const inv = this.root.matrixWorld.clone().invert(), at = (b: THREE.Bone, v = new THREE.Vector3()) => v.applyMatrix4(b.matrixWorld).applyMatrix4(inv), up = this.now.up ?? [0, 0], quy = this.now.quy ?? [0, 0], feet = (["T", "P"] as const).map((k, i) => ({ k, b: this.bones[ID[`chan${k}`]], up: up[i], quy: quy[i], sole: SOLE + quy[i] * 0.03 })); // gối chạm đất thì mũi chân chống, cổ chân nhấc lên
     if (run) { hip.position.y -= Math.min(...feet.flatMap(({ b }) => [-0.04, 0.1].map((z) => at(b, new THREE.Vector3(0, -0.055, z)).y))) - this.now.lift; if (this.now.high) hip.position.y = Math.max(hip.position.y, this.now.high); this.root.updateMatrixWorld(true); return; }
+    if (this.now.high != null) { hip.position.y = this.now.high; this.root.updateMatrixWorld(true); } else {
     hip.position.y -= Math.min(...feet.map(({ b, up, sole }) => at(b).y - sole + up * 0.6)); this.root.updateMatrixWorld(true);
     // chân nào duỗi hết vẫn không tới đất thì hạ hông xuống thêm
     hip.position.y -= Math.max(0, ...feet.map(({ k, b, up, sole }) => { if (up > 0.3) return 0; const h = at(this.bones[ID[`dui${k}`]]), f = at(b), long = this.bones[ID[`ong${k}`]].position.length() + b.position.length() - 1e-3; return h.y - sole - Math.sqrt(Math.max(0, long ** 2 - (h.x - f.x) ** 2 - (h.z - f.z) ** 2)); })); this.root.updateMatrixWorld(true);
+    }
     for (const { k, b, up: free, quy: down, sole } of feet) {
       if (free > 0.98) continue;
       const own = b.quaternion.clone(), foot = at(b), thigh = this.bones[ID[`dui${k}`]], shin = this.bones[ID[`ong${k}`]], h = at(thigh), to = foot.clone().setY(sole).lerp(foot, free), a = shin.position.length(), c = b.position.length(), far = Math.min(a + c - 1e-3, h.distanceTo(to));
@@ -205,3 +236,32 @@ export class Hero3D {
   }
   dispose() { this.bones[0].removeFromParent(); this.skeleton.dispose(); } // lưới và màu do Stage.free dọn
 }
+
+// ── Bóng của chính nhân vật (Vạn Ngã): cùng khuôn mặt, tóc, áo, phủ một lớp khí lực đạo ──
+/** Lưới thưa cho đám đông: gộp các đỉnh nằm chung một ô nhỏ */
+function slim(g: THREE.BufferGeometry, cell: number) {
+  const p = g.attributes.position, uv = g.attributes.uv, box = new Map<string, number>(), to = new Uint32Array(p.count), idx: number[] = [], src = g.index!.array;
+  for (let i = 0; i < p.count; i++) { const k = `${Math.round(p.getX(i) / cell)},${Math.round(p.getY(i) / cell)},${Math.round(p.getZ(i) / cell)},${Math.floor(uv.getX(i) * 2)}`, o = box.get(k); if (o == null) box.set(k, i); to[i] = o ?? i; }
+  for (let i = 0; i < src.length; i += 3) { const a = to[src[i]], b = to[src[i + 1]], c = to[src[i + 2]]; if (a !== b && b !== c && a !== c) idx.push(a, b, c); }
+  const o = new THREE.BufferGeometry(); for (const n of ["position", "normal", "uv", "skinIndex", "skinWeight"]) o.setAttribute(n, g.attributes[n].clone()); o.setIndex(idx); return o;
+}
+/** line > 0: lớp vỏ phình ra làm nét viền, 0: thân */
+export const shadeMat = (color: string, line = 0) => new THREE.ShaderMaterial({ transparent: true, depthWrite: !line, side: line ? THREE.BackSide : THREE.DoubleSide, uniforms: { line: { value: line }, k: { value: 0 }, t: { value: 0 }, map: { value: shared?.map ?? null }, aura: { value: new THREE.Color(color) } },
+  vertexShader: `uniform float line; varying vec2 vUv; varying vec3 vN, vW, vR;
+#include <skinning_pars_vertex>
+void main() { vUv = uv; vR = position;
+  #include <beginnormal_vertex>
+  #include <skinbase_vertex>
+  #include <skinnormal_vertex>
+  vec3 transformed = position + normalize(normal) * line;
+  #include <skinning_vertex>
+  vec4 q = modelMatrix * vec4(transformed, 1.); vW = q.xyz; vN = mat3(modelMatrix) * objectNormal; gl_Position = projectionMatrix * viewMatrix * q; }`,
+  fragmentShader: `uniform float k, t, line; uniform sampler2D map; uniform vec3 aura; varying vec2 vUv; varying vec3 vN, vW, vR;
+float hash(vec3 p) { p = fract(p * .3183 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float noise(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + 1.), f.x), f.y), f.z); }
+void main() { vec3 N = normalize(vN), E = normalize(cameraPosition - vW); if (!gl_FrontFacing) N = -N; vec3 c = texture2D(map, vUv).rgb; float nl = max(0., dot(N, normalize(vec3(-.5, .78, .3)))), edge = pow(1. - max(0., dot(N, E)), 3.);
+  vec3 col = line > 0. ? aura * 1.15 : mix(c * (.95 + nl * 1.15), aura * (.05 + dot(c, vec3(.35, .5, .15)) * 1.4), .1) + aura * edge * .1;
+  float gone = max(1. - k, 0.), n = noise(vR * 11.) * .6 + noise(vR * 23.) * .4; if (n < gone * 1.1 - .05) discard; col += aura * step(.001, gone) * smoothstep(.16, 0., n - gone * 1.1 + .05) * 1.6;
+  gl_FragColor = vec4(col, 1.);
+  #include <colorspace_fragment>
+}` }); // k: 0 chưa hiện, 1 hiện đủ

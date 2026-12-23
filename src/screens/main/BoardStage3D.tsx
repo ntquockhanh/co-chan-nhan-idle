@@ -7,7 +7,7 @@ import * as THREE from "three";
 import { CELLS, COLS, SIZE } from "../../combat/boardField";
 import type { Terrain } from "../../data/hexTerrain";
 import { SHAPES, type Shape } from "../../data/guShape";
-import { Hero3D, type HeroPose } from "../../art/hero3d";
+import { HERO_LEAN, HERO_TALL, Hero3D, type HeroPose } from "../../art/hero3d";
 import { auraSkill, castSkill, gatherSkill, warmUp, type Sky } from "../../art/skill3d";
 import type { AuraForm, SkillForm } from "../../data/skillForms";
 import { fxAuto, fxChoice, fxResolve } from "../../game/fxLevel";
@@ -28,13 +28,14 @@ const POS = Array.from({ length: CELLS }, (_, n) => { const j = Math.floor(n / C
 const TOP: Record<Terrain, number> = { dat: 0.3, duong: 0.3, thanh: 0.3, rung: 0.32, dam: 0.2, nui: 0.62, vuc: 0.04 };
 const FOV = 18, TILT = 0.92; // góc nhìn cố định (người chơi chốt: không xoay). FOV hẹp để ô gần, ô xa đều cỡ; TILT: máy quay cao mấy radian
 const LOW = 0.12; // còn thừa chỗ trên dưới thì hạ sân xuống phần này, chừa phía trên cho núi
-const HERO_TALL = 1.75, HERO_LEAN = 0.3, HERO_LINE = [0.005, 0.016] as const; // người chơi: cao mấy ô, ngả ra sau mấy radian cho đỡ bẹp khi nhìn từ trên, nét mực và viền sáng dày bao nhiêu (người chơi chốt 2026-12-23)
+const HERO_LINE = [0.005, 0.016] as const; // nét mực và viền sáng quanh người chơi
 const BEAST_SIZE = 1; // thú giữ cỡ gốc để bầy không đè lên nhau
 const BREATH_MS = 70; // chỉ còn người đứng thở thì vẽ thưa lại cho đỡ tốn pin
 const SLAB = { w: COLS + 0.9, d: ROW * SIZE + 0.6 }; // đế gỗ dưới sân
 const LINE = 0.045, PAD = 0.08; // viền sáng quanh thú: dày mấy đơn vị; tranh nới thêm mép chừng này để viền không bị cắt
 const PACK_FIT = { lead: 1.25, mate: 1.05, push: 0.13 }; // bầy: bề ngang tối đa của tranh, và mỗi con lùi xa tâm bầy bao nhiêu (vẫn trong ô của nó)
 const SHAKE_MS = 320; // sân rung bao lâu khi chiêu nổ
+const LAMP = 7; // độ sáng đèn của chiêu hắt lên sân
 const FLY_MS = 240, BURST_MS = 520, HURT_MS = 320; // đạn bay, chiêu nổ, thú giật mình khi trúng
 const CALM = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 const MIST = "#8f846e"; // màu sương nuốt cảnh nền ở xa
@@ -91,7 +92,7 @@ class Stage {
   private actors = new Map<string, Actor>();
   private fx: { obj: THREE.Object3D; t0: number; ms: number; tick: (k: number) => void }[] = [];
   private seenShots = new Set<string>();
-  private dims: { much: number; t0: number; ms: number }[] = []; private shakes: { much: number; t0: number }[] = []; private lights: [THREE.Light, number][] = [];
+  private dims: { much: number; t0: number; ms: number }[] = []; private shakes: { much: number; t0: number }[] = []; private glows: { at: THREE.Vector3; color: string; much: number; t0: number; ms: number }[] = []; private lamp = new THREE.PointLight("#fff", 0, 7, 1.4); private lights: [THREE.Light, number][] = [];
   private marks = new THREE.Group();
   private fog = new THREE.Fog(MIST, 10, 40);
   private raf = 0; private rest = 0; private last = 0; private busyUntil = 0; private w = 1; private h = 1;
@@ -105,7 +106,7 @@ class Stage {
     const sun = new THREE.DirectionalLight("#ffe9c4", 2.1);
     sun.position.set(-7, 11, 4); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.02;
     Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 8, bottom: -8, near: 1, far: 30 });
-    this.scene.add(sun, this.marks); this.lights = [[day, day.intensity], [sun, sun.intensity]];
+    this.scene.add(sun, this.marks, this.lamp); this.lights = [[day, day.intensity], [sun, sun.intensity]];
     const lambert = (color: string) => new THREE.MeshLambertMaterial({ color });
     // khối đất: màu ô nằm ở từng bản sao, mặt bên tối hơn mặt trên
     this.tiles = new THREE.InstancedMesh(new THREE.CylinderGeometry(HEX_R * 0.965, HEX_R * 0.965, 1, 6), [lambert("#8d7a62"), lambert("#ffffff"), lambert("#333333")], CELLS);
@@ -210,13 +211,13 @@ class Stage {
   /** Hiệu ứng ra chiêu: của người chơi ở art/skill3d, thú phun thì một viên đạn và một vòng nổ */
   private cast(s: Shot3D, now: number) {
     const a = this.spot(s.from), b = this.spot(s.to);
-    const add: Sky["add"] = ({ obj, wait, ms, tick }) => { obj.visible = false; obj.traverse((o) => { o.renderOrder = 4; });
+    const add: Sky["add"] = ({ obj, wait, ms, tick }) => { obj.visible = false; obj.traverse((o) => { o.renderOrder = o.userData.first ? 3.9 : 4; });
       this.scene.add(obj); this.fx.push({ obj, t0: now + wait, ms, tick }); this.busyUntil = Math.max(this.busyUntil, now + wait + ms); };
     if (!s.spit) {
-      const sky: Sky = { add, lite: fxResolve(fxChoice.get(), fxAuto.get()) !== "day-du", eye: this.cam.quaternion, wake: () => this.wake(), dim: (much, wait, ms) => { if (!CALM) this.dims.push({ much, t0: now + wait, ms }); }, shake: (much, wait) => { if (!CALM) this.shakes.push({ much, t0: now + wait }); } };
+      const sky: Sky = { add, field: POS.map((_, n) => this.spot(n)), lite: fxResolve(fxChoice.get(), fxAuto.get()) !== "day-du", eye: this.cam.quaternion, wake: () => this.wake(), dim: (much, wait, ms) => { if (!CALM) this.dims.push({ much, t0: now + wait, ms }); }, shake: (much, wait) => { if (!CALM) this.shakes.push({ much, t0: now + wait }); }, glow: (at, color, much, wait, ms) => { if (!CALM) this.glows.push({ at: at.clone(), color, much, t0: now + wait, ms }); } };
       const form: SkillForm = s.form ?? { f: "danh", c: "#f0dcb0" }, shape = s.shape ?? "don";
       if (s.gather && s.aura) return auraSkill(a, s.aura, !!s.big, s.gather, sky, this.actors.get("me")?.hero?.aim ?? 0.4);
-      if (s.gather) return gatherSkill(a, form, !!s.big, s.gather, sky);
+      if (s.gather) return gatherSkill(a, form, !!s.big, s.gather, sky, this.spot(s.to));
       return castSkill({ from: a, to: b, cells: (s.area?.length ? s.area : [s.to]).map(this.spot), shape, form, big: !!s.big, near: a.distanceTo(b) < 1.3, r: SHAPES[shape].r + 0.5 }, sky);
     }
     const glow = () => new THREE.MeshBasicMaterial({ color: "#e8643c", transparent: true, side: THREE.DoubleSide, depthWrite: false, fog: false });
@@ -295,6 +296,8 @@ class Stage {
     });
     // trời tối lại khi ra chiêu, sân rung khi nổ
     this.dims = this.dims.filter((q) => now < q.t0 + q.ms); this.shakes = this.shakes.filter((q) => now < q.t0 + SHAKE_MS);
+    this.glows = this.glows.filter((q) => now < q.t0 + q.ms); this.lamp.intensity = 0;
+    for (const q of this.glows) { const k = (now - q.t0) / q.ms, much = k < 0 ? 0 : q.much * LAMP * Math.min(1, k * 8) * (1 - k); if (much > this.lamp.intensity) { this.lamp.intensity = much; this.lamp.position.copy(q.at).setY(q.at.y + 0.9); this.lamp.color.set(q.color); } }
     const dark = Math.max(0, ...this.dims.map((q) => { const k = (now - q.t0) / q.ms; return k < 0 ? 0 : q.much * Math.min(1, k * 6, (1 - k) * 3); }));
     for (const [l, full] of this.lights) l.intensity = full * (1 - dark); (this.scene.background as THREE.Color).set(MIST).multiplyScalar(1 - dark); this.fog.color.copy(this.scene.background as THREE.Color);
     const jolt = Math.max(0, ...this.shakes.map((q) => (now < q.t0 ? 0 : q.much * (1 - (now - q.t0) / SHAKE_MS)))); this.scene.position.set(Math.sin(now * 0.09) * jolt, Math.cos(now * 0.11) * jolt, 0);
@@ -302,7 +305,7 @@ class Stage {
     if (moving || this.fx.length) this.raf = requestAnimationFrame(this.frame);
     else if (breathing) this.rest = window.setTimeout(() => { if (!this.raf) this.raf = requestAnimationFrame(this.frame); }, BREATH_MS);
   };
-  private free(o: THREE.Object3D) { o.traverse((m) => { if (m instanceof THREE.Mesh) { m.geometry.dispose(); for (const x of [m.material].flat()) x.dispose(); if (m instanceof THREE.InstancedMesh) m.dispose(); } }); }
+  private free(o: THREE.Object3D) { o.traverse((m) => { if (m instanceof THREE.Mesh) { m.geometry.dispose(); for (const x of [m.material].flat()) x.dispose(); if (m instanceof THREE.InstancedMesh) m.dispose(); if (m instanceof THREE.SkinnedMesh) m.skeleton.dispose(); } }); }
   dispose() { cancelAnimationFrame(this.raf); clearTimeout(this.rest); for (const a of this.actors.values()) a.hero?.dispose(); this.raf = -1; this.free(this.scene); this.tiles.dispose(); this.gl.dispose(); }
 }
 
