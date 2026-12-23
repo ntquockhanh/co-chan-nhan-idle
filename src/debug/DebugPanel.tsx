@@ -2,7 +2,7 @@
  * Bảng công cụ test: chỉnh chỉ số để thử chức năng nhanh.
  * Chỉ hiện khi DEBUG_ENABLED (xem debugState.ts).
  */
-import { useState } from "react";
+import { Suspense, lazy, useState } from "react";
 import { game, persist, resetGame, updateProgress } from "../game/gameStore";
 import { useStore } from "../game/store";
 import { capacityOf, newProgress, resourceWeights, simulateOffline } from "../game/progression";
@@ -37,6 +37,8 @@ const clampStage = (p: Progress): Progress => {
   return { ...p, stage, tuVi: Math.min(p.tuVi, wallRequired(p.rank, stage)) };
 };
 
+const TrainRoom = lazy(() => import("./TrainRoom")); // kéo theo three.js nên chỉ tải khi mở
+
 type DbgTab = "nhanh" | "canh-gioi" | "co-do" | "ban-do";
 const DBG_TABS: { id: DbgTab; label: string }[] = [
   { id: "nhanh", label: "Chỉ số & Thời gian" },
@@ -51,7 +53,7 @@ export default function DebugPanel() {
   const noFog = useStore(debugNoFog), freeGu = useStore(debugFreeGu);
   const fxOff = useFx() === "tat", tideShow = useStore(debugTideShow), night = useStore(debugNight), crowd = useStore(debugPixiCrowd), fps = useStore(debugMapFps);
   const openBak = useStore(debugOpenAll);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(false), [train, setTrain] = useState(false);
   const [tab, setTab] = useState<DbgTab>("nhanh");
   const [stones, setStones] = useState("1000");
   const [saveText, setSaveText] = useState("");
@@ -126,6 +128,7 @@ export default function DebugPanel() {
     }
   };
 
+  if (train) return <Suspense fallback={null}><TrainRoom onClose={() => setTrain(false)} /></Suspense>;
   if (!open) {
     return <button className="dbg-fab" onClick={() => setOpen(true)} aria-label="Mở công cụ test">DEV</button>;
   }
@@ -137,7 +140,10 @@ export default function DebugPanel() {
         <div className="dbg-head">
           <b>Công cụ test</b>
           {msg && <span className="dbg-msg">{msg}</span>}
-          <button type="button" className="btn btn-sm" style={{ marginLeft: "auto", marginRight: 8 }} onClick={() => { setOpen(false); window.dispatchEvent(new Event("ccn:open-fx")); }}>
+          <button type="button" className="btn btn-sm" style={{ marginLeft: "auto", marginRight: 8 }} onClick={() => { setOpen(false); setTrain(true); }}>
+            Phòng tập chiêu
+          </button>
+          <button type="button" className="btn btn-sm" style={{ marginRight: 8 }} onClick={() => { setOpen(false); window.dispatchEvent(new Event("ccn:open-fx")); }}>
             Thử hiệu ứng FX
           </button>
           <button className="dbg-x" onClick={() => setOpen(false)} aria-label="Đóng">×</button>

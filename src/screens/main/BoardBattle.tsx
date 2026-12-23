@@ -10,7 +10,7 @@ import { CAST_BASE, CAST_MAX, CTRL_BEATS, GUARD_DRAIN, GUARD_PIERCED, GU_BEATS, 
 import { BEATS, CELLS, COLS, DASH_CELLS, ESCAPE_BEATS, HIDE_BEATS, HILL_RANGE, NEXT, SPEED_GAP, SWAMP_COST, actBeats, frameAt, herdCells, hexDist, packCells, pathTo, reachWhy, stood, toward, type Act, type BeatEvent, type Field } from "../../combat/boardField";
 import { DASH_COST, HIDE_COST } from "../../combat/dodge";
 import { playBattleSfx } from "../../combat/battleSfx";
-import { glowOf, lookOf } from "../../art/dodgeFx";
+import { AURA_FORMS, auraForm, guForm, moveForm } from "../../data/skillForms";
 import { BEAST_ART } from "../../data/beastArt";
 import { PACKS } from "../../data/packs";
 import type { HeroPose } from "../../art/hero3d";
@@ -367,12 +367,16 @@ export default function BoardBattle({ c, p, enemy, onFinish, onCancel }: { c: Ch
       { ...hero(scene.hero, shots[0]?.cell ?? scene.foe, "me", pose), faded: f.hide > 0 && !cur },
     ];
   };
-  /** Màu hiệu ứng theo lưu phái của Cổ (sát chiêu: Cổ hạch tâm); không có thì vàng nhạt */
-  const castLook = (a: Act) => { const id = a.k !== "danh" ? undefined : a.kind === "gu" ? p.gu.find((g) => g.uid === a.ref)?.defId : a.kind === "move" ? MOVE_BY_ID[a.ref]?.core : undefined, path = (id && GU_GAME[id]?.path) || null; return { color: path ? `rgb(${glowOf(path)})` : undefined, look: lookOf(path), big: a.k === "danh" && a.kind === "move" }; };
+  /** Hình của việc đang diễn: theo tên Cổ hoặc tên sát chiêu (data/skillForms). Chiêu vừa biến thân vừa đánh (mọc tay, khoác giáp) thì biến thân lúc tụ lực */
+  const castLook = (a: Act) => {
+    if (a.k !== "danh") return {};
+    const move = a.kind === "move" ? MOVE_BY_ID[a.ref] : undefined, gu = GU_GAME[(a.kind === "gu" ? p.gu.find((g) => g.uid === a.ref)?.defId : move?.core) ?? ""], name = move?.name ?? gu?.name ?? "", path = gu?.path ?? null;
+    return { form: move ? moveForm(name, gu) : guForm(name, path), aura: a.range === 0 || name in AURA_FORMS ? auraForm(name, path) : undefined, big: !!move };
+  };
   /** Tụ lực: hiện từ nhịp đầu của chiêu, dài tới lúc ra đòn. Vận công lên mình: hiện đúng nhịp đó */
   const auras: Shot3D[] = !cur ? [] : [
-    ...(next?.type === "act" && next.act.k === "danh" ? [{ key: `${cur.turn}-t${next.beat}`, from: scene.hero, to: next.cell, gather: Array.from({ length: next.beat - cur.beat }, (_, i) => (cur.events.some((e) => e.beat === cur.beat + i && e.type !== "hp") ? BEAT_MS : IDLE_MS)).reduce((a, b) => a + b, 0) / pace, ...castLook(next.act) }] : []),
-    ...mine.flatMap((e, i) => (e.act.k === "danh" && e.act.range === 0 && e.hit ? [{ key: `${cur.turn}-${cur.beat}-v${i}`, from: scene.hero, to: scene.hero, gather: AURA_MS, self: true, ...castLook(e.act) }] : [])),
+    ...(next?.type === "act" && next.act.k === "danh" ? [{ key: `${cur.turn}-t${next.beat}`, from: scene.hero, to: next.cell, gather: Array.from({ length: next.beat - cur.beat }, (_, i) => (cur.events.some((e) => e.beat === cur.beat + i && e.type !== "hp") ? BEAT_MS : IDLE_MS)).reduce((a, b) => a + b, 0) / pace, ...castLook(next.act), ...(next.act.range === 0 && { aura: undefined }) }] : []),
+    ...mine.flatMap((e, i) => (e.act.k === "danh" && e.act.range === 0 && e.hit ? [{ key: `${cur.turn}-${cur.beat}-v${i}`, from: scene.hero, to: scene.hero, gather: AURA_MS, ...castLook(e.act) }] : [])),
   ];
   const struck = new Set(cur ? shots.flatMap((e) => (e.hit ? e.hits.map((h) => h.i) : [])) : []);
   const aims3D = cur ? [] : plan.flatMap((a, i) => { const e = pre.events.find((x) => x.type === "act" && x.act === a); return e?.type === "act" && a.k === "danh" && (a.range > 1 || a.cell != null) ? [{ cell: e.cell, on: picked === i }] : []; });

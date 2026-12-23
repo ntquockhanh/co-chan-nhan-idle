@@ -8,12 +8,12 @@ import { CELLS, COLS, SIZE } from "../../combat/boardField";
 import type { Terrain } from "../../data/hexTerrain";
 import { SHAPES, type Shape } from "../../data/guShape";
 import { Hero3D, type HeroPose } from "../../art/hero3d";
-import { castSkill, gatherSkill, warmUp, type Sky } from "../../art/skill3d";
-import type { Look } from "../../art/dodgeFx";
+import { auraSkill, castSkill, gatherSkill, warmUp, type Sky } from "../../art/skill3d";
+import type { AuraForm, SkillForm } from "../../data/skillForms";
 import { fxAuto, fxChoice, fxResolve } from "../../game/fxLevel";
 
 export interface Unit3D { key: string; src?: string; cell: number; w: number; h: number; flip: boolean; ghost?: boolean; faded?: boolean; dead?: boolean; crouch?: boolean; point?: boolean; foe?: boolean; hp?: number; hurt?: string; hero?: { pose: HeroPose; face: number; beat?: string } } // hero: người chơi, vẽ bằng hình 3D quay mặt về ô face; beat: nhịp đang diễn
-export interface Shot3D { key: string; from: number; to: number; spit?: boolean; shape?: Shape; area?: number[]; color?: string; look?: Look; big?: boolean; gather?: number; self?: boolean } // big: sát chiêu · gather: đang tụ lực / vận công mấy mili giây (không bắn ra) · self: vận lên mình
+export interface Shot3D { key: string; from: number; to: number; spit?: boolean; shape?: Shape; area?: number[]; form?: SkillForm; aura?: AuraForm; big?: boolean; gather?: number } // form: hình của chiêu (data/skillForms) · aura: vận lên mình · big: sát chiêu · gather: đang tụ lực / vận công mấy mili giây (không bắn ra)
 export interface Pop3D { key: string; at: number; text: string; tone: string; old: boolean; lift: number }
 export interface Board3DProps {
   w: number; h: number; stepMs: number; terrain: Terrain[]; marks: string[]; // marks: dấu của từng ô, cách nhau dấu cách: red (thú sắp đánh), blast (chiêu trùm), flash (vừa nổ), go (còn nhịp đi tới), can (nên tới), fit (trong tầm chiêu đang chọn), cur (đang rê chuột tới hoặc chọn bằng phím)
@@ -210,14 +210,14 @@ class Stage {
   /** Hiệu ứng ra chiêu: của người chơi ở art/skill3d, thú phun thì một viên đạn và một vòng nổ */
   private cast(s: Shot3D, now: number) {
     const a = this.spot(s.from), b = this.spot(s.to);
-    const add: Sky["add"] = ({ obj, wait, ms, tick }) => { obj.visible = false; obj.traverse((o) => { o.renderOrder = obj.userData.back ? -1 : 4; }); // back: pháp tướng, vẽ sau lưng người và thú
+    const add: Sky["add"] = ({ obj, wait, ms, tick }) => { obj.visible = false; obj.traverse((o) => { o.renderOrder = 4; });
       this.scene.add(obj); this.fx.push({ obj, t0: now + wait, ms, tick }); this.busyUntil = Math.max(this.busyUntil, now + wait + ms); };
     if (!s.spit) {
-      const sky: Sky = { add, lite: fxResolve(fxChoice.get(), fxAuto.get()) !== "day-du", eye: this.cam.quaternion, dim: (much, wait, ms) => { if (!CALM) this.dims.push({ much, t0: now + wait, ms }); }, shake: (much, wait) => { if (!CALM) this.shakes.push({ much, t0: now + wait }); } };
-      const color = s.color ?? "#ffd9a0", look = s.look ?? "quyen";
-      if (s.gather) return gatherSkill(a, color, look, !!s.big, s.gather, !!s.self, sky);
-      const shape = s.shape ?? "don";
-      return castSkill({ from: a, to: b, cells: (s.area?.length ? s.area : [s.to]).map(this.spot), shape, color, look, big: !!s.big, near: a.distanceTo(b) < 1.3, r: SHAPES[shape].r + 0.5 }, sky);
+      const sky: Sky = { add, lite: fxResolve(fxChoice.get(), fxAuto.get()) !== "day-du", eye: this.cam.quaternion, wake: () => this.wake(), dim: (much, wait, ms) => { if (!CALM) this.dims.push({ much, t0: now + wait, ms }); }, shake: (much, wait) => { if (!CALM) this.shakes.push({ much, t0: now + wait }); } };
+      const form: SkillForm = s.form ?? { f: "danh", c: "#f0dcb0" }, shape = s.shape ?? "don";
+      if (s.gather && s.aura) return auraSkill(a, s.aura, !!s.big, s.gather, sky, this.actors.get("me")?.hero?.aim ?? 0.4);
+      if (s.gather) return gatherSkill(a, form, !!s.big, s.gather, sky);
+      return castSkill({ from: a, to: b, cells: (s.area?.length ? s.area : [s.to]).map(this.spot), shape, form, big: !!s.big, near: a.distanceTo(b) < 1.3, r: SHAPES[shape].r + 0.5 }, sky);
     }
     const glow = () => new THREE.MeshBasicMaterial({ color: "#e8643c", transparent: true, side: THREE.DoubleSide, depthWrite: false, fog: false });
     const shot = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 8), glow()), p = a.clone().setY(a.y + 0.6), q = b.clone().setY(b.y + 0.35); shot.scale.z = 2.6; shot.position.copy(p); shot.lookAt(q);
