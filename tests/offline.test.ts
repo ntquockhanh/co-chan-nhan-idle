@@ -14,7 +14,7 @@ ok(!("useStones" in base) && !("stoneTimer" in base), "nhân vật mới không 
 {
   const p: any = { ...clone(base), activity: "tu-luyen", chanNguyen: 0 };
   tickMut(c, p, 1, emptySummary());
-  ok(p.nguyenThach === 100 && p.activity === "nghi", "online cạn chân nguyên: không tự đốt nguyên thạch, tự xuất quan");
+  ok(p.nguyenThach === 100 && p.activity === "tu-luyen" && p.tuVi > 0, "online cạn chân nguyên: không tự đốt nguyên thạch, ngồi tiếp bằng chân nguyên tự hồi");
 }
 
 // ── offline: bế quan nửa tốc độ, không nhận nguyên thạch ──

@@ -31,7 +31,7 @@ export const REGION_LABELS: Partial<Record<RegionId, RegionLabel[]>> = {
     { name: "Giá Y Hồ", at: [405, 535], big: true, on: "vnc-gia-y" },
     { name: "Vũ gia Ngạn", at: [515, 693], big: true, on: "vnc-vu-gia-ngan" },
     { name: "Độc Bộc Bố", at: [128, 736], big: true },
-    { name: "Wu Yi Sơn", at: [195, 790], big: true, on: "vnc-vu-di" },
+    { name: "Vũ Di Sơn", at: [195, 790], big: true, on: "vnc-vu-di" },
     { name: "Sương Phong", at: [530, 655], big: true, on: "vnc-suong-phong" },
     { name: "Thương gia thành", at: [740, 590], big: true, on: "thuong-gia-thanh" },
     { name: "Phương Chuyên Sơn", at: [938, 532], big: true, on: "vnc-phuong-chuyen" },
@@ -57,7 +57,7 @@ export const REGION_LABELS: Partial<Record<RegionId, RegionLabel[]>> = {
     { name: "Thanh Mao Sơn", at: [1415, 706], big: true, on: "thanh-mao-son" },
     { name: "Noãn Ngọc Điền", at: [1254, 783], big: true, on: "vnc-noan-ngoc" },
     { name: "Nghĩa Thiên Sơn", at: [700, 808], big: true, on: "nghia-thien" },
-    { name: "Bai Shou Sơn", at: [1310, 852], big: true, on: "vnc-bach-thu-son" },
+    { name: "Bách Thú Sơn", at: [1310, 852], big: true, on: "vnc-bach-thu-son" },
   ],
   // Bỏ Thiên Đình (bị che giấu) và Phi Hạc Sơn (đã bay vào Thiên Đình) theo QUYET-DINH.
   "trung-chau": [

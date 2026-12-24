@@ -48,7 +48,7 @@ export function exploreHint(c: Character, p: Progress): ExploreHint | null {
     return { id: "stamina", icon: "stamina", text: `Hết thể lực: nghỉ ~${m} phút sẽ đầy${p.autoExplore ? ", rồi tự đi tiếp" : ". Bật nút tự đi để tự lên đường lại"}.` };
   }
   if (p.hp < maxHp * HINT_LOW_HP) return { id: "low-hp", icon: "hp", text: "Khí huyết thấp — gặp thú dễ trọng thương. Nghỉ một lát cho hồi." };
-  if (p.chanNguyen < capacityOf(c, p) * HINT_LOW_ESSENCE) return { id: "low-essence", icon: "essence", text: "Chân nguyên sắp cạn — Cổ khó thúc khi đánh. Về tu luyện để hồi." };
+  if (p.chanNguyen < capacityOf(c, p) * HINT_LOW_ESSENCE) return { id: "low-essence", icon: "essence", text: "Chân nguyên sắp cạn — Cổ khó thúc khi đánh. Nghỉ một lát cho hồi." };
 
   // cốt truyện: dấu trên bản đồ
   const scene = currentScene(p);

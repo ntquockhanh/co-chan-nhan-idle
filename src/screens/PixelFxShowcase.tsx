@@ -247,7 +247,7 @@ export default function PixelFxShowcase({ onBack }: { onBack: () => void }) {
               </div>
               <div className="fx-extra-grid">
                 {BATTLE_SFX_ITEMS.map((s) => (
-                  <button key={s.id} type="button" className="fx-extra-card" onClick={() => playBattleSfx(s.id, true)}>
+                  <button key={s.id} type="button" className="fx-extra-card" onClick={() => playBattleSfx(s.id)}>
                     <code>battle:{s.id}</code>
                     <b>{s.label}</b>
                     <span>{s.desc}</span>

@@ -57,6 +57,11 @@ ok(runBeats(field({ hero: { cell: at(4, 8) }, foe: { cell: at(4, 0) } }), [{ k: 
 { const f = field(), before = JSON.stringify(f), acts = [...away], a0 = JSON.stringify(acts); runBeats(f, acts, bite()); ok(JSON.stringify(f) === before && JSON.stringify(acts) === a0, "không sửa dữ liệu đầu vào"); }
 
 // ── phiên trận thật ──
+{ // mẹo không được chỉ bảo đánh thêm khi đòn sắp trúng
+  const p: any = { ...newProgress({ name: "x", gender: "nam", regionId: "nam-cuong", factionId: "co-nguyet", aptitude: { percent: 50 } } as any) }; p.body = { hp: 80, str: 10, def: 1, speed: 6 }; p.hp = 80; let seen = 0, bad = 0;
+  for (let i = 0; i < 60; i++) { const b = createBoard({ name: "x", gender: "nam", regionId: "nam-cuong", factionId: "co-nguyet", aptitude: { percent: 50 } } as any, p, ENEMIES.find((e) => e.id === "cho-hoang")!, "dat", rng(i)); for (let t = 0; t < 4 && !b.done(); t++) { const f = b.field(), way = toward(f.terrain, f.hero.cell, f.foe.cell, 1), fist = b.options().at(-1)!.act, plan: Act[] = way.length ? [{ k: "di", path: way.slice(0, 6) }] : [fist]; if (b.planWhy(plan)) break; const blow = b.preview(plan).events.some((e) => e.type === "strike" && e.hit && e.target < 0), tip = advice(b, plan).text; if (blow && tip.includes("đánh thêm")) { seen++; if (!tip.includes("trúng đòn")) bad++; } b.resolve(plan); } }
+  ok(seen > 0 && !bad, `mẹo nhắc đòn sắp trúng trước khi bảo đánh thêm (${seen} lần)`);
+}
 /** Đi tới cách thú đang đứng ba ô: Nguyệt Quang Cổ vừa tầm, còn dư nhịp để đánh */
 const walkUp = (b: any) => toward(b.field().terrain, HERO_AT, FOE_AT, 3);
 const c: any = { name: "T", gender: "nam", regionId: "nam-cuong", factionId: "co-nguyet", aptitude: { percent: 60 }, createdAt: 0 };

@@ -8,7 +8,7 @@ export { REGION_GATE_RANK };
 import { MAP_ASPECT, ROAD_EVENT_CHANCE, TRAVEL_SEC_PER_STAMINA, WALK_STAMINA_PER, zoneLinks } from "../data/zoneLinks";
 import { GU_GAME } from "../data/guGame";
 import { currentZone } from "./explore";
-import { hexAt, hexCost, hexGrid, hexRoute } from "./hexMap";
+import { detourWhy, hexAt, hexCost, hexGrid, hexRoute } from "./hexMap";
 import { VILLAGE_NODE } from "./journey";
 import { capacityOf, setActivity } from "./progression";
 import { areaBox, villageLocalPos, villagePos, type RevealPt } from "./worldFog";
@@ -309,6 +309,7 @@ export interface TravelPlan {
   event: boolean;   // gặp biến cố trên đoạn tới path[stop]
   to?: [number, number]; // bản đồ riêng: điểm tới (hình thú / vật phẩm)
   cells?: number[]; // bản đồ riêng, đi bộ: các ô sẽ bước qua (game/hexMap.ts); rỗng = đích ở ngay ô đang đứng
+  detour?: string | null; // bản đồ riêng: vì sao đường dài hơn hẳn quãng thẳng
   aim?: { id: string; at?: [number, number] }; // bản đồ riêng, thể lực không đủ: đích thật, chuyến này chỉ đi một đoạn về phía đó
 }
 
@@ -370,7 +371,7 @@ export function planTravel(c: Character, p: Progress, to: string, mode: TravelPl
     let cost = 0, n = 0;
     while (n < route.length && cost + hexCost(g, route[n], mult) <= p.stamina) cost += hexCost(g, route[n++], mult);
     if (!n && route.length) return { why: `Cần ${hexCost(g, route[0], mult)} thể lực.` };
-    return { mode, path: [here, to], stop: 1, cost, event: false, cells: route.slice(0, n), to: g.at[n ? route[n - 1] : from], ...(n < route.length ? { aim: { id: to, at: toAt } } : {}) };
+    return { mode, path: [here, to], stop: 1, cost, event: false, cells: route.slice(0, n), detour: detourWhy(g, from, goal, route.length), to: g.at[n ? route[n - 1] : from], ...(n < route.length ? { aim: { id: to, at: toAt } } : {}) };
   }
   if (mode === "bay") {
     const cost = flyCost(c, p, to);

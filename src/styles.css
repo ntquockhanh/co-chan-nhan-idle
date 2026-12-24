@@ -651,7 +651,7 @@ p {
     top: auto;
     bottom: calc(12px + env(safe-area-inset-bottom));
     width: auto;
-    max-height: 42vh;
+    max-height: 54vh;
   }
 
   .rs-body {
@@ -18563,14 +18563,14 @@ picture {
 .veil-cloud {
   overflow: hidden;
   background: linear-gradient(180deg, rgba(132, 136, 134, 0.92) 0%, rgba(176, 174, 166, 0.95) 48%, rgba(224, 218, 206, 0.98) 100%);
-  animation: veilCloudIn 0.22s ease-out both;
+  animation: veilCloudIn 0.16s ease-out both;
 }
 .veil-cloud small {
   color: #2b251c;
   text-shadow: 0 1px 8px rgba(255, 252, 244, 0.95);
 }
 .veil-cloud.done {
-  animation: veilCloudOut 0.42s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  animation: veilCloudOut 0.26s cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 .vcloud {
   position: absolute;
@@ -18588,7 +18588,7 @@ picture {
     radial-gradient(ellipse 42% 38% at 86% 26%, rgba(247, 243, 232, 0.92) 0%, rgba(210, 204, 192, 0.58) 55%, transparent 80%),
     radial-gradient(ellipse 48% 44% at 32% 66%, rgba(250, 246, 237, 0.95) 0%, rgba(212, 206, 194, 0.6) 56%, transparent 82%),
     radial-gradient(ellipse 46% 42% at 74% 68%, rgba(248, 244, 234, 0.94) 0%, rgba(210, 204, 192, 0.58) 56%, transparent 82%);
-  animation: vcloudRise 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: vcloudRise 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .vcloud-left {
   left: -22%;
@@ -18599,7 +18599,7 @@ picture {
     radial-gradient(ellipse 52% 40% at 36% 28%, rgba(253, 251, 245, 0.92) 0%, rgba(224, 218, 206, 0.58) 56%, transparent 82%),
     radial-gradient(ellipse 56% 44% at 48% 58%, rgba(255, 253, 248, 0.94) 0%, rgba(228, 222, 210, 0.6) 58%, transparent 84%),
     radial-gradient(ellipse 48% 38% at 28% 84%, rgba(249, 245, 235, 0.92) 0%, rgba(218, 212, 200, 0.54) 55%, transparent 80%);
-  animation: vcloudInLeft 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: vcloudInLeft 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .vcloud-right {
   right: -22%;
@@ -18610,7 +18610,7 @@ picture {
     radial-gradient(ellipse 52% 40% at 64% 26%, rgba(253, 251, 245, 0.92) 0%, rgba(224, 218, 206, 0.58) 56%, transparent 82%),
     radial-gradient(ellipse 56% 44% at 52% 56%, rgba(255, 253, 248, 0.94) 0%, rgba(226, 220, 208, 0.6) 58%, transparent 84%),
     radial-gradient(ellipse 48% 38% at 72% 84%, rgba(249, 245, 235, 0.92) 0%, rgba(218, 212, 200, 0.54) 55%, transparent 80%);
-  animation: vcloudInRight 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: vcloudInRight 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .vcloud-front {
   left: -14%;
@@ -18621,17 +18621,17 @@ picture {
     radial-gradient(ellipse 36% 42% at 20% 72%, rgba(255, 255, 255, 0.92) 0%, rgba(238, 232, 218, 0.56) 58%, transparent 84%),
     radial-gradient(ellipse 44% 48% at 52% 66%, rgba(255, 255, 255, 0.94) 0%, rgba(241, 235, 222, 0.58) 60%, transparent 85%),
     radial-gradient(ellipse 38% 44% at 84% 72%, rgba(255, 255, 255, 0.92) 0%, rgba(236, 229, 214, 0.56) 58%, transparent 84%);
-  animation: vcloudRise 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: vcloudRise 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .veil-cloud.done .vcloud-left {
-  animation: vcloudPartLeft 0.42s ease-in forwards;
+  animation: vcloudPartLeft 0.26s ease-in forwards;
 }
 .veil-cloud.done .vcloud-right {
-  animation: vcloudPartRight 0.42s ease-in forwards;
+  animation: vcloudPartRight 0.26s ease-in forwards;
 }
 .veil-cloud.done .vcloud-front,
 .veil-cloud.done .vcloud-back {
-  animation: vcloudFadeUp 0.42s ease-in forwards;
+  animation: vcloudFadeUp 0.26s ease-in forwards;
 }
 .veil-seal {
   position: relative;
@@ -18645,7 +18645,7 @@ picture {
   color: #fbf3e0 !important;
   font-size: 38px !important;
   box-shadow: 0 10px 26px -10px rgba(130, 32, 24, 0.65), inset 0 0 0 2px rgba(255, 236, 204, 0.4);
-  animation: veilSealPop 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
+  animation: veilSealPop 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
 }
 .veil-cloud small {
   position: relative;
@@ -19865,11 +19865,10 @@ button.pseat { cursor: pointer; }
 .bb-board { position: relative; grid-area: 1 / 2; min-width: 0; min-height: 0; border-radius: 10px; overflow: clip; background: radial-gradient(ellipse at 50% 45%, #5b513e 0%, #3d352a 68%, #28211b 100%); }
 .bb-board::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 44%, transparent 48%, rgba(16, 12, 10, .46) 100%); }
 .bb-board.coach-hi { box-shadow: inset 0 0 0 3px var(--cinnabar); }
-.bb-3d { position: absolute; inset: 0; outline: none; }
-.bb-3d canvas { display: block; width: 100%; height: 100%; touch-action: manipulation; cursor: pointer; }
-.bb-3d svg { position: absolute; inset: 0; overflow: visible; pointer-events: none; user-select: none; -webkit-user-select: none; }
-.bb-3d:focus-visible { box-shadow: inset 0 0 0 2px #ffd45e; }
-.bb-load { position: absolute; inset: 0; display: grid; place-content: center; margin: 0; padding: 0 12%; text-align: center; color: #efe3c8; }
+.bb-stage { position: absolute; inset: 0; outline: none; }
+.bb-stage canvas { display: block; width: 100%; height: 100%; touch-action: manipulation; cursor: pointer; }
+.bb-stage svg { position: absolute; inset: 0; overflow: visible; pointer-events: none; user-select: none; -webkit-user-select: none; }
+.bb-stage:focus-visible { box-shadow: inset 0 0 0 2px #ffd45e; }
 .bb-side { display: flex; flex-direction: column; gap: 3px; min-width: 0; min-height: 0; grid-row: 1 / 3; padding: 5px 7px; border: 1px solid rgba(232, 208, 150, .22); border-radius: 10px; background: #211b1e; font-size: 12px; }
 .bb-side.is-me { grid-column: 1; border-top: 3px solid #4ea69a; }
 .bb-side.is-foe { grid-column: 3; border-top: 3px solid #c94b3b; }
@@ -19885,6 +19884,14 @@ button.pseat { cursor: pointer; }
 .bb-btns .bskill-mini-btn { padding: 2px 5px; white-space: nowrap; border-radius: 9px; font-size: 12.5px; }
 .bb-btns .bskill-mini-btn.on { border-color: #ffd45e; }
 .bb-btns > .bb-turn { flex: none; min-height: 0; }
+.bb-turn { display: flex; align-items: center; justify-content: space-between; }
+.sound-btn { flex: none; display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 8px; background: none; color: inherit; cursor: pointer; }
+.sound-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.sound-btn:hover { background: rgba(246, 236, 214, .12); }
+.sound-btn:focus-visible { outline: 2px solid #ffd45e; }
+.sound-rows { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.sound-rows .fx-row { text-align: center; }
+.sound-by { margin: 10px 0 0; font-size: 12px; opacity: .7; }
 .bb-pair { display: flex; align-items: stretch; gap: 4px; }
 .bb-pair > .bskill-mini-btn { flex: 1 1 auto; }
 .bb-pair .help-tip { flex: none; align-self: center; width: 30px; height: 30px; min-width: 30px; min-height: 30px; }
@@ -20014,3 +20021,61 @@ button.pseat { cursor: pointer; }
 :root.bb-turned .scene-dlg[open] { inset: 50dvh auto auto 50vw; width: min(560px, calc(100dvh - 40px)); max-height: calc(100vw - 20px); margin: 0; transform: translate(-50%, -50%) rotate(90deg); animation: none; }
 @media (prefers-reduced-motion: reduce) { .bb-pop.old { transition: none; } .bb-pop, .bb-stun, .bb-glow { animation: none; } }
 :root[data-fx="tat"] .bb-pop { animation: none; }
+
+/* ── Màn hẹp: nút nhạc không đè lên đường dẫn, thể lực, bảng kéo ── */
+@media (max-width: 640px) {
+  .crumbs {
+    padding-left: 82px;
+  }
+
+  /* đủ ba chặng thì chặng đầu chỉ còn hình ngôi nhà */
+  .crumbs ol:has(li:nth-child(3)) li:first-child .crumb {
+    gap: 0;
+    font-size: 0;
+  }
+
+  :root:has(.xfield-bottom) .bgm-ctrl {
+    bottom: calc(138px + env(safe-area-inset-bottom)); /* trên thanh thể lực, kể cả lúc có dòng nhắc bên dưới */
+  }
+
+  :root:has(.xbag-panel) .bgm-ctrl {
+    display: none;
+  }
+
+  /* bốn chỉ số vừa một hàng: từ nghìn trở lên thì bỏ số tối đa (thanh bên dưới vẫn cho biết đầy vơi) */
+  .top-bar .stat.is-big .stat-val small {
+    display: none;
+  }
+
+  /* thám hiểm: tên với nguyên thạch một hàng, bốn chỉ số hàng dưới, không tràn khỏi mép phải */
+  .main-layout.is-immersive .top-bar {
+    flex-wrap: wrap;
+    gap: 4px 6px;
+  }
+
+  .main-layout.is-immersive :is(.top-bar-left, .top-bar-right) {
+    display: contents;
+  }
+
+  .main-layout.is-immersive .top-char-btn {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .main-layout.is-immersive .top-bar .stat-row {
+    display: flex;
+    order: 2;
+    flex: 0 0 100%;
+    flex-wrap: nowrap;
+  }
+
+  .main-layout.is-immersive .top-bar .stat {
+    flex: 1;
+    min-width: 0;
+  }
+
+  /* dưới hàng huy hiệu, khỏi bị thanh hai hàng che */
+  .is-immersive .wmap-help {
+    top: calc(168px + env(safe-area-inset-top));
+  }
+}

@@ -1,8 +1,10 @@
 import FxSetting from "./FxSetting";
 import { useEffect, useRef, useState } from "react";
 import bgmUrl from "../assets/audio/bgm.mp3";
+import { musicShare, musicVol } from "../combat/soundBus";
 
 const KEY_VOL = "ccn-bgm-vol";
+const DOWN_MS = 80, UP_MS = 500; // nhạc nhỏ đi nhanh, to lại từ từ (TỰ ĐẶT)
 
 /** Trình phát nhạc nền chung xuyên suốt toàn bộ game: luôn tự động phát và lặp lại */
 export default function BgmPlayer() {
@@ -14,15 +16,17 @@ export default function BgmPlayer() {
   const [playing, setPlaying] = useState(false);
   const mutedRef = useRef(muted);
   mutedRef.current = muted;
+  const volRef = useRef(vol);
+  volRef.current = vol;
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
     const a = audioRef.current;
     if (!a) return;
-    a.volume = mutedRef.current ? 0 : vol;
+    a.volume = mutedRef.current ? 0 : vol * musicShare.get();
 
     const tryPlay = () => {
-      if (mutedRef.current || !a.paused) return;
+      if (mutedRef.current || !a.paused || !musicShare.get()) return; // nhạc sân đấu đang phát thì nhạc này nghỉ
       void a.play().then(() => {
         setPlaying(true);
       }).catch(() => {});
@@ -55,13 +59,27 @@ export default function BgmPlayer() {
     const a = audioRef.current;
     if (!a) return;
     localStorage.setItem(KEY_VOL, String(vol));
-    a.volume = muted ? 0 : vol;
+    a.volume = muted ? 0 : vol * musicShare.get();
+    musicVol.set(muted ? 0 : vol);
     if (muted) {
       a.pause();
-    } else if (a.paused) {
+    } else if (a.paused && musicShare.get()) {
       void a.play().catch(() => {});
     }
   }, [muted, vol]);
+
+  // vào sân đấu, có tiếng đánh thì nhạc nhỏ dần; xong lại to dần
+  useEffect(() => {
+    let timer = 0, now = -1, last = 0; // now: giữ riêng mức hiện tại, vì iPhone không cho đổi volume của thẻ audio
+    const glide = () => { // theo thời gian thật, không theo khung hình: máy vẽ chậm nhạc vẫn tắt kịp
+      timer = 0; const a = audioRef.current; if (!a) return; const t = performance.now(), dt = t - last, share = musicShare.get(), goal = mutedRef.current ? 0 : volRef.current * share; last = t;
+      if (share && a.paused && !mutedRef.current) void a.play().catch(() => {});
+      now += (goal - now) * (1 - Math.exp(-dt / (goal < now ? DOWN_MS : UP_MS)));
+      if (Math.abs(goal - now) < 0.004) { a.volume = goal; now = -1; if (!share) a.pause(); return; }
+      a.volume = now; timer = window.setTimeout(glide, 30);
+    };
+    const off = musicShare.subscribe(() => { if (now < 0) { const a = audioRef.current; now = !a || a.paused ? 0 : a.volume; } if (!timer) { last = performance.now(); timer = window.setTimeout(glide, 30); } }); return () => { off(); clearTimeout(timer); };
+  }, []);
 
   return (
     <div className={`bgm-ctrl${muted ? " is-muted" : ""}${playing ? " is-playing" : ""}`}>

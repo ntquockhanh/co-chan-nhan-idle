@@ -147,6 +147,7 @@ export const HELP = {
     "Góc dưới bên phải có hai ngăn: ngăn Cổ và sát chiêu lọc theo loại hoặc tìm theo tên, ngăn đồ hồi khí huyết và vật phẩm xếp món hồi nhiều lên trước.",
     "Dòng Dự kiến ở cột phải cộng sát thương các chiêu đã xếp, không tính thú nô dịch, vật phẩm và bạo kích. Đủ hạ: tính cả lúc đánh nhẹ nhất vẫn hạ được. Có thể hạ: còn tùy may rủi.",
     "Tầm đánh: kề 1 ô, vừa {mid} ô, xa {far} ô. Chiêu bay vào ô đã chọn, thú rời khỏi vùng trúng thì trượt.",
+    "Nút hình loa cạnh số lượt chỉnh tiếng trận: Tắt, Nhỏ, Vừa, To. Sân đấu có nhạc riêng, to nhỏ theo nút nhạc nền.",
     "Phạm vi trúng ghi trên thẻ, xếp chiêu xong thì vùng đó hiện màu xanh lam. Xuyên: mọi ô trên đường thẳng tới hết tầm. Quạt: hình nón dài {cone} ô. Nổ: ô nhắm và 6 ô quanh nó, rìa còn {rim}%. Giăng: cũng 7 ô, rìa còn {net}%. Nổ lớn (sát chiêu diện rộng): rộng {bigR} ô, rìa còn {bigRim}%. Thẻ không ghi gì thêm thì chỉ trúng một ô.",
     "Địa hình: rừng chắn đòn bắn xa, đầm đi tốn gấp {swamp}, đứng trên núi bắn xa thêm {hill} ô, vực không vào được.",
     "Lướt (Cổ di chuyển): 1 nhịp, tới {dash} ô, mỗi lượt một lần. Ẩn thân: thú mất dấu {hide} nhịp, ra đòn thì lộ.",
@@ -172,7 +173,6 @@ export const HELP = {
   party: { title: "Tổ đội", body: [
     `Tiểu tổ ${PARTY_MAX} người là đơn vị tính chiến công khi có lang triều. Ai giết sói người đó nhận công trạng; bảng chiến công cộng điểm cả tổ.`,
     "Thuê Cổ Sư gia tộc (1 ngày): sức chiến đấu bằng một phần người cùng chuyển, giữ một phần công trạng tự kiếm làm tiền công. Theo ta ra thủ làng khi lang triều; có thể tử trận, không hoàn tiền.",
-    "Hình nhân vật 3D và dáng chạy: dựng bằng Meshy (meshy.ai), giấy phép CC BY 4.0, đã chỉnh sửa.",
   ] },
   "do-thach": { title: "Sòng đổ thạch", body: [
     "Sòng là lều của thương đoàn: chỉ mở khi thương đoàn ghé làng.",
@@ -241,6 +241,7 @@ export const HELP = {
     "Đổi độ đẹp của bản đồ, trận đánh, không khiếu, luyện hóa và hợp luyện. Chỉ là hình ảnh: không đổi sức mạnh, tỉ lệ hay đồ rơi, không tốn gì.",
     "Tự chỉnh: bắt đầu ở mức Đầy đủ, máy chạy dưới {fps} hình mỗi giây một lúc thì tự hạ một mức. Tự tay chọn mức nào thì giữ mức đó.",
     "Nhẹ hoặc Tắt đỡ nóng máy và đỡ tốn pin. Lựa chọn nhớ theo máy, đổi máy thì chọn lại.",
+    "Tiếng trận: chọn Tắt, Nhỏ, Vừa hoặc To. Chỉ chỉnh tiếng đánh. Nhạc nền và nhạc sân đấu chỉnh ở nút nhạc.",
     "Ngày đêm và bóng mây trên bản đồ là của game, chỉ để ngắm: đêm xuống thú và Cổ vẫn ra như ban ngày.",
   ], canon: "Tuyết Lôi sơn có tuyết và sấm sét, Hỏa Thán sơn là núi lửa ngủ, Tụ Vũ sơn mưa như trút, Bạch Cốt sơn là núi xương trắng." },
 } satisfies Record<string, HelpText>;

@@ -155,7 +155,7 @@ export function absorbStone(c: Character, p: Progress): Progress {
 }
 
 /** Một bước mô phỏng (đột biến `p`). Dùng chung cho vòng lặp online và offline.
- *  `offline`: bế quan không tự xuất quan khi cạn chân nguyên, tiến độ × OFFLINE_CULTIVATE_MULT, không nhận bổng lộc. */
+ *  `offline`: tiến độ bế quan × OFFLINE_CULTIVATE_MULT, không nhận bổng lộc. */
 export function tickMut(c: Character, p: Progress, dt: number, sum: TickSummary, log = true, offline = false) {
   const cap = capacityOf(c, p);
 
@@ -203,11 +203,7 @@ export function tickMut(c: Character, p: Progress, dt: number, sum: TickSummary,
           grantVitalRecipe(p, log);
         }
       }
-      // 2c. Cạn chân nguyên → tự xuất quan nghỉ ngơi (offline thì ngồi tiếp, ôn dưỡng bằng chân nguyên tự hồi)
-      if (p.chanNguyen < 0.5 && !offline) {
-        p.activity = "nghi";
-        if (log) pushLog(p, "Chân nguyên cạn kiệt — xuất quan nghỉ ngơi để hồi phục.");
-      }
+      // 2c. Cạn chân nguyên thì ngồi tiếp, ôn dưỡng bằng chân nguyên tự hồi (nhịp như nghỉ đầy rồi bế quan lại, khỏi phải bấm)
     } else {
       // Đã đạt cực hạn phàm nhân → kết thúc tu luyện
       p.activity = "nghi";

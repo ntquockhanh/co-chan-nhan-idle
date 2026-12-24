@@ -37,7 +37,7 @@ const clampStage = (p: Progress): Progress => {
   return { ...p, stage, tuVi: Math.min(p.tuVi, wallRequired(p.rank, stage)) };
 };
 
-const TrainRoom = lazy(() => import("./TrainRoom")); // kéo theo three.js nên chỉ tải khi mở
+const TrainRoom = lazy(() => import("./TrainRoom")); // chỉ tải khi mở
 
 type DbgTab = "nhanh" | "canh-gioi" | "co-do" | "ban-do";
 const DBG_TABS: { id: DbgTab; label: string }[] = [

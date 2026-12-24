@@ -98,3 +98,14 @@ export function hexRoute(g: HexGrid, a: number, b: number, mult = 1, avoid?: Set
   }
   return null;
 }
+
+/** Vì sao phải đi vòng: đường dài hơn hẳn quãng thẳng thì nói thứ chắn giữa (null = không vòng bao nhiêu) */
+const DETOUR = { times: 2, extra: 2 }; // dài hơn gấp chừng này lần cộng ngần này ô mới coi là đi vòng (tự đặt)
+export function detourWhy(g: HexGrid, a: number, b: number, len: number): string | null {
+  const [p, q] = [g.at[a], g.at[b]], far = Math.max(1, Math.round(Math.hypot(q[0] - p[0], q[1] - p[1]) / HEX));
+  if (len <= far * DETOUR.times + DETOUR.extra) return null;
+  const line = Array.from({ length: far + 1 }, (_, i) => hexAt(g, [p[0] + (q[0] - p[0]) * i / far, p[1] + (q[1] - p[1]) * i / far]));
+  if (line.some((n) => g.terrain[n] === "vuc")) return "Vực sâu chắn giữa, phải đi vòng";
+  if (line.some((n, i) => i > 0 && n !== line[i - 1] && !g.next[line[i - 1]].includes(n))) return "Sông chắn giữa, phải vòng qua cầu";
+  return "Có thú chắn lối, đi vòng để tránh";
+}

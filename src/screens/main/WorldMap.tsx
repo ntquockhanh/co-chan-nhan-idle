@@ -926,6 +926,7 @@ export default function WorldMap({ c, p, onMsg, locked }: Props) {
                     {pl.aim ? "Đi một đoạn (hết thể lực)" : "Đi tới đây"} · <UiIcon name="stamina" />−{pl.cost} · {planLen(pl)}
                   </button>
                 ) : <small>{pl.why}</small>}
+                {!("why" in pl) && pl.detour && <small>{pl.detour}</small>}
               </div>
             </>;
           })()}

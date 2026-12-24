@@ -2,18 +2,18 @@
  * Màn trận bàn cờ lục giác với dã thú: xếp việc vào 10 nhịp, xem bóng mờ, bấm Ra tay rồi xem hai bên cùng diễn.
  * Luật nằm ở combat/board.ts và combat/boardField.ts; ở đây chỉ vẽ và nhận thao tác. Kết quả trả về như ManualBattle.
  */
-import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import type { Character, Progress } from "../../game/types";
 import type { BattleResult, EnemyDef } from "../../combat/battle";
 import { CAST_BASE, CAST_MAX, CTRL_BEATS, GUARD_DRAIN, GUARD_PIERCED, GU_BEATS, TURN_LIMIT, advice, autoPlan, createBoard, type BoardSession, type Option } from "../../combat/board";
 import { BEATS, CELLS, COLS, DASH_CELLS, ESCAPE_BEATS, HIDE_BEATS, HILL_RANGE, NEXT, SPEED_GAP, SWAMP_COST, actBeats, frameAt, herdCells, hexDist, packCells, pathTo, reachWhy, stood, toward, type Act, type BeatEvent, type Field } from "../../combat/boardField";
 import { DASH_COST, HIDE_COST } from "../../combat/dodge";
-import { playBattleSfx } from "../../combat/battleSfx";
-import { AURA_FORMS, auraForm, guForm, moveForm } from "../../data/skillForms";
+import { playBattleSfx, warmBattleSfx } from "../../combat/battleSfx";
+import SoundButton from "../SoundButton";
+import { guForm, moveForm } from "../../data/skillForms";
 import { BEAST_ART } from "../../data/beastArt";
 import { PACKS } from "../../data/packs";
-import type { HeroPose } from "../../art/hero3d";
 import { guArtOf } from "../../data/guArt";
 import { GU_GAME } from "../../data/guGame";
 import { FAR, MID, RANGE_NAME } from "../../data/guRange";
@@ -21,7 +21,7 @@ import { CONE_LEN, SHAPES, type Shape } from "../../data/guShape";
 import { itemArtOf } from "../../data/itemArt";
 import { MOVE_BY_ID } from "../../data/killerMoves";
 import type { Terrain } from "../../data/hexTerrain";
-import type { Board3DProps, Shot3D, Unit3D } from "./BoardStage3D";
+import BoardStage, { groundOf, type BoardShot, type BoardUnit, type HeroPose } from "./BoardStage";
 import { UiIcon } from "../../art/uiIcons";
 import { hasSeenHelp, markHelpSeen } from "../../game/help";
 import { hexGrid } from "../../game/hexMap";
@@ -39,7 +39,7 @@ const STUN_MS = 1100; // dừng lại cho kịp đọc bảng báo choáng
 const GLIDE_MS = 260; // lui về, dạt đi ở nhịp ngắn vẫn trượt chừng này, không giật
 const AUTO_WAIT_MS = 350, WIN_WAIT_MS = 1300;
 const COACH_ID = "ban-co-day";
-const W = 40; // bề ngang một ô khi đo cỡ tranh người và thú; BoardStage3D nhận theo đơn vị ô
+const W = 40; // bề ngang một ô khi đo cỡ tranh người và thú; BoardStage nhận theo đơn vị ô
 const colX = (n: number) => (n % COLS) + (Math.floor(n / COLS) % 2) / 2; // vị trí ngang của ô, để biết bên nào ở trái
 /** Màn dọc: xoay cả màn trận 90° cho sân nằm theo chiều dài máy */
 const TURNED = "(orientation: portrait) and (max-width: 759px), (orientation: portrait) and (pointer: coarse)";
@@ -58,8 +58,6 @@ const HELP_TIP = <HelpTip id="ban-co" vars={{ beats: BEATS, gap: SPEED_GAP, gu: 
 const terrainHere = (c: Character, p: Progress): Terrain => { const g = hexGrid(c.regionId); return g ? g.terrain[hexHere(c, p)] : "dat"; };
 interface Show { base: Field; acts: Act[]; events: BeatEvent[]; beat: number; from: [me: number, foe: number]; stunned?: boolean; turn: number; meLine: string; foeLine: string; next: string }
 
-/** three.js nặng nên chỉ tải khi vào trận; tải hỏng (mất mạng) thì báo như máy không dựng được sân */
-const BoardStage3D = lazy((): Promise<{ default: ComponentType<Board3DProps> }> => import("./BoardStage3D").catch(() => ({ default: function NoStage({ onFail }: { onFail: () => void }) { useEffect(onFail, [onFail]); return null; } })));
 /** Biểu tượng phạm vi trên thẻ */
 const SHAPE_ICON: Partial<Record<Shape, string>> = {
   xuyen: "M2 8h11M9.5 4.5 13 8l-3.5 3.5",
@@ -116,8 +114,7 @@ export default function BoardBattle({ c, p, enemy, onFinish, onCancel }: { c: Ch
   const [fast, setFast] = useState(false);
   const [hinted, setHinted] = useState<Act[] | null>(null); // kế hoạch do nút Gợi ý xếp
   const [note, setNote] = useState("");
-  const [noStage, setNoStage] = useState(false); // máy không dựng được sân 3D
-  const stageFail = useCallback(() => setNoStage(true), []);
+  const [ground] = useState(() => groundOf(c, p, enemy.id)); // nền tranh của sân
   const [coached, setCoached] = useState(() => hasSeenHelp(p, COACH_ID));
 
   const v = b.s.view(), f = b.field(), done = b.done(), cur = show[0];
@@ -149,13 +146,14 @@ export default function BoardBattle({ c, p, enemy, onFinish, onCancel }: { c: Ch
     const lostTurns = list.slice(1).map((x) => x.turn);
     setNote(lostTurns.length ? `Ngươi bị choáng, đã mất lượt ${lostTurns.join(", ")}` : "");
   };
+  const actName = (a: Act) => (a.k !== "danh" ? "" : a.kind === "move" ? MOVE_BY_ID[a.ref]?.name ?? "" : a.kind === "gu" ? GU_GAME[p.gu.find((g) => g.uid === a.ref)?.defId ?? ""]?.name ?? "" : "");
   const lastBeat = cur ? Math.max(1, ...cur.events.map((e) => e.beat)) : 0;
   const now = cur ? cur.events.filter((e) => e.beat === cur.beat && e.type !== "hp") : [];
   const pace = fast ? 2 : 1, wait = (cur?.stunned && cur.beat === 1 ? STUN_MS : now.length ? BEAT_MS : IDLE_MS) / pace;
   useEffect(() => {
     if (!cur) return;
     for (const e of now) {
-      if (e.type === "act") playBattleSfx(e.act.k === "danh" && e.act.kind === "move" ? "move" : e.act.k === "danh" && e.act.range === 0 ? "heal" : "gu");
+      if (e.type === "act" && e.act.k === "ho") playBattleSfx("shield"); // tiếng ra chiêu do BoardStage phát khớp với hình
       else if (e.type === "strike" && e.hit) playBattleSfx("impact");
     }
     const t = setTimeout(() => setShow((s) => (cur.beat < lastBeat ? [{ ...cur, beat: cur.beat + 1 }, ...s.slice(1)] : s.slice(1))), wait);
@@ -356,9 +354,9 @@ export default function BoardBattle({ c, p, enemy, onFinish, onCancel }: { c: Ch
   };
   const petAt = (i: number) => (bites.includes(i) ? NEXT[scene.foe].find((n) => n !== scene.hero)! : scene.pets[i]);
   const left = (a: number, z: number) => colX(z) < colX(a);
-  const units3D = (): Unit3D[] => {
-    const hero = (cell: number, face: number, key: string, ps: HeroPose): Unit3D => ({ key, cell, w: 0, h: 0, flip: false, hero: { pose: ps, face, beat: cur ? `${cur.turn}-${cur.beat}` : undefined } });
-    const wild = (cell: number, to: number, key: string, src?: string, w = beastW): Unit3D => ({ key, src, cell, w: w / W, h: w / W, flip: !left(cell, to), foe: true });
+  const units = (): BoardUnit[] => {
+    const hero = (cell: number, face: number, key: string, ps: HeroPose): BoardUnit => ({ key, cell, w: 0, h: 0, flip: false, hero: { pose: ps, face, beat: cur ? `${cur.turn}-${cur.beat}` : undefined } });
+    const wild = (cell: number, to: number, key: string, src?: string, w = beastW): BoardUnit => ({ key, src, cell, w: w / W, h: w / W, flip: !left(cell, to), foe: true });
     return [
       ...(ghost && ghost.foe !== scene.foe ? [{ ...wild(ghost.foe, ghost.hero, "gf", beast?.src), ghost: true }] : []),
       ...(ghost && ghost.hero !== scene.hero ? [{ ...hero(ghost.hero, ghost.foe, "gh", "thu"), ghost: true }] : []),
@@ -367,27 +365,27 @@ export default function BoardBattle({ c, p, enemy, onFinish, onCancel }: { c: Ch
       { ...hero(scene.hero, shots[0]?.cell ?? scene.foe, "me", pose), faded: f.hide > 0 && !cur },
     ];
   };
-  /** Hình của việc đang diễn: theo tên Cổ hoặc tên sát chiêu (data/skillForms). Chiêu vừa biến thân vừa đánh (mọc tay, khoác giáp) thì biến thân lúc tụ lực */
+  /** Hình của việc đang diễn: màu và kiểu theo lưu phái, thú ảnh và Vạn Ngã theo tên (data/skillForms) */
   const castLook = (a: Act) => {
     if (a.k !== "danh") return {};
-    const move = a.kind === "move" ? MOVE_BY_ID[a.ref] : undefined, gu = GU_GAME[(a.kind === "gu" ? p.gu.find((g) => g.uid === a.ref)?.defId : move?.core) ?? ""], name = move?.name ?? gu?.name ?? "", path = gu?.path ?? null;
-    return { form: move ? moveForm(name, gu) : guForm(name, path), aura: a.range === 0 || name in AURA_FORMS ? auraForm(name, path) : undefined, big: !!move };
+    const move = a.kind === "move" ? MOVE_BY_ID[a.ref] : undefined, gu = GU_GAME[(a.kind === "gu" ? p.gu.find((g) => g.uid === a.ref)?.defId : move?.core) ?? ""], name = actName(a), path = gu?.path ?? null;
+    return { name, path, form: move ? moveForm(name, gu) : guForm(name, path), self: a.range === 0, heal: a.kind === "item", big: !!move };
   };
   /** Tụ lực: hiện từ nhịp đầu của chiêu, dài tới lúc ra đòn. Vận công lên mình: hiện đúng nhịp đó */
-  const auras: Shot3D[] = !cur ? [] : [
-    ...(next?.type === "act" && next.act.k === "danh" ? [{ key: `${cur.turn}-t${next.beat}`, from: scene.hero, to: next.cell, gather: Array.from({ length: next.beat - cur.beat }, (_, i) => (cur.events.some((e) => e.beat === cur.beat + i && e.type !== "hp") ? BEAT_MS : IDLE_MS)).reduce((a, b) => a + b, 0) / pace, ...castLook(next.act), ...(next.act.range === 0 && { aura: undefined }) }] : []),
+  const auras: BoardShot[] = !cur ? [] : [
+    ...(next?.type === "act" && next.act.k === "danh" ? [{ key: `${cur.turn}-t${next.beat}`, from: scene.hero, to: next.cell, gather: Array.from({ length: next.beat - cur.beat }, (_, i) => (cur.events.some((e) => e.beat === cur.beat + i && e.type !== "hp") ? BEAT_MS : IDLE_MS)).reduce((a, b) => a + b, 0) / pace, ...castLook(next.act) }] : []),
     ...mine.flatMap((e, i) => (e.act.k === "danh" && e.act.range === 0 && e.hit ? [{ key: `${cur.turn}-${cur.beat}-v${i}`, from: scene.hero, to: scene.hero, gather: AURA_MS, ...castLook(e.act) }] : [])),
   ];
   const struck = new Set(cur ? shots.flatMap((e) => (e.hit ? e.hits.map((h) => h.i) : [])) : []);
-  const aims3D = cur ? [] : plan.flatMap((a, i) => { const e = pre.events.find((x) => x.type === "act" && x.act === a); return e?.type === "act" && a.k === "danh" && (a.range > 1 || a.cell != null) ? [{ cell: e.cell, on: picked === i }] : []; });
+  const aimRings = cur ? [] : plan.flatMap((a, i) => { const e = pre.events.find((x) => x.type === "act" && x.act === a); return e?.type === "act" && a.k === "danh" && (a.range > 1 || a.cell != null) ? [{ cell: e.cell, on: picked === i }] : []; });
 
   return createPortal(
     <div className="modal-backdrop bdark-backdrop dodge-backdrop">
       <div className="modal dodge bb" role="dialog" aria-label={`Trận bàn cờ với ${enemy.name}`} ref={box}>
         <div className="bb-board" ref={area}>
-          {noStage ? <p className="bb-load" role="alert">Không dựng được sân 3D (máy không hỗ trợ hoặc mất mạng). Bấm Tự đánh để đấu tiếp, hoặc tải lại trang rồi vào trận lại.</p> : <Suspense fallback={<p className="bb-load">Đang dựng sân…</p>}><BoardStage3D w={size.w} h={size.h} stepMs={Math.max(wait, GLIDE_MS / pace)} terrain={f.terrain} marks={marks} units={units3D()} route={route} aims={aims3D}
+          <BoardStage w={size.w} h={size.h} stepMs={Math.max(wait, GLIDE_MS / pace)} terrain={f.terrain} ground={ground} foeId={enemy.id} marks={marks} units={units()} route={route} aims={aimRings}
             shots={cur ? [...auras, ...shots.map((e, i) => ({ key: `${cur.turn}-${cur.beat}-${i}`, from: scene.hero, to: e.cell, area: e.area, ...castLook(e.act), shape: e.act.k === "danh" && e.area.length ? e.act.shape : undefined })), ...(spit?.type === "strike" ? [{ key: `${cur.turn}-${cur.beat}-s`, from: scene.foe, to: spit.cell, spit: true }] : [])] : []}
-            pops={pops.map((q) => ({ key: q.key, at: q.at, text: q.text, tone: q.tone, old: q.old, lift: (q.low ? -14 : 12) + q.i * 16 }))} label={boardLabel} onCell={tapCell} onHover={target && !lock ? setHover : undefined} onKeyDown={move} onFail={stageFail} /></Suspense>}
+            pops={pops.map((q) => ({ key: q.key, at: q.at, text: q.text, tone: q.tone, old: q.old, lift: (q.low ? -14 : 12) + q.i * 16 }))} label={boardLabel} onCell={tapCell} onHover={target && !lock ? setHover : undefined} onKeyDown={move} />
           {cur?.stunned && cur.beat === 1 && <div className="bb-stun" role="alert"><b>Choáng!</b><span>Ngươi mất lượt {cur.turn}</span></div>}
         </div>
 
@@ -416,7 +414,7 @@ export default function BoardBattle({ c, p, enemy, onFinish, onCancel }: { c: Ch
           <small className="dodge-st">{cur?.next ?? nextLine}</small>
           {castLine && <small className={`dodge-st bb-cast${cast!.all ? " is-kill" : ""}`} role="status">{castLine}</small>}
           <div className="bb-btns">
-            <span className="bb-turn">Lượt {cur?.turn ?? turn}/{TURN_LIMIT}</span>
+            <span className="bb-turn">Lượt {cur?.turn ?? turn}/{TURN_LIMIT}<SoundButton /></span>
             <div className="bb-pair">
               <button type="button" className={`bskill-mini-btn${auto ? " on" : ""}`} aria-pressed={auto} disabled={done || !started} onClick={() => { put([]); setAuto(!auto); }}>{auto ? "Dừng" : "Tự đánh"}</button>
               {cur || auto ? <button type="button" className="bskill-mini-btn" aria-label={`Tốc độ diễn ${pace}×`} onClick={() => setFast(!fast)}>{pace}×</button> : HELP_TIP}
@@ -477,7 +475,7 @@ export default function BoardBattle({ c, p, enemy, onFinish, onCancel }: { c: Ch
               <p>Xếp việc vào {BEATS} nhịp, rồi hai bên cùng ra tay.</p>
               {terrainTags.length > 0 && <small className="bb-cover-meta">Địa hình sân: {terrainTags.join(" · ")}</small>}
               <div className="bb-cover-acts">
-                <button type="button" className="btn btn-primary bb-go" onClick={() => setStarted(true)}>Vào trận</button>
+                <button type="button" className="btn btn-primary bb-go" onClick={() => { warmBattleSfx(); setStarted(true); }}>Vào trận</button>
                 <button type="button" className="btn btn-sm" onClick={onCancel}>Quay lại</button>
               </div>
             </div>

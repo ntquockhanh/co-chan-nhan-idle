@@ -1,0 +1,412 @@
+/**
+ * Sân bàn cờ 2D vẽ trên canvas: nền tranh (art/dodgeGround), người chơi và thú là tranh thủy mặc, hiệu ứng chiêu dùng chung với trận tự né đòn (art/dodgeFx).
+ * Chỉ vẽ: mọi luật và trạng thái do BoardBattle.tsx truyền vào. Bản 3D cũ cất ở luu-tru/3d.
+ */
+import { useEffect, useRef, type KeyboardEvent } from "react";
+import { CELLS, COLS, SIZE } from "../../combat/boardField";
+import { playCharge, playStrike, warmBattleSfx } from "../../combat/skillSfx";
+import { enterArena } from "../../combat/fightMusic";
+import type { Actor as FoeActor, Shot } from "../../combat/dodge";
+import { createFx, glow, glowOf } from "../../art/dodgeFx";
+import { groundOf, paintGround, stripOf, type GroundId } from "../../art/dodgeGround";
+import { FRAME_H, type Stance } from "../../art/dodgePose";
+import { image, ready, warmFight } from "../../art/fightImages";
+import { drawCircle, drawSpell } from "../../art/inkVfx";
+import { castMotif, motifOf, pellet, warmMotif, type Motif } from "../../art/skillMotif";
+import { BEAST_ART } from "../../data/beastArt";
+import { beastTrait } from "../../data/beastTraits";
+import { FIGHT_ART, FIGHT_BACK, FIGHT_TIP, type FightPose } from "../../data/fightArt";
+import type { Shape } from "../../data/guShape";
+import type { Terrain } from "../../data/hexTerrain";
+import type { PathId } from "../../data/paths";
+import type { Beast, SkillForm } from "../../data/skillForms";
+import { fxAuto, fxChoice, fxResolve } from "../../game/fxLevel";
+
+/** Thế của người chơi trong trận */
+export type HeroPose = "thu" | "chay" | "luot" | "dam" | "chuong" | "da" | "tu" | "chieu" | "xuyen" | "quat" | "no" | "giang" | "van" | "ne" | "do" | "trung" | "guc" | "thang";
+export interface BoardUnit { key: string; src?: string; cell: number; w: number; h: number; flip: boolean; ghost?: boolean; faded?: boolean; dead?: boolean; crouch?: boolean; point?: boolean; foe?: boolean; hp?: number; hurt?: string; hero?: { pose: HeroPose; face: number; beat?: string } } // w, h: cỡ tranh thú tính theo ô · hero: người chơi, quay mặt về ô face; beat: nhịp đang diễn
+export interface BoardShot { key: string; from: number; to: number; spit?: boolean; shape?: Shape; area?: number[]; name?: string; path?: PathId | null; form?: SkillForm; self?: boolean; heal?: boolean; big?: boolean; gather?: number } // self: vận lên mình · big: sát chiêu · gather: đang tụ lực / vận công mấy mili giây (không bắn ra)
+export interface BoardPop { key: string; at: number; text: string; tone: string; old: boolean; lift: number }
+export interface BoardStageProps {
+  w: number; h: number; stepMs: number; terrain: Terrain[]; ground: GroundId; foeId: string; marks: string[]; // marks: dấu của từng ô, cách nhau dấu cách: red (thú sắp đánh), blast (chiêu trùm), flash (vừa nổ), go (còn nhịp đi tới), can (nên tới), fit (trong tầm chiêu đang chọn), cur (đang rê chuột tới hoặc chọn bằng phím)
+  units: BoardUnit[]; route: number[]; aims: { cell: number; on: boolean }[]; shots: BoardShot[]; pops: BoardPop[];
+  label: string; onCell: (n: number) => void; onHover?: (n: number | null) => void; // onHover: có khi đang chọn ô, để hiện trước vùng trúng
+  onKeyDown: (e: KeyboardEvent) => void;
+}
+export { groundOf };
+
+// ── Kích thước, theo đơn vị sân (cùng cỡ với trận tự né đòn để hiệu ứng vừa vặn) ──
+const U = 58, SQUASH = 0.74, R = U / Math.sqrt(3), ROW = R * 1.5 * SQUASH; // bề ngang một ô; sân nhìn chếch nên bẹp lại
+const BOARD_W = (COLS + 0.5) * U, BOARD_H = (SIZE - 1) * ROW + R * 2 * SQUASH, SIDE = 14, HEAD = 74, FOOT = 14; // HEAD: chừa phía trên cho người đứng hàng đầu và cảnh xa
+const HERO_H = 96, PX = HERO_H / FRAME_H;
+const FLY_MS = 240, HURT_MS = 320, BREATH_MS = 70, STRIKE_MS = 300;
+const LUNGE = 13;             // nhoài người tới lúc ra đòn
+const PACK_FIT = { lead: 1.45, mate: 1.2 }; // bầy: bề ngang tối đa của tranh, tính theo ô
+const CALM = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+type Rgba = [number, number, number, number];
+const LAND: Record<Terrain, Rgba> = { dat: [238, 226, 196, .2], duong: [238, 226, 196, .2], thanh: [238, 226, 196, .2], rung: [70, 104, 62, .34], dam: [44, 96, 112, 0], nui: [120, 104, 84, .42], vuc: [22, 17, 22, 0] }; // đầm, vực có hình riêng nên không phủ màu
+const CLEAR: Rgba = [238, 226, 196, 0]; // ô không có dấu: để lộ nền đã vẽ sẵn
+const MARK: [string, Rgba, number][] = [["go", [132, 214, 178, .52], 0.7], ["fit", [246, 188, 50, .6], 0.75], ["red", [205, 58, 40, .72], 0.9], ["blast", [72, 150, 196, .74], 0.9], ["can", [96, 224, 184, .8], 0.9]]; // dấu sau đè dấu trước: ô né được nằm trong vùng đỏ vẫn phải thấy xanh
+const POSE: Record<HeroPose, FightPose> = { thu: "thu", chay: "chay", luot: "chay", dam: "dam", chuong: "chieu", da: "da", tu: "tu", chieu: "chieu", xuyen: "thuong", quat: "chem", no: "troi", giang: "dat", van: "an", ne: "chay", do: "do", trung: "trung", guc: "trung", thang: "thang" };
+const STRIKES = new Set<HeroPose>(["dam", "chuong", "da", "chieu", "xuyen", "quat"]);
+/** Thú ảnh dùng tranh của loài gần nhất; voi, rùa chưa có tranh nên dùng hiệu ứng lưu phái */
+const SPIRIT: Partial<Record<Beast, string>> = { gau: "gau-nui", heo: "heo-rung", trau: "da-nguu", sau: "ca-sau", bao: "anh-bao", soi: "da-lang", coc: "coc-dam", khi: "thach-hau", doi: "doi-hang", ngua: "tho-ma", ran: "ran-rung" };
+/** Vạn Ngã (nguyên tác ch. 649: đại quân bóng của chính mình). Số bóng, đội hình, nhịp TỰ CHẾ: mỗi tốp `team` bóng, tốp sau cách `gap`, lao tới `run`, lướt qua rồi tan `out` (mili giây) */
+const SELVES = { full: 14, lite: 7, team: 3, gap: 200, run: 500, out: 380 }, SELF_POSE: FightPose[] = ["dam", "chem", "da", "vuot", "thuong"];
+
+// ── Ánh sáng và chiều sâu (số TỰ ĐẶT) ──
+const SUN = { x: 0.62, y: 0.3, a: 0.3 };       // bóng nắng đổ sang phải, hơi lùi về sau
+const LAMP = { reach: 4.4, ground: 0.6, body: 0.85, cast: 0.42 }; // đèn của chiêu: tầm sáng (ô), sáng trên đất, trên thân (đứng ngay giữa đèn thì chỉ ửng nhẹ cho còn thấy hình), bóng đổ ngược hướng đèn
+const NIGHT = { gu: 0.5, move: 0.8 };          // trời tối lại lúc tung chiêu, nhân với mức tối của chiêu
+const ZOOM = { gu: 0.02, move: 0.07, ms: 900 }; // máy quay nhích lại gần đích
+const SLICE_MS = 230;                          // nhát chém xẻ cảnh: hai nửa lệch nhau bao lâu; mỗi lúc chỉ một nhát vì phải chép cả khung
+const RIPPLE_MS = 420;                         // sóng xô méo hình quanh chỗ nổ (chỉ sát chiêu, mức Đầy đủ)
+
+interface P { x: number; y: number }
+const HOME: P[] = Array.from({ length: CELLS }, (_, n) => { const j = Math.floor(n / COLS); return { x: ((n % COLS) + (j % 2) / 2 + 0.5) * U, y: j * ROW + R * SQUASH }; });
+const { sin, cos, PI, min, max, hypot, atan2 } = Math, clamp = (v: number) => min(1, max(0, v)), out3 = (k: number) => 1 - (1 - clamp(k)) ** 3;
+const seeded = (n: number) => { const x = sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
+function hex(g: CanvasRenderingContext2D, p: P, k = 0.95) { g.beginPath(); for (let i = 0; i < 6; i++) { const a = PI / 6 + (i * PI) / 3; g.lineTo(p.x + cos(a) * R * k, p.y + sin(a) * R * SQUASH * k); } g.closePath(); }
+const rgbOf = (hexColor: string) => [1, 3, 5].map((i) => parseInt(hexColor.slice(i, i + 2), 16)).join(", ");
+
+/** Tranh đã viền sáng (và nhuộm nếu cần), làm một lần cho mỗi hình. `pad`: phần nới mép cho viền, tính bằng điểm ảnh */
+interface Sprite { el: HTMLCanvasElement; pad: number; w: number; h: number }
+const sprites = new Map<string, Sprite>();
+function sprite(src: string, line: string, tint?: string): Sprite | null {
+  const key = `${src}|${line}|${tint}`, had = sprites.get(key), img = image(src);
+  if (had) return had;
+  if (!ready(img)) return null;
+  const k = min(1, 420 / max(img.naturalWidth, img.naturalHeight)), w = Math.round(img.naturalWidth * k), h = Math.round(img.naturalHeight * k), pad = Math.ceil(max(w, h) * 0.022) + 1;
+  const plain = (color?: string, much = 1) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const q = c.getContext("2d")!; q.drawImage(img, 0, 0, w, h); if (color) { q.globalCompositeOperation = "source-atop"; q.globalAlpha = much; q.fillStyle = color; q.fillRect(0, 0, w, h); } return c; };
+  const el = document.createElement("canvas"), g = el.getContext("2d")!, edge = plain(line); el.width = w + pad * 2; el.height = h + pad * 2;
+  for (let i = 0; i < 14; i++) g.drawImage(edge, pad + cos(i * 0.449) * pad * 0.85, pad + sin(i * 0.449) * pad * 0.85);
+  g.drawImage(plain(tint, 0.62), pad, pad);
+  const s = { el, pad, w, h }; sprites.set(key, s); return s;
+}
+/** Bóng một màu của tranh; `side`: 1 chỉ sáng nửa phải, -1 nửa trái (mép hứng đèn), 0 cả hình */
+const shades = new Map<string, HTMLCanvasElement>();
+function shade(s: Sprite, src: string, color: string, side: -1 | 0 | 1) {
+  const key = `${src}|${color}|${side}`; let el = shades.get(key);
+  if (!el) {
+    el = document.createElement("canvas"); el.width = s.el.width; el.height = s.el.height; const g = el.getContext("2d")!; g.drawImage(s.el, 0, 0); g.globalCompositeOperation = "source-in"; g.fillStyle = color; g.fillRect(0, 0, el.width, el.height);
+    if (side) { const q = g.createLinearGradient(side > 0 ? 0 : el.width, 0, side > 0 ? el.width : 0, 0); q.addColorStop(0.25, "rgba(0, 0, 0, 0)"); q.addColorStop(0.95, "#000"); g.globalCompositeOperation = "destination-in"; g.fillStyle = q; g.fillRect(0, 0, el.width, el.height); }
+    if (shades.size > 160) shades.clear(); shades.set(key, el);
+  }
+  return { ...s, el };
+}
+/** Vẽ tranh cao `tall`, chân ở gốc toạ độ hiện tại, giữa bề ngang ở gốc */
+function stamp(g: CanvasRenderingContext2D, s: Sprite, tall: number) { const k = tall / s.h; g.drawImage(s.el, (-s.w / 2 - s.pad) * k, -tall - s.pad * k, s.el.width * k, s.el.height * k); }
+
+interface Actor { from: P; to: P; at: P; t0: number; ms: number; u: BoardUnit; fall: number; hitAt: number; face: 1 | -1; back: boolean; beatAt: number; ang: number }
+interface Fx { t0: number; ms: number; draw: (g: CanvasRenderingContext2D, k: number) => void; low?: boolean; y?: number } // low: vẽ dưới chân mọi người · y: xếp trước sau theo chỗ đứng
+interface Light { x: number; y: number; rgb: string; much: number; t0: number; ms: number }
+interface Lit { x: number; y: number; rgb: string; a: number }
+interface Self { a: P; hit: P; past: P; face: 1 | -1; wave: number; i: number }
+
+class Stage {
+  private g: CanvasRenderingContext2D; private fx: ReturnType<typeof createFx>; private lite: boolean; private plain: boolean; // plain: tắt hiệu ứng hoặc máy xin giảm chuyển động: bỏ đèn, tối trời, máy quay
+ 
+  private q!: BoardStageProps; private actors = new Map<string, Actor>(); private list: Fx[] = []; private seen = new Set<string>(); private flying: { s: Shot; to: P; t0: number; ms: number }[] = []; private due: { at: number; run: () => void }[] = [];
+  private tint: Rgba[]; private want: Rgba[]; private land: HTMLCanvasElement | null = null; private landKey = ""; private trees = new Map<number, HTMLCanvasElement>();
+  private lights: Light[] = []; private lit: Lit[] = []; private night = { a: 0, t0: -1e9, ms: 1 }; private zoom = { x: 0, y: 0, much: 0, t0: -1e9 }; private slices: { x: number; y: number; ang: number; far: number; t0: number }[] = []; private flashes: { rgb: string; a: number; t0: number; ms: number }[] = []; private ripples: { x: number; y: number; r: number; t0: number }[] = []; private scratch: HTMLCanvasElement | null = null;
+  private z = 1; private F = { w: 100, h: 100, top: 0, bottom: 0 }; private ox = 0; private oy = 0;
+  private raf = 0; private rest = 0; private last = 0; private busyUntil = 0; private sealed = 0; private off = false; private sized = false;
+  afterDraw: () => void = () => {};
+
+  constructor(private canvas: HTMLCanvasElement, private terrain: Terrain[], ground: GroundId, foeId: string) {
+    this.g = canvas.getContext("2d")!;
+    const level = fxResolve(fxChoice.get(), fxAuto.get()); this.fx = createFx(CALM, level); this.lite = level !== "day-du"; this.plain = CALM || level === "tat";
+    this.tint = terrain.map(() => [...CLEAR]); this.want = terrain.map(() => [...CLEAR]);
+    warmFight(stripOf(ground), foeId); warmBattleSfx();
+  }
+  spot = (n: number): P => ({ x: HOME[n].x + this.ox, y: HOME[n].y + this.oy });
+  resize(w: number, h: number) {
+    if (w < 2 || h < 2) return; this.sized = true;
+    const dpr = min(2, window.devicePixelRatio || 1), z = min(w / (BOARD_W + SIDE * 2), h / (BOARD_H + HEAD + FOOT)), was = { x: this.ox, y: this.oy };
+    this.canvas.width = Math.round(w * dpr); this.canvas.height = Math.round(h * dpr); this.z = z;
+    const W = w / z, H = h / z, spare = H - BOARD_H - HEAD - FOOT;
+    this.ox = (W - BOARD_W) / 2; this.oy = HEAD + spare * 0.55; this.F = { w: W, h: H, top: this.oy + 14, bottom: 0 }; this.landKey = "";
+    for (const a of this.actors.values()) for (const p of [a.from, a.to, a.at]) { p.x += this.ox - was.x; p.y += this.oy - was.y; }
+    this.stir(100);
+  }
+  private stir(ms: number) { this.busyUntil = max(this.busyUntil, performance.now() + ms); this.wake(); }
+  private wake() { if (!this.raf && !this.off) { clearTimeout(this.rest); this.last = performance.now(); this.raf = requestAnimationFrame(this.frame); } }
+  /** Ô hoặc con thú nằm dưới điểm chạm (toạ độ trong khung vẽ) */
+  pick(px: number, py: number): number | null {
+    const x = px / this.z, y = py / this.z;
+    for (const a of [...this.actors.values()].sort((p, q) => q.at.y - p.at.y)) if (a.u.foe && !a.u.dead && !a.u.ghost) { const s = this.beastSize(a); if (Math.abs(x - a.at.x) < s.w * 0.32 && y < a.at.y + 6 && y > a.at.y - s.h * 0.72) return a.u.cell; }
+    let best = -1, top = 1; // ô chứa điểm chạm: gần tâm nhất, và không ra ngoài mép
+    for (let n = 0; n < CELLS; n++) { const p = this.spot(n), d = hypot((x - p.x) / R, (y - p.y) / R / SQUASH); if (d < top) { top = d; best = n; } }
+    return best < 0 ? null : best;
+  }
+  screen(n: number, up: number) { const p = this.spot(n); return [p.x * this.z, (p.y - up) * this.z] as const; }
+
+  // ── Nhận cảnh mới ──
+  sync(q: BoardStageProps) {
+    const now = performance.now(); this.q = q;
+    q.marks.forEach((cls, n) => { const has = cls.split(" "), w: Rgba = [...CLEAR]; for (const [k, c, much] of MARK) if (has.includes(k)) for (let i = 0; i < 4; i++) w[i] += (c[i] - w[i]) * much; if (has.includes("flash") && this.want[n].join() !== w.join()) this.tint[n] = [240, 250, 255, .95]; this.want[n] = w; });
+    const live = new Set(q.units.map((u) => u.key)); for (const k of this.actors.keys()) if (!live.has(k)) this.actors.delete(k);
+    for (const u of q.units) this.place(u, now, q.stepMs);
+    for (const s of q.shots) if (!this.seen.has(s.key)) { this.seen.add(s.key); this.cast(s, now); }
+    if (!q.shots.length) this.seen.clear();
+    this.stir(max(q.stepMs, 450));
+  }
+  private place(u: BoardUnit, now: number, ms: number) {
+    const to = this.spot(u.cell); let a = this.actors.get(u.key);
+    if (!a) { a = { from: to, to, at: { ...to }, t0: now, ms: 1, u, fall: u.dead ? 1 : 0, hitAt: -1e9, face: 1, back: false, beatAt: -1e9, ang: 0 }; this.actors.set(u.key, a); }
+    const old = a.u;
+    if (a.to.x !== to.x || a.to.y !== to.y) { a.from = { ...a.at }; a.to = to; a.t0 = now; a.ms = max(1, ms); }
+    if (u.hero) {
+      const run = POSE[u.hero.pose] === "chay", aim = this.spot(u.hero.face), dx = run ? to.x - a.from.x : aim.x - to.x, dy = run ? to.y - a.from.y : aim.y - to.y;
+      if (hypot(dx, dy) > 4) { if (Math.abs(dx) > 4) a.face = dx > 0 ? 1 : -1; a.back = Math.abs(dx) < -dy * 0.7; a.ang = atan2(dy, dx); }
+      if (u.hero.pose !== old.hero?.pose || u.hero.beat !== old.hero?.beat) {
+        a.beatAt = now;
+        if (u.hero.pose === "trung" || u.hero.pose === "do") { const c = { x: to.x, y: to.y - 44, ang: a.ang + PI }, zap = u.hero.pose === "trung" && !this.plain && beastTrait(this.q.foeId).path === "loi"; if (zap) this.motif("setgiang", undefined, "#a9b8ff", aim, to, to, [], false, now); this.fx.onCue({ type: u.hero.pose === "do" ? "blocked" : "hurt", ...c }, this.stance(a, aim), this.fake(zap ? "" : this.q.foeId, aim)); }
+      }
+    }
+    if (u.hurt && u.hurt !== old.hurt) a.hitAt = now + FLY_MS * 0.8;
+    if (u.dead && !old.dead) { const p = { ...to }; this.due.push({ at: now + (u.hurt && u.hurt !== old.hurt ? FLY_MS + 120 : 0), run: () => this.fx.fall(p.x, p.y - 20) }); }
+    a.u = u;
+  }
+  private fake = (id: string, p: P) => ({ id, x: p.x, y: p.y, phase: "di", attack: "vo" }) as unknown as FoeActor; // bộ hiệu ứng chỉ đọc tên loài và chỗ đứng
+  /** Người đang đứng thế nào, đầu ngón tay ở đâu, nhắm vào đâu: để chiêu bay ra đúng chỗ */
+  private stance(a: Actor | undefined, to: P): Stance {
+    const x = a?.to.x ?? to.x, y = (a?.to.y ?? to.y) + 5, pose = a?.u.hero ? this.poseOf(a) : "thu", [tx, ty] = FIGHT_TIP[pose] ?? [90, 280], face = a?.face ?? 1, tip = { x: x + face * tx * PX, y: y - ty * PX };
+    return { to: { x: to.x, y: to.y - 26 }, pose, face, lean: 0, x, y, ang: atan2(to.y - 26 - tip.y, to.x - tip.x), tip, k: 0 };
+  }
+  private poseOf(a: Actor): FightPose { const h = a.u.hero!.pose, p = performance.now() < this.finger && !a.u.ghost && (h === "chieu" || h === "chuong" || h === "tu") ? "thuong" : POSE[h]; return (a.back && FIGHT_BACK[p]) || p; }
+  private add(wait: number, ms: number, draw: Fx["draw"], low = false, y?: number) { this.list.push({ t0: performance.now() + wait, ms, draw, low, y }); this.busyUntil = max(this.busyUntil, performance.now() + wait + ms); }
+
+  // ── Ra chiêu ──
+  private cast(s: BoardShot, now: number) {
+    const me = this.actors.get("me"), from = this.spot(s.from), to = this.spot(s.to), rgb = s.path ? glowOf(s.path) : s.form ? rgbOf(s.form.c) : glowOf(null), path = s.path ?? null, big = !!s.big;
+    if (s.spit) { // thú phun
+      const a = { x: from.x, y: from.y - 34 }, b = { x: to.x, y: to.y - 12 };
+      this.add(0, FLY_MS, (g, k) => { for (let i = 0; i < 4; i++) { const u = max(0, k - i * 0.07); glow(g, a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u - sin(PI * u) * 22, 26 - i * 5, "255, 110, 60", 0.9 - i * 0.2); } });
+      this.due.push({ at: now + FLY_MS, run: () => this.fx.onCue({ type: "blast", x: to.x, y: to.y, r: 34 }, this.stance(me, to), this.fake("", to)) }); this.stir(FLY_MS + 700); return;
+    }
+    const name = () => { if (big && s.name && now - this.sealed > 1500) { this.sealed = now; this.fx.onCue({ type: "cast", name: s.name, path, fail: false, guard: !!s.self, heal: !!s.heal, attack: !s.self }, this.stance(me, to), this.fake("", to)); this.stir(1300); } };
+    const spirits = [s.form?.beast ?? []].flat().flatMap((b) => (SPIRIT[b] ? [BEAST_ART[SPIRIT[b]!]] : [])), army = s.form?.f === "thu" && s.form.v?.includes("nguoi");
+    const pan = (to.x / this.F.w) * 2 - 1;
+    if (s.gather) {
+      playCharge({ name: s.name ?? "", form: s.form, motif: s.self ? null : motifOf(s.form, path), path, big, near: false, self: s.self, heal: s.heal }, (from.x / this.F.w) * 2 - 1);
+      name(); const ms = s.gather, mo = s.self ? null : motifOf(s.form, path); if (mo) warmMotif(mo, s.form?.c ?? "#a9b8ff"); if (mo === "khidan") return this.nip(me, from, to, ms);
+      this.light({ x: from.x, y: from.y - 20 }, rgb, big ? 0.75 : 0.45, 0, ms + 260);
+      if (s.self) { // vận lên mình: trận đồ dưới chân, sen linh quang bọc người
+        this.add(0, ms, (g, k) => { g.save(); g.translate(from.x, from.y); g.scale(1, 0.46); drawCircle(g, 62 * out3(k * 3), rgb, min(1, (1 - k) * 3), k * 3); g.restore(); }, true);
+        this.add(0, ms, (g, k) => drawSpell(g, { kind: "sen", x: from.x, y: from.y, r: big ? 74 : 58, angle: 0, rgb: s.heal ? null : rgb, t: k, dur: 1 }, (x, y, r, c, a) => glow(g, x, y, r, c, a))); return;
+      }
+      // tụ lực: linh quang chảy vào lòng bàn tay
+      const tip = () => this.stance(me, to).tip, n = big ? 34 : 16;
+      this.add(0, ms, (g, k) => { const p = tip(); g.save(); g.globalCompositeOperation = "lighter"; for (let i = 0; i < n; i++) { const u = (seeded(i) + k * (1 + ms / 600)) % 1, an = seeded(i + 50) * 6.28 + u * 2.6, d = (big ? 92 : 58) * (0.5 + seeded(i + 90) * 0.5) * (1 - u); glow(g, p.x + cos(an) * d, p.y + sin(an) * d * 0.8, 6 + 5 * seeded(i + 20), rgb, sin(PI * u)); } glow(g, p.x, p.y, (big ? 46 : 28) * (0.3 + 0.7 * k), rgb, 0.8); g.restore(); });
+      if (army) { const men = this.army(from, to); this.add(0, ms + 60, (g, k) => { const t = k * (ms + 60); for (const m of men) this.drawSelf(g, m, t - ms, clamp((t - (1 - m.i / men.length) * min(ms * 0.6, 700)) / 260)); }); }
+      else if (s.form?.f === "thu") spirits.slice(0, 8).forEach((b, i, all) => this.spirit(b, from, to, i, all.length, rgb, s.form!.s ?? 2, 0, ms, null)); // thú ảnh hiện dần sau lưng
+      return;
+    }
+    playStrike({ name: s.name ?? "", form: s.form, motif: motifOf(s.form, path), path, big, near: hypot(to.x - from.x, to.y - from.y) < U * 1.3 }, pan);
+    name();
+    this.dusk((big ? 0.5 : 0.3) * NIGHT[big ? "move" : "gu"], 900); this.zoom = { ...to, much: ZOOM[big ? "move" : "gu"], t0: now + 120 };
+    const land = s.shape && s.shape !== "don" && s.shape !== "xuyen" && s.shape !== "quat", near = hypot(to.x - from.x, to.y - from.y) < U * 1.3, st = this.stance(me, to), foes = [...this.actors.values()].filter((a) => a.u.foe && !a.u.dead && !a.u.ghost).map((a) => this.fake("", a.at));
+    const hit = (p: P, wait: number, strong: boolean) => { this.due.push({ at: now + wait, run: () => this.fx.onCue({ type: "hit", x: p.x, y: p.y, path, big: strong, crit: false, miss: false, ally: false, ang: 0 }, { ...st, to: { x: p.x, y: p.y - (land ? 8 : 26) } }, this.fake("", p), foes) }); this.light(p, rgb, strong ? 1 : 0.6, wait, strong ? 700 : 420); if (strong && big) this.ripple(p, wait); this.stir(wait + 1100); };
+    if (army) {
+      const men = this.army(from, to), W = max(...men.map((m) => m.wave)) + 1, life = 100 + (W - 1) * SELVES.gap + SELVES.run + SELVES.out;
+      this.add(0, life, (g, k) => { for (const m of men) this.drawSelf(g, m, k * life, 1); });
+      for (let w = 0; w < W; w++) hit(to, 80 + w * SELVES.gap + SELVES.run, w === W - 1); return;
+    }
+    if (s.form?.f === "thu" && spirits.length) { // thú ảnh lao tới rồi mới nổ
+      const N = min(8, spirits.length); spirits.slice(0, N).forEach((b, i) => this.spirit(b, from, to, i, N, rgb, s.form!.s ?? 2, i * 70, 520, to)); for (const i of N > 1 ? [0, N - 1] : [0]) hit(to, 330 + i * 70, big && i === N - 1); return;
+    }
+    const m = motifOf(s.form, path);
+    if (m) { // chiêu có hình vẽ riêng
+      if (m === "khidan") { this.finger = now + 850; st.tip = this.stance(me, to).tip; }
+      const cells = s.shape && s.shape !== "don" ? (s.area ?? []).filter((n) => n !== s.to).sort((a, b) => seeded(a) - seeded(b)).map(this.spot) : [];
+      this.motif(m, s.form, s.form?.c ?? "#a9b8ff", st.tip, from, to, cells, big, now, s.shape === "xuyen", s.name);
+      return;
+    }
+    this.fx.onCue({ type: "shoot", path, big, ally: false }, st, this.fake("", to));
+    if (!near && !(s.shape === "quat")) this.flying.push({ s: { x: st.tip.x, y: st.tip.y, delay: 0, path, big, dmg: 0, crit: false, dodged: false, hp: 0, ally: false, open: false, ox: st.tip.x, oy: st.tip.y }, to: st.to, t0: now, ms: FLY_MS });
+    const wait = near ? 70 : FLY_MS; hit(to, wait, big || s.shape === "lon");
+    if (s.shape && s.shape !== "don") (s.area ?? []).filter((n) => n !== s.to).sort((a, b) => seeded(a) - seeded(b)).slice(0, this.lite ? 2 : 4).forEach((n, i) => hit(this.spot(n), wait + 50 + i * 45, false)); // chiêu trùm nhiều ô: nổ lan ra vài ô nữa
+  }
+  /** Thần Đạn Chỉ tụ lực: khí quanh người bị hút, nén lại thành một viên nhỏ ở đầu ngón tay */
+  private nip(me: Actor | undefined, from: P, to: P, ms: number) {
+    this.finger = performance.now() + ms + 850; this.light({ x: from.x, y: from.y - 20 }, "210, 236, 232", 0.4, 0, ms);
+    this.add(0, ms, (g, k) => { const p = this.stance(me, to).tip; g.lineCap = "round";
+      for (let i = 0; i < (this.lite ? 7 : 14); i++) { const u = (seeded(i) + k * (1.2 + ms / 500)) % 1, r = 74 * (1 - u) ** 1.4 + 6, a = seeded(i + 40) * 6.28 + u * 4.2; for (const [w, c, o] of [[3, "46, 70, 80", 0.28], [1.5, "255, 255, 255", 0.9]] as const) { g.strokeStyle = `rgba(${c}, ${o * sin(PI * u)})`; g.lineWidth = w * (0.4 + u * 0.6); g.beginPath(); for (let j = 0; j < 7; j++) { const b = a - j * 0.09, q = r + j * 2.6; g.lineTo(p.x + cos(b) * q, p.y + sin(b) * q * 0.86); } g.stroke(); } } // sợi khí xoáy vào
+      const r = 13 - 6.5 * out3(k * 1.2), shiver = k > 0.6 ? sin(k * 190) * 0.7 : 0; pellet(g, p.x + 3 * (this.actors.get("me")?.face ?? 1), p.y + shiver, r * min(1, k * 5), 0.95); });
+  }
+  /** Diễn một hình vẽ của chiêu (art/skillMotif), kèm đèn, rung, vết cháy đúng lúc trúng */
+  private motif(m: Motif, form: SkillForm | undefined, color: string, hand: P, from: P, to: P, cells: P[], big: boolean, now: number, line = false, name?: string) {
+    const rgb = rgbOf(color), near = hypot(to.x - from.x, to.y - from.y) < U * 1.3;
+    /** Chấn động lan trên mặt đất: vành xung kích và bụi cuộn */
+    const quake = (p: P, wait: number, r: number) => { this.add(wait, 620, (g, k) => { g.save(); g.translate(p.x, p.y + 3); g.scale(1, SQUASH); for (let i = 0; i < 2; i++) { const u = clamp(k * 1.2 - i * 0.16); if (u <= 0 || u >= 1) continue; const z = r * out3(u); for (const [w, c] of [[11, `rgba(24, 18, 16, ${0.34 * (1 - u)})`], [5, `rgba(${rgb}, ${0.85 * (1 - u)})`], [2, `rgba(255, 255, 255, ${1 - u})`]] as const) { g.strokeStyle = c; g.lineWidth = w * (1 - u * 0.7); g.beginPath(); g.arc(0, 0, z, 0, 7); g.stroke(); } } g.restore(); }, false, -1);
+      this.due.push({ at: performance.now() + wait, run: () => { this.fx.jolt(big ? 13 : 8, 0.04); for (let i = 0; i < (this.lite ? 6 : 14); i++) { const a = (i / 14) * 6.28; this.fx.bit({ x: p.x + cos(a) * 20, y: p.y + sin(a) * 14, vx: cos(a) * r * 2.4, vy: sin(a) * r * 1.5 - 20, life: 0.55, r: 15, rgb: "206, 190, 158", shape: "khoi" }); } } }); };
+    const hit = (p: P, wait: number, strong: boolean) => { this.light(p, rgb, strong ? 1 : 0.55, wait, strong ? 650 : 340); this.due.push({ at: now + wait, run: () => { this.fx.jolt(strong ? (big ? 11 : 5) : 2, strong && big ? 0.05 : 0); if (strong && m !== "khidan") this.fx.scar(p.x, to.y, big ? 70 : 38, rgb); } }); if (strong && big) { if (this.ripples.length < 2) this.ripple(p, wait); quake({ x: p.x, y: to.y }, wait, U * 2.1); } this.stir(wait + 900); };
+    castMotif({ name, m, form, color, rgb, hand, from, to, cells, near, big, line, lite: this.lite, unit: U, squash: SQUASH }, { add: (wait, ms, draw, y) => this.add(wait, ms, draw, false, y), hit, glow, bit: this.fx.bit, at: (wait, run) => { this.due.push({ at: performance.now() + wait, run }); this.stir(wait + 900); }, quake,
+      dusk: (a, ms) => this.dusk(a, ms), slice: (p, ang, wait, far) => { if (this.plain || this.lite) return; const t0 = performance.now() + wait; if (this.slices.some((c) => Math.abs(c.t0 - t0) < SLICE_MS && c.far > far)) return; this.slices = this.slices.filter((c) => Math.abs(c.t0 - t0) >= SLICE_MS); this.slices.push({ x: p.x, y: p.y, ang, far, t0 }); }, flash: (c, a, wait, ms) => { if (!this.plain) this.flashes.push({ rgb: c, a, t0: performance.now() + wait, ms }); } });
+  }
+  private light(p: P, rgb: string, much: number, wait: number, ms: number) { if (!this.plain) this.lights.push({ x: p.x, y: p.y, rgb, much, t0: performance.now() + wait, ms }); }
+  private dusk(a: number, ms: number) { if (!this.plain) this.night = { a, t0: performance.now(), ms }; }
+  private ripple(p: P, wait: number) { if (!this.plain && !this.lite) this.ripples.push({ x: p.x, y: p.y - 14, r: U * 3.2, t0: performance.now() + wait }); }
+  /** Sóng xô: các vành quanh chỗ nổ vẽ lại hơi phình ra */
+  private drawRipple(g: CanvasRenderingContext2D, r: { x: number; y: number; r: number; t0: number }, now: number, s: number) {
+    const k = (now - r.t0) / RIPPLE_MS; if (k <= 0 || k >= 1) return; const R0 = r.r * out3(k), T = g.getTransform(), cx = r.x * T.a + T.e, cy = r.y * T.d + T.f, big = Math.ceil((R0 + 26) * s), c = (this.scratch ??= document.createElement("canvas")), x0 = Math.round(cx - big), y0 = Math.round(cy - big); if (c.width < big * 2) c.width = c.height = big * 2;
+    const q = c.getContext("2d")!; q.clearRect(0, 0, c.width, c.height); q.drawImage(g.canvas, x0, y0, big * 2, big * 2, 0, 0, big * 2, big * 2);
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
+    for (const [o, w] of [[-9, 0.35], [0, 1], [9, 0.35]] as const) { const R1 = (R0 + o) * s, z = 1 + 0.07 * w * (1 - k); if (R1 < 6) continue; g.save(); g.beginPath(); g.ellipse(cx, cy, R1 + 5 * s, (R1 + 5 * s) * SQUASH, 0, 0, 7); g.ellipse(cx, cy, max(1, R1 - 5 * s), max(1, R1 - 5 * s) * SQUASH, 0, 0, 7, true); g.clip("evenodd"); g.translate(cx, cy); g.scale(z, z); g.drawImage(c, 0, 0, big * 2, big * 2, -big, -big, big * 2, big * 2); g.restore(); }
+    g.restore();
+  }
+  /** Xẻ cảnh: nửa trên và nửa dưới đường chém trượt ngược chiều nhau rồi khép lại */
+  private drawSlice(g: CanvasRenderingContext2D, c: { x: number; y: number; ang: number; far: number; t0: number }, now: number, s: number) {
+    const k = (now - c.t0) / SLICE_MS, far = c.far * s * (1 - k) ** 2; if (far < 0.4) return; const T = g.getTransform(), W = this.canvas.width, H = this.canvas.height, q = (this.scratch ??= document.createElement("canvas")); if (q.width < W || q.height < H) { q.width = max(q.width, W); q.height = max(q.height, H); }
+    const z = q.getContext("2d")!; z.globalCompositeOperation = "copy"; z.drawImage(this.canvas, 0, 0); z.globalCompositeOperation = "source-over"; const x = c.x * T.a + T.e, y = c.y * T.d + T.f, ux = cos(c.ang), uy = sin(c.ang), big = W + H;
+    for (const sg of [-1, 1]) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.beginPath(); g.moveTo(x - ux * big, y - uy * big); g.lineTo(x + ux * big, y + uy * big); g.lineTo(x + ux * big - uy * sg * big, y + uy * big + ux * sg * big); g.lineTo(x - ux * big - uy * sg * big, y - uy * big + ux * sg * big); g.closePath(); g.clip(); g.drawImage(q, 0, 0, W, H, ux * far * sg, uy * far * sg, W, H); g.restore(); }
+  }
+  /** Bóng nắng, bóng do đèn của chiêu, màu tối và mép sáng của một hình vừa vẽ. Gốc toạ độ đang ở chân hình, `face` là hướng đang lật */
+  private shadeOf(g: CanvasRenderingContext2D, s: Sprite, src: string, tall: number, at: P, face: number, a: number, dark: number, over: boolean) {
+    const black = shade(s, src, "#0c0a12", 0), cast = (x: number, y: number, much: number) => { if (much < 0.02) return; g.save(); g.globalAlpha = much * a; g.transform(1, 0, -x, y, 0, 0); g.scale(face, 1); stamp(g, black, tall); g.restore(); };
+    if (!over) { cast(SUN.x, SUN.y, SUN.a * (1 - dark)); for (const l of this.lit) { const x = at.x - l.x, y = (at.y - l.y) / SQUASH, d = hypot(x, y); if (d > 12) cast((x / d) * 1.05, -(y / d) * 0.72, LAMP.cast * l.a * max(0, 1 - d / (LAMP.reach * U * 1.2))); } return; }
+    g.save(); g.scale(face, 1); if (dark > 0.02) { g.globalAlpha = dark * a * 0.8; stamp(g, black, tall); }
+    g.globalCompositeOperation = "lighter"; for (const l of this.lit) { const x = at.x - l.x, d = hypot(x, (at.y - l.y) / SQUASH), much = LAMP.body * l.a * max(0, 1 - d / (LAMP.reach * U)) * (d < 20 ? 0.3 : 1); if (much < 0.03) continue; g.globalAlpha = much * a; stamp(g, shade(s, src, `rgb(${l.rgb})`, d < 20 ? 0 : x * face < 0 ? 1 : -1), tall); }
+    g.restore();
+  }
+  /** Một con thú ảnh: chưa có `hit` thì đứng hiện dần sau lưng người, có thì lao vào đích rồi tan */
+  private spirit(art: { src: string; w: number }, from: P, to: P, i: number, n: number, rgb: string, size: number, wait: number, ms: number, hit: P | null) {
+    const face = to.x >= from.x ? 1 : -1, a = n > 1 ? (i / n) * PI * 2 : PI, r = n > 1 ? U * 1.5 : 26, home = { x: from.x + cos(a) * r * (n > 1 ? 1 : face), y: from.y + sin(a) * r * 0.5 - (n > 1 ? 0 : 6) }, tall = U * min(size, n > 1 ? 1.5 : 2.6) * 0.86;
+    this.add(wait, ms, (g, k) => {
+      const s = sprite(art.src, `rgb(${rgb})`, `rgb(${rgb})`); if (!s) return;
+      const u = hit ? clamp(k / 0.62) ** 1.7 : 0, x = home.x + (to.x - home.x) * u, y = home.y + (to.y - home.y) * u - sin(PI * u) * 16, fade = hit ? 1 - clamp((k - 0.62) / 0.38) : out3(k * 2.2);
+      for (let j = hit ? 3 : 0; j >= 0; j--) { g.save(); g.globalAlpha = 0.8 * fade * (j ? 0.22 : 1); g.translate(x - face * j * 20 * u, y + 6); g.scale(-face, 1); if (hit) g.rotate(-0.1 * sin(PI * u)); stamp(g, s, tall * (hit ? 1 + (1 - fade) * 0.25 : 0.7 + 0.3 * fade)); g.restore(); }
+    });
+  }
+  /** Chỗ đứng của các bóng Vạn Ngã: trải đều khắp sân, không đứng đè lên đích; chia tốp xen kẽ theo hướng để mỗi tốp ập tới từ nhiều phía */
+  private army(from: P, to: P): Self[] {
+    const n = this.lite ? SELVES.lite : SELVES.full, flat = (p: P, q: P) => hypot(p.x - q.x, (p.y - q.y) / SQUASH), field = HOME.map((_, i) => this.spot(i)).filter((p) => flat(p, to) > U * 1.2), gap = field.map((p) => flat(p, from) * 0.8), out: P[] = [];
+    while (out.length < n) { let b = 0; gap.forEach((d, i) => { if (d > gap[b]) b = i; }); const p = field[b]; out.push(p); field.forEach((q, i) => { gap[i] = min(gap[i], flat(p, q)); }); }
+    const W = Math.ceil(n / SELVES.team), way = (p: P) => atan2(p.y - to.y, p.x - to.x);
+    return out.sort((a, b) => way(a) - way(b)).map((a, i) => { const d = max(1, hypot(to.x - a.x, to.y - a.y)), fx = (to.x - a.x) / d, fy = (to.y - a.y) / d, hit = { x: to.x - fy * U * 0.6, y: to.y + fx * U * 0.36 }; return { a, hit, past: { x: hit.x + fx * U * 1.7, y: hit.y + fy * U * 1.7 }, face: to.x >= a.x ? 1 : -1, wave: i % W, i }; });
+  }
+  /** Một cái bóng ở mili giây `t` (âm: còn đang vận sức). Dáng chỉ phụ thuộc `t` nên lúc vận sức nối sang lúc đánh không gãy nhịp */
+  private drawSelf(g: CanvasRenderingContext2D, m: Self, t: number, show: number) {
+    const go = 100 + m.wave * SELVES.gap, u = clamp((t - go) / SELVES.run), v = clamp((t - go - SELVES.run) / SELVES.out), a = show * (1 - clamp((v - 0.2) / 0.8)); if (a <= 0) return;
+    const e = u * u * (2 - u), p = v > 0 ? { x: m.hit.x + (m.past.x - m.hit.x) * v * (2 - v), y: m.hit.y + (m.past.y - m.hit.y) * v * (2 - v) } : { x: m.a.x + (m.hit.x - m.a.x) * e, y: m.a.y + (m.hit.y - m.a.y) * e };
+    const beat = t / 620 + m.i * 0.37 + 40, n = Math.floor(beat), k = beat - n, sway = sin(PI * k) ** 2, next = clamp((k - 0.78) / 0.22); // nhoài tới rồi thu về; lúc thu về thì thế này mờ sang thế kia
+    glow(g, p.x, p.y, 30, "255, 214, 110", 0.35 * a);
+    for (const [j, w] of [[n, 1 - next], [n + 1, next]] as const) { const s = w > 0 && sprite(FIGHT_ART[SELF_POSE[j % SELF_POSE.length]], "#ffd77a"); if (!s) continue; g.save(); g.globalAlpha = a * w; g.translate(p.x + m.face * sway * 9, p.y + 5); g.scale(m.face, 1); g.rotate(0.07 * sway + 0.12 * u * (1 - v)); stamp(g, s, image(FIGHT_ART[SELF_POSE[j % SELF_POSE.length]]).naturalHeight * PX); g.restore(); }
+  }
+
+  // ── Vẽ ──
+  private beastSize(a: Actor) { const img = a.u.src ? image(a.u.src) : null, wide = a.u.hp == null ? 9 : a.u.key === "h0" ? PACK_FIT.lead : PACK_FIT.mate; if (!img || !ready(img)) return { w: U, h: U }; const k = min(a.u.w / img.naturalWidth, a.u.h / img.naturalHeight, wide / img.naturalWidth) * U; return { w: img.naturalWidth * k, h: img.naturalHeight * k }; }
+  /** Nền tĩnh: tranh đất, lưới ô, mặt nước, vực */
+  private paintLand() {
+    const strip = image(stripOf(this.q.ground)), key = `${this.canvas.width}x${this.canvas.height}|${ready(strip)}`; if (this.land && key === this.landKey) return this.land; this.landKey = key;
+    if (!ready(strip)) strip.decode().then(() => this.stir(60)).catch(() => {});
+    const s = this.canvas.width / this.F.w, el = paintGround(this.q.ground, this.F, s, ready(strip) ? strip : null), g = el.getContext("2d")!; g.setTransform(s, 0, 0, s, 0, 0);
+    // sân: phiến đất sáng hơn nền, mép dưới dày lên
+    g.save(); g.shadowColor = "rgba(20, 14, 10, .6)"; g.shadowBlur = 22 * s; g.shadowOffsetY = 8 * s; g.fillStyle = "#8b7a5a"; for (let n = 0; n < CELLS; n++) { const p = this.spot(n); hex(g, { x: p.x, y: p.y + 7 }, 1.02); g.fill(); g.shadowColor = "transparent"; } g.restore();
+    for (let n = 0; n < CELLS; n++) {
+      const p = this.spot(n), t = this.terrain[n]; hex(g, p, 1.01); g.fillStyle = t === "vuc" ? "#1d171c" : `hsl(${40 + seeded(n) * 5}, 36%, ${72 + seeded(n + 300) * 5}%)`; g.fill();
+      if (t === "dam") { const q = g.createLinearGradient(0, p.y - 20, 0, p.y + 20); q.addColorStop(0, "#5f8f98"); q.addColorStop(1, "#8db4b4"); hex(g, p, 0.93); g.fillStyle = q; g.fill(); g.strokeStyle = "rgba(240, 250, 248, .55)"; g.lineWidth = 1.4; for (let i = 0; i < 3; i++) { const y = p.y - 9 + i * 8, x = p.x - 11 + seeded(n + i) * 10; g.beginPath(); g.moveTo(x - 7, y); g.quadraticCurveTo(x, y - 3, x + 9, y); g.stroke(); } }
+      else if (t === "vuc") { hex(g, { x: p.x, y: p.y + 5 }, 0.78); g.fillStyle = "#0c090c"; g.fill(); }
+      else for (let i = 0; i < 5; i++) { g.strokeStyle = `rgba(96, 78, 48, ${0.1 + seeded(n * 7 + i) * 0.14})`; g.lineWidth = 1; const x = p.x + (seeded(n * 3 + i) - 0.5) * 34, y = p.y + (seeded(n * 5 + i) - 0.5) * 24; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 4 + seeded(i) * 6, y - 1); g.stroke(); }
+      hex(g, p); g.fillStyle = `rgba(${LAND[t].join()})`; g.fill(); g.strokeStyle = "rgba(58, 44, 28, .42)"; g.lineWidth = 1.2; g.stroke();
+    }
+    this.trees.clear(); // cỡ sân đổi thì vẽ lại cây, núi
+    this.terrain.forEach((t, n) => { if (t !== "rung" && t !== "nui") return; const p = this.spot(n), q = this.decorOf(n), c = document.createElement("canvas"); c.width = q.width; c.height = q.height; const b = c.getContext("2d")!; b.drawImage(q, 0, 0); b.globalCompositeOperation = "source-in"; b.fillStyle = "#0c0a12"; b.fillRect(0, 0, c.width, c.height); g.save(); g.globalAlpha = SUN.a; g.translate(p.x, p.y - 8); g.transform(1, 0, -SUN.x, SUN.y, 0, 0); g.drawImage(c, -U * 0.7, -56, c.width / s, c.height / s); g.restore(); }); // bóng nắng của cây, núi
+    return (this.land = el);
+  }
+  /** Rừng và núi của ô `n`: vẽ một lần thành tranh nhỏ rồi dùng lại */
+  private decor(g: CanvasRenderingContext2D, n: number) { const p = this.spot(n), s = this.canvas.width / this.F.w, el = this.decorOf(n); g.drawImage(el, p.x - U * 0.7, p.y - 64, el.width / s, el.height / s); }
+  private decorOf(n: number) {
+    const s = this.canvas.width / this.F.w; let el = this.trees.get(n);
+    if (!el) { el = document.createElement("canvas"); el.width = Math.ceil(U * 1.4 * s); el.height = Math.ceil(70 * s); const q = el.getContext("2d")!; q.scale(s, s); this.drawDecor(q, n, { x: U * 0.7, y: 64 }); this.trees.set(n, el); }
+    return el;
+  }
+  /** Nét mực, nằm nửa sau của ô để không che người đứng trên đó */
+  private drawDecor(g: CanvasRenderingContext2D, n: number, p: P) {
+    if (this.terrain[n] === "rung") for (const [dx, dy, i] of [[-15, -9, 0], [3, -14, 1], [16, -6, 2]]) {
+      const h = 27 + seeded(n * 3 + i) * 12, x = p.x + dx, y = p.y + dy; g.strokeStyle = "#3c3024"; g.lineWidth = 2.4; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - h * 0.4); g.stroke();
+      for (let k = 0; k < 3; k++) { const w = (12 - k * 3) * (h / 34), b = y - h * (0.18 + k * 0.24), lean = (seeded(n + k + i) - 0.5) * 3; g.fillStyle = ["#36503a", "#466447", "#5c7c55"][k]; g.beginPath(); g.moveTo(x - w, b); g.quadraticCurveTo(x - w * 0.3, b - h * 0.12, x + lean, b - h * 0.38); g.quadraticCurveTo(x + w * 0.3, b - h * 0.12, x + w, b); g.quadraticCurveTo(x, b + 3.5, x - w, b); g.fill(); g.strokeStyle = "rgba(24, 32, 24, .55)"; g.lineWidth = 1; g.stroke(); }
+    }
+    if (this.terrain[n] === "nui") for (const [dx, dy, k, i] of [[12, -8, 0.7, 1], [-7, -5, 1, 0]]) {
+      const h = (36 + seeded(n + i) * 9) * k, w = 19 * k, x = p.x + dx, y = p.y + dy, q = g.createLinearGradient(x - w, 0, x + w, 0); q.addColorStop(0, "#a89a84"); q.addColorStop(0.5, "#7d6f5e"); q.addColorStop(1, "#4d433a");
+      g.beginPath(); g.moveTo(x - w, y); g.lineTo(x - w * 0.55, y - h * 0.5); g.lineTo(x - w * 0.2, y - h * 0.72); g.lineTo(x + w * 0.05, y - h); g.lineTo(x + w * 0.35, y - h * 0.62); g.lineTo(x + w * 0.68, y - h * 0.42); g.lineTo(x + w, y); g.quadraticCurveTo(x, y + 5, x - w, y); g.fillStyle = q; g.fill(); g.strokeStyle = "#2c2621"; g.lineWidth = 1.5; g.lineJoin = "round"; g.stroke();
+      g.beginPath(); g.moveTo(x - w * 0.2, y - h * 0.72); g.lineTo(x + w * 0.05, y - h); g.lineTo(x + w * 0.35, y - h * 0.62); g.lineTo(x + w * 0.14, y - h * 0.7); g.lineTo(x + w * 0.02, y - h * 0.6); g.closePath(); g.fillStyle = "#efe7d6"; g.fill();
+      g.beginPath(); g.moveTo(x + w * 0.05, y - h * 0.58); g.lineTo(x + w * 0.2, y - h * 0.3); g.lineTo(x + w * 0.05, y - h * 0.08); g.lineWidth = 1; g.stroke();
+    }
+  }
+  private dark = 0; private finger = 0; // tới lúc nào thì còn giữ thế chỉ kiếm (chiêu búng tay)
+  private drawActor(g: CanvasRenderingContext2D, a: Actor, now: number) {
+    const u = a.u, k = clamp((now - a.t0) / a.ms), far = hypot(a.to.x - a.from.x, a.to.y - a.from.y), hop = sin(PI * k) * min(26, far * 0.13), show = (u.ghost ? 0.42 : u.faded ? 0.5 : 1) * (u.hero ? 1 : 1 - a.fall); if (show <= 0.01) return;
+    const { x, y } = a.at; g.save(); g.globalAlpha = show * (u.ghost ? 0.6 : 0.85);
+    g.fillStyle = u.point ? "rgba(255, 212, 94, .8)" : u.foe ? "rgba(196, 40, 28, .5)" : "rgba(47, 125, 116, .62)"; g.beginPath(); g.ellipse(x, y + 2, 21, 21 * SQUASH * 0.75, 0, 0, 7); g.fill(); g.globalAlpha = show; g.translate(x, y - hop);
+    if (u.hero) {
+      const pose = u.hero.pose, since = now - a.beatAt, art = FIGHT_ART[this.poseOf(a)], line = "#fff4dc", s = sprite(art, line), tall = image(art).naturalHeight * PX, b = STRIKES.has(pose) && !CALM ? sin(PI * clamp(since / STRIKE_MS)) : 0;
+      if (s) {
+        if (pose === "luot" && k < 1) for (let j = 3; j > 0; j--) { g.save(); g.globalAlpha = 0.16 * show; g.translate(-cos(a.ang) * j * 22, 5 - sin(a.ang) * j * 22); g.scale(a.face, 1); stamp(g, s, tall); g.restore(); }
+        if (!u.ghost && pose !== "guc") { g.save(); g.translate(0, 5 + hop); this.shadeOf(g, s, art, tall, a.at, a.face, show, this.dark, false); g.restore(); }
+        g.translate(cos(a.ang) * LUNGE * b, 5 + sin(a.ang) * LUNGE * b); g.scale(a.face, 1);
+        if (pose === "guc") g.rotate(-1.25 * out3(since / 700)); else if (pose === "trung") g.rotate(-0.16 * (1 - clamp(since / 420))); else if (pose === "chay" && k < 1) g.rotate(0.06 + 0.05 * sin(k * PI * 4)); else g.rotate(0.08 * b);
+        if (!CALM && !u.ghost && pose !== "guc") g.scale(1, 1 + sin(now / 520) * 0.01); // thở
+        stamp(g, s, tall); if (!u.ghost) this.shadeOf(g, s, art, tall, { x: a.at.x, y: a.at.y }, 1, show, this.dark, true);
+      }
+    } else {
+      const size = this.beastSize(a), hit = (now - a.hitAt) / HURT_MS, sore = hit >= 0 && hit < 1 ? 1 - hit : 0, line = u.foe && !u.ghost ? (u.point ? "#ffd45e" : "#fff4dc") : "rgba(255, 244, 220, .55)", s = u.src ? sprite(u.src, line, sore > 0.25 ? "#e0402c" : undefined) : null;
+      const live = s && u.src && !u.ghost ? s : null, flip = u.flip ? -1 : 1; if (live && a.fall < 0.05) { g.save(); g.translate(0, 6 + hop); this.shadeOf(g, live, u.src!, size.h, a.at, flip, show, this.dark, false); g.restore(); }
+      g.translate(CALM ? 0 : sin(hit * 28) * sore * 5, 6); g.rotate(a.fall * 1.2 * (u.flip ? 1 : -1)); g.scale(u.flip ? -1 : 1, (u.crouch ? 0.86 : 1) * (CALM ? 1 : 1 + sin(now / 610 + a.to.x) * 0.012));
+      if (s) { stamp(g, s, size.h); if (live) this.shadeOf(g, live, u.src!, size.h, a.at, 1, show, this.dark, true); } else { g.font = "40px serif"; g.textAlign = "center"; g.fillStyle = "#3a1a14"; g.fillText("獸", 0, -4); }
+    }
+    g.restore();
+    if (u.hp != null && !u.dead) { g.fillStyle = "#1c120e"; g.fillRect(x - 18, y + 12, 36, 6); g.fillStyle = "#e0533f"; g.fillRect(x - 17, y + 13, 34 * clamp(u.hp), 4); }
+  }
+  private frame = (now: number) => {
+    const dt = min(0.05, (now - this.last) / 1000), g = this.g, q = this.q, F = this.F; this.last = now; if (!q || !this.sized) { this.raf = 0; return; } // raf giữ nguyên trong lúc vẽ: việc hẹn giờ gọi wake() giữa chừng không được mở thêm vòng vẽ thứ hai
+   
+    const s = this.canvas.width / F.w, mix = 1 - Math.exp(-dt * 11), land = this.paintLand(); let moving = now < this.busyUntil;
+    const ripe = this.due.filter((d) => d.at <= now); if (ripe.length) { this.due = this.due.filter((d) => d.at > now); for (const d of ripe) d.run(); } // việc đang chạy có thể hẹn thêm việc mới
+    for (const a of this.actors.values()) { const k = clamp((now - a.t0) / a.ms), e = 1 - (1 - k) ** 2; a.at.x = a.from.x + (a.to.x - a.from.x) * e; a.at.y = a.from.y + (a.to.y - a.from.y) * e; const sore = now < a.hitAt + HURT_MS; if (!(a.u.dead && now < a.hitAt)) a.fall = clamp(a.fall + (a.u.dead ? dt * 2 : -dt * 4)); if (k < 1 || sore || (a.fall > 0 && a.fall < 1)) moving = true; }
+    const me = this.actors.get("me"), hero = me?.at ?? { x: 0, y: 0 }, sh = this.fx.shake(); this.fx.tick(dt, hero);
+    g.setTransform(s, 0, 0, s, 0, 0); g.globalAlpha = 1; g.drawImage(land, 0, 0, F.w, F.h);
+    // máy quay: nhích lại gần đích rồi lùi ra, rung theo đòn
+    const zk = (now - this.zoom.t0) / ZOOM.ms, z = this.plain || zk <= 0 || zk >= 1 ? 1 : 1 + this.zoom.much * sin(PI * zk ** 0.6); if (z > 1) { g.translate(this.zoom.x, this.zoom.y); g.scale(z, z); g.translate(-this.zoom.x, -this.zoom.y); }
+    if (sh) g.translate(sh[0] * 0.6, sh[1] * 0.6); if (z > 1 || sh) g.drawImage(land, 0, 0, F.w, F.h);
+    this.lights = this.lights.filter((l) => now < l.t0 + l.ms); this.lit = this.lights.filter((l) => now >= l.t0).map((l) => { const k = (now - l.t0) / l.ms; return { x: l.x, y: l.y, rgb: l.rgb, a: l.much * min(1, k * 7, (1 - k) * 2.2) * (0.9 + 0.1 * sin(now / 31)) }; }).sort((a, b) => b.a - a.a).slice(0, this.lite ? 1 : 3);
+    const nk = (now - this.night.t0) / this.night.ms; this.dark = nk < 1 ? this.night.a * min(1, nk * 9, (1 - nk) * 3) : 0;
+    for (let n = 0; n < CELLS; n++) { const c = this.tint[n], w = this.want[n]; for (let i = 0; i < 4; i++) c[i] += (w[i] - c[i]) * mix; const p = this.spot(n); if (c[3] > 0.01) { hex(g, p); g.fillStyle = `rgba(${c[0] | 0}, ${c[1] | 0}, ${c[2] | 0}, ${c[3].toFixed(3)})`; g.fill(); } if (/\bcur\b/.test(q.marks[n])) { hex(g, p, 0.88); g.strokeStyle = "#ffd45e"; g.lineWidth = 3.4; g.stroke(); } }
+    for (let i = 1; i < q.route.length; i++) for (const k of [0.25, 0.5, 0.75, 1]) { const a = this.spot(q.route[i - 1]), b = this.spot(q.route[i]), end = k === 1 && i === q.route.length - 1; g.fillStyle = "#1f7a6d"; g.beginPath(); g.ellipse(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k, end ? 8 : 3.2, (end ? 8 : 3.2) * SQUASH, 0, 0, 7); g.fill(); }
+    for (const a of q.aims) { const p = this.spot(a.cell); g.strokeStyle = a.on ? "#ffd45e" : "#1f5f88"; g.lineWidth = a.on ? 5 : 3; g.beginPath(); g.ellipse(p.x, p.y, 16, 16 * SQUASH, 0, 0, 7); g.stroke(); }
+    if (this.dark > 0.01) { g.fillStyle = `rgba(10, 8, 20, ${this.dark})`; g.fillRect(-40, -40, F.w + 80, F.h + 80); }
+    if (this.lit.length) { g.save(); g.globalCompositeOperation = "lighter"; for (const l of this.lit) { g.save(); g.translate(l.x, l.y); g.scale(1, SQUASH); glow(g, 0, 0, LAMP.reach * U * 0.8, l.rgb, LAMP.ground * l.a); glow(g, 0, 0, U * 1.3, l.rgb, LAMP.ground * 0.6 * l.a); g.restore(); } g.restore(); } // đèn của chiêu loang trên đất
+    this.flying = this.flying.filter((f) => now < f.t0 + f.ms); for (const f of this.flying) { const k = clamp((now - f.t0) / f.ms); f.s.x = f.s.ox + (f.to.x - f.s.ox) * k; f.s.y = f.s.oy + (f.to.y - f.s.oy) * k; }
+    this.fx.light(g, this.flying.map((f) => f.s)); this.fx.under(g, hero, F);
+    this.list = this.list.filter((f) => now < f.t0 + f.ms); const paint = (low: boolean) => { for (const f of this.list) if (!!f.low === low && f.y == null && now >= f.t0) { g.save(); f.draw(g, (now - f.t0) / f.ms); g.restore(); } }; paint(true);
+    const row: { y: number; draw: () => void }[] = [...this.actors.values()].map((a) => ({ y: a.at.y, draw: () => this.drawActor(g, a, now) })); this.terrain.forEach((t, n) => { if (t === "rung" || t === "nui") row.push({ y: this.spot(n).y - 8, draw: () => this.decor(g, n) }); }); for (const f of this.list) if (f.y != null && now >= f.t0) row.push({ y: f.y, draw: () => { g.save(); f.draw(g, (now - f.t0) / f.ms); g.restore(); } }); row.sort((a, b) => a.y - b.y).forEach((o) => o.draw());
+    paint(false); for (const f of this.flying) this.fx.shot(g, f.s, { x: f.s.ox, y: f.s.oy }, f.to.x, f.to.y, f.to.y, now / 1000);
+    this.ripples = this.ripples.filter((r) => now < r.t0 + RIPPLE_MS); for (const r of this.ripples) this.drawRipple(g, r, now, s);
+    this.slices = this.slices.filter((q) => now < q.t0 + SLICE_MS); for (const c of this.slices) if (now >= c.t0) this.drawSlice(g, c, now, s);
+    this.flashes = this.flashes.filter((f) => now < f.t0 + f.ms); for (const f of this.flashes) { const k = (now - f.t0) / f.ms; if (k < 0) continue; g.fillStyle = `rgba(${f.rgb}, ${f.a * (1 - k) ** 1.6})`; g.fillRect(-60, -60, F.w + 120, F.h + 120); }
+    g.setTransform(s, 0, 0, s, 0, 0); this.fx.over(g, { w: F.w, h: F.h, top: 130 }); this.afterDraw();
+    this.raf = 0; if (moving || this.list.length || this.due.length || this.lights.length || this.slices.length || this.flashes.length) this.raf = requestAnimationFrame(this.frame);
+    else if (!CALM) this.rest = window.setTimeout(() => { if (!this.raf && !this.off) this.raf = requestAnimationFrame(this.frame); }, BREATH_MS); // chỉ còn đứng thở: vẽ thưa lại cho đỡ tốn pin
+  };
+  dispose() { this.off = true; cancelAnimationFrame(this.raf); clearTimeout(this.rest); }
+}
+
+export default function BoardStage(q: BoardStageProps) {
+  const canvas = useRef<HTMLCanvasElement>(null), texts = useRef<SVGSVGElement>(null), stage = useRef<Stage | null>(null), size = useRef("");
+  useEffect(() => {
+    const s = (stage.current = new Stage(canvas.current!, q.terrain, q.ground, q.foeId)); size.current = "";
+    s.afterDraw = () => { for (const t of texts.current?.children ?? []) { const d = (t as SVGElement).dataset, [x, y] = s.screen(Number(d.at), 62); t.setAttribute("x", String(x)); t.setAttribute("y", String(max(16, y - Number(d.lift)))); } };
+    return () => { s.dispose(); stage.current = null; };
+  }, [q.terrain, q.ground, q.foeId]);
+  useEffect(enterArena, []); // nhạc sân đấu
+  useEffect(() => { const s = stage.current!, key = `${q.w}x${q.h}`; if (size.current !== key) { size.current = key; s.resize(q.w, q.h); } s.sync(q); });
+  const over = useRef<number | null>(null), hover = (n: number | null) => { if (n !== over.current) { over.current = n; q.onHover?.(n); } };
+  return (
+    <div className="bb-stage" tabIndex={0} role="application" aria-label={q.label} onKeyDown={q.onKeyDown}>
+      <canvas ref={canvas} onClick={(e) => { const n = stage.current?.pick(e.nativeEvent.offsetX, e.nativeEvent.offsetY); if (n != null) q.onCell(n); }}
+        onPointerMove={(e) => { if (q.onHover && e.pointerType !== "touch") hover(stage.current?.pick(e.nativeEvent.offsetX, e.nativeEvent.offsetY) ?? null); }} onPointerLeave={() => hover(null)} />
+      <svg ref={texts} width={q.w} height={q.h}>{q.pops.map((t) => <text key={t.key} data-at={t.at} data-lift={t.lift} className={`bb-pop ${t.tone}${t.old ? " old" : ""}`}>{t.text}</text>)}</svg>
+    </div>
+  );
+}

@@ -362,6 +362,7 @@ export function advice(b: BoardSession, plan: Act[]): { text: string; at: Advice
     if (now < aim.beat && !can) return { text: `Thú nhắm ở nhịp ${aim.beat}. Bấm Chờ tới đó rồi mới chạy.`, at: "wait" };
   }
   if (can && !hits) return { text: "Thú đã vào tầm. Chạm một thẻ sáng rồi chạm vào thú.", at: "cards" };
+  if (can && free >= MORE_BEATS && blow && !pre.field.guard) return { text: `Nhịp ${blow.beat} sẽ trúng đòn. Muốn né thì bỏ bớt việc, không thì đánh thêm trong ${free} nhịp còn lại.`, at: "cards" };
   if (can && free >= MORE_BEATS) return { text: `Còn ${free} nhịp, đánh thêm được.`, at: "cards" };
   if (blow) return { text: pre.field.guard ? "Hộ thể sẽ đỡ bớt đòn. Bấm Ra tay." : `Nhịp ${blow.beat} sẽ trúng đòn. Muốn né thì bỏ bớt việc, không thì bấm Ra tay.`, at: "go" };
   return { text: "Lượt này ổn rồi. Bấm Ra tay.", at: "go" };

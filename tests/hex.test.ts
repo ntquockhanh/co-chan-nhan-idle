@@ -4,7 +4,7 @@ import { loadSave } from "../src/game/save";
 import { defaultZoneId } from "../src/data/exploreZones";
 import { TERRAIN } from "../src/data/hexTerrain";
 import { villageBlock } from "../src/game/explore";
-import { HEX, hexAt, hexCost, hexGrid, hexRoute } from "../src/game/hexMap";
+import { HEX, detourWhy, hexAt, hexCost, hexGrid, hexRoute } from "../src/game/hexMap";
 import { HUNT_SIGHT, beastThreats, hexStep } from "../src/game/hexWalk";
 import { pickHint, rumor, spotInfo } from "../src/game/soloHint";
 import { resolveEvent } from "../src/game/explore";
@@ -19,6 +19,12 @@ const T = 10 * SPAWN_WINDOW_MS + 1000, g = hexGrid("nam-cuong")!, quiet = { now:
 const fresh = (): any => ({ ...newProgress(c), rank: 1, stamina: 100, activity: "nghi" });
 
 // ── lưới ──
+{ // ô sát bên mà bị chắn: phải nói lý do; đường thẳng thì không nói gì
+  const near = (n: number) => g.at.flatMap((q, m) => (m !== n && g.terrain[m] !== "vuc" && Math.hypot(q[0] - g.at[n][0], q[1] - g.at[n][1]) < HEX * 1.1 ? [m] : []));
+  let walls = 0, told = 0; for (let n = 0; n < g.at.length; n++) if (g.terrain[n] !== "vuc") for (const m of near(n)) if (!g.next[n].includes(m)) { const len = hexRoute(g, n, m)!.length; if (len <= 4) continue; walls++; if (detourWhy(g, n, m, len)?.startsWith("Sông")) told++; }
+  ok(walls > 20 && told === walls, `hai ô sát nhau cách một con sông: ${told}/${walls} chỗ có nói phải vòng qua cầu`);
+  const a = g.next.findIndex((l) => l.length === 6); ok(g.next[a].every((m) => detourWhy(g, a, m, 1) === null), "bước thẳng sang ô kề thì không báo đi vòng");
+}
 ok(hexGrid("trung-chau") === null, "vực chưa có địa hình: không đi theo ô");
 ok(g.next.every((list, n) => list.length <= 6 && list.every((m) => Math.abs(Math.hypot(g.at[m][0] - g.at[n][0], g.at[m][1] - g.at[n][1]) - HEX) < 0.01)), `ô lục giác ${HEX}px: tối đa 6 ô kề, cách đều`);
 ok(g.next.every((list, n) => list.every((m) => g.terrain[m] !== "vuc" && (g.terrain[n] === "vuc" || g.next[m].includes(n)))), "không bước vào vực; đi được thì về được");

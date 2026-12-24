@@ -43,7 +43,7 @@ export default function CultivationTab({ c, p }: { c: Character; p: Progress }) 
   const factionPath = factionById(c.factionId)?.paths[0];
   const accent = factionPath ? PATHS[factionPath].color : "#4d6a5c";
   const effective = cultivating ? (starving ? regen : nurture) : 0;
-  const canStart = p.chanNguyen >= 1;
+  const canStart = p.chanNguyen >= 1 && !maxed;
 
   return (
     <div className={`tab-content cult-layout${cultivating ? " is-cultivating" : ""}`}>
@@ -72,7 +72,7 @@ export default function CultivationTab({ c, p }: { c: Character; p: Progress }) 
               ? "Đang bế quan · chạm hình để xuất quan"
               : canStart
                 ? "Chạm vào hình để bế quan tu luyện"
-                : "Chờ hồi chân nguyên…"}
+                : maxed ? "Đã tới cực hạn phàm nhân" : "Chờ hồi chân nguyên…"}
           </span>
         </div>
         {!cultivating && p.activity !== "nghi" && (

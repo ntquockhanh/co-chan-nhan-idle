@@ -29,7 +29,7 @@ ok(id({ ...mk(), activity: "tu-luyen" }) === "busy", "đang bế quan → nhắc
 ok(id({ ...mk(), stamina: 0 }) === "stamina", "hết thể lực → nhắc nghỉ");
 ok(/Bật nút tự đi/.test(exploreHint(c, { ...mk(), stamina: 0, autoExplore: false })!.text), "chưa bật tự đi → nhắc bật");
 ok(id({ ...mk(), hp: 1 }) === "low-hp", "khí huyết thấp (chưa trọng thương) → nhắc nghỉ");
-ok(id({ ...mk(), chanNguyen: 0 }) === "low-essence", "chân nguyên cạn → nhắc tu luyện");
+ok(id({ ...mk(), chanNguyen: 0 }) === "low-essence", "chân nguyên cạn → nhắc nghỉ (tu luyện tốn thêm chân nguyên)");
 ok(id({ ...mk(), activity: "tham-hiem", autoExplore: false }) === "auto", "đang đi, chưa bật tự đi → gợi ý bật");
 ok(exploreHint(c, { ...mk(), activity: "tham-hiem", autoExplore: true }) === null, "đang đi, mọi thứ ổn → không nhắc");
 const fresh: any = newProgress(c); fresh.rank = 1; fresh.hp = maxHpOf(fresh); fresh.stamina = maxStaminaOf(fresh); fresh.chanNguyen = capacityOf(c, fresh);

@@ -20,7 +20,7 @@ for (const f of files) {
     await build({ entryPoints: [join(dir, f)], bundle: true, platform: "node", outfile: js, logLevel: "error",
       // import.meta.glob (gom ảnh) chỉ có trong Vite: khi test coi như không có ảnh nào
       define: { "import.meta.glob": "__viteGlob" }, banner: { js: "const __viteGlob = () => ({});" },
-      loader: { ".webp": "empty", ".jpg": "empty", ".png": "empty", ".css": "empty" } });
+      loader: { ".webp": "empty", ".jpg": "empty", ".png": "empty", ".css": "empty", ".m4a": "empty" } });
     const r = execFileSync(process.execPath, [js], { encoding: "utf8" });
     // vài file test không trả mã lỗi khi hỏng: dòng bắt đầu bằng "FAIL" cũng tính là lỗi
     if (/^FAIL\b/m.test(r)) throw Object.assign(new Error("có dòng FAIL"), { stdout: r });

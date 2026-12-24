@@ -53,7 +53,7 @@ export const REGION_MAPS: Record<RegionId, RegionMap> = {
       "hung": { at: [1334, 684], seat: "Thanh Mao Sơn (tiền sơn)" },
       "thuong": { at: [728, 540], seat: "Thương Lương Sơn" },
       "thiet": { at: [1243, 255], seat: "Vạn Thành Sơn (Thiết gia thành)" },
-      "vo": { at: [185, 757], seat: "Wu Yi Sơn (Vũ gia tổng bộ)" },
+      "vo": { at: [185, 757], seat: "Vũ Di Sơn (Vũ gia tổng bộ)" },
       "kieu": { at: [458, 470], seat: "Giá Y Hồ" },
       "ha-nc": { at: [505, 403], seat: "Hạ gia" },
       "ba": { at: [120, 440], seat: "Ba gia" },

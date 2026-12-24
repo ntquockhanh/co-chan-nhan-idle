@@ -54,7 +54,7 @@ const ease = (k: number) => 1 - (1 - Math.min(1, Math.max(0, k))) ** 3;
 
 /** Đốm sáng vẽ sẵn theo màu: rẻ hơn nhiều so với shadowBlur hay tạo gradient mỗi khung hình */
 const glows: Record<string, HTMLCanvasElement> = {};
-function glow(g: CanvasRenderingContext2D, x: number, y: number, r: number, rgb: string, a: number) {
+export function glow(g: CanvasRenderingContext2D, x: number, y: number, r: number, rgb: string, a: number) {
   let el = glows[rgb];
   if (!el) {
     el = glows[rgb] = document.createElement("canvas"); el.width = el.height = 64;
@@ -250,13 +250,15 @@ export function createFx(calm: boolean, level: FxLevel = "tat") {
   };
 
   return {
-    onCue, beast, frost: rich.frost,
+    onCue, beast, frost: rich.frost, jolt, bit,
+    /** Vết cháy trên đất */
+    scar: (x: number, y: number, r: number, rgb: string) => { scars.push({ x, y, r, t: 0, rgb }); },
     /** Ánh đạn hắt xuống đất, vẽ trước nhân vật và thú */
     light: (g: CanvasRenderingContext2D, shots: Shot[]) => rich.under(g, shots, glowOf, lookOf),
     /** Con thú gục */
     fall(x: number, y: number) {
       jolt(9, 0); rings.push({ x, y, t: 0, life: 0.6, r: 170, w: 12, rgb: "255, 240, 206", flat: 0.6 });
-      spray(x, y, 16, 170, { rgb: "44, 36, 40", shape: "khoi", g: -70, life: 0.9, r: 30 }); spray(x, y, 18, 300, { rgb: "255, 224, 150", g: -120, life: 0.9, r: 5 });
+      for (let i = 0; i < 16; i++) spray(x + rnd(-34, 34), y + rnd(-22, 14), 1, 170, { rgb: "44, 36, 40", shape: "khoi", g: -70, life: 0.9, r: 26 }); // rải chỗ khởi đầu, khỏi dồn thành một chấm đen spray(x, y, 18, 300, { rgb: "255, 224, 150", g: -120, life: 0.9, r: 5 });
     },
     /** Khựng hình: còn > 0 thì tạm chưa bước mô phỏng */
     frozen: () => freeze > 0,

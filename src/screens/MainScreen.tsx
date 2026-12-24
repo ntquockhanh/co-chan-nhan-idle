@@ -132,7 +132,6 @@ export default function MainScreen() {
       }
       if (prevC.activity === "tu-luyen" && p.activity !== "tu-luyen") {
         if (isMaxed(p)) pushToast("Tu luyện viên mãn — đã đạt cực hạn Cổ Sư phàm nhân!", "buy");
-        else if (p.activity === "nghi" && p.chanNguyen < 1) pushToast("Tu luyện xong — chân nguyên đã cạn, tự xuất quan nghỉ ngơi.", "info");
         else pushToast("Tu luyện kết thúc — đã xuất quan.", "info");
       }
       if (prevC.activity === "tham-hiem" && p.activity === "nghi" && p.stamina < zoneStamina(p)) {
@@ -271,7 +270,7 @@ export default function MainScreen() {
             ] as const).map(([icon, name, v, max]) => {
               const pct = Math.min(100, (v / Math.max(max, 1)) * 100);
               return (
-                <span key={icon} className={`stat s-${icon}${pct <= 20 ? " is-low" : ""}`} title={name}>
+                <span key={icon} className={`stat s-${icon}${pct <= 20 ? " is-low" : ""}${max >= 1000 ? " is-big" : ""}`} title={`${name} ${Math.floor(v)}/${Math.floor(max)}`}>
                   <span className="stat-ico" aria-hidden="true"><UiIcon name={icon} /></span>
                   <span className="stat-body">
                     <span className="stat-val">
