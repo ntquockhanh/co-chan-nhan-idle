@@ -5,6 +5,8 @@ import react from "@vitejs/plugin-react";
 export default defineConfig(({ command }) => ({
   base: command === "build" ? "/co-chan-nhan-idle/" : "/",
   plugins: [react()],
+  // Chỉ quét thư viện từ trang game; bỏ qua trang cũ trong luu-tru/ (vẫn import three đã gỡ)
+  optimizeDeps: { entries: ["index.html"] },
   build: {
     chunkSizeWarningLimit: 1500,
   },
