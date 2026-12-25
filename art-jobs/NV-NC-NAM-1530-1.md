@@ -1,6 +1,6 @@
 # NV-NC-NAM-1530-1 — Nam Cương · nam · 15–30 tuổi: 6 dáng cơ bản nhìn nghiêng
 
-- Trạng thái: chờ
+- Trạng thái: xong (2026-12-25, người chơi tự tạo đủ 10 nhân vật, xem CREDITS)
 - Tỉ lệ: 4:3
 - Ảnh mẫu: art-inbox/ref/NC-NAM-1530.png (bản gốc Ngu-Vuc-40-PNG/15-30/Nam-Cuong-Nam.png; giữ đúng người, trang phục, nét vẽ)
 - Lưu ảnh: art-inbox/NV-NC-NAM-1530-1.png

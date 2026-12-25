@@ -19,7 +19,7 @@ import { GU_GAME } from "../../data/guGame";
 import { guArtOf } from "../../data/guArt";
 import { KILLER_MOVES } from "../../data/killerMoves";
 import { PATHS, type PathId } from "../../data/paths";
-import { FIGHT_ART, FIGHT_FRAME, type FightPose } from "../../data/fightArt";
+import { fightArt, FIGHT_FRAME, type FightPose } from "../../data/fightArt";
 import { playBattleSfx } from "../../combat/battleSfx";
 
 /** Màu chiêu theo lưu phái của Cổ (tên Cổ) hoặc của Cổ hạch tâm (tên sát chiêu) */
@@ -590,7 +590,7 @@ export default function BattleStage({
 
       <div className={`bfig bfig-p ${pEnd ? `end-${pEnd}` : ""}`} style={{ ["--frame" as string]: String(FIGHT_FRAME) }}>
         {playerShield > 0 && <span className="bfig-aura is-jade" />}
-        <img className={`bfig-pose pose-${pose}`} src={FIGHT_ART[pose]} alt="" draggable={false} />
+        <img className={`bfig-pose pose-${pose}`} src={fightArt(pose)} alt="" draggable={false} />
         {pStatusFx && <PixelFxCanvas fx={pStatusFx} loop className="pfx-status" fps={18} lightK={0.75} />}
         <span className="bfig-name">{c.name}</span>
       </div>

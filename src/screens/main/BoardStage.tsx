@@ -15,7 +15,7 @@ import { drawCircle, drawSpell } from "../../art/inkVfx";
 import { castMotif, motifOf, pellet, warmMotif, type Motif } from "../../art/skillMotif";
 import { BEAST_ART } from "../../data/beastArt";
 import { beastTrait } from "../../data/beastTraits";
-import { FIGHT_ART, FIGHT_BACK, FIGHT_TIP, type FightPose } from "../../data/fightArt";
+import { FIGHT_BACK, fightArt, fightTip, type FightPose } from "../../data/fightArt";
 import type { Shape } from "../../data/guShape";
 import type { Terrain } from "../../data/hexTerrain";
 import type { PathId } from "../../data/paths";
@@ -171,7 +171,7 @@ class Stage {
   private fake = (id: string, p: P) => ({ id, x: p.x, y: p.y, phase: "di", attack: "vo" }) as unknown as FoeActor; // bộ hiệu ứng chỉ đọc tên loài và chỗ đứng
   /** Người đang đứng thế nào, đầu ngón tay ở đâu, nhắm vào đâu: để chiêu bay ra đúng chỗ */
   private stance(a: Actor | undefined, to: P): Stance {
-    const x = a?.to.x ?? to.x, y = (a?.to.y ?? to.y) + 5, pose = a?.u.hero ? this.poseOf(a) : "thu", [tx, ty] = FIGHT_TIP[pose] ?? [90, 280], face = a?.face ?? 1, tip = { x: x + face * tx * PX, y: y - ty * PX };
+    const x = a?.to.x ?? to.x, y = (a?.to.y ?? to.y) + 5, pose = a?.u.hero ? this.poseOf(a) : "thu", [tx, ty] = fightTip(pose), face = a?.face ?? 1, tip = { x: x + face * tx * PX, y: y - ty * PX };
     return { to: { x: to.x, y: to.y - 26 }, pose, face, lean: 0, x, y, ang: atan2(to.y - 26 - tip.y, to.x - tip.x), tip, k: 0 };
   }
   private poseOf(a: Actor): FightPose { const h = a.u.hero!.pose, p = performance.now() < this.finger && !a.u.ghost && (h === "chieu" || h === "chuong" || h === "tu") ? "thuong" : POSE[h]; return (a.back && FIGHT_BACK[p]) || p; }
@@ -292,7 +292,7 @@ class Stage {
     const e = u * u * (2 - u), p = v > 0 ? { x: m.hit.x + (m.past.x - m.hit.x) * v * (2 - v), y: m.hit.y + (m.past.y - m.hit.y) * v * (2 - v) } : { x: m.a.x + (m.hit.x - m.a.x) * e, y: m.a.y + (m.hit.y - m.a.y) * e };
     const beat = t / 620 + m.i * 0.37 + 40, n = Math.floor(beat), k = beat - n, sway = sin(PI * k) ** 2, next = clamp((k - 0.78) / 0.22); // nhoài tới rồi thu về; lúc thu về thì thế này mờ sang thế kia
     glow(g, p.x, p.y, 30, "255, 214, 110", 0.35 * a);
-    for (const [j, w] of [[n, 1 - next], [n + 1, next]] as const) { const s = w > 0 && sprite(FIGHT_ART[SELF_POSE[j % SELF_POSE.length]], "#ffd77a"); if (!s) continue; g.save(); g.globalAlpha = a * w; g.translate(p.x + m.face * sway * 9, p.y + 5); g.scale(m.face, 1); g.rotate(0.07 * sway + 0.12 * u * (1 - v)); stamp(g, s, image(FIGHT_ART[SELF_POSE[j % SELF_POSE.length]]).naturalHeight * PX); g.restore(); }
+    for (const [j, w] of [[n, 1 - next], [n + 1, next]] as const) { const s = w > 0 && sprite(fightArt(SELF_POSE[j % SELF_POSE.length]), "#ffd77a"); if (!s) continue; g.save(); g.globalAlpha = a * w; g.translate(p.x + m.face * sway * 9, p.y + 5); g.scale(m.face, 1); g.rotate(0.07 * sway + 0.12 * u * (1 - v)); stamp(g, s, image(fightArt(SELF_POSE[j % SELF_POSE.length])).naturalHeight * PX); g.restore(); }
   }
 
   // ── Vẽ ──
@@ -341,7 +341,7 @@ class Stage {
     const { x, y } = a.at; g.save(); g.globalAlpha = show * (u.ghost ? 0.6 : 0.85);
     g.fillStyle = u.point ? "rgba(255, 212, 94, .8)" : u.foe ? "rgba(196, 40, 28, .5)" : "rgba(47, 125, 116, .62)"; g.beginPath(); g.ellipse(x, y + 2, 21, 21 * SQUASH * 0.75, 0, 0, 7); g.fill(); g.globalAlpha = show; g.translate(x, y - hop);
     if (u.hero) {
-      const pose = u.hero.pose, since = now - a.beatAt, art = FIGHT_ART[this.poseOf(a)], line = "#fff4dc", s = sprite(art, line), tall = image(art).naturalHeight * PX, b = STRIKES.has(pose) && !CALM ? sin(PI * clamp(since / STRIKE_MS)) : 0;
+      const pose = u.hero.pose, since = now - a.beatAt, art = fightArt(this.poseOf(a)), line = "#fff4dc", s = sprite(art, line), tall = image(art).naturalHeight * PX, b = STRIKES.has(pose) && !CALM ? sin(PI * clamp(since / STRIKE_MS)) : 0;
       if (s) {
         if (pose === "luot" && k < 1) for (let j = 3; j > 0; j--) { g.save(); g.globalAlpha = 0.16 * show; g.translate(-cos(a.ang) * j * 22, 5 - sin(a.ang) * j * 22); g.scale(a.face, 1); stamp(g, s, tall); g.restore(); }
         if (!u.ghost && pose !== "guc") { g.save(); g.translate(0, 5 + hop); this.shadeOf(g, s, art, tall, a.at, a.face, show, this.dark, false); g.restore(); }

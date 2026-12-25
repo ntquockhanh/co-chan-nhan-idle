@@ -17,7 +17,7 @@ import { moveIcons } from "../../art/moveIcons";
 import { useFx } from "../../game/fxLevel";
 import { drawMotes, groundOf, paintGround, stripOf, type GroundId } from "../../art/dodgeGround";
 import { FRAME_H, HERO_H, HIP, stanceOf } from "../../art/dodgePose";
-import { FIGHT_ART } from "../../data/fightArt";
+import { fightArt } from "../../data/fightArt";
 import { image, ready, warmFight } from "../../art/fightImages";
 import { guArtOf } from "../../data/guArt";
 import { itemArtOf } from "../../data/itemArt";
@@ -140,7 +140,7 @@ function draw(g: CanvasRenderingContext2D, { d, fx, ground, groundId, won, end, 
     }
   };
   const hero = () => {
-    const img = image(FIGHT_ART[st.pose]);
+    const img = image(fightArt(st.pose));
     if (!ready(img)) return;
     const z = HERO_H / FRAME_H, wd = img.naturalWidth * z, ht = img.naturalHeight * z, run = st.pose === "chay" || st.pose === "s-chay";
     g.save(); g.translate(st.x, st.y + (run ? Math.abs(Math.sin(w.time * 14)) * -6 : 0)); g.scale(st.face, run || h.cast > 0 ? 1 : 1 + Math.sin(w.time * 3.4) * 0.012); g.translate(0, -HIP); g.rotate(st.lean); g.translate(0, HIP);

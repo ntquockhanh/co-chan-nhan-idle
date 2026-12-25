@@ -18,6 +18,7 @@ Mẫu: `- [A] <việc> — file: src/game/x.ts, src/data/y.ts — từ 2026-12-0
 - Còn mở từ trước: Kim Hồng Nhất Kích dùng Cổ thật; sát chiêu tứ chuyển; đấu giá tỉ lệ cực thấp; nguồn Hợp Hồn Cổ.
 
 ## Đã xong
+- [A] 300 dáng sân đấu theo vực và giới tính (`fightArt.ts`, `fightTips.json`, `assets/art/fight/`) — 2026-12-25
 - [A] Sửa lỗi nhỏ sau khi chơi thử cả game — file: src/game/{exploreHints,hexMap,worldTravel,progression}.ts, src/combat/board.ts, src/data/{regionLabels,regionMaps}.ts, src/screens/{MainScreen,RegionMapPicker,Veil}.tsx, src/screens/main/{WorldMap,CultivationTab}.tsx, src/styles.css, tests/{hex,board,hints,offline}.test.ts — 2026-12-25
 - [A] Nhạc riêng cho sân đấu — file: src/combat/fightMusic.ts, src/assets/audio/tran.m4a, tools/tieng/nhac.py (mới), src/combat/{soundBus,skillSfx}.ts, src/screens/{BgmPlayer,FxSetting}.tsx, src/screens/main/BoardStage.tsx, src/data/helpTexts.ts, CREDITS.md — 2026-12-24
 - [A] Làm lại Bôn Quang Lưu và nhóm chiêu ánh sáng; chống chồng tiếng, nhạc nền nhường tiếng đánh — file: src/art/skillLight.ts, src/assets/art/fx/light.{webp,json}, art-jobs/HU-TO-4.md (mới), src/art/{skillMotif,skillTide}.ts, src/combat/{skillScores,skillSfx,soundBus}.ts, src/screens/BgmPlayer.tsx, tools/cat-hieu-ung.py — 2026-12-24

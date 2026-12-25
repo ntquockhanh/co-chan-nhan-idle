@@ -54,6 +54,7 @@ import CharacterDrawer from "./main/CharacterDrawer";
 import PixelFxCanvas from "./PixelFxCanvas";
 import { useVeil } from "./Veil";
 import { CHAR_ART } from "../data/charArt";
+import { wearFight } from "../data/fightArt";
 
 // Chiến đấu tạm ẩn (CombatTab.tsx vẫn giữ); dã thú gặp khi thám hiểm được đánh tự động
 type Tab = NavTab;
@@ -92,6 +93,7 @@ function useGameLoop() {
 export default function MainScreen() {
   useGameLoop();
   const { character: c, progress: p, offline } = useStore(game);
+  if (c) wearFight(c); // dáng trong sân đấu theo vực và giới tính
   const toastList = useStore(toasts);
   const ask = useStore(spendAsk);
   // vào sơn trại phải đứng ở Cổng sơn trại: F5 ở nơi khác thì mở bản đồ lớn, không tự đưa vào trại / nhà
