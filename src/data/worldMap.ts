@@ -19,7 +19,7 @@ export const REGION_GATE_RANK = 5;
 
 export interface Rect { x: number; y: number; w: number; h: number }
 
-/** Khung bao của từng vực trên tranh Ngũ Vực (đo từ ranh giới trong worldMapShapes.ts) */
+/** Khung bao của từng vực trên tranh Ngũ Vực */
 const REGION_BBOX: Record<RegionId, [number, number, number, number]> = {
   "bac-nguyen": [261, 119, 1269, 287],
   "tay-mac": [1, 219, 443, 695],

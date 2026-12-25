@@ -67,25 +67,6 @@ Ghi công tài nguyên: xem `CREDITS.md`.
 - **Chỉ một hoạt động mỗi lúc:** Tu luyện / Thám hiểm / Nghỉ ngơi. Đang bế quan thì không thám hiểm, không chiến đấu. Offline vẫn tiếp tục hoạt động đang chọn.
 - Hằng số cân bằng nằm đầu `src/game/progression.ts` và trong `src/data/realms.ts`.
 
-## Phong cách đồ hoạ A: thủy mặc + pixel
-
-- **Thủy mặc:** nền sơn thủy, màn tu luyện (người ngồi thiền), giao diện.
-- **Pixel art:** nhân vật và yêu thú trong combat (`src/assets/sprites/*.png`), dùng bảng màu mực, viền nâu đen, phóng to nguyên lần (×3, ×4) và lọc NEAREST cho sắc nét. Có bóng mực loang dưới chân để hoà vào tranh.
-- Tắt pixel (quay về nhân vật thủy mặc cắt bộ phận): `USE_PIXEL_SPRITES = false` trong `src/assets/manifest.ts`.
-
-### Sprite pixel
-
-| File | Khung | Thứ tự khung |
-|---|---|---|
-| `cultivator-nam.png`, `cultivator-nu.png` | 32×48 | idle0, idle1, windup, strike, recover, cast0, cast1, hit |
-| `wolf.png`, `thunder-wolf.png` | 48×32 | idle0, idle1, lunge, hit |
-
-- Tạo lại bằng `node tools/gen-sprites.mjs` (vẽ pixel bằng code, không cần thư viện).
-- **Vẽ tay:** mở PNG bằng Aseprite / Pixelorama / Piskel, sửa, lưu đè — giữ nguyên kích thước và thứ tự khung.
-- Màu **#ff00ff / #aa00aa** là màu giữ chỗ cho dải lưng, trâm cài → game tự đổi sang màu lưu phái của phe.
-- Yêu thú chưa có sprite (vd. heo rừng) tự dùng bản thủy mặc.
-- Thêm sprite mới: khai báo trong `figureActor` / `beastActor` của `manifest.ts` (khung, tỉ lệ, tên tư thế).
-
 ## Công cụ test (DEV)
 
 Nút **DEV** nổi ở góc phải màn chính → bảng chỉnh chỉ số. Chỉ hiện khi:
