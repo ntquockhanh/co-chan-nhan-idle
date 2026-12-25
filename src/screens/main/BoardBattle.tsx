@@ -21,22 +21,33 @@ import { CONE_LEN, SHAPES, type Shape } from "../../data/guShape";
 import { itemArtOf } from "../../data/itemArt";
 import { MOVE_BY_ID } from "../../data/killerMoves";
 import type { Terrain } from "../../data/hexTerrain";
-import BoardStage, { groundOf, type BoardShot, type BoardUnit, type HeroPose } from "./BoardStage";
+import BoardStage, { RISE, groundOf, warmArmy, type BoardShot, type BoardUnit, type HeroPose } from "./BoardStage";
+import VanNgaFilm from "./VanNgaFilm";
 import { UiIcon } from "../../art/uiIcons";
 import { hasSeenHelp, markHelpSeen } from "../../game/help";
 import { hexGrid } from "../../game/hexMap";
 import { updateProgress } from "../../game/gameStore";
+import { useFx } from "../../game/fxLevel";
 import { hexHere } from "../../game/worldTravel";
 import { Coach, FirstScene, HelpTip, type CoachStep } from "./Help";
 import { HpBar, INTENT_UI, normVi, statusText } from "./ManualBattle";
 
 /** Thế ra đòn của người chơi: đòn kề thay nhau đấm, chưởng, đá; chiêu xa theo kiểu phạm vi */
 const FISTS: HeroPose[] = ["dam", "chuong", "da"], SHAPE_POSE = { don: "chieu", xuyen: "xuyen", quat: "quat", no: "no", lon: "no", giang: "giang" } as const;
-const poseOf = (a: Act, n: number): HeroPose => (a.k !== "danh" ? "thu" : a.range > 1 ? SHAPE_POSE[a.shape ?? "don"] : a.kind === "fist" ? FISTS[n] : "chuong");
+const poseOf = (a: Act, n: number): HeroPose => (a.k === "danh" && a.ref === ARMY_MOVE ? "vannga" : a.k !== "danh" ? "thu" : a.range > 1 ? SHAPE_POSE[a.shape ?? "don"] : a.kind === "fist" ? FISTS[n] : "chuong");
 const BEAT_MS = 460, IDLE_MS = 130; // thời gian diễn một nhịp có chuyện / không có chuyện
+const CHARGE_MS = { beat: 280, idle: 80 }; // như trên, lúc ngươi đang tụ lực: dồn nhanh cho chiêu ra gọn; nhịp có thú đánh vẫn giữ đủ BEAT_MS (TỰ ĐẶT)
+/** Chiêu ngươi đang tụ lực ở nhịp `beat` */
+const chargingAt = (events: BeatEvent[], beat: number) => events.find((e) => e.type === "act" && e.act.k === "danh" && e.act.range > 0 && e.beat > beat && e.beat - e.act.beats < beat);
+/** Nhịp `beat` diễn mấy mili giây (ở tốc độ 1×) */
+const beatMs = (events: BeatEvent[], beat: number) => { const now = events.filter((e) => e.beat === beat && e.type !== "hp"), quick = chargingAt(events, beat) && !now.some((e) => e.type === "strike"); return now.length ? (quick ? CHARGE_MS.beat : BEAT_MS) : quick ? CHARGE_MS.idle : IDLE_MS; };
 const AURA_MS = 1000; // hào quang khi vận công lên mình
 const STUN_MS = 1100; // dừng lại cho kịp đọc bảng báo choáng
 const GLIDE_MS = 260; // lui về, dạt đi ở nhịp ngắn vẫn trượt chừng này, không giật
+/** Vạn Ngã: chiếu phim, đại quân đứng sẵn trên sân `stand`, rồi lao vào suốt `rush` mới tính máu (mili giây, TỰ ĐẶT) */
+const ARMY_MOVE = "van-nga", ARMY_MS = { stand: 900, rush: 1300 };
+/** Đang tụ lực Vạn Ngã mà từ nhịp `beat` tới lúc ra đòn thú không đánh nữa: trả về nhịp ra đòn để nhảy thẳng tới phim, không thì 0 */
+const armyLeap = (events: BeatEvent[], beat: number) => { const e = chargingAt(events, beat); return e?.type === "act" && e.act.k === "danh" && e.act.ref === ARMY_MOVE && e.area.length > 0 && !events.some((x) => x.type === "strike" && x.beat >= beat && x.beat < e.beat) ? e.beat : 0; };
 const AUTO_WAIT_MS = 350, WIN_WAIT_MS = 1300;
 const COACH_ID = "ban-co-day";
 const W = 40; // bề ngang một ô khi đo cỡ tranh người và thú; BoardStage nhận theo đơn vị ô
@@ -56,7 +67,7 @@ const COACH: CoachStep[] = [
 
 const HELP_TIP = <HelpTip id="ban-co" vars={{ beats: BEATS, gap: SPEED_GAP, gu: GU_BEATS, ctrl: CTRL_BEATS, cast: CAST_BASE, castMax: CAST_MAX, mid: MID, far: FAR, swamp: SWAMP_COST, hill: HILL_RANGE, dash: DASH_CELLS, hide: HIDE_BEATS, drain: GUARD_DRAIN * 100, pierced: GUARD_PIERCED * 100, escape: ESCAPE_BEATS, limit: TURN_LIMIT, cone: CONE_LEN, rim: SHAPES.no.rim * 100, net: SHAPES.giang.rim * 100, bigR: SHAPES.lon.r, bigRim: SHAPES.lon.rim * 100 }} />;
 const terrainHere = (c: Character, p: Progress): Terrain => { const g = hexGrid(c.regionId); return g ? g.terrain[hexHere(c, p)] : "dat"; };
-interface Show { base: Field; acts: Act[]; events: BeatEvent[]; beat: number; from: [me: number, foe: number]; stunned?: boolean; turn: number; meLine: string; foeLine: string; next: string }
+interface Show { base: Field; acts: Act[]; events: BeatEvent[]; beat: number; from: [me: number, foe: number]; stunned?: boolean; turn: number; meLine: string; foeLine: string; next: string; army?: { beat: number; step: "stand" | "rush" | "done" } }
 
 /** Biểu tượng phạm vi trên thẻ */
 const SHAPE_ICON: Partial<Record<Shape, string>> = {
@@ -117,7 +128,12 @@ export default function BoardBattle({ c, p, enemy, onFinish, onCancel }: { c: Ch
   const [ground] = useState(() => groundOf(c, p, enemy.id)); // nền tranh của sân
   const [coached, setCoached] = useState(() => hasSeenHelp(p, COACH_ID));
 
-  const v = b.s.view(), f = b.field(), done = b.done(), cur = show[0];
+  const v = b.s.view(), f = b.field(), done = b.done(), real = show[0];
+  // Vạn Ngã sắp ra đòn: sân dừng ở nhịp trước đó cho tới khi phim chiếu xong và đại quân đánh xong
+  const still = useFx() === "tat" || matchMedia("(prefers-reduced-motion: reduce)").matches; // tắt hiệu ứng thì không chiếu phim
+  const armyHit = real?.events.find((e) => e.type === "act" && e.beat === real.beat && e.act.k === "danh" && e.act.ref === ARMY_MOVE && e.area.length > 0);
+  const armyStep = armyHit?.type !== "act" ? null : real.army?.beat === real.beat ? real.army.step : still ? "stand" : "film", army = armyStep && armyStep !== "done" && armyHit?.type === "act" ? { ...armyHit, step: armyStep } : null;
+  const cur: Show | undefined = army ? { ...real, beat: real.beat - 1 } : real;
   const busy = !!cur || done || !started;
   const r = done && !cur ? b.result() : null, won = r?.outcome === "win";
   const held = useRef(b.tools()); // đang diễn thì giữ nguyên các nút, trận đã ngã ngũ cũng không biến mất giữa chừng
@@ -149,16 +165,24 @@ export default function BoardBattle({ c, p, enemy, onFinish, onCancel }: { c: Ch
   const actName = (a: Act) => (a.k !== "danh" ? "" : a.kind === "move" ? MOVE_BY_ID[a.ref]?.name ?? "" : a.kind === "gu" ? GU_GAME[p.gu.find((g) => g.uid === a.ref)?.defId ?? ""]?.name ?? "" : "");
   const lastBeat = cur ? Math.max(1, ...cur.events.map((e) => e.beat)) : 0;
   const now = cur ? cur.events.filter((e) => e.beat === cur.beat && e.type !== "hp") : [];
-  const pace = fast ? 2 : 1, wait = (cur?.stunned && cur.beat === 1 ? STUN_MS : now.length ? BEAT_MS : IDLE_MS) / pace;
+  const pace = fast ? 2 : 1, leap = cur && !army && !still && !(cur.stunned && cur.beat === 1) ? armyLeap(cur.events, cur.beat) : 0, wait = (cur?.stunned && cur.beat === 1 ? STUN_MS : leap ? RISE.ms * pace : cur ? beatMs(cur.events, cur.beat) : IDLE_MS) / pace; // bay lên thì 2× cũng không dồn, để kịp lên tới nơi
+  /** Vạn Ngã sang bước kế */
+  const armyTo = (step: NonNullable<Show["army"]>["step"]) => setShow((s) => (s[0] ? [{ ...s[0], army: { beat: s[0].beat, step } }, ...s.slice(1)] : s));
   useEffect(() => {
     if (!cur) return;
+    if (army) {
+      if (army.step === "film") return;
+      const t = setTimeout(() => armyTo(army.step === "stand" ? "rush" : "done"), ARMY_MS[army.step === "stand" ? "stand" : "rush"]);
+      return () => clearTimeout(t);
+    }
     for (const e of now) {
       if (e.type === "act" && e.act.k === "ho") playBattleSfx("shield"); // tiếng ra chiêu do BoardStage phát khớp với hình
       else if (e.type === "strike" && e.hit) playBattleSfx("impact");
     }
-    const t = setTimeout(() => setShow((s) => (cur.beat < lastBeat ? [{ ...cur, beat: cur.beat + 1 }, ...s.slice(1)] : s.slice(1))), wait);
+    const t = setTimeout(() => setShow((s) => (cur.beat < lastBeat ? [{ ...cur, beat: leap || cur.beat + 1 }, ...s.slice(1)] : s.slice(1))), wait);
     return () => clearTimeout(t);
-  }, [cur]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [real, army?.step]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (p.moves.known[ARMY_MOVE]) warmArmy(); }, []); // eslint-disable-line react-hooks/exhaustive-deps -- tải sẵn hình Vạn Ngã từ lúc vào trận
   const coaching = started && !coached;
   useEffect(() => {
     if (!auto || busy || coaching) return;
@@ -234,10 +258,10 @@ export default function BoardBattle({ c, p, enemy, onFinish, onCancel }: { c: Ch
   // vùng trúng của chiêu: lúc xếp là chiêu đang chọn (không chọn thì chiêu xếp sau cùng), lúc diễn thì lóe lên đúng nhịp ra đòn
   const aimAct = cur ? null : trialActs ? trialActs.act : (picked != null ? plan[picked] : [...plan].reverse().find((a) => a.k === "danh" && a.range > 0)) ?? null;
   const blast = new Set([...(cur ? shots.flatMap((e) => (e.act.k === "danh" && e.act.shape !== "don" ? e.area : [])) : look != null ? [] : pre.events.flatMap((e) => (e.type === "act" && e.act === aimAct && e.act.k === "danh" && (trialActs || e.act.shape !== "don") ? e.area : [])))]);
-  const mine = now.flatMap((e) => (e.type === "act" ? [e] : [])), next = cur?.events.find((e) => e.type === "act" && e.act.k === "danh" && e.act.range > 0 && e.beat > cur.beat && e.beat - e.act.beats < cur.beat); // next: chiêu đang tụ lực
+  const mine = now.flatMap((e) => (e.type === "act" ? [e] : [])), next = cur && chargingAt(cur.events, cur.beat); // next: chiêu đang tụ lực
   const lostHp = !!cur && (scene.hp?.me ?? cur.from[0]) < (cur.beat > 1 ? frameAt(cur.base, cur.events, cur.beat - 1).hp?.me ?? cur.from[0] : cur.from[0]);
-  const pose: HeroPose = done && !cur ? (won ? "thang" : "guc") : hurt ? (lostHp ? "trung" : "do") : shots.length ? poseOf(shots[0].act, (cur!.turn + cur!.beat) % FISTS.length) : now.some((e) => e.type === "step" && e.who === "hero" && e.leap) ? "luot" : has("step", "hero") ? "chay"
-    : now.some((e) => e.type === "strike" && !e.hit) ? "ne" : mine.some((e) => e.act.k === "ho") ? "do" : mine.some((e) => e.act.k === "an" || (e.act.k === "danh" && e.act.range === 0)) ? "van" : next ? "tu" : "thu";
+  const pose: HeroPose = army ? "vannga" : done && !cur ? (won ? "thang" : "guc") : hurt ? (lostHp ? "trung" : "do") : shots.length ? poseOf(shots[0].act, (cur!.turn + cur!.beat) % FISTS.length) : now.some((e) => e.type === "step" && e.who === "hero" && e.leap) ? "luot" : has("step", "hero") ? "chay"
+    : now.some((e) => e.type === "strike" && !e.hit) ? "ne" : mine.some((e) => e.act.k === "ho") ? "do" : mine.some((e) => e.act.k === "an" || (e.act.k === "danh" && e.act.range === 0)) ? "van" : next?.type === "act" && poseOf(next.act, 0) === "vannga" ? "vannga" : next ? "tu" : "thu";
   // thú vồ: lao tới sát chỗ đã nhắm rồi nhịp sau lui về chỗ cũ
   const pounce = now.find((e) => e.type === "strike" && !e.far), leapTo = pounce?.type === "strike" ? NEXT[pounce.cell].reduce((a, n) => (hexDist(n, scene.foe) < hexDist(a, scene.foe) ? n : a)) : scene.foe;
   // bầy: mỗi đòn một con khác lao ra
@@ -373,9 +397,12 @@ export default function BoardBattle({ c, p, enemy, onFinish, onCancel }: { c: Ch
   };
   /** Tụ lực: hiện từ nhịp đầu của chiêu, dài tới lúc ra đòn. Vận công lên mình: hiện đúng nhịp đó */
   const auras: BoardShot[] = !cur ? [] : [
-    ...(next?.type === "act" && next.act.k === "danh" ? [{ key: `${cur.turn}-t${next.beat}`, from: scene.hero, to: next.cell, gather: Array.from({ length: next.beat - cur.beat }, (_, i) => (cur.events.some((e) => e.beat === cur.beat + i && e.type !== "hp") ? BEAT_MS : IDLE_MS)).reduce((a, b) => a + b, 0) / pace, ...castLook(next.act) }] : []),
+    ...(next?.type === "act" && next.act.k === "danh" ? [{ key: `${cur.turn}-t${next.beat}`, from: scene.hero, to: next.cell, gather: leap ? RISE.ms + 450 : Array.from({ length: next.beat - cur.beat }, (_, i) => beatMs(cur.events, cur.beat + i)).reduce((a, b) => a + b, 0) / pace, ...castLook(next.act) }] : []),
     ...mine.flatMap((e, i) => (e.act.k === "danh" && e.act.range === 0 && e.hit ? [{ key: `${cur.turn}-${cur.beat}-v${i}`, from: scene.hero, to: scene.hero, gather: AURA_MS, ...castLook(e.act) }] : [])),
   ];
+  /** Chiêu bay ra ở nhịp `beat`, việc đánh thứ `i` của nhịp đó */
+  const shotOf = (e: (typeof shots)[number], i: number, beat: number): BoardShot => ({ key: `${cur!.turn}-${beat}-${i}`, from: scene.hero, to: e.cell, area: e.area, ...castLook(e.act), shape: e.act.k === "danh" && e.area.length ? e.act.shape : undefined });
+  if (army && army.step !== "film") auras.push(army.step === "rush" ? shotOf(army, 0, army.beat) : { key: `${cur!.turn}-${army.beat}-q`, from: scene.hero, to: army.cell, gather: ARMY_MS.stand, formed: true, ...castLook(army.act) });
   const struck = new Set(cur ? shots.flatMap((e) => (e.hit ? e.hits.map((h) => h.i) : [])) : []);
   const aimRings = cur ? [] : plan.flatMap((a, i) => { const e = pre.events.find((x) => x.type === "act" && x.act === a); return e?.type === "act" && a.k === "danh" && (a.range > 1 || a.cell != null) ? [{ cell: e.cell, on: picked === i }] : []; });
 
@@ -384,7 +411,7 @@ export default function BoardBattle({ c, p, enemy, onFinish, onCancel }: { c: Ch
       <div className="modal dodge bb" role="dialog" aria-label={`Trận bàn cờ với ${enemy.name}`} ref={box}>
         <div className="bb-board" ref={area}>
           <BoardStage w={size.w} h={size.h} stepMs={Math.max(wait, GLIDE_MS / pace)} terrain={f.terrain} ground={ground} foeId={enemy.id} marks={marks} units={units()} route={route} aims={aimRings}
-            shots={cur ? [...auras, ...shots.map((e, i) => ({ key: `${cur.turn}-${cur.beat}-${i}`, from: scene.hero, to: e.cell, area: e.area, ...castLook(e.act), shape: e.act.k === "danh" && e.area.length ? e.act.shape : undefined })), ...(spit?.type === "strike" ? [{ key: `${cur.turn}-${cur.beat}-s`, from: scene.foe, to: spit.cell, spit: true }] : [])] : []}
+            shots={cur ? [...auras, ...shots.map((e, i) => shotOf(e, i, cur.beat)), ...(spit?.type === "strike" ? [{ key: `${cur.turn}-${cur.beat}-s`, from: scene.foe, to: spit.cell, spit: true }] : [])] : []}
             pops={pops.map((q) => ({ key: q.key, at: q.at, text: q.text, tone: q.tone, old: q.old, lift: (q.low ? -14 : 12) + q.i * 16 }))} label={boardLabel} onCell={tapCell} onHover={target && !lock ? setHover : undefined} onKeyDown={move} />
           {cur?.stunned && cur.beat === 1 && <div className="bb-stun" role="alert"><b>Choáng!</b><span>Ngươi mất lượt {cur.turn}</span></div>}
         </div>
@@ -492,6 +519,7 @@ export default function BoardBattle({ c, p, enemy, onFinish, onCancel }: { c: Ch
         )}
         {coaching && <Coach root={box} steps={COACH} onDone={coachDone} />}
       </div>
+      {army?.step === "film" && <VanNgaFilm left={left(scene.hero, army.cell)} rate={pace} onDone={() => armyTo("stand")} />}
       <FirstScene c={c} p={p} id="ban-co" />
     </div>,
     document.body,

@@ -36,6 +36,9 @@ function thin(all: Layer[]): Layer[] {
   return keep;
 }
 
+/** Phim Vạn Ngã (art/vanNgaFilm): gió lên, ba hồi trống theo ba lần gọi bóng, một tiếng nổ lúc hạ lệnh, rồi gió cuốn theo đại quân */
+export const FILM_SOUND: Layer[] = new Mix("Vạn Ngã", true, 2.3).play("gio", 0, 0.4, { r: 0.8, up: 0.5 }).hit("trong", 0.6, 0.8).hit("trong", 1.2, 0.9).hit("trong", 2.1, 1).play("gio", 2.4, 0.5, { r: 0.75, up: 0.8 }).hit("trong", 4.06, 1.1).hit("no", 4.1, 0.9, { r: 0.85 }).play("gio", 4.6, 0.7, { r: 0.9, up: 0.6 }).play("gio", 6, 0.9, { r: 1.05, up: 0.5 }).hit("trong", 5.6, 0.7).hit("trong", 6.6, 0.9).out;
+
 /** Tiếng ra đòn */
 export function strikeSound(k: SoundOf): Layer[] {
   const F = k.form, name = bare(k.name), v = (F?.v ?? "").split(" "), is = (w: string) => v.includes(w), n = Math.max(1, F?.n ?? 1), s = F?.s ?? 1.6, { big, near } = k, m = new Mix(name, big, s), ice = F?.c === "#c9f1ff" || is("bang") || k.path === "bang", hot = is("lua") || is("dungnham") || k.path === "viem";

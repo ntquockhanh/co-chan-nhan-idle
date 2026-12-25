@@ -1,6 +1,6 @@
 /** Phát tiếng của trận: tải các bản thu một lần khi vào trận, rồi ghép theo bản phối (skillScores.ts) */
 import META from "../assets/audio/sfx/sfx.json";
-import { COMMON, chargeSound, strikeSound, type Clip, type Layer, type SfxKind, type SoundOf } from "./skillScores";
+import { COMMON, FILM_SOUND, chargeSound, strikeSound, type Clip, type Layer, type SfxKind, type SoundOf } from "./skillScores";
 import { endFightMusic } from "./fightMusic";
 import { duckMusic, soundBus } from "./soundBus";
 
@@ -32,6 +32,8 @@ function hush(p: Playing | null, fade: number) { const bus = p && soundBus(); if
 /** `pan`: đích bên trái (-1) hay bên phải (1) */
 export function playCharge(k: Parameters<typeof chargeSound>[0], pan = 0) { hush(holding, 0.15); holding = null; const p = play(chargeSound(k), pan); if (!k.self && !k.heal) holding = p; }
 export function playStrike(k: SoundOf, pan = 0) { hush(holding, 0.12); holding = null; hush(striking, 0.22); striking = play(strikeSound(k), pan, k.big ? 0.5 : 0.3); struckAt = performance.now(); duckMusic(k.big ? 2.2 : 1.3); } // chiêu sau vang lên thì chiêu trước lặng đi
+/** Tiếng của phim Vạn Ngã, chiếu nhanh `rate` lần thì dồn theo. Trả về hàm tắt tiếng khi phim xong hay bị bỏ qua */
+export function playFilm(rate: number) { hush(holding, 0.3); holding = null; const p = play(FILM_SOUND.map((l) => ({ ...l, at: l.at / rate }))); return () => hush(p, 0.4); }
 export function playBattleSfx(kind: SfxKind) {
   const over = kind === "victory" || kind === "defeat"; if (over) { endFightMusic(); hush(holding, 0.2); hush(striking, 0.5); holding = striking = null; } const crowded = !over && performance.now() - struckAt < 500;
   play(crowded ? COMMON[kind].slice(-1).map((l) => ({ ...l, g: l.g * 0.55 })) : COMMON[kind], 0, 0.25); duckMusic(0.6); // trùng lúc chiêu đang nổ thì chỉ giữ một lớp nhỏ

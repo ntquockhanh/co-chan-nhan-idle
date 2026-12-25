@@ -23,6 +23,10 @@ let worn: FightSet = "nam-cuong-nam";
 export function wearFight(c: Pick<Character, "regionId" | "gender">) { worn = `${c.regionId}-${c.gender}`; }
 /** Ảnh một dáng của nhân vật đang chơi */
 export const fightArt = (pose: FightPose) => files[`../assets/art/fight/${worn}/${pose}.webp`];
+const films = import.meta.glob<string>("../assets/art/van-nga/*/*.webp", { eager: true, import: "default" });
+/** Hình trong phim Vạn Ngã (người chơi gửi 2026-12-25, bộ 15–30 tuổi). ban-the: bản thể lơ lửng dang tay · lao-quyen: phân thân lao tới tung quyền */
+export type FilmPose = "ban-the" | "lao-quyen";
+export const filmArt = (pose: FilmPose) => films[`../assets/art/van-nga/${worn}/${pose}.webp`];
 /** Thế nhìn nghiêng → thế nhìn từ sau lưng */
 export const FIGHT_BACK: Partial<Record<FightPose, FightPose>> = {
   thu: "s-thu", chay: "s-chay", chem: "s-chem", nhay: "s-nhay", thuong: "s-thuong", troi: "s-troi", dat: "s-dat", nem: "s-nem",

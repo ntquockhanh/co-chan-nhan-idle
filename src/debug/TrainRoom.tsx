@@ -4,7 +4,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import BoardStage, { type BoardShot, type BoardUnit, type HeroPose } from "../screens/main/BoardStage";
+import BoardStage, { RISE, warmArmy, type BoardShot, type BoardUnit, type HeroPose } from "../screens/main/BoardStage";
 import { CELLS, COLS, areaOf, hexDist } from "../combat/boardField";
 import type { Terrain } from "../data/hexTerrain";
 import { BEAST_ART } from "../data/beastArt";
@@ -14,6 +14,8 @@ import { SHAPES, guShape, moveShape, shapeRange, type Shape } from "../data/guSh
 import { KILLER_MOVES } from "../data/killerMoves";
 import type { PathId } from "../data/paths";
 import { AURA_FORMS, GU_FORMS, MOVE_FORMS, auraForm, guForm, moveForm, type AuraForm, type SkillForm } from "../data/skillForms";
+import VanNgaFilm from "../screens/main/VanNgaFilm";
+import { useFx } from "../game/fxLevel";
 import SoundButton from "../screens/SoundButton";
 import "./trainRoom.css";
 
@@ -26,28 +28,31 @@ const SKILLS: Skill[] = [
 ];
 const TERRAIN = Array.from({ length: CELLS }, (_, n): Terrain => (n % 37 === 9 ? "nui" : n % 41 === 7 ? "dam" : "dat")), PLAIN = Array<string>(CELLS).fill("");
 const POSE: Record<Shape, HeroPose> = { don: "chieu", xuyen: "xuyen", quat: "quat", no: "no", lon: "no", giang: "giang" };
-const HERO = COLS * 4 + 6, FOE = HERO + 3, CHARGE_MS = 750, CAST_MS = 1100, AURA_MS = 900, NEXT_MS = 2900; // người và bù nhìn đứng ô nào; tụ lực, ra đòn, vận công, chờ sang chiêu kế
+const HERO = COLS * 4 + 6, FOE = HERO + 3, CHARGE_MS = 520, CAST_MS = 1100, AURA_MS = 900, NEXT_MS = 2900, STAND_MS = 900, ARMY_MS = 1800; // người và bù nhìn đứng ô nào; tụ lực, Vạn Ngã bay lên rồi chiếu phim, ra đòn, vận công, chờ sang chiêu kế
 const flatName = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase();
 
 export default function TrainRoom({ onClose }: { onClose: () => void }) {
   const area = useRef<HTMLDivElement>(null), timers = useRef<number[]>([]), count = useRef(0);
   const [size, setSize] = useState({ w: 0, h: 0 }), [kind, setKind] = useState<"gu" | "move">("gu"), [text, setText] = useState(""), [cur, setCur] = useState(SKILLS[0]), [foe, setFoe] = useState(FOE), [auto, setAuto] = useState(false);
   const [now, setNow] = useState<{ pose: HeroPose; shots: BoardShot[]; beat: string; hurt?: string }>({ pose: "thu", shots: [], beat: "0" });
+  const still = useFx() === "tat", [film, setFilm] = useState<{ left: boolean; go: () => void } | null>(null); // phim Vạn Ngã đang chiếu, xong thì `go`
   const list = useMemo(() => SKILLS.filter((s) => s.big === (kind === "move") && flatName(s.name).includes(flatName(text.trim()))), [kind, text]);
   useEffect(() => { const read = () => setSize({ w: area.current!.clientWidth, h: area.current!.clientHeight }), o = new ResizeObserver(read); read(); o.observe(area.current!); return () => o.disconnect(); }, []);
-  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+  useEffect(() => { warmArmy(); const all = timers; return () => all.current.forEach(clearTimeout); }, []);
   useEffect(() => { const esc = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); }; addEventListener("keydown", esc); return () => removeEventListener("keydown", esc); }, [onClose]);
 
   const target = cur.near ? HERO + 1 : foe; // chiêu cận thân thì bù nhìn đứng sát
   const play = (s: Skill, at = s.near ? HERO + 1 : foe) => {
     timers.current.forEach(clearTimeout); const k = `t${++count.current}`, later = (ms: number, f: () => void) => timers.current.push(window.setTimeout(f, ms));
-    timers.current = []; setCur(s);
+    timers.current = []; setCur(s); setFilm(null);
     if (s.self) { setNow({ pose: "van", beat: k, shots: [{ key: k, from: HERO, to: HERO, gather: AURA_MS, name: s.name, path: s.path, form: s.form, self: true, big: s.big }] }); later(AURA_MS + 600, () => setNow({ pose: "thu", shots: [], beat: k })); return; }
-    setNow({ pose: "tu", beat: `${k}a`, shots: [{ key: `${k}a`, from: HERO, to: at, gather: CHARGE_MS, name: s.name, path: s.path, form: s.form, big: s.big }] });
-    later(CHARGE_MS, () => setNow({ pose: s.near ? "chuong" : POSE[s.shape], beat: `${k}b`, hurt: k, shots: [{ key: `${k}b`, from: HERO, to: at, area: [...areaOf(TERRAIN, HERO, at, s.range, s.shape).keys()], shape: s.shape, name: s.name, path: s.path, form: s.form, big: s.big }] }));
-    later(CHARGE_MS + CAST_MS, () => setNow({ pose: "thu", shots: [], beat: k }));
+    setNow({ pose: s.id === "van-nga" ? "vannga" : "tu", beat: `${k}a`, shots: [{ key: `${k}a`, from: HERO, to: at, gather: s.id === "van-nga" ? RISE.ms + 450 : CHARGE_MS, name: s.name, path: s.path, form: s.form, big: s.big }] });
+    const strike = () => { setNow({ pose: s.id === "van-nga" ? "vannga" : s.near ? "chuong" : POSE[s.shape], beat: `${k}b`, hurt: k, shots: [{ key: `${k}b`, from: HERO, to: at, area: [...areaOf(TERRAIN, HERO, at, s.range, s.shape).keys()], shape: s.shape, name: s.name, path: s.path, form: s.form, big: s.big }] }); later(s.id === "van-nga" ? ARMY_MS : CAST_MS, () => setNow({ pose: "thu", shots: [], beat: k })); };
+    if (s.id !== "van-nga") return later(CHARGE_MS, strike);
+    const stand = () => { setFilm(null); setNow({ pose: "vannga", beat: `${k}a`, shots: [{ key: `${k}q`, from: HERO, to: at, gather: STAND_MS, formed: true, name: s.name, path: s.path, form: s.form, big: true }] }); later(STAND_MS, strike); };
+    later(RISE.ms, still ? stand : () => setFilm({ left: at % COLS < HERO % COLS, go: stand }));
   };
-  useEffect(() => { if (!auto) return; const id = window.setTimeout(() => play(list[(list.findIndex((s) => s.id === cur.id) + 1) % list.length] ?? cur), NEXT_MS); return () => clearTimeout(id); }, [auto, cur, list]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!auto || film) return; const id = window.setTimeout(() => play(list[(list.findIndex((s) => s.id === cur.id) + 1) % list.length] ?? cur), NEXT_MS); return () => clearTimeout(id); }, [auto, cur, list, film]); // eslint-disable-line react-hooks/exhaustive-deps
   const tap = (n: number) => { if (n === HERO) return play(cur); setFoe(n); if (!cur.near) play(cur, n); };
 
   const beast = BEAST_ART["heo-rung"], units: BoardUnit[] = [
@@ -76,5 +81,6 @@ export default function TrainRoom({ onClose }: { onClose: () => void }) {
         </div>
         <small className="train-note">Chạm một ô trên sân để dời thú tới đó. Phòng tập chỉ diễn hình, không tính sát thương.</small>
       </section>
+      {film && <VanNgaFilm left={film.left} onDone={film.go} />}
     </div>, document.body);
 }
