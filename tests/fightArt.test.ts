@@ -11,6 +11,7 @@ for (const r of Object.values(REGIONS)) for (const gender of ["nam", "nu"] as co
   const set = `${r.id}-${gender}`;
   ok(set in TIPS, `${set}: chưa đo chỗ phát chiêu`);
   wearFight({ regionId: r.id, gender });
+  for (const k of ["ban-the", "lao-quyen"]) ok(existsSync(`src/assets/art/van-nga/${set}/${k}.webp`), `${set}: thiếu hình phim Vạn Ngã ${k}`);
   for (const pose of FIGHT_POSES) {
     ok(existsSync(`src/assets/art/fight/${set}/${pose}.webp`), `${set}: thiếu ảnh ${pose}`);
     const [x, y] = fightTip(pose);

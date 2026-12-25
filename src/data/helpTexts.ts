@@ -147,6 +147,7 @@ export const HELP = {
     "Góc dưới bên phải có hai ngăn: ngăn Cổ và sát chiêu lọc theo loại hoặc tìm theo tên, ngăn đồ hồi khí huyết và vật phẩm xếp món hồi nhiều lên trước.",
     "Dòng Dự kiến ở cột phải cộng sát thương các chiêu đã xếp, không tính thú nô dịch, vật phẩm và bạo kích. Đủ hạ: tính cả lúc đánh nhẹ nhất vẫn hạ được. Có thể hạ: còn tùy may rủi.",
     "Tầm đánh: kề 1 ô, vừa {mid} ô, xa {far} ô. Chiêu bay vào ô đã chọn, thú rời khỏi vùng trúng thì trượt.",
+    "Sát chiêu Vạn Ngã ra đòn thì chiếu một đoạn phim ngắn, bấm Bỏ qua để vào thẳng lúc đại quân ập tới. Tắt hiệu ứng thì không chiếu.",
     "Nút hình loa cạnh số lượt chỉnh tiếng trận: Tắt, Nhỏ, Vừa, To. Sân đấu có nhạc riêng, to nhỏ theo nút nhạc nền.",
     "Phạm vi trúng ghi trên thẻ, xếp chiêu xong thì vùng đó hiện màu xanh lam. Xuyên: mọi ô trên đường thẳng tới hết tầm. Quạt: hình nón dài {cone} ô. Nổ: ô nhắm và 6 ô quanh nó, rìa còn {rim}%. Giăng: cũng 7 ô, rìa còn {net}%. Nổ lớn (sát chiêu diện rộng): rộng {bigR} ô, rìa còn {bigRim}%. Thẻ không ghi gì thêm thì chỉ trúng một ô.",
     "Địa hình: rừng chắn đòn bắn xa, đầm đi tốn gấp {swamp}, đứng trên núi bắn xa thêm {hill} ô, vực không vào được.",

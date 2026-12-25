@@ -12,20 +12,21 @@ import { groundOf, paintGround, stripOf, type GroundId } from "../../art/dodgeGr
 import { FRAME_H, type Stance } from "../../art/dodgePose";
 import { image, ready, warmFight } from "../../art/fightImages";
 import { drawCircle, drawSpell } from "../../art/inkVfx";
+import { warmFilm } from "../../art/vanNgaFilm";
 import { castMotif, motifOf, pellet, warmMotif, type Motif } from "../../art/skillMotif";
 import { BEAST_ART } from "../../data/beastArt";
 import { beastTrait } from "../../data/beastTraits";
-import { FIGHT_BACK, fightArt, fightTip, type FightPose } from "../../data/fightArt";
+import { FIGHT_BACK, fightArt, fightTip, filmArt, type FightPose, type FilmPose } from "../../data/fightArt";
 import type { Shape } from "../../data/guShape";
 import type { Terrain } from "../../data/hexTerrain";
 import type { PathId } from "../../data/paths";
 import type { Beast, SkillForm } from "../../data/skillForms";
 import { fxAuto, fxChoice, fxResolve } from "../../game/fxLevel";
 
-/** Thế của người chơi trong trận */
-export type HeroPose = "thu" | "chay" | "luot" | "dam" | "chuong" | "da" | "tu" | "chieu" | "xuyen" | "quat" | "no" | "giang" | "van" | "ne" | "do" | "trung" | "guc" | "thang";
+/** Thế của người chơi trong trận. vannga: dang tay lơ lửng, dùng suốt chiêu Vạn Ngã */
+export type HeroPose = "thu" | "chay" | "luot" | "dam" | "chuong" | "da" | "tu" | "chieu" | "xuyen" | "quat" | "no" | "giang" | "van" | "ne" | "do" | "trung" | "guc" | "thang" | "vannga";
 export interface BoardUnit { key: string; src?: string; cell: number; w: number; h: number; flip: boolean; ghost?: boolean; faded?: boolean; dead?: boolean; crouch?: boolean; point?: boolean; foe?: boolean; hp?: number; hurt?: string; hero?: { pose: HeroPose; face: number; beat?: string } } // w, h: cỡ tranh thú tính theo ô · hero: người chơi, quay mặt về ô face; beat: nhịp đang diễn
-export interface BoardShot { key: string; from: number; to: number; spit?: boolean; shape?: Shape; area?: number[]; name?: string; path?: PathId | null; form?: SkillForm; self?: boolean; heal?: boolean; big?: boolean; gather?: number } // self: vận lên mình · big: sát chiêu · gather: đang tụ lực / vận công mấy mili giây (không bắn ra)
+export interface BoardShot { key: string; from: number; to: number; spit?: boolean; shape?: Shape; area?: number[]; name?: string; path?: PathId | null; form?: SkillForm; self?: boolean; heal?: boolean; big?: boolean; gather?: number; formed?: boolean } // self: vận lên mình · big: sát chiêu · gather: đang tụ lực / vận công mấy mili giây (không bắn ra) · formed: đại quân Vạn Ngã đứng sẵn khắp sân, chờ lao vào
 export interface BoardPop { key: string; at: number; text: string; tone: string; old: boolean; lift: number }
 export interface BoardStageProps {
   w: number; h: number; stepMs: number; terrain: Terrain[]; ground: GroundId; foeId: string; marks: string[]; // marks: dấu của từng ô, cách nhau dấu cách: red (thú sắp đánh), blast (chiêu trùm), flash (vừa nổ), go (còn nhịp đi tới), can (nên tới), fit (trong tầm chiêu đang chọn), cur (đang rê chuột tới hoặc chọn bằng phím)
@@ -47,12 +48,22 @@ type Rgba = [number, number, number, number];
 const LAND: Record<Terrain, Rgba> = { dat: [238, 226, 196, .2], duong: [238, 226, 196, .2], thanh: [238, 226, 196, .2], rung: [70, 104, 62, .34], dam: [44, 96, 112, 0], nui: [120, 104, 84, .42], vuc: [22, 17, 22, 0] }; // đầm, vực có hình riêng nên không phủ màu
 const CLEAR: Rgba = [238, 226, 196, 0]; // ô không có dấu: để lộ nền đã vẽ sẵn
 const MARK: [string, Rgba, number][] = [["go", [132, 214, 178, .52], 0.7], ["fit", [246, 188, 50, .6], 0.75], ["red", [205, 58, 40, .72], 0.9], ["blast", [72, 150, 196, .74], 0.9], ["can", [96, 224, 184, .8], 0.9]]; // dấu sau đè dấu trước: ô né được nằm trong vùng đỏ vẫn phải thấy xanh
-const POSE: Record<HeroPose, FightPose> = { thu: "thu", chay: "chay", luot: "chay", dam: "dam", chuong: "chieu", da: "da", tu: "tu", chieu: "chieu", xuyen: "thuong", quat: "chem", no: "troi", giang: "dat", van: "an", ne: "chay", do: "do", trung: "trung", guc: "trung", thang: "thang" };
+const POSE: Record<HeroPose, FightPose> = { thu: "thu", chay: "chay", luot: "chay", dam: "dam", chuong: "chieu", da: "da", tu: "tu", chieu: "chieu", xuyen: "thuong", quat: "chem", no: "troi", giang: "dat", van: "an", ne: "chay", do: "do", trung: "trung", guc: "trung", thang: "thang", vannga: "tu" };
+const TURN_MS = 150; // đổi thế: tranh mới hiện dần đè lên tranh cũ (TỰ ĐẶT)
 const STRIKES = new Set<HeroPose>(["dam", "chuong", "da", "chieu", "xuyen", "quat"]);
 /** Thú ảnh dùng tranh của loài gần nhất; voi, rùa chưa có tranh nên dùng hiệu ứng lưu phái */
 const SPIRIT: Partial<Record<Beast, string>> = { gau: "gau-nui", heo: "heo-rung", trau: "da-nguu", sau: "ca-sau", bao: "anh-bao", soi: "da-lang", coc: "coc-dam", khi: "thach-hau", doi: "doi-hang", ngua: "tho-ma", ran: "ran-rung" };
 /** Vạn Ngã (nguyên tác ch. 649: đại quân bóng của chính mình). Số bóng, đội hình, nhịp TỰ CHẾ: mỗi tốp `team` bóng, tốp sau cách `gap`, lao tới `run`, lướt qua rồi tan `out` (mili giây) */
-const SELVES = { full: 14, lite: 7, team: 3, gap: 200, run: 500, out: 380 }, SELF_POSE: FightPose[] = ["dam", "chem", "da", "vuot", "thuong"];
+const SELVES = { full: 24, lite: 12, team: 5, gap: 200, run: 500, out: 380 };
+/** Vạn Ngã trên sân, hình như trong phim (filmArt). Cỡ theo cạnh dài của hình, đơn vị sân; hover: lơ lửng cách đất; TỰ ĐẶT */
+const FILM_SIZE: Record<FilmPose, number> = { "ban-the": 96, "lao-quyen": 118 }, HOVER = 14;
+/** Bản thể từ từ bay lên: cao `h` (đơn vị sân), lên hết `ms`, hạ xuống `down` (mili giây); TỰ ĐẶT. Bay lên xong thì phim mới hiện */
+export const RISE = { h: 40, ms: 900, down: 350 };
+const riseOf = (up: number) => RISE.h * up * up * (3 - 2 * up);
+/** Chiều cao vẽ của một hình phim; hình chưa tải xong thì trả null */
+function filmSprite(pose: FilmPose, line: string) { const src = filmArt(pose), img = image(src), s = ready(img) ? sprite(src, line) : null; return s && { s, src, tall: (FILM_SIZE[pose] * s.h) / max(s.w, s.h) }; }
+/** Dựng sẵn mọi hình của Vạn Ngã, trên sân lẫn trong phim, từ lúc vào trận */
+export const warmArmy = () => void warmFilm().then(() => { filmSprite("ban-the", "#fff4dc"); filmSprite("ban-the", "#ffd77a"); filmSprite("lao-quyen", "#ffd77a"); });
 
 // ── Ánh sáng và chiều sâu (số TỰ ĐẶT) ──
 const SUN = { x: 0.62, y: 0.3, a: 0.3 };       // bóng nắng đổ sang phải, hơi lùi về sau
@@ -97,7 +108,8 @@ function shade(s: Sprite, src: string, color: string, side: -1 | 0 | 1) {
 /** Vẽ tranh cao `tall`, chân ở gốc toạ độ hiện tại, giữa bề ngang ở gốc */
 function stamp(g: CanvasRenderingContext2D, s: Sprite, tall: number) { const k = tall / s.h; g.drawImage(s.el, (-s.w / 2 - s.pad) * k, -tall - s.pad * k, s.el.width * k, s.el.height * k); }
 
-interface Actor { from: P; to: P; at: P; t0: number; ms: number; u: BoardUnit; fall: number; hitAt: number; face: 1 | -1; back: boolean; beatAt: number; ang: number }
+interface Actor { from: P; to: P; at: P; t0: number; ms: number; u: BoardUnit; fall: number; hitAt: number; face: 1 | -1; back: boolean; beatAt: number; ang: number; up: number; look?: Look; was?: Look; turnAt: number } // look: tranh đang vẽ · was: tranh thế trước, đang mờ đi từ lúc `turnAt`
+interface Look { s: Sprite; src: string; tall: number }
 interface Fx { t0: number; ms: number; draw: (g: CanvasRenderingContext2D, k: number) => void; low?: boolean; y?: number } // low: vẽ dưới chân mọi người · y: xếp trước sau theo chỗ đứng
 interface Light { x: number; y: number; rgb: string; much: number; t0: number; ms: number }
 interface Lit { x: number; y: number; rgb: string; a: number }
@@ -153,7 +165,7 @@ class Stage {
   }
   private place(u: BoardUnit, now: number, ms: number) {
     const to = this.spot(u.cell); let a = this.actors.get(u.key);
-    if (!a) { a = { from: to, to, at: { ...to }, t0: now, ms: 1, u, fall: u.dead ? 1 : 0, hitAt: -1e9, face: 1, back: false, beatAt: -1e9, ang: 0 }; this.actors.set(u.key, a); }
+    if (!a) { a = { from: to, to, at: { ...to }, t0: now, ms: 1, u, fall: u.dead ? 1 : 0, hitAt: -1e9, face: 1, back: false, beatAt: -1e9, ang: 0, up: 0, turnAt: -1e9 }; this.actors.set(u.key, a); }
     const old = a.u;
     if (a.to.x !== to.x || a.to.y !== to.y) { a.from = { ...a.at }; a.to = to; a.t0 = now; a.ms = max(1, ms); }
     if (u.hero) {
@@ -171,7 +183,7 @@ class Stage {
   private fake = (id: string, p: P) => ({ id, x: p.x, y: p.y, phase: "di", attack: "vo" }) as unknown as FoeActor; // bộ hiệu ứng chỉ đọc tên loài và chỗ đứng
   /** Người đang đứng thế nào, đầu ngón tay ở đâu, nhắm vào đâu: để chiêu bay ra đúng chỗ */
   private stance(a: Actor | undefined, to: P): Stance {
-    const x = a?.to.x ?? to.x, y = (a?.to.y ?? to.y) + 5, pose = a?.u.hero ? this.poseOf(a) : "thu", [tx, ty] = fightTip(pose), face = a?.face ?? 1, tip = { x: x + face * tx * PX, y: y - ty * PX };
+    const x = a?.to.x ?? to.x, y = (a?.to.y ?? to.y) + 5, pose = a?.u.hero ? this.poseOf(a) : "thu", [tx, ty] = fightTip(pose), face = a?.face ?? 1, tip = a?.u.hero?.pose === "vannga" ? { x, y: y - riseOf(a.up) - FILM_SIZE["ban-the"] / 2 } : { x: x + face * tx * PX, y: y - ty * PX }; // Vạn Ngã: khí tụ về giữa thân, theo người bay lên
     return { to: { x: to.x, y: to.y - 26 }, pose, face, lean: 0, x, y, ang: atan2(to.y - 26 - tip.y, to.x - tip.x), tip, k: 0 };
   }
   private poseOf(a: Actor): FightPose { const h = a.u.hero!.pose, p = performance.now() < this.finger && !a.u.ghost && (h === "chieu" || h === "chuong" || h === "tu") ? "thuong" : POSE[h]; return (a.back && FIGHT_BACK[p]) || p; }
@@ -188,6 +200,10 @@ class Stage {
     const name = () => { if (big && s.name && now - this.sealed > 1500) { this.sealed = now; this.fx.onCue({ type: "cast", name: s.name, path, fail: false, guard: !!s.self, heal: !!s.heal, attack: !s.self }, this.stance(me, to), this.fake("", to)); this.stir(1300); } };
     const spirits = [s.form?.beast ?? []].flat().flatMap((b) => (SPIRIT[b] ? [BEAST_ART[SPIRIT[b]!]] : [])), army = s.form?.f === "thu" && s.form.v?.includes("nguoi");
     const pan = (to.x / this.F.w) * 2 - 1;
+    if (s.formed) { // phim vừa dứt: loá sáng tan ra, cả đại quân đã đứng trên sân
+      const men = this.army(from, to), ms = s.gather!; if (!this.plain) this.flashes.push({ rgb: "255, 246, 214", a: 1, t0: now, ms: 450 });
+      this.add(0, ms + 60, (g, k) => { for (const m of men) this.drawSelf(g, m, k * (ms + 60) - ms, 1); }); return;
+    }
     if (s.gather) {
       playCharge({ name: s.name ?? "", form: s.form, motif: s.self ? null : motifOf(s.form, path), path, big, near: false, self: s.self, heal: s.heal }, (from.x / this.F.w) * 2 - 1);
       name(); const ms = s.gather, mo = s.self ? null : motifOf(s.form, path); if (mo) warmMotif(mo, s.form?.c ?? "#a9b8ff"); if (mo === "khidan") return this.nip(me, from, to, ms);
@@ -196,10 +212,10 @@ class Stage {
         this.add(0, ms, (g, k) => { g.save(); g.translate(from.x, from.y); g.scale(1, 0.46); drawCircle(g, 62 * out3(k * 3), rgb, min(1, (1 - k) * 3), k * 3); g.restore(); }, true);
         this.add(0, ms, (g, k) => drawSpell(g, { kind: "sen", x: from.x, y: from.y, r: big ? 74 : 58, angle: 0, rgb: s.heal ? null : rgb, t: k, dur: 1 }, (x, y, r, c, a) => glow(g, x, y, r, c, a))); return;
       }
-      // tụ lực: linh quang chảy vào lòng bàn tay
+      // tụ lực: linh quang chảy vào lòng bàn tay; Vạn Ngã thì quầng nhạt để còn thấy rõ người đang bay lên
       const tip = () => this.stance(me, to).tip, n = big ? 34 : 16;
-      this.add(0, ms, (g, k) => { const p = tip(); g.save(); g.globalCompositeOperation = "lighter"; for (let i = 0; i < n; i++) { const u = (seeded(i) + k * (1 + ms / 600)) % 1, an = seeded(i + 50) * 6.28 + u * 2.6, d = (big ? 92 : 58) * (0.5 + seeded(i + 90) * 0.5) * (1 - u); glow(g, p.x + cos(an) * d, p.y + sin(an) * d * 0.8, 6 + 5 * seeded(i + 20), rgb, sin(PI * u)); } glow(g, p.x, p.y, (big ? 46 : 28) * (0.3 + 0.7 * k), rgb, 0.8); g.restore(); });
-      if (army) { const men = this.army(from, to); this.add(0, ms + 60, (g, k) => { const t = k * (ms + 60); for (const m of men) this.drawSelf(g, m, t - ms, clamp((t - (1 - m.i / men.length) * min(ms * 0.6, 700)) / 260)); }); }
+      this.add(0, ms, (g, k) => { const p = tip(), on = min(1, (k * ms) / 140, ((1 - k) * ms) / 80); g.save(); g.globalCompositeOperation = "lighter"; for (let i = 0; i < n; i++) { const u = (seeded(i) + k * (1 + ms / 600)) % 1, an = seeded(i + 50) * 6.28 + u * 2.6, d = (big ? 92 : 58) * (0.5 + seeded(i + 90) * 0.5) * (1 - u); glow(g, p.x + cos(an) * d, p.y + sin(an) * d * 0.8, 6 + 5 * seeded(i + 20), rgb, sin(PI * u) * on); } glow(g, p.x, p.y, (big ? 46 : 28) * (0.3 + 0.7 * k), rgb, (army ? 0.25 : 0.8) * on); g.restore(); });
+      if (army) void warmFilm();
       else if (s.form?.f === "thu") spirits.slice(0, 8).forEach((b, i, all) => this.spirit(b, from, to, i, all.length, rgb, s.form!.s ?? 2, 0, ms, null)); // thú ảnh hiện dần sau lưng
       return;
     }
@@ -290,9 +306,13 @@ class Stage {
   private drawSelf(g: CanvasRenderingContext2D, m: Self, t: number, show: number) {
     const go = 100 + m.wave * SELVES.gap, u = clamp((t - go) / SELVES.run), v = clamp((t - go - SELVES.run) / SELVES.out), a = show * (1 - clamp((v - 0.2) / 0.8)); if (a <= 0) return;
     const e = u * u * (2 - u), p = v > 0 ? { x: m.hit.x + (m.past.x - m.hit.x) * v * (2 - v), y: m.hit.y + (m.past.y - m.hit.y) * v * (2 - v) } : { x: m.a.x + (m.hit.x - m.a.x) * e, y: m.a.y + (m.hit.y - m.a.y) * e };
-    const beat = t / 620 + m.i * 0.37 + 40, n = Math.floor(beat), k = beat - n, sway = sin(PI * k) ** 2, next = clamp((k - 0.78) / 0.22); // nhoài tới rồi thu về; lúc thu về thì thế này mờ sang thế kia
+    // đứng chờ thì dang tay lơ lửng; tới lượt thì chuyển thế lao quyền, thân chúi theo hướng bay
+    const fly = clamp(u / 0.18), bob = CALM ? 0 : sin(t / 330 + m.i) * 3, dive = atan2(m.hit.y - m.a.y, Math.abs(m.hit.x - m.a.x)) * 0.6;
     glow(g, p.x, p.y, 30, "255, 214, 110", 0.35 * a);
-    for (const [j, w] of [[n, 1 - next], [n + 1, next]] as const) { const s = w > 0 && sprite(fightArt(SELF_POSE[j % SELF_POSE.length]), "#ffd77a"); if (!s) continue; g.save(); g.globalAlpha = a * w; g.translate(p.x + m.face * sway * 9, p.y + 5); g.scale(m.face, 1); g.rotate(0.07 * sway + 0.12 * u * (1 - v)); stamp(g, s, image(fightArt(SELF_POSE[j % SELF_POSE.length])).naturalHeight * PX); g.restore(); }
+    for (const [pose, w] of [["ban-the", 1 - fly], ["lao-quyen", fly]] as const) {
+      const f = w > 0 && filmSprite(pose, "#ffd77a"); if (!f) continue; const rush = pose === "lao-quyen";
+      for (let j = rush && u < 1 ? 2 : 0; j >= 0; j--) { g.save(); g.globalAlpha = a * w * (j ? 0.2 : 1); g.translate(p.x - m.face * cos(dive) * j * 24 * u, p.y - HOVER - (rush ? 0 : bob) - sin(dive) * j * 24 * u); g.scale(m.face, 1); if (rush) g.rotate(dive); stamp(g, f.s, f.tall); g.restore(); } // hai bóng mờ kéo theo sau
+    }
   }
 
   // ── Vẽ ──
@@ -337,18 +357,21 @@ class Stage {
   }
   private dark = 0; private finger = 0; // tới lúc nào thì còn giữ thế chỉ kiếm (chiêu búng tay)
   private drawActor(g: CanvasRenderingContext2D, a: Actor, now: number) {
-    const u = a.u, k = clamp((now - a.t0) / a.ms), far = hypot(a.to.x - a.from.x, a.to.y - a.from.y), hop = sin(PI * k) * min(26, far * 0.13), show = (u.ghost ? 0.42 : u.faded ? 0.5 : 1) * (u.hero ? 1 : 1 - a.fall); if (show <= 0.01) return;
+    const u = a.u, k = clamp((now - a.t0) / a.ms), far = hypot(a.to.x - a.from.x, a.to.y - a.from.y), hop = sin(PI * k) * min(26, far * 0.13) + riseOf(a.up) + (CALM ? 0 : sin(now / 330) * 3 * a.up), show = (u.ghost ? 0.42 : u.faded ? 0.5 : 1) * (u.hero ? 1 : 1 - a.fall); if (show <= 0.01) return;
     const { x, y } = a.at; g.save(); g.globalAlpha = show * (u.ghost ? 0.6 : 0.85);
     g.fillStyle = u.point ? "rgba(255, 212, 94, .8)" : u.foe ? "rgba(196, 40, 28, .5)" : "rgba(47, 125, 116, .62)"; g.beginPath(); g.ellipse(x, y + 2, 21, 21 * SQUASH * 0.75, 0, 0, 7); g.fill(); g.globalAlpha = show; g.translate(x, y - hop);
     if (u.hero) {
-      const pose = u.hero.pose, since = now - a.beatAt, art = fightArt(this.poseOf(a)), line = "#fff4dc", s = sprite(art, line), tall = image(art).naturalHeight * PX, b = STRIKES.has(pose) && !CALM ? sin(PI * clamp(since / STRIKE_MS)) : 0;
-      if (s) {
+      const pose = u.hero.pose, since = now - a.beatAt, line = "#fff4dc", film = pose === "vannga" ? filmSprite("ban-the", line) : null, src = film?.src ?? fightArt(this.poseOf(a)), made = film?.s ?? sprite(src, line), b = STRIKES.has(pose) && !CALM ? sin(PI * clamp(since / STRIKE_MS)) : 0;
+      if (made && a.look?.src !== src) { a.was = a.look; a.look = { s: made, src, tall: film?.tall ?? image(src).naturalHeight * PX }; a.turnAt = now; }
+      if (a.look) { // tranh thế mới chưa tải xong thì còn giữ thế cũ, không biến mất
+        const { s, src: art, tall } = a.look, turn = clamp((now - a.turnAt) / TURN_MS);
         if (pose === "luot" && k < 1) for (let j = 3; j > 0; j--) { g.save(); g.globalAlpha = 0.16 * show; g.translate(-cos(a.ang) * j * 22, 5 - sin(a.ang) * j * 22); g.scale(a.face, 1); stamp(g, s, tall); g.restore(); }
         if (!u.ghost && pose !== "guc") { g.save(); g.translate(0, 5 + hop); this.shadeOf(g, s, art, tall, a.at, a.face, show, this.dark, false); g.restore(); }
         g.translate(cos(a.ang) * LUNGE * b, 5 + sin(a.ang) * LUNGE * b); g.scale(a.face, 1);
         if (pose === "guc") g.rotate(-1.25 * out3(since / 700)); else if (pose === "trung") g.rotate(-0.16 * (1 - clamp(since / 420))); else if (pose === "chay" && k < 1) g.rotate(0.06 + 0.05 * sin(k * PI * 4)); else g.rotate(0.08 * b);
         if (!CALM && !u.ghost && pose !== "guc") g.scale(1, 1 + sin(now / 520) * 0.01); // thở
-        stamp(g, s, tall); if (!u.ghost) this.shadeOf(g, s, art, tall, { x: a.at.x, y: a.at.y }, 1, show, this.dark, true);
+        if (a.was && turn < 1) { g.globalAlpha = show * min(1, 2 - turn * 2); stamp(g, a.was.s, a.was.tall); g.globalAlpha = show * min(1, turn * 2); } // tranh mới đặc dần rồi tranh cũ mới tan, người không bị trong suốt giữa chừng
+        stamp(g, s, tall); g.globalAlpha = show; if (!u.ghost) this.shadeOf(g, s, art, tall, { x: a.at.x, y: a.at.y }, 1, show, this.dark, true);
       }
     } else {
       const size = this.beastSize(a), hit = (now - a.hitAt) / HURT_MS, sore = hit >= 0 && hit < 1 ? 1 - hit : 0, line = u.foe && !u.ghost ? (u.point ? "#ffd45e" : "#fff4dc") : "rgba(255, 244, 220, .55)", s = u.src ? sprite(u.src, line, sore > 0.25 ? "#e0402c" : undefined) : null;
@@ -364,7 +387,7 @@ class Stage {
    
     const s = this.canvas.width / F.w, mix = 1 - Math.exp(-dt * 11), land = this.paintLand(); let moving = now < this.busyUntil;
     const ripe = this.due.filter((d) => d.at <= now); if (ripe.length) { this.due = this.due.filter((d) => d.at > now); for (const d of ripe) d.run(); } // việc đang chạy có thể hẹn thêm việc mới
-    for (const a of this.actors.values()) { const k = clamp((now - a.t0) / a.ms), e = 1 - (1 - k) ** 2; a.at.x = a.from.x + (a.to.x - a.from.x) * e; a.at.y = a.from.y + (a.to.y - a.from.y) * e; const sore = now < a.hitAt + HURT_MS; if (!(a.u.dead && now < a.hitAt)) a.fall = clamp(a.fall + (a.u.dead ? dt * 2 : -dt * 4)); if (k < 1 || sore || (a.fall > 0 && a.fall < 1)) moving = true; }
+    for (const a of this.actors.values()) { const k = clamp((now - a.t0) / a.ms), e = 1 - (1 - k) ** 2; a.at.x = a.from.x + (a.to.x - a.from.x) * e; a.at.y = a.from.y + (a.to.y - a.from.y) * e; a.up = clamp(a.up + (a.u.hero?.pose === "vannga" ? dt / RISE.ms : -dt / RISE.down) * 1000); const sore = now < a.hitAt + HURT_MS; if (!(a.u.dead && now < a.hitAt)) a.fall = clamp(a.fall + (a.u.dead ? dt * 2 : -dt * 4)); if (k < 1 || sore || (a.fall > 0 && a.fall < 1)) moving = true; }
     const me = this.actors.get("me"), hero = me?.at ?? { x: 0, y: 0 }, sh = this.fx.shake(); this.fx.tick(dt, hero);
     g.setTransform(s, 0, 0, s, 0, 0); g.globalAlpha = 1; g.drawImage(land, 0, 0, F.w, F.h);
     // máy quay: nhích lại gần đích rồi lùi ra, rung theo đòn
