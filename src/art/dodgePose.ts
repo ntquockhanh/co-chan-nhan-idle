@@ -3,7 +3,7 @@
  * Tư thế là game tự đặt (nguyên tác không tả từng thế tay). Chỉ để nhìn, không đụng luật trận.
  */
 import type { DodgeSession } from "../combat/dodge";
-import { FIGHT_BACK, FIGHT_TIP, type FightPose } from "../data/fightArt";
+import { FIGHT_BACK, fightTip, type FightPose } from "../data/fightArt";
 import { lookOf, type Look } from "./dodgeFx";
 
 export const HERO_H = 80;             // chiều cao khung dáng chuẩn trên sân
@@ -43,6 +43,6 @@ export function stanceOf(w: DodgeSession["w"], won: boolean, bodyY = w.aim.y - 3
   const beat = act ? Math.sin(Math.PI * Math.min(1, k * 1.5)) : 0; // nhún: bước tới theo hướng đòn rồi thu về
   const push = act && AIMED.has(pose) ? LUNGE * beat : 0, hop = pose === "nhay" ? 20 * beat : pose === "moc" ? 10 * beat : 0;
   const x = h.x + Math.cos(ang) * push, y = h.y + SOLE + Math.sin(ang) * push - hop;
-  const [tx, ty] = FIGHT_TIP[back ?? pose] ?? [90, 280], c = Math.cos(lean), s = Math.sin(lean), px = tx * PX, py = HIP - ty * PX;
+  const [tx, ty] = fightTip(back ?? pose), c = Math.cos(lean), s = Math.sin(lean), px = tx * PX, py = HIP - ty * PX;
   return { to: { x: f.x, y: bodyY }, pose: back ?? pose, face, lean, x, y, ang, k, tip: { x: x + face * (px * c - py * s), y: y - HIP + px * s + py * c } };
 }
