@@ -15,7 +15,7 @@ import { GATHER_LOOT, LOOT_BY_ID } from "../data/exploreLoot";
 import { MATERIALS } from "../data/materials";
 import { EXPLORE_EVENTS } from "../data/exploreEvents";
 import { exploreTurn, pickEnemy } from "../game/explore";
-import { loadSave } from "../game/save";
+import { loadSave, writeRaw } from "../game/save";
 import { useFx } from "../game/fxLevel";
 import { CARAVAN_PREVIEW_MS, debugCaravan, debugFreeGu, debugMapFps, debugNight, debugNoFog, debugOpenAll, debugPixiCrowd, debugSkipAwaken, debugSpeed, debugTideShow, setDebugFreeGu } from "./debugState";
 import { ROUTE_AREAS, SITE_REGION, ZONE_BY_ID, areaKeyOf, zonesOf } from "../data/exploreZones";
@@ -121,7 +121,7 @@ export default function DebugPanel() {
     try {
       const data = JSON.parse(saveText);
       if (data?.version !== 1 || !data.character || !data.progress) throw new Error();
-      localStorage.setItem("ccn-save-v1", JSON.stringify({ ...data, lastSaved: Date.now() }));
+      writeRaw(JSON.stringify({ ...data, lastSaved: Date.now() }));
       game.set({ character: data.character, progress: loadSave()!.progress, offline: null });
       flash("Đã nạp bản lưu");
     } catch {

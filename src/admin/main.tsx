@@ -4,7 +4,7 @@ import { createRoot } from "react-dom/client";
 import { STAGES, MAX_MORTAL_RANK, rankLabel } from "../data/realms";
 import { GU_GAME, ITEMS } from "../data/guGame";
 import { emailOf, loginError, passError } from "../game/account";
-import { MAT_NAMES, giftLines, type AdminGift } from "../game/adminGift";
+import { APT_MAX, APT_MIN, MAT_NAMES, giftLines, gradeOf, type AdminGift } from "../game/adminGift";
 import { call, db, type LogRow, type News, type Player, type SentGift } from "./api";
 import "./admin.css";
 
@@ -61,13 +61,14 @@ const GU_MAX = 10; // số Cổ tối đa trong một thư (tự đặt)
 function GiftForm({ p, onSent }: { p: Player; onSent: () => void }) {
   const [stones, setStones] = useState(""), [pick, setPick] = useState(""), [qty, setQty] = useState("1");
   const [rows, setRows] = useState<{ label: string; bag: Bag; id: string; n: number }[]>([]);
-  const [rank, setRank] = useState(0), [stage, setStage] = useState(0), [note, setNote] = useState(""), [ask, setAsk] = useState(false);
+  const [rank, setRank] = useState(0), [stage, setStage] = useState(0), [apt, setApt] = useState(""), [note, setNote] = useState(""), [ask, setAsk] = useState(false);
   const job = useJob(), good = GOODS.find((g) => g.label === pick), n = Math.trunc(Number(qty));
+  const a = Math.trunc(Number(apt)), aptOk = !apt || (a >= APT_MIN && a <= APT_MAX);
   const bagOf = (b: Bag) => { const r = rows.filter((x) => x.bag === b); return r.length ? Object.fromEntries(r.map((x) => [x.id, x.n])) : undefined; };
   const gift: AdminGift = {
     stones: Math.trunc(Number(stones)) || undefined, items: bagOf("items"), materials: bagOf("materials"),
     gu: rows.some((r) => r.bag === "gu") ? rows.filter((r) => r.bag === "gu").flatMap((r) => Array<string>(r.n).fill(r.id)) : undefined,
-    ...(rank ? { rank, stage } : {}),
+    ...(rank ? { rank, stage } : {}), ...(apt && aptOk ? { aptitude: a } : {}),
   };
   const lines = giftLines(gift), edit = () => setAsk(false);
   const add = () => {
@@ -77,7 +78,7 @@ function GiftForm({ p, onSent }: { p: Player; onSent: () => void }) {
   };
   const send = () => void job.run(async () => {
     await call("admin_send_gift", { target: p.id, gift, note: note.trim() });
-    setStones(""); setRows([]); setRank(0); setStage(0); setNote(""); setAsk(false); onSent();
+    setStones(""); setRows([]); setRank(0); setStage(0); setApt(""); setNote(""); setAsk(false); onSent();
     return "Đã gửi. Người chơi nhận trong vài phút nếu đang chơi, không thì lần mở game tới.";
   });
   return (
@@ -96,9 +97,11 @@ function GiftForm({ p, onSent }: { p: Player; onSent: () => void }) {
         <label className="grow">Đặt cảnh giới<select value={rank} onChange={(e) => { setRank(Number(e.target.value)); edit(); }}><option value={0}>Giữ nguyên</option>{Array.from({ length: MAX_MORTAL_RANK }, (_, i) => <option key={i} value={i + 1}>Chuyển {i + 1}</option>)}</select></label>
         <label className="grow">Tiểu cảnh<select value={stage} disabled={!rank} onChange={(e) => { setStage(Number(e.target.value)); edit(); }}>{STAGES.map((s, i) => <option key={s} value={i}>{s}</option>)}</select></label>
       </div>
+      <label>Đổi tư chất (%), từ {APT_MIN} đến {APT_MAX}<input type="number" inputMode="numeric" min={APT_MIN} max={APT_MAX} value={apt} placeholder="Giữ nguyên" onChange={(e) => { setApt(e.target.value); edit(); }} /></label>
+      {apt && <p className={aptOk ? "dim" : "bad"}>{aptOk ? `${gradeOf(a).name} đẳng` : `Tư chất phải từ ${APT_MIN} đến ${APT_MAX}.`}</p>}
       <label>Lời nhắn cho người chơi<input value={note} maxLength={200} placeholder="Ví dụ: Đền bù lỗi ngày 27/12" onChange={(e) => { setNote(e.target.value); edit(); }} /></label>
       {job.note}
-      {!ask ? <button type="button" className="main" disabled={!lines.length || job.busy} onClick={() => setAsk(true)}>Xem lại trước khi gửi</button> : (
+      {!ask ? <button type="button" className="main" disabled={!lines.length || !aptOk || job.busy} onClick={() => setAsk(true)}>Xem lại trước khi gửi</button> : (
         <div className="confirm">
           <p>Gửi cho <b>{full(p)}</b> ({p.login}):</p>
           <ul>{lines.map((l) => <li key={l}>{l}</li>)}</ul>

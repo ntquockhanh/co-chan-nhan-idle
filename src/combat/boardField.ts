@@ -1,5 +1,5 @@
 /**
- * Bàn cờ lục giác của trận bàn cờ, một sân liền 18×9, hai bên đi khắp sân (người chơi chốt 2026-12-23): ô, tầm nhìn, đường đi và cách giải 10 nhịp.
+ * Bàn cờ lục giác của trận bàn cờ, một sân liền 18×9, hai bên đi khắp sân (người chơi chốt 2026-12-23): ô, tầm nhìn, đường đi và cách giải một lượt.
  * Hàm thuần, dữ liệu vào ra đều chép được thành JSON. Chỉ biết vị trí và nhịp; sát thương, chân nguyên do `hooks` lo (combat/board.ts),
  * nhờ vậy cùng một hàm vừa giải trận thật, vừa vẽ bóng mờ xem trước, vừa cho bot thử kế hoạch.
  */
@@ -7,7 +7,7 @@ import { SHAPES, type Shape } from "../data/guShape";
 import type { Terrain } from "../data/hexTerrain";
 
 export const SIZE = 9, COLS = SIZE * 2, CELLS = COLS * SIZE; // SIZE hàng, COLS cột
-export const BEATS = 10;                 // số nhịp một lượt (người chơi chốt)
+export const BEATS = 5;                  // số nhịp một lượt (người chơi chốt 2026-12-27, trước là 10)
 // ── Con số game tự đặt, chờ chốt ──
 export const SPEED_GAP = 5;              // nhanh hơn địch từng này thì một nhịp đi được 2 ô
 export const SWAMP_COST = 2;             // vào ô đầm tốn gấp chừng này nhịp

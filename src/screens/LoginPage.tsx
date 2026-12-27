@@ -2,8 +2,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { LOGIN_MAX, PASS_MIN, loginError, loginOf, passError } from "../game/account";
-import { PUSH_MIN, login, loginWith, register, type Provider } from "../game/cloud";
-import { HelpTip } from "./main/Help";
+import { login, loginWith, register, type Provider } from "../game/cloud";
 import StepScreen from "./StepScreen";
 
 /** Google không cho đăng nhập trong trình duyệt nhúng của các ứng dụng này */
@@ -41,7 +40,6 @@ export default function LoginPage({ onClose }: { onClose: () => void }) {
         <header className="screen-head">
           <button type="button" className="btn-link" onClick={fresh ? back : onClose}>‹ Quay lại</button>
           <h2>{fresh ? "Đăng ký" : "Đăng nhập"}</h2>
-          <span className="acc-help"><HelpTip id="luu-may-chu" vars={{ phut: PUSH_MIN }} /></span>
         </header>
         <div className="step-body">
           <form className="card acc-form" onSubmit={(e) => void submit(e)} noValidate>
@@ -70,7 +68,6 @@ export default function LoginPage({ onClose }: { onClose: () => void }) {
               </div>
               {IN_APP && <p className="small">Google không cho đăng nhập trong ứng dụng này. Hãy mở game bằng Chrome hoặc Safari.</p>}
             </>}
-            <p className="small"><a href={`${import.meta.env.BASE_URL}rieng-tu.html`} target="_blank" rel="noreferrer">Game lưu những gì?</a></p>
           </form>
         </div>
       </StepScreen>

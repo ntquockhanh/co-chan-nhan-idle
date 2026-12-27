@@ -1,3 +1,4 @@
+import { DEV_SKIP } from "./devSkip";
 import { newLairState } from "./lair";
 import { newKvState } from "./khuyenVuong";
 import { newTvState } from "./tinVuong";
@@ -24,7 +25,7 @@ import { MOVED_SITES, SITE_AREA, SITE_AT, areaKeyOf, defaultZoneId } from "../da
 import { GU_GAME, OLD_SAVE_STRENGTH, PERMA_STRENGTH } from "../data/guGame";
 import type { RegionId } from "../data/regions";
 
-const KEY = "ccn-save-v1";
+const KEY = DEV_SKIP ? "ccn-save-v1-dev" : "ccn-save-v1"; // ván riêng khi chạy thử không đăng nhập
 /** Bản sao save bị bỏ khi reset, để còn cứu được nếu cần */
 const OLD_KEY = "ccn-save-v1-truoc-reset";
 /** Đợt chơi: tăng số này là mọi người chơi phải tạo lại nhân vật (người chơi chốt reset 2026-12-22) */

@@ -5,6 +5,7 @@ import { essenceCapacity } from "../src/data/realms";
 import { areaOf, herdCells, packCells, BEATS, CELLS, COLS, NEXT, SIZE, clearShot, hexDist, frameAt, isEdge, pathTo, runBeats, toward, walkable, type Act, type Field, type FoePlan } from "../src/combat/boardField";
 import { FOE_AT, HERO_AT, TURN_LIMIT, advice, autoPlan, boardTerrain, createBoard } from "../src/combat/board";
 import { ENEMIES } from "../src/combat/battle";
+import { attacksOf } from "../src/combat/dodge";
 import { GU_GAME } from "../src/data/guGame";
 import { guRange } from "../src/data/guRange";
 import { GU_SHAPES, MOVE_SHAPES, guShape, moveShape } from "../src/data/guShape";
@@ -47,23 +48,24 @@ ok(has(runBeats(field({ foe: { cell: at(4, 1) } }), [shot(at(4, 1))], null), "ac
 ok(runBeats(field({ hero: { rate: 2 } }), [{ k: "di", path: [at(4, 7), at(4, 8)] }], null).events.filter((e) => e.type === "step" && e.beat === 1).length === 2, "nhanh hơn hẳn thì một nhịp đi hai ô");
 
 // ── ngắt chiêu, sát chiêu nối lượt, bỏ chạy, ẩn thân ──
-ok(has(runBeats(field(), [{ k: "ho", ref: null }, { k: "ho", ref: null }, { k: "ho", ref: null }, { k: "ho", ref: null }, shot(at(4, 5), { beats: 2, breaks: true })], bite(8, 4, 2, "nang")), "cut", (e) => e.who === "foe"), "khống chế trúng lúc thú dồn đòn nặng thì ngắt được");
-ok(!has(runBeats(field(), [{ k: "ho", ref: null }, { k: "ho", ref: null }, { k: "ho", ref: null }, { k: "ho", ref: null }, shot(at(4, 5), { beats: 2, breaks: true })], bite(8, 4, 2, "nang")), "strike"), "bị ngắt thì đòn nặng không ra");
+ok(has(runBeats(field(), [{ k: "ho", ref: null }, { k: "ho", ref: null }, shot(at(4, 5), { beats: 2, breaks: true })], bite(5, 4, 2, "nang")), "cut", (e) => e.who === "foe"), "khống chế trúng lúc thú dồn đòn nặng thì ngắt được");
+ok(!has(runBeats(field(), [{ k: "ho", ref: null }, { k: "ho", ref: null }, shot(at(4, 5), { beats: 2, breaks: true })], bite(5, 4, 2, "nang")), "strike"), "bị ngắt thì đòn nặng không ra");
 { let broke = 0; const cast = shot(at(4, 5), { kind: "move", beats: 8 }); runBeats(field(), [cast], bite(), { strike: () => ({ cut: true }), broken: () => { broke++; } }); ok(broke === 1, "đang vận sát chiêu mà choáng thì đứt chiêu"); }
-{ const cast = shot(at(4, 5), { kind: "move", beats: 6 }), r1 = runBeats(field(), [{ k: "di", path: [at(4, 7), at(4, 8), at(4, 7), at(4, 6), at(3, 6), at(4, 6)] }, cast], null); ok(r1.field.carry?.left === 2 && has(runBeats(r1.field, [], null), "act", (e) => e.beat === 2), "sát chiêu vận dở thì nối sang lượt sau"); }
+{ const cast = shot(at(4, 5), { kind: "move", beats: 6 }), r1 = runBeats(field(), [{ k: "di", path: [at(4, 7)] }, cast], null); ok(r1.field.carry?.left === 2 && has(runBeats(r1.field, [], null), "act", (e) => e.beat === 2), "sát chiêu vận dở thì nối sang lượt sau"); }
 ok(runBeats(field({ hero: { cell: at(4, 8) }, foe: { cell: at(4, 0) } }), [{ k: "thoat" }], bite()).escaped && !runBeats(field(), [{ k: "thoat" }], null).escaped, "chỉ rời trận được ở ô mép");
-{ const f = field({ foe: { cell: at(4, 2) } }), seen = runBeats(f, [{ k: "di", path: [at(5, 6), at(6, 6), at(7, 6)] }], bite(10)), hid = runBeats(f, [{ k: "an", ref: "x" }, { k: "di", path: [at(5, 6), at(6, 6), at(7, 6), at(8, 6)] }], bite(10));
+{ const f = field({ foe: { cell: at(4, 2) } }), seen = runBeats(f, [{ k: "di", path: [at(5, 6), at(6, 6), at(7, 6)] }], bite()), hid = runBeats(f, [{ k: "an", ref: "x" }, { k: "di", path: [at(5, 6), at(6, 6), at(7, 6), at(8, 6)] }], bite());
   ok(has(seen, "strike", (e) => e.hit) && !has(hid, "strike", (e) => e.hit), "ẩn thân thì thú đuổi tới chỗ thấy sau cùng"); }
 { const f = field(), before = JSON.stringify(f), acts = [...away], a0 = JSON.stringify(acts); runBeats(f, acts, bite()); ok(JSON.stringify(f) === before && JSON.stringify(acts) === a0, "không sửa dữ liệu đầu vào"); }
 
 // ── phiên trận thật ──
 { // mẹo không được chỉ bảo đánh thêm khi đòn sắp trúng
-  const p: any = { ...newProgress({ name: "x", gender: "nam", regionId: "nam-cuong", factionId: "co-nguyet", aptitude: { percent: 50 } } as any) }; p.body = { hp: 80, str: 10, def: 1, speed: 6 }; p.hp = 80; let seen = 0, bad = 0;
-  for (let i = 0; i < 60; i++) { const b = createBoard({ name: "x", gender: "nam", regionId: "nam-cuong", factionId: "co-nguyet", aptitude: { percent: 50 } } as any, p, ENEMIES.find((e) => e.id === "cho-hoang")!, "dat", rng(i)); for (let t = 0; t < 4 && !b.done(); t++) { const f = b.field(), way = toward(f.terrain, f.hero.cell, f.foe.cell, 1), fist = b.options().at(-1)!.act, plan: Act[] = way.length ? [{ k: "di", path: way.slice(0, 6) }] : [fist]; if (b.planWhy(plan)) break; const blow = b.preview(plan).events.some((e) => e.type === "strike" && e.hit && e.target < 0), tip = advice(b, plan).text; if (blow && tip.includes("đánh thêm")) { seen++; if (!tip.includes("trúng đòn")) bad++; } b.resolve(plan); } }
+  const p: any = { ...newProgress({ name: "x", gender: "nam", regionId: "nam-cuong", factionId: "co-nguyet", aptitude: { percent: 50 } } as any) }; p.body = { hp: 80, str: 10, def: 1, speed: 6 }; p.hp = 80; { const g = Object.values(GU_GAME).filter((x) => x.combat?.ctrl?.slow).sort((a, b) => a.rank - b.rank)[0]; p.rank = g.rank; p.chanNguyen = 600; p.gu = [{ ...newGu(g.id, "mua", g.rank), refined: true, will: 0 }]; } let seen = 0, bad = 0;
+  for (let i = 0; i < 60; i++) { const b = createBoard({ name: "x", gender: "nam", regionId: "nam-cuong", factionId: "co-nguyet", aptitude: { percent: 50 } } as any, p, ENEMIES.find((e) => e.id === "cho-hoang")!, "dat", rng(i)); for (let t = 0; t < 4 && !b.done(); t++) { const f = b.field(), way = toward(f.terrain, f.hero.cell, f.foe.cell, 1), fist = b.options().at(-1)!.act, plan: Act[] = way.length ? [{ k: "di", path: way.slice(0, BEATS) }] : [fist]; if (b.planWhy(plan)) break; const blow = b.preview(plan).events.some((e) => e.type === "strike" && e.hit && e.target < 0), tip = advice(b, plan).text; if (blow && tip.includes("đánh thêm")) { seen++; if (!tip.includes("trúng đòn")) bad++; } b.resolve(plan); } }
   ok(seen > 0 && !bad, `mẹo nhắc đòn sắp trúng trước khi bảo đánh thêm (${seen} lần)`);
 }
 /** Đi tới cách thú đang đứng ba ô: Nguyệt Quang Cổ vừa tầm, còn dư nhịp để đánh */
-const walkUp = (b: any) => toward(b.field().terrain, HERO_AT, FOE_AT, 3);
+/** Đi vài lượt tới khi thú vào tầm 3 (sân rộng hơn một lượt đi) */
+const walkUp = (b: any) => { for (let k = 0; k < 6 && !b.done(); k++) { const f = b.field(), path = toward(f.terrain, f.hero.cell, f.foe.cell, 3); while (path.length && b.planWhy([{ k: "di", path }])) path.pop(); if (!path.length) return; b.resolve([{ k: "di", path }]); } };
 const c: any = { name: "T", gender: "nam", regionId: "nam-cuong", factionId: "co-nguyet", aptitude: { percent: 60 }, createdAt: 0 };
 const mk = (ids: string[], o: any = {}) => { const p: any = { ...newProgress(c), rank: 1, chanNguyen: 600, body: { hp: 80, str: 10, def: 1, speed: 6 }, ...o }; p.hp = 80; p.gu = ids.map((id) => ({ ...newGu(id, "mua", 1), refined: true, will: 0 })); return p; };
 const boar = ENEMIES.find((e) => e.id === "heo-rung")!, kit = ["moonlight-gu", "bear-strength-gu", "jade-skin-gu", "clear-wind-wheel-gu"];
@@ -72,17 +74,17 @@ const boar = ENEMIES.find((e) => e.id === "heo-rung")!, kit = ["moonlight-gu", "
 { const b = createBoard(c, mk(kit), boar, "dat", rng(4)), ho = b.tools().ho!; b.resolve([{ k: "ho", ref: ho.uid }]); const e0 = b.s.view().essence; b.resolve([]); const used = e0 - b.s.view().essence; ok(Math.abs(used - b.s.view().cap * 0.01 * BEATS) < 1, "Cổ phòng ngự đang bật hút chân nguyên mỗi nhịp"); }
 { const b = createBoard(c, mk(kit, { chanNguyen: 20 }), boar, "dat", rng(4)), ho = b.tools().ho!; b.resolve([{ k: "ho", ref: ho.uid }]); ok(b.field().guard === null && b.s.view().essence >= 0, "cạn chân nguyên thì Cổ phòng ngự tắt"); }
 { const b = createBoard(c, mk(["moonlight-gu"], { chanNguyen: 0 }), boar, "dat", rng(4)), o = b.options(); ok(!o[0].ok && o.at(-1)!.ok && b.planWhy([o[0].act]) !== null, "hết chân nguyên chỉ còn quyền cước"); }
-{ const b = createBoard(c, mk(["moonlight-gu"]), boar, "dat", rng(4)), a = b.options()[0].act; ok(b.planWhy([a, a]) !== null && b.planWhy([a]) === null && b.planWhy([{ k: "di", path: Array(11).fill(0) }]) === "Hết nhịp", "mỗi Cổ một lần mỗi lượt, không quá 10 nhịp"); }
-{ const king = beastStats(boar, true), scout = Object.values(GU_GAME).find((g) => g.util?.scout)!.id; const see = (ids: string[]) => { for (let i = 0; i < 60; i++) { const b = createBoard(c, mk(ids), king, "dat", rng(i)); if (b.shown().plan?.intent === "thuong") return b.shown(); } }; ok(see([])!.hidden === 1 && see([scout])!.hidden === 0, "thú vương giấu đòn sau, có Cổ trinh sát thì thấy hết"); }
+{ const b = createBoard(c, mk(["moonlight-gu"]), boar, "dat", rng(4)), a = b.options()[0].act; ok(b.planWhy([a, a]) !== null && b.planWhy([a]) === null && b.planWhy([{ k: "di", path: Array(11).fill(0) }]) === "Hết nhịp", "mỗi Cổ một lần mỗi lượt, không quá số nhịp của lượt"); }
+{ const king = beastStats(ENEMIES.find((e) => !e.human && ["phun", "vong"].includes(attacksOf(e.id)[0]))!, true), scout = Object.values(GU_GAME).find((g) => g.util?.scout)!.id; const see = (ids: string[]) => { for (let i = 0; i < 60; i++) { const b = createBoard(c, mk(ids), king, "dat", rng(i)); if (b.shown().plan?.intent === "thuong") return b.shown(); } }; ok(see([])!.hidden === 1 && see([scout])!.hidden === 0, "thú vương giấu đòn sau, có Cổ trinh sát thì thấy hết"); }
 { const b = createBoard(c, mk(["moonlight-gu"]), { ...boar, hp: 1e7, atk: 0 }, "dat", rng(4)); while (!b.done()) b.resolve([]); ok(b.turn() === TURN_LIMIT && b.result().outcome === "draw", "trận quá dài thì bất phân thắng bại"); }
 { const b = createBoard(c, mk([], { pets: [{ uid: "p1", enemyId: "da-lang", hp: 60, king: false }] }), { ...boar, hp: 1e6 }, "dat", rng(4)); let bites = 0; for (let i = 0; i < 4 && !b.done(); i++) bites += b.resolve([]).filter((e) => e.type === "bite").length; ok(bites > 0, "thú nô dịch tự áp sát và cắn"); }
 { const f = field({ foe: { cell: at(4, 4) }, pets: [{ cell: at(4, 5), bites: 0 }] }), r = runBeats(f, [{ k: "di", path: [at(4, 5), at(4, 4)] }, { k: "di", path: [at(4, 3)] }], null);
   ok(r.events.every((e) => e.type !== "step" || NEXT[e.from].includes(e.to)) && r.field.hero.cell === at(4, 6), "chặng đầu bị chặn thì chặng sau không nhảy cóc"); }
 { const f = field({ foe: { cell: at(4, 1) } }), r = runBeats(f, [{ k: "di", path: [at(4, 7), at(4, 8)] }], bite()), end = frameAt(f, r.events, BEATS), go = frameAt(f, r.events, 1);
   ok(end.hero === r.field.hero.cell && end.foe === r.field.foe.cell && go.hero === at(4, 7) && frameAt(f, r.events, 0).hero === at(4, 6), "cảnh theo nhịp khớp với kết quả giải"); }
-{ const b = createBoard(c, mk(["moonlight-gu"]), { ...boar, hp: 1e6 }, "dat", rng(4)), walk = walkUp(b), a = b.aimed([{ k: "di", path: walk }, b.options()[0].act]).at(-1)!;
+{ const b = createBoard(c, mk(["moonlight-gu"]), { ...boar, hp: 1e6 }, "dat", rng(4)); walkUp(b); const a = b.aimed([b.options()[0].act]).at(-1)!;
   ok(a.k === "danh" && a.cell != null, "đòn bắn xa chưa chọn ô thì nhắm theo bóng mờ");
-  const hp0 = b.s.view().enemy.hp, ev = b.resolve([{ k: "di", path: walk }, a]), last = ev.filter((e) => e.type === "hp").at(-1)!;
+  const hp0 = b.s.view().enemy.hp, ev = b.resolve([a]), last = ev.filter((e) => e.type === "hp").at(-1)!;
   ok(ev.filter((e) => e.type === "hp").length === BEATS && last.type === "hp" && last.foe < hp0, "diễn biến có khí huyết từng nhịp"); }
 { let out = false; for (let i = 0; i < 12 && !out; i++) { const b = createBoard(c, mk([]), { ...boar, hp: 1e6, atk: 0 }, "dat", rng(i)); for (let k = 0; k < 6 && !b.done(); k++) { const go = b.flee(); ok(b.planWhy(go) === null, "kế hoạch bỏ chạy luôn hợp lệ"); b.resolve(go); } out = b.done() && b.result().outcome === "retreat"; } ok(out, "bấm Bỏ chạy vài lượt thì ra khỏi trận"); }
 // ── mẹo, chờ ──
@@ -102,8 +104,8 @@ const boar = ENEMIES.find((e) => e.id === "heo-rung")!, kit = ["moonlight-gu", "
     wins += +(b.result().outcome === "win"); }
   ok(stuck === 0 && wins >= N * 0.7, `làm theo mẹo thì thắng heo rừng ${wins}/${N}, không kẹt (${stuck})`); }
 // ── số trên thẻ ──
-{ const near: number[] = []; for (let i = 0; i < 40; i++) { const b = createBoard(c, mk(["moonlight-gu"]), { ...boar, hp: 1e6 }, "thanh", rng(i)), walk = walkUp(b);
-    for (let k = 0; k < 4 && !b.done(); k++) { const o = b.options()[0], acts = b.aimed([...(k ? [] : [{ k: "di" as const, path: walk }]), o.act]), hp0 = b.s.view().enemy.hp; b.resolve(acts); const d = hp0 - b.s.view().enemy.hp; if (d > 0) near.push(d / o.hit); } }
+{ const near: number[] = []; for (let i = 0; i < 40; i++) { const b = createBoard(c, mk(["moonlight-gu"]), { ...boar, hp: 1e6 }, "thanh", rng(i)); walkUp(b);
+    for (let k = 0; k < 4 && !b.done(); k++) { const o = b.options()[0], acts = b.aimed([o.act]), hp0 = b.s.view().enemy.hp; b.resolve(acts); const d = hp0 - b.s.view().enemy.hp; if (d > 0) near.push(d / o.hit); } }
   const sorted = near.sort((x, y) => x - y), median = sorted[sorted.length >> 1]; ok(near.length > 50 && Math.abs(median - 1) < 0.12, `số trên thẻ khớp sát thương thật (${median.toFixed(2)})`); }
 // ── ô đi được, ô đứng đánh tới, sát thương dự kiến ──
 { const f = field({ hero: { cell: at(4, 4) }, foe: { cell: at(13, 4) } }), t = [...f.terrain]; t[at(5, 4)] = "dam"; t[at(3, 4)] = "vuc"; const n1 = walkable({ ...f, terrain: t }, at(4, 4), 1);
@@ -111,27 +113,27 @@ const boar = ENEMIES.find((e) => e.id === "heo-rung")!, kit = ["moonlight-gu", "
   ok(!walkable({ ...f, hero: { ...f.hero, slow: true } }, at(4, 4), 1).length && walkable({ ...f, hero: { ...f.hero, rate: 2 } }, at(4, 4), 1).length === 18 && walkable(f, at(4, 4), 9).some((n) => n % COLS >= SIZE) && !walkable(f, at(4, 4), 9).includes(f.foe.cell), "trói chân, nhanh hơn hẳn đều được tính; đi sang nửa kia được, không vào ô thú đứng"); }
 // ── chọn ô để tung chiêu ──
 { const calm = { ...boar, hp: 1e6, atk: 0 }; let bad = 0, hit = 0, tried = 0, walked = 0;
-  for (let i = 0; i < 24; i++) { const b = createBoard(c, mk(kit), calm, (["dat", "rung", "dam", "nui"] as const)[i % 4], rng(i));
-    for (const o of b.options().filter((x) => (x.act as any).range > 0)) for (const n of [FOE_AT, HERO_AT + 2, HERO_AT + COLS, 0, CELLS - 1]) {
+  for (let i = 0; i < 24; i++) { const b = createBoard(c, mk(kit), calm, (["dat", "rung", "dam", "nui"] as const)[i % 4], rng(i)); walkUp(b); const foe = b.field().foe.cell, me = b.field().hero.cell;
+    for (const o of b.options().filter((x) => (x.act as any).range > 0)) for (const n of [foe, me + 2, me + COLS, 0, CELLS - 1]) {
       const r = b.castAt([], o.act as any, n); if ("why" in r) { if (!r.why) bad++; continue; }
       const e: any = b.preview(r.acts).events.find((x) => x.type === "act" && x.act === r.act);
-      if (b.planWhy(r.acts) || r.acts.at(-1) !== r.act || !e || e.why || (n !== FOE_AT && e.cell !== n)) bad++;
+      if (b.planWhy(r.acts) || r.acts.at(-1) !== r.act || !e || e.why || (n !== foe && e.cell !== n)) bad++;
       if (r.acts.length > 1) walked++;
-      if (n === FOE_AT) { tried++; if (e?.hit) hit++; } } }
+      if (n === foe) { tried++; if (e?.hit) hit++; } } }
   ok(bad === 0 && walked > 20, `chọn ô nào cũng ra kế hoạch hợp lệ tới tầm, hoặc báo lý do (${bad}, tự đi ${walked})`); ok(tried > 20 && hit / tried > 0.95, `chạm thẳng vào thú thì trúng dù nó đang chạy (${hit}/${tried})`); }
 { const b = createBoard(c, mk(["moonlight-gu"]), boar, "thanh", rng(4)), a = b.options()[0].act as any, empty: any = b.castAt([], a, HERO_AT + 2), again: any = b.castAt(empty.acts, a, HERO_AT + 1, 0), far: any = b.castAt(empty.acts, a, FOE_AT + 3, 0);
   ok(empty.acts.length === 1 && empty.act.cell === HERO_AT + 2, "đánh vào ô trống được, không cần gần thú"); ok(again.acts.length === 1 && again.act.cell === HERO_AT + 1 && !!far.why, "nhắm lại thì đổi ô, ngoài tầm thì báo");
   ok("why" in b.castAt([], a, HERO_AT) && areaOf(b.field().terrain, HERO_AT, HERO_AT, 3, "no").size === 7, "chiêu có hướng không nhắm chỗ đang đứng, chiêu nổ thì nổ quanh mình được"); }
 { const f = field({ foe: { cell: at(4, 5) } }), miss = runBeats(f, [shot(at(5, 6), { range: 1, kind: "fist" })], null); ok(has(miss, "act", (e) => !e.hit && e.cell === at(5, 6)), "đòn kề cũng đánh đúng ô đã chọn"); }
-{ const full = createBoard(c, mk(kit), boar, "dat", rng(1)); ok(!full.reach(Array(10).fill({ k: "cho" })).length && full.forecast([]).deal === 0, "hết nhịp thì không ô nào sáng, chưa xếp chiêu thì không có sát thương dự kiến"); }
-{ let n = 0, sum = 0, real = 0, lied = 0, sure = 0; for (let i = 0; i < 80; i++) { const b = createBoard(c, mk(["moonlight-gu"]), { ...boar, hp: 1e6 }, "thanh", rng(i)), acts = b.aimed([{ k: "di", path: walkUp(b) }, b.options()[0].act]), d = b.forecast(acts), hp0 = b.s.view().enemy.hp; b.resolve(acts); if (d.deal) { n++; sum += d.deal; real += hp0 - b.s.view().enemy.hp; }
-    const w = createBoard(c, mk(["moonlight-gu"]), { ...boar, hp: 6 + (i % 12) }, "thanh", rng(i)), go = w.aimed([acts[0], w.options()[0].act]); if (w.forecast(go).sure) { sure++; w.resolve(go); if (!w.done()) lied++; } }
+{ const full = createBoard(c, mk(kit), boar, "dat", rng(1)); ok(!full.reach(Array(BEATS).fill({ k: "cho" })).length && full.forecast([]).deal === 0, "hết nhịp thì không ô nào sáng, chưa xếp chiêu thì không có sát thương dự kiến"); }
+{ let n = 0, sum = 0, real = 0, lied = 0, sure = 0; for (let i = 0; i < 80; i++) { const b = createBoard(c, mk(["moonlight-gu"]), { ...boar, hp: 1e6 }, "thanh", rng(i)); walkUp(b); if (b.done()) continue; const acts = b.aimed([b.options()[0].act]), d = b.forecast(acts), hp0 = b.s.view().enemy.hp; b.resolve(acts); if (d.deal) { n++; sum += d.deal; real += hp0 - b.s.view().enemy.hp; }
+    const w = createBoard(c, mk(["moonlight-gu"]), { ...boar, hp: 6 + (i % 12) }, "thanh", rng(i)); walkUp(w); if (w.done()) continue; const go = w.aimed([w.options()[0].act]); if (w.forecast(go).sure) { sure++; w.resolve(go); if (!w.done()) lied++; } }
   ok(n > 40 && Math.abs(real / sum - 1) < 0.15, `sát thương dự kiến khớp thật (${(real / sum).toFixed(2)})`); ok(sure > 5 && lied === 0, `báo đủ hạ thì hạ được (${sure} lần, sai ${lied}, mỗi đòn ${(sum / n).toFixed(1)})`); }
 { const p = mk(["moonlight-gu"]), b = createBoard(c, p, boar, "dat", rng(2)); ok(b.options().every((o) => o.fail === 0), "Cổ và quyền cước không có tỉ lệ hỏng"); }
 // ── đi khắp sân ──
 { const L = at(8, 4), Q = at(9, 4), f = field({ hero: { cell: L }, foe: { cell: at(13, 4) } });
   ok(runBeats(f, [{ k: "di", path: [Q, at(10, 4)] }], null).field.hero.cell === at(10, 4) && pathTo(f.terrain, L, (n) => n === Q)?.length === 1, "người chơi bước sang nửa kia được");
-  const r = runBeats(field({ hero: { cell: at(3, 4) }, foe: { cell: at(13, 4) } }), [], bite(10)); ok(has(r, "strike", (e) => e.hit) && r.field.foe.cell % COLS < SIZE, "thú đuổi sang tận nơi"); }
+  const r = runBeats(field({ hero: { cell: at(3, 4) }, foe: { cell: at(10, 4) } }), [], bite()); ok(has(r, "strike", (e) => e.hit) && r.field.foe.cell % COLS < SIZE, "thú đuổi sang tận nơi"); }
 { let bad = 0, crossed = 0; const three = groupEnemy(boar, boar, 3, boar.rank); for (let i = 0; i < 24; i++) { const b = createBoard(c, mk(kit, { pets: [{ uid: "p1", enemyId: "da-lang", hp: 60, king: false }] }), three, (["dat", "rung", "dam", "nui"] as const)[i % 4], rng(i));
     while (!b.done()) { const f = b.field(), acts = autoPlan(b, 20), ev = b.resolve(acts); for (let k = 0; k <= BEATS; k++) { const s = frameAt(f, ev, k), here = [s.hero, ...s.pets, ...herdCells(f.terrain, s.foe, s.herd, [s.hero, ...s.pets])].filter((n) => n >= 0); if (new Set(here).size !== here.length || here.some((n) => f.terrain[n] === "vuc")) bad++; if (s.foe % COLS < SIZE) crossed++; } } }
   ok(bad === 0 && crossed > 0, `đánh trọn trận với cả bầy: không ai đứng chung ô, không ai vào vực (${bad})`); }
@@ -161,14 +163,14 @@ const boar = ENEMIES.find((e) => e.id === "heo-rung")!, kit = ["moonlight-gu", "
   ok(same, "thử nhanh từng thẻ khớp với xem trước"); ok(fresh, "giải lượt xong thì danh sách thẻ được tính lại"); }
 { const all = Object.values(GU_GAME).filter((g) => g.combat).map((g) => g.id), herd = groupEnemy(boar, boar, 3, boar.rank); let long = 0, lost = 0;
   for (let i = 0; i < 4; i++) { const p = mk(all, { rank: 3, chanNguyen: 6000, body: { hp: 900, str: 60, def: 10, speed: 14 } }); p.hp = 500; const b = createBoard(c, p, herd, "dat", rng(i * 31 + 5)); while (!b.done()) b.resolve(autoPlan(b)); long = Math.max(long, b.turn()); if (b.result().outcome !== "win") lost++; }
-  ok(lost === 0 && long <= 12, `có đủ mọi Cổ thì Tự đánh không đứng ì (lâu nhất ${long} lượt, không thắng ${lost})`); }
+  ok(lost === 0 && long <= 20, `có đủ mọi Cổ thì Tự đánh không đứng ì (lâu nhất ${long} lượt, không thắng ${lost})`); }
 // ── DEV: dùng được mọi Cổ ──
 { const all = Object.values(GU_GAME).map((g) => g.id), locked = (rank: number) => { const p = mk(all, { rank }); p.chanNguyen = essenceCapacity(60, rank); return createBoard(c, p, boar, "dat", rng(1)).options().filter((o) => o.act.k === "danh" && o.act.kind === "gu" && !o.ok).length; };
   const before = [1, 2, 3, 4, 5].map(locked); debugFreeGu.set(true); const after = [1, 2, 3, 4, 5].map(locked); debugFreeGu.set(false);
   ok(before[0] > 100 && after.every((n) => n === 0), `bật công tắc DEV thì Cổ nào cũng dùng được (bị chặn ${before} → ${after})`); }
 // ── bầy ──
 { const three = { ...groupEnemy(boar, boar, 3, boar.rank), def: 0 }, big = { ...three, hp: 4e5, pack: { ...three.pack!, packHp: 3e5 } };
-  const near = (e: any, seed: number, gu = "moonlight-gu") => { for (let n = seed; ; n++) { const b = createBoard(c, mk([gu]), e, "thanh", rng(n)); b.resolve([{ k: "di", path: walkUp(b) }]); if (!b.done() && !b.missed().length) return b; } };
+  const near = (e: any, seed: number, gu = "moonlight-gu") => { for (let n = seed; ; n++) { const b = createBoard(c, mk([gu]), e, "thanh", rng(n)); walkUp(b); if (!b.done() && !b.missed().length) return b; } };
   const sum = (b: any) => b.field().herd.reduce((n: number, hp: number) => n + Math.max(0, hp), 0);
   { const b = near(big, 1); ok(b.field().herd!.length === 4 && sum(b) === 4e5 && b.s.view().enemy.hp === 4e5, "bầy 4 con: tổng khí huyết không đổi"); }
   { let same = true, only = true, many = 0; for (let n = 0; n < 40; n++) { const b = near(big, n * 50), was = b.field().herd!, e: any = b.resolve(b.aimed([b.options()[0].act])).find((x) => x.type === "act"), now = b.field().herd!; const hurt = now.flatMap((hp, i) => (hp < was[i] ? [i] : [])); if (hurt.some((i) => !e.hits.some((h: any) => h.i === i))) only = false; if (hurt.length > 1) many++; if (sum(b) !== b.s.view().enemy.hp) same = false; }

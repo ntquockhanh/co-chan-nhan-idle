@@ -1,5 +1,5 @@
 /**
- * Màn trận bàn cờ lục giác với dã thú: xếp việc vào 10 nhịp, xem bóng mờ, bấm Ra tay rồi xem hai bên cùng diễn.
+ * Màn trận bàn cờ lục giác với dã thú: xếp việc vào các nhịp của lượt, xem bóng mờ, bấm Ra tay rồi xem hai bên cùng diễn.
  * Luật nằm ở combat/board.ts và combat/boardField.ts; ở đây chỉ vẽ và nhận thao tác. Kết quả trả về như ManualBattle.
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";

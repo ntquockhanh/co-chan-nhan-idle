@@ -8,13 +8,14 @@ import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { emailOf, loginOf } from "./account";
 import { makeSync, type Ask, type CloudPort, type Head, type Mark } from "./cloudSync";
 import { giftLines, takeGifts, type GiftRow } from "./adminGift";
+import { DEV_SKIP } from "./devSkip";
 import { game, persist, pushToast, reloadSave, resetGame } from "./gameStore";
 import { SAVE_EPOCH, backupRaw, clearSave, readRaw, writeRaw } from "./save";
 import { createStore } from "./store";
 import { SUPABASE_ENABLED, SUPABASE_KEY, SUPABASE_URL } from "./supabase";
 
 /** Gửi ván lên máy chủ mỗi bấy nhiêu phút (người chơi chốt 2026-12-27) */
-export const PUSH_MIN = 5;
+const PUSH_MIN = 5;
 /** Lỗi mạng thì giãn dần 1, 2, 4… tới mức này (tự đặt) */
 const RETRY_MAX_MIN = 30;
 /** Lúc mở game chờ máy chủ tối đa bấy lâu rồi vào chơi bằng ván trên máy (tự đặt) */
@@ -46,7 +47,7 @@ const query = () => new URLSearchParams(globalThis.location?.search ?? "");
 const comingBack = () => { const q = query(); return q.has("code") || q.has("error"); };
 
 export const cloud = createStore<CloudState>({
-  phase: !SUPABASE_ENABLED ? "tat" : hasSession() || comingBack() ? "kiem-tra" : "khach",
+  phase: !SUPABASE_ENABLED || DEV_SKIP ? "tat" : hasSession() || comingBack() ? "kiem-tra" : "khach",
   user: null, synced: false, okAt: null, busy: false, err: null, ask: null,
 });
 const patch = (x: Partial<CloudState>) => cloud.set((s) => ({ ...s, ...x }));
@@ -142,7 +143,7 @@ async function takeMail(): Promise<boolean> {
   if (!c || !p) return false;
   const r = takeGifts(c, p, rows);
   if (!r.got.length) return false;
-  game.set((s) => ({ ...s, progress: r.p }));
+  game.set((s) => ({ ...s, character: r.c, progress: r.p }));
   persist();
   for (const g of r.got) pushToast(g.note || "Quản trị gửi thư cho bạn", "info", giftLines(g.gift));
   return true;
@@ -214,7 +215,7 @@ async function connect() {
 let started = false;
 /** Gọi một lần khi mở game. Trạng thái `kiem-tra` giữ màn chờ để không chơi trên ván cũ rồi mới biết máy chủ có ván mới hơn */
 export function startCloud() {
-  if (started || !SUPABASE_ENABLED) return;
+  if (started || !SUPABASE_ENABLED || DEV_SKIP) return;
   started = true;
   if (cloud.get().phase === "kiem-tra") {
     const signedIn = () => !!cloud.get().user || hasSession();
@@ -299,6 +300,7 @@ export const chooseSave = (which: "may" | "may-chu") => { persist(); return run(
 
 /** Xoá nhân vật ở máy này; đang đăng nhập thì báo máy chủ xoá theo. Đã đăng xuất thì chỉ xoá trên máy, ván máy chủ còn nguyên */
 export function wipeGame() {
+  if (DEV_SKIP) return resetGame();
   const m = readMark(), id = cloud.get().user?.id;
   resetGame();
   writeMark(m && hasSession() && (!id || id === m.user) ? { ...m, deleted: true } : null);
