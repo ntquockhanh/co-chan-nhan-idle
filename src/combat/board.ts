@@ -1,6 +1,6 @@
 /**
  * Trận bàn cờ lục giác với dã thú (người chơi chốt 2026-12-23, đặc tả docs/ke-hoach/TRAN-BAN-CO.md).
- * Mỗi lượt 10 nhịp: thú lên kế hoạch và báo trước, người chơi xếp việc, rồi hai bên cùng giải (boardField.ts).
+ * Mỗi lượt BEATS nhịp: thú lên kế hoạch và báo trước, người chơi xếp việc, rồi hai bên cùng giải (boardField.ts).
  * Sát thương, chân nguyên, sát chiêu, hao mòn, thú nô dịch vẫn do createBattle tính, cùng luật với hai kiểu trận kia.
  * Không đụng giao diện. Cùng `rand` và cùng các kế hoạch trong `log` thì ra đúng trận cũ, để sau máy chủ kiểm lại được.
  */
@@ -20,16 +20,17 @@ export const GU_BEATS = 3, CTRL_BEATS = 2, ITEM_BEATS = 2, FIST_BEATS = 3;
 export const CAST_BASE = 4, CAST_MAX = 8;          // sát chiêu: 4 nhịp + mỗi Cổ phụ một nhịp
 export const GUARD_DRAIN = 0.01;                   // Cổ phòng ngự đang bật: phần dung lượng chân nguyên mỗi nhịp
 export const GUARD_PIERCED = 0.5;                  // Cổ thấp chuyển hơn thú: chỉ đỡ được chừng này
-export const TURN_LIMIT = 30;                      // quá thì bất phân thắng bại
-export const FOE_RATE = 1;                         // sức thú cả lượt so với trận theo thanh tốc độ: 1 = người chơi không né thắng ngang trận đánh theo lượt
+export const TURN_LIMIT = 60;                      // quá thì bất phân thắng bại
+const RATE_BEATS = 10;                             // FOE_RATE và tốc độ cắn của thú nô dịch đo cho chừng này nhịp; lượt ngắn hơn thì chia theo tỉ lệ
+export const FOE_RATE = 1.45;                      // sức thú mỗi RATE_BEATS nhịp so với trận theo thanh tốc độ. Lượt 5 nhịp thì Cổ mạnh nhất dùng được dày gấp đôi, nên tăng từ 1 lên để tỉ lệ thắng gần như lượt 10 nhịp (bot bc, 2026-12-27)
 export const FOE_RATIO_MIN = 0.6, FOE_RATIO_MAX = 1.25; // tỉ số tốc độ thú / người tính vào sức đó
 const BOMB_RANGE = MID;
 const AIM_TRIES = 5;                               // số lần nhắm lại khi thú vừa đi vừa bị nhắm
 const HIT_LOW = 0.9;                               // sát thương thấp nhất so với số ước tính (resolveHit lệch ±10%)
 
 /** Nhịp ra đòn của thú theo ý định: đòn cận chiến và đòn bắn xa */
-const NEAR_BEATS: Record<FoePlan["intent"], [at: number, lock: number, leap: number][]> = { thuong: [[5, 3, 1], [10, 3, 1]], nang: [[8, 4, 2]], thu: [[10, 3, 1]] };
-const FAR_BEATS: Record<FoePlan["intent"], [at: number, lock: number, leap: number][]> = { thuong: [[3, 2, 0], [6, 2, 0], [9, 2, 0]], nang: [[4, 2, 0], [8, 2, 0]], thu: [[9, 2, 0]] };
+const NEAR_BEATS: Record<FoePlan["intent"], [at: number, lock: number, leap: number][]> = { thuong: [[5, 3, 1]], nang: [[5, 4, 2]], thu: [[5, 3, 1]] };
+const FAR_BEATS: Record<FoePlan["intent"], [at: number, lock: number, leap: number][]> = { thuong: [[2, 2, 0], [5, 2, 0]], nang: [[4, 2, 0]], thu: [[5, 2, 0]] };
 
 /** Sân theo địa hình ô đang đứng trên bản đồ lớn. Hai bên luôn có đường tới nhau */
 export function boardTerrain(kind: Terrain, rand: () => number): Terrain[] {
@@ -70,7 +71,7 @@ export function createBoard(c: Character, p: Progress, enemy: EnemyDef, kind: Te
   const slowed = (st: { slow?: unknown; freeze?: unknown }) => !!(st.slow || st.freeze);
   const makePlan = (): FoePlan => {
     const kindOf = intent as FoePlan["intent"], beats = (isFar ? FAR_BEATS : NEAR_BEATS)[kindOf];
-    const total = Math.max(FOE_RATIO_MIN, Math.min(FOE_RATIO_MAX, enemy.speed / Math.max(1, speed))) * foeRate * INTENT_HIT[kindOf];
+    const total = Math.max(FOE_RATIO_MIN, Math.min(FOE_RATIO_MAX, enemy.speed / Math.max(1, speed))) * foeRate * INTENT_HIT[kindOf] * (BEATS / RATE_BEATS);
     return { intent: kindOf, strikes: beats.map(([at, lock, leap]): Strike => ({ at, lock, leap: isFar ? 0 : leap + (enemy.speed >= speed + SPEED_GAP ? 1 : 0), far: isFar, mult: total / beats.length })) };
   };
   /** Đầu lượt: trạng thái theo lượt, thú chọn việc. Người chơi bị choáng thì lượt này đứng yên và giải luôn */
@@ -87,7 +88,7 @@ export function createBoard(c: Character, p: Progress, enemy: EnemyDef, kind: Te
       if (s.done()) return;
       const v = s.view();
       const target = X.target();
-      petUnits.forEach((u, i) => { gauge[i] = u.hp > 0 ? gauge[i] + u.speed / Math.max(1, speed) : 0; field.pets[i].bites = Math.floor(gauge[i]); gauge[i] -= field.pets[i].bites; if (u.hp <= 0) field.pets[i].cell = -1; });
+      petUnits.forEach((u, i) => { gauge[i] = u.hp > 0 ? gauge[i] + (u.speed / Math.max(1, speed)) * (BEATS / RATE_BEATS) : 0; field.pets[i].bites = Math.floor(gauge[i]); gauge[i] -= field.pets[i].bites; if (u.hp <= 0) field.pets[i].cell = -1; });
       field = { ...field, target: petUnits.indexOf(target), hero: { ...field.hero, slow: slowed(v.player.st) }, foe: { ...field.foe, slow: slowed(v.enemy.st) } };
       if (!stunned) { intent = next; next = rollIntent(intent, rand); }
       plan = stunned ? null : makePlan();
@@ -332,7 +333,7 @@ export function createBoard(c: Character, p: Progress, enemy: EnemyDef, kind: Te
 
 // ── Mẹo cho người chơi ──
 const DODGE_LOOK = 3; // chỉ tìm ô né trong chừng này ô
-const LOW_HP = 0.3, MORE_BEATS = 3; // còn chừng này khí huyết thì khuyên lui; dư chừng này nhịp thì khuyên đánh thêm
+const LOW_HP = 0.3, MORE_BEATS = 2; // còn chừng này khí huyết thì khuyên lui; dư chừng này nhịp thì khuyên đánh thêm
 export type AdviceAt = "foe" | "cards" | "move" | "wait" | "flee" | "go";
 /** Các ô chạy tới ngay bây giờ thì né được đòn ở nhịp `beat` */
 function dodgeCells(b: BoardSession, plan: Act[], beat: number): number[] {

@@ -243,15 +243,6 @@ export const HELP = {
     "Đổi tên lúc nào cũng được, miễn phí. Nhiều người có thể trùng tên, ID mới phân biệt ai là ai.",
     "Đổi tên không ảnh hưởng tổ đội, xếp hạng hay tên đăng nhập. Cần quản trị giúp thì gửi kèm ID.",
   ] },
-  "luu-may-chu": { title: "Lưu trên máy chủ", body: [
-    "Đăng nhập bằng tên và mật khẩu, hoặc bằng Google, Discord, thì nhân vật được giữ trên máy chủ: đổi máy hay xoá trình duyệt vẫn chơi tiếp được. Phải đăng nhập mới vào game, miễn phí.",
-    "Quên mật khẩu thì game không tự gửi lại được, phải nhắn người quản trị. Đừng dùng lại mật khẩu của nơi khác.",
-    "Lần sau hãy đăng nhập đúng cách đã dùng: tài khoản tên + mật khẩu là riêng, còn Google và Discord chỉ chung một tài khoản khi cùng email.",
-    "Đang đăng nhập thì game tự lưu lên máy chủ mỗi {phut} phút và lúc bạn rời trang. Mất mạng vẫn chơi được, có mạng lại thì lưu bù.",
-    "Chơi ở hai máy mà ván lệch nhau thì game hỏi bạn chọn ván nào. Ván không chọn được cất một bản trên máy đang dùng.",
-    "Đăng xuất: bấm vào chân dung ở góc trên, nút nằm ngay đầu. Ván vẫn còn trên máy, đăng nhập lại là chơi tiếp. Xoá nhân vật thì ván trên máy chủ cũng bị xoá.",
-    "Tổ đội và bảng xếp hạng hiện vẫn lưu riêng từng máy, chưa đi theo tài khoản.",
-  ] },
   "hieu-ung": { title: "Hiệu ứng", body: [
     "Đổi độ đẹp của bản đồ, trận đánh, không khiếu, luyện hóa và hợp luyện. Chỉ là hình ảnh: không đổi sức mạnh, tỉ lệ hay đồ rơi, không tốn gì.",
     "Tự chỉnh: bắt đầu ở mức Đầy đủ, máy chạy dưới {fps} hình mỗi giây một lúc thì tự hạ một mức. Tự tay chọn mức nào thì giữ mức đó.",

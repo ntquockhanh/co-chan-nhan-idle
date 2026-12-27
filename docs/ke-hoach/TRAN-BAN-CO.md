@@ -4,6 +4,7 @@ Lập 2026-12-23 [A], người chơi đã duyệt. **Tiến độ:** bước 1�
 
 ## 1. Đã chốt (người chơi, 2026-12-23)
 
+- **Đổi 2026-12-27 (người chơi): mỗi lượt còn 5 nhịp** (`BEATS`). Giá nhịp của từng việc giữ nguyên; thú thường ra một đòn mỗi lượt; `FOE_RATE` 1 → 1,45; giới hạn 60 lượt. Các chỗ ghi 10 nhịp bên dưới là bản đầu.
 - **Cách C:** mỗi lượt chia 10 nhịp, hai bên cùng lên kế hoạch rồi cùng giải. **Cộng cách A:** cùng một nhịp thì bên tốc độ cao ra tay trước.
 - Áp dụng cho **đánh dã thú**.
 - Sân **lục giác 18×9**, nằm ngang, một sân liền: hai bên đi khắp sân (người chơi bỏ biên giới 2026-12-23), không đứng chung ô. Mọi đòn đánh vào ô người chơi chọn; ô ngoài tầm thì tự đi tới chỗ đánh được. Thú cận chiến lao tới vồ vùng đỏ quanh chỗ đã nhắm dù ở xa, rồi lui về (tự chế); thú nô dịch cắn được khi cách địch 3 ô (tự chế).

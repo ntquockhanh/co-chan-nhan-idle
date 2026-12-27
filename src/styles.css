@@ -19004,7 +19004,7 @@ button.pseat { cursor: pointer; }
 .bb-go:hover:not(:disabled) { filter: brightness(1.08); }
 .bb-go.is-ready { box-shadow: 0 0 0 1px rgba(255, 216, 138, .4), 0 3px 14px rgba(193, 75, 60, .55); }
 .bb-time { display: grid; align-content: center; gap: 4px; min-width: 0; padding: 4px 6px; border: 1px solid rgba(232, 208, 150, .18); border-radius: 10px; background: #211b1e; }
-.bb-row { display: grid; grid-template-columns: 30px repeat(10, minmax(0, 1fr)); gap: 2px; min-height: 22px; border-radius: 6px; background: rgba(246, 236, 214, .06); }
+.bb-row { display: grid; grid-template-columns: 30px repeat(5, minmax(0, 1fr)); gap: 2px; min-height: 22px; border-radius: 6px; background: rgba(246, 236, 214, .06); }
 .bb-row > * { grid-row: 1; min-width: 0; margin: 0; padding: 0 2px; overflow: hidden; border: 0; border-radius: 5px; font: inherit; font-size: 11px; line-height: 1.15; text-align: center; color: #f6ecd6; }
 .bb-row > small { grid-column: 2 / -1; align-self: center; opacity: .7; font-size: 11px; }
 .bb-row-lbl { grid-column: 1; display: grid; place-items: center; font-style: normal; font-size: 10px; font-weight: 700; letter-spacing: .02em; color: #cbbd9e; background: rgba(246, 236, 214, .05); }
@@ -19176,12 +19176,9 @@ button.pseat { cursor: pointer; }
 .acc-page { position: fixed; inset: 0; z-index: 300; overflow-y: auto; background: var(--paper); }
 .acc-page .acc-form { display: grid; gap: 8px; padding: 18px; width: min(420px, 100%); margin-inline: auto; }
 .acc-page .acc-form p { margin: 4px 0; text-align: center; }
-.acc-page ~ .modal-backdrop { z-index: 310; }
-.acc-help { justify-self: end; }
 .acc-page .acc-or { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; }
 .acc-or::before, .acc-or::after { content: ""; flex: 1; border-top: 1px solid var(--line-strong); }
 .acc-show { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 14px; cursor: pointer; }
-.acc-form a { color: var(--cinnabar); display: inline-block; padding: 6px 4px; }
 .sc-back { z-index: 400; }
 .sc-modal { max-width: 520px; max-height: calc(100dvh - 24px); overflow-y: auto; }
 .sc-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }

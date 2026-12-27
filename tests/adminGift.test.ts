@@ -1,6 +1,6 @@
 // Thư quà của admin: cộng trừ đồ, đặt cảnh giới, nhận đúng một lần, save cũ
 const LS: Record<string, string> = {}; (globalThis as any).localStorage = { getItem: (k: string) => LS[k] ?? null, setItem: (k: string, v: string) => { LS[k] = v; }, removeItem: (k: string) => { delete LS[k]; } };
-import { MAT_NAMES, giftLines, takeGifts, type GiftRow } from "../src/game/adminGift";
+import { APT_MAX, APT_MIN, MAT_NAMES, giftLines, gradeOf, takeGifts, type GiftRow } from "../src/game/adminGift";
 import { GU_GAME, ITEMS } from "../src/data/guGame";
 import { capacityOf, newProgress } from "../src/game/progression";
 import { SAVE_EPOCH, loadSave } from "../src/game/save";
@@ -15,12 +15,17 @@ ok(r.p.nguyenThach === 140 && r.p.items[item] === (p0.items[item] ?? 0) + 3 && r
 ok(r.p.gu.length === 1 && !r.p.gu[0].refined && !r.p.gu[0].vital, "Cổ tặng: chưa luyện hóa, không phải bản mệnh");
 ok(r.p.giftsGot.join() === "1,2" && r.got.length === 2 && r.p.log.some((l) => l.includes("Đền bù")), "ghi đã nhận theo thứ tự, có trong nhật ký");
 ok(JSON.stringify(p0) === frozen, "không đổi bản cũ");
-ok(takeGifts(c, r.p, [row(1, { stones: 100 })]).p === r.p, "nhận lần hai: không đổi gì");
+ok(takeGifts(c, r.p, [row(1, { stones: 100 })]).p === r.p && takeGifts(c, r.p, []).c === c, "nhận lần hai: không đổi gì");
 ok(takeGifts(c, p0, [row(3, { stones: -999, items: { [item]: -999 } })]).p.nguyenThach === 0, "trừ quá số đang có: về 0");
 ok(takeGifts({ ...c, createdAt: 3000 }, p0, [row(4, { stones: 5 })]).got.length === 0, "nhân vật tạo sau khi gửi: không nhận thư cũ");
 const up = takeGifts(c, { ...p0, chanNguyen: 9e9 }, [row(5, { rank: 3, stage: 1 })]).p;
 ok(up.rank === 3 && up.stage === 1 && up.crack === 0 && up.chanNguyen === capacityOf(c, up), "đặt cảnh giới: chân nguyên không vượt sức chứa");
 ok(takeGifts(c, p0, [row(6, { rank: 99, stage: 99 })]).p.rank === 5, "cảnh giới quá mức: chặn ở ngũ chuyển");
+const dc = takeGifts(c, { ...p0, chanNguyen: 9e9 }, [row(8, { aptitude: 45 })]);
+ok(dc.c.aptitude.grade === "binh" && dc.c.aptitude.percent === 45 && c.aptitude.percent === 90, "đổi tư chất: đẳng theo %, không đổi bản cũ");
+ok(dc.p.chanNguyen === capacityOf(dc.c, dc.p), "hạ tư chất: chân nguyên không vượt sức chứa mới");
+ok(takeGifts(c, p0, [row(9, { aptitude: 500 })]).c.aptitude.percent === 99 && takeGifts(c, p0, [row(9, { aptitude: 3 })]).c.aptitude.grade === "dinh", "tư chất ngoài khoảng: chặn ở 20 và 99");
+ok(Array.from({ length: APT_MAX - APT_MIN + 1 }, (_, i) => gradeOf(APT_MIN + i)).every(Boolean) && giftLines({ aptitude: 85 })[0] === "Tư chất: Giáp đẳng 85%", "mọi % đều có đẳng, có dòng mô tả");
 const bad = takeGifts(c, p0, [row(7, { stones: "x", items: { "khong-co": 5 }, gu: ["khong-co"] } as any)]).p;
 ok(bad.nguyenThach === 50 && bad.gu.length === 0 && !("khong-co" in bad.items), "quà sai dạng, id lạ: bỏ qua");
 ok(giftLines({ stones: 1500 })[0] === "Nguyên thạch +1.500", "mô tả quà");
