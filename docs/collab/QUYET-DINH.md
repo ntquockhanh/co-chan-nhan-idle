@@ -44,6 +44,7 @@ Theo `docs/ke-hoach/DANG-NHAP-LUU-MAY-CHU.md`, người chơi chốt mục 2–6
 - **Địa chỉ game:** `https://co-chan-nhan-game.pages.dev/` (Cloudflare Pages, người chơi yêu cầu tạo 2026-12-27). Lệnh build trên Cloudflare: `npm run build -- --base=/`.
 - **Bỏ hẳn sổ khách ở khách điếm** (người chơi, 2026-12-27): gỡ khỏi game và khỏi Supabase, không chép dữ liệu cũ. Sáu mỹ nữ và trò trêu nạp tiền giữ nguyên.
 - **Trang quản trị riêng** `admin.html` (người chơi, 2026-12-27): xem người chơi, gửi thông báo, đặt lại mật khẩu / xoá tài khoản, tặng đồ và sửa nhân vật; admin đăng nhập bằng tên + mật khẩu. [A] tự chọn: sửa nhân vật đi qua "thư quà" mà game tự nhận, không sửa thẳng ván; mọi việc ghi nhật ký; tối đa 10 con mỗi loại Cổ trong một thư.
+- **Tên người chơi là Tên#ID** (người chơi, 2026-12-27): ID duy nhất, game tự cấp; người chơi tự đổi được tên, không đổi được ID. Đổi tên miễn phí (người chơi chốt). [A] tự đặt, chờ chốt: ID 6 chữ số ngẫu nhiên theo tài khoản, xoá tài khoản thì không cấp lại; không giới hạn số lần đổi tên.
 - **Thay dự án Supabase:** dự án mới `co-chan-nhan` (`oyokaiiokbbapyrjzbut`, Singapore) thay dự án cũ (`wmszexjmjqgiwrfnouhw`). Dự án cũ đã xoá 2026-12-27.
 - Còn chờ người chơi: ai giữ tài khoản Supabase và Cloudflare.
 

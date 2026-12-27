@@ -13,7 +13,7 @@ export function useTrueClaim(c: Character, p: Progress, pillar: Pillar, season: 
     if (claim !== "cho") return;
     let off = false;
     void worldStore()
-      .then((st) => claimTrue(st, season, pillar, playerTag(c.name), c.name))
+      .then((st) => claimTrue(st, season, pillar, playerTag(c), c.name))
       .then((won) => {
         if (off) return;
         let reward: string | null = null;

@@ -11,6 +11,7 @@ import "./admin.css";
 const when = (t: string | null) => (t ? new Date(t).toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" }) : "chưa có");
 const say = (e: unknown) => (e instanceof Error ? e.message : "Chưa làm được, hãy thử lại.");
 const realm = (p: Player) => (p.rank && p.stage != null && STAGES[p.stage] ? rankLabel(p.rank, p.stage) : "—");
+const full = (p: Player) => (p.name ?? "Chưa có nhân vật") + (p.pid ? `#${p.pid}` : "");
 const PROVIDER: Record<string, string> = { email: "Mật khẩu", google: "Google", discord: "Discord" };
 
 /** Chạy một việc với máy chủ: khoá nút trong lúc chờ, giữ câu báo kết quả */
@@ -99,7 +100,7 @@ function GiftForm({ p, onSent }: { p: Player; onSent: () => void }) {
       {job.note}
       {!ask ? <button type="button" className="main" disabled={!lines.length || job.busy} onClick={() => setAsk(true)}>Xem lại trước khi gửi</button> : (
         <div className="confirm">
-          <p>Gửi cho <b>{p.name}</b> ({p.login}):</p>
+          <p>Gửi cho <b>{full(p)}</b> ({p.login}):</p>
           <ul>{lines.map((l) => <li key={l}>{l}</li>)}</ul>
           <p className="dim">Gửi rồi không thu lại được.</p>
           <div className="line"><button type="button" onClick={edit}>Sửa lại</button><button type="button" className="main" disabled={job.busy} onClick={send}>Gửi</button></div>
@@ -143,7 +144,7 @@ function PlayerPage({ p, onBack }: { p: Player; onBack: (gone?: boolean) => void
   return (
     <div className="box">
       <button type="button" className="link" onClick={() => onBack()}>‹ Danh sách</button>
-      <h2>{p.name ?? "Chưa có nhân vật"}</h2>
+      <h2>{full(p)}</h2>
       <dl>
         <dt>Tài khoản</dt><dd>{p.login} · {PROVIDER[p.provider] ?? p.provider}</dd>
         <dt>Cảnh giới</dt><dd>{realm(p)}</dd>
@@ -174,11 +175,11 @@ function Players() {
   const total = list?.[0]?.total ?? 0;
   return (
     <div className="box">
-      <label>Tìm theo tên đăng nhập hoặc tên nhân vật<input type="search" value={q} onChange={(e) => { setQ(e.target.value); setSkip(0); }} /></label>
+      <label>Tìm theo ID, tên nhân vật hoặc tên đăng nhập<input type="search" value={q} onChange={(e) => { setQ(e.target.value); setSkip(0); }} /></label>
       {err && <p className="bad" role="alert">{err}</p>}
       {!list ? !err && <p className="dim">Đang tải…</p> : !list.length ? <p className="dim">Không có ai khớp.</p> : <>
         <p className="dim">{total.toLocaleString("vi-VN")} tài khoản, mới chơi gần đây xếp trước</p>
-        <ul className="rows">{list.map((p) => <li key={p.id}><button type="button" className="row" onClick={() => setCur(p)}><b>{p.name ?? "Chưa có nhân vật"}</b><span>{p.login}{p.is_admin && " · quản trị"}</span><small>{realm(p)} · lưu {when(p.saved)}</small></button></li>)}</ul>
+        <ul className="rows">{list.map((p) => <li key={p.id}><button type="button" className="row" onClick={() => setCur(p)}><b>{full(p)}</b><span>{p.login}{p.is_admin && " · quản trị"}</span><small>{realm(p)} · lưu {when(p.saved)}</small></button></li>)}</ul>
         {total > 50 && <div className="line"><button type="button" disabled={!skip} onClick={() => setSkip(skip - 50)}>Trang trước</button><button type="button" disabled={skip + 50 >= total} onClick={() => setSkip(skip + 50)}>Trang sau</button></div>}
       </>}
     </div>

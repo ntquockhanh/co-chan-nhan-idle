@@ -3,7 +3,9 @@ const LS: Record<string, string> = {}; (globalThis as any).localStorage = { getI
 import { briefOf, decideSync, makeSync, SAME_MS, type Ask, type Brief, type Mark } from "../src/game/cloudSync";
 import { newProgress, OFFLINE_CAP } from "../src/game/progression";
 import { SAVE_EPOCH, readRaw, writeRaw } from "../src/game/save";
-import { game, reloadSave } from "../src/game/gameStore";
+import { game, reloadSave, renamed } from "../src/game/gameStore";
+import { playerTag } from "../src/game/worldStore";
+import { tidyName, validateName } from "../src/screens/CreateCharacter";
 import { emailOf, loginError, passError } from "../src/game/account";
 let fail = 0; const ok = (cnd: unknown, m: string) => { if (!cnd) { fail++; console.log("FAIL", m); } else console.log("ok", m); };
 
@@ -35,6 +37,12 @@ ok(d(b(T), mk(), { rev: 4, brief: b(9, 0) }) === "gui", "ván đợt chơi cũ t
 ok(!loginError("Phuong_01") && emailOf(" Phuong_01 ") === emailOf("phuong_01"), "tên: không phân biệt hoa thường, bỏ khoảng trắng đầu cuối");
 ok(["ab", "a".repeat(21), "phương", "a b", "a@b", "a+b"].every(loginError), "tên: quá ngắn, quá dài, có dấu, ký tự lạ đều bị chặn");
 ok(passError("1234567") && !passError("12345678") && passError("a".repeat(73)) && passError("ộ".repeat(30)), "mật khẩu: từ 8 ký tự, không quá 72 byte");
+
+// ── đổi tên ──
+const c0: any = { name: "Giáp", pid: 123456 }, c1 = renamed(c0, "Ất"), c2 = renamed(c1, "Bính");
+ok(c2.name === "Bính" && c2.firstName === "Giáp" && c2.pid === 123456 && c0.name === "Giáp", "đổi tên hai lần: giữ tên lúc tạo và ID, không đổi bản cũ");
+ok(playerTag(c2) === playerTag(c0), "đổi tên: mã trong tổ đội, xếp hạng không đổi");
+ok(validateName("A#1") && validateName("x") && !validateName("Cổ  Nguyệt") && tidyName(" Cổ  Nguyệt ") === "Cổ Nguyệt", "tên mới theo đúng luật lúc tạo, không gõ được dấu #");
 
 // ── hai máy cùng một máy chủ giả ──
 const save = (at: number, name = "Giáp") => JSON.stringify({ version: 1, epoch: 1, character: { name }, progress: { rank: 1, stage: 0, nguyenThach: 5 }, lastSaved: at });

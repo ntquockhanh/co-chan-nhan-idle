@@ -18,6 +18,7 @@ Mẫu: `- [A] <việc> — file: src/game/x.ts, src/data/y.ts — từ 2026-12-0
 - Còn mở từ trước: Kim Hồng Nhất Kích dùng Cổ thật; sát chiêu tứ chuyển; đấu giá tỉ lệ cực thấp; nguồn Hợp Hồn Cổ.
 
 ## Đã xong
+- [A] Tên#ID và đổi tên — file: src/screens/main/RenameForm.tsx (mới), src/game/{cloud,gameStore,types,worldStore}.ts, src/screens/CreateCharacter.tsx, src/admin/, docs/supabase-players.sql (mới) — 2026-12-27
 - [A] Trang quản trị — file: admin.html, src/admin/ (mới), src/game/adminGift.ts (mới), src/game/{cloud,types,progression,save}.ts, vite.config.ts, docs/supabase-admin.sql, tests/adminGift.test.ts; nút Đăng xuất ở CharacterDrawer.tsx — 2026-12-27
 - [A] Đăng nhập bằng tên + mật khẩu, lưu ván chơi lên máy chủ — file: src/game/{account,cloudSync,cloud}.ts (mới), src/game/{save,gameStore,supabase}.ts, src/App.tsx, src/screens/{AccountPanel,LoginPage,SaveConflict}.tsx (mới), src/screens/TitleScreen.tsx, src/screens/main/CharacterTab.tsx, src/debug/DebugPanel.tsx, src/screens/main/InnCard.tsx, src/data/helpTexts.ts, src/styles.css, public/rieng-tu.html, docs/supabase-saves.sql, tests/cloud.test.ts, package.json — 2026-12-27
 - [A] Sửa lỗi nhỏ sau khi chơi thử cả game — file: src/game/{exploreHints,hexMap,worldTravel,progression}.ts, src/combat/board.ts, src/data/{regionLabels,regionMaps}.ts, src/screens/{MainScreen,RegionMapPicker,Veil}.tsx, src/screens/main/{WorldMap,CultivationTab}.tsx, src/styles.css, tests/{hex,board,hints,offline}.test.ts — 2026-12-25

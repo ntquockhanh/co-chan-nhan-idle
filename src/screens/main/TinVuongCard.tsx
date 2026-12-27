@@ -40,7 +40,7 @@ export default function TinVuongCard({ c, p }: { c: Character; p: Progress }) {
     if (rr.tooHigh) setMsg(`Đề là Cổ ${task.rank} chuyển — chuyển của ta chưa luyện nổi. Bị loại khỏi truyền thừa.`);
     else if (rr.win) {
       setMsg(`Thắng vòng ${round}${rr.caught ? " (mao nhân nhìn thấu lời nịnh nhưng ta vẫn hơn)" : ""}: +${rr.mats} vật liệu, +${rr.stones} nguyên thạch${rr.recipe ? `, cổ phương ${RECIPES.find((x) => x.id === rr.recipe)?.name}` : ""}.`);
-      void worldStore().then((st) => kvReport(st, clock.season, playerTag(c.name), c.name, round, Date.now(), "tin")).catch(() => {});
+      void worldStore().then((st) => kvReport(st, clock.season, playerTag(c), c.name, round, Date.now(), "tin")).catch(() => {});
     } else setMsg(`Thua: mao nhân luyện hơn ta${rr.caught ? " (bị nhìn thấu lời nịnh)" : ""}. Bị đẩy khỏi truyền thừa, mất vật liệu đã tích; lần sau làm lại từ vòng 1.`);
   };
   const top = board ? Object.values(board.best).sort((a, b) => b.round - a.round).slice(0, 5) : [];

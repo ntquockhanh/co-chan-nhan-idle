@@ -12,7 +12,7 @@ export const db = SUPABASE_ENABLED
 
 export interface Player {
   id: string; login: string; provider: string; joined: string; seen: string | null; saved: string | null;
-  name: string | null; rank: number | null; stage: number | null; stones: number | null; is_admin: boolean; total: number;
+  name: string | null; rank: number | null; stage: number | null; stones: number | null; is_admin: boolean; pid: number | null; total: number;
 }
 export interface SentGift { id: number; gift: AdminGift; note: string; created_at: string; got: boolean }
 export interface News { id: number; title: string; message: string; tone: "info" | "buy" | "warn"; active: boolean; created_at: string }

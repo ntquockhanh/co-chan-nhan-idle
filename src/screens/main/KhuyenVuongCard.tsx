@@ -39,7 +39,7 @@ export default function KhuyenVuongCard({ c, p }: { c: Character; p: Progress })
     if (!ff) return;
     if (ff.win) {
       setMsg(`Thắng vòng ${round}: mất ${lostText(ff)}; nô dịch thêm ${ff.captured} con${ff.capturedKing ? " và một thú vương" : ""}${ff.reward ? ` · nhận ${ff.reward.kind === "no-khuyen" ? `Nô Khuyển Cổ ${ff.reward.rank} chuyển ×${ff.reward.n}` : ff.reward.kind === "cau-dam" ? `Cẩu Đảm Cổ ${ff.reward.rank} chuyển` : "nguyên thạch"}` : ""}.`);
-      void worldStore().then((st) => kvReport(st, clock.season, playerTag(c.name), c.name, round)).catch(() => {});
+      void worldStore().then((st) => kvReport(st, clock.season, playerTag(c), c.name, round)).catch(() => {});
     } else setMsg(`Thua — cả bầy chó tan tác, bị đẩy khỏi truyền thừa. Lần sau phải làm lại từ vòng 1 (Cổ đã nhận vẫn giữ).`);
   };
   const top = board ? Object.values(board.best).sort((a, b) => b.round - a.round).slice(0, 5) : [];

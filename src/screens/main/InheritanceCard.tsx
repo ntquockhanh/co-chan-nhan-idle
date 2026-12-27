@@ -17,7 +17,7 @@ const pathName = (x: string) => PATHS[x as PathId]?.name ?? x;
 const clock = (t: number) => new Date(t).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
 const mins = (ms: number) => (ms >= 3600_000 ? `${Math.floor(ms / 3600_000)} giờ ${Math.ceil((ms % 3600_000) / 60000)} phút` : `${Math.max(1, Math.ceil(ms / 60000))} phút`);
 
-const myTag = (c: Character) => playerTag(c.name);
+const myTag = (c: Character) => playerTag(c);
 const toClaim = (d: Doc): Claim => ({ stage: Number(d.stage), who: String(d.who).slice(0, 60), at: Number(d.at) });
 const loadClaims = (store: WorldStore, runId: string) => store.query("inherit", "run", "==", runId).then((x) => x.map(toClaim));
 async function claimStage(store: WorldStore, runId: string, c: Claim): Promise<Claim> {

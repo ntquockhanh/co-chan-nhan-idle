@@ -86,6 +86,13 @@ export function startNewGame(c: Character) {
   persist();
 }
 
+/** Đổi tên hiển thị; mã người chơi giữ theo tên lúc tạo */
+export const renamed = (c: Character, name: string): Character => ({ ...c, firstName: c.firstName ?? c.name, name });
+export function renameCharacter(name: string) {
+  game.set((s) => (s.character ? { ...s, character: renamed(s.character, name) } : s));
+  persist();
+}
+
 export function resetGame() {
   clearSave();
   game.set({ character: null, progress: null, offline: null });

@@ -37,7 +37,7 @@ export default function TideCard({ c, p }: { c: Character; p: Progress }) {
   const [refresh, setRefresh] = useState(0);
   const reload = () => setTimeout(() => setRefresh((n) => n + 1), 400);
   const now = Date.now();
-  const tag = playerTag(c.name);
+  const tag = playerTag(c);
   const village = villageOf(c.factionId);
   const villageName = village === "thanh-mao" ? "Thanh Mao sơn (Cổ Nguyệt · Bạch · Hùng)" : FACTIONS.find((f) => f.id === c.factionId)?.name ?? "Làng";
   const cl = tideClock(village, now);

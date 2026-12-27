@@ -38,7 +38,7 @@ export default function BaoVuongCard({ c, p }: { c: Character; p: Progress }) {
     else if (rr.win) {
       const gu = rr.gu ? `, nhận ${GU_GAME[rr.gu]?.name}` : "";
       setMsg(`${round === BV_DOOR_ROUND ? "Cửa đá nổ tung" : `Diệt sạch vòng ${round}`}: −${Math.round(rr.hp)} khí huyết, +${rr.stones} nguyên thạch${gu}.`);
-      void worldStore().then((st) => kvReport(st, clock.season, playerTag(c.name), c.name, round, Date.now(), "bao")).catch(() => {});
+      void worldStore().then((st) => kvReport(st, clock.season, playerTag(c), c.name, round, Date.now(), "bao")).catch(() => {});
     } else setMsg(`Chưa diệt được bầy: −${Math.round(rr.hp)} khí huyết, ở lại vòng ${round}.`);
   };
   const top = board ? Object.values(board.best).sort((a, b) => b.round - a.round).slice(0, 5) : [];
