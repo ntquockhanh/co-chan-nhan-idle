@@ -1,0 +1,30 @@
+// Thư quà của admin: cộng trừ đồ, đặt cảnh giới, nhận đúng một lần, save cũ
+const LS: Record<string, string> = {}; (globalThis as any).localStorage = { getItem: (k: string) => LS[k] ?? null, setItem: (k: string, v: string) => { LS[k] = v; }, removeItem: (k: string) => { delete LS[k]; } };
+import { MAT_NAMES, giftLines, takeGifts, type GiftRow } from "../src/game/adminGift";
+import { GU_GAME, ITEMS } from "../src/data/guGame";
+import { capacityOf, newProgress } from "../src/game/progression";
+import { SAVE_EPOCH, loadSave } from "../src/game/save";
+let fail = 0; const ok = (cnd: unknown, m: string) => { if (!cnd) { fail++; console.log("FAIL", m); } else console.log("ok", m); };
+const c: any = { name: "Giáp", gender: "nam", regionId: "nam-cuong", factionId: "co-nguyet", aptitude: { grade: "giap", percent: 90 }, createdAt: 1000 };
+const at = new Date(2000).toISOString(), row = (id: number, gift: any, note = ""): GiftRow => ({ id, gift, note, created_at: at });
+const item = Object.keys(ITEMS)[0], mat = Object.keys(MAT_NAMES)[0], gu = Object.keys(GU_GAME)[0];
+const p0 = { ...newProgress(c), nguyenThach: 50 }, frozen = JSON.stringify(p0);
+
+const r = takeGifts(c, p0, [row(2, { stones: -10 }), row(1, { stones: 100, items: { [item]: 3 }, materials: { [mat]: 2 }, gu: [gu] }, "Đền bù")]);
+ok(r.p.nguyenThach === 140 && r.p.items[item] === (p0.items[item] ?? 0) + 3 && r.p.materials[mat] === 2, "cộng nguyên thạch, vật phẩm, vật liệu");
+ok(r.p.gu.length === 1 && !r.p.gu[0].refined && !r.p.gu[0].vital, "Cổ tặng: chưa luyện hóa, không phải bản mệnh");
+ok(r.p.giftsGot.join() === "1,2" && r.got.length === 2 && r.p.log.some((l) => l.includes("Đền bù")), "ghi đã nhận theo thứ tự, có trong nhật ký");
+ok(JSON.stringify(p0) === frozen, "không đổi bản cũ");
+ok(takeGifts(c, r.p, [row(1, { stones: 100 })]).p === r.p, "nhận lần hai: không đổi gì");
+ok(takeGifts(c, p0, [row(3, { stones: -999, items: { [item]: -999 } })]).p.nguyenThach === 0, "trừ quá số đang có: về 0");
+ok(takeGifts({ ...c, createdAt: 3000 }, p0, [row(4, { stones: 5 })]).got.length === 0, "nhân vật tạo sau khi gửi: không nhận thư cũ");
+const up = takeGifts(c, { ...p0, chanNguyen: 9e9 }, [row(5, { rank: 3, stage: 1 })]).p;
+ok(up.rank === 3 && up.stage === 1 && up.crack === 0 && up.chanNguyen === capacityOf(c, up), "đặt cảnh giới: chân nguyên không vượt sức chứa");
+ok(takeGifts(c, p0, [row(6, { rank: 99, stage: 99 })]).p.rank === 5, "cảnh giới quá mức: chặn ở ngũ chuyển");
+const bad = takeGifts(c, p0, [row(7, { stones: "x", items: { "khong-co": 5 }, gu: ["khong-co"] } as any)]).p;
+ok(bad.nguyenThach === 50 && bad.gu.length === 0 && !("khong-co" in bad.items), "quà sai dạng, id lạ: bỏ qua");
+ok(giftLines({ stones: 1500 })[0] === "Nguyên thạch +1.500", "mô tả quà");
+const old: any = { ...p0 }; delete old.giftsGot;
+LS["ccn-save-v1"] = JSON.stringify({ version: 1, epoch: SAVE_EPOCH, character: c, progress: old, lastSaved: Date.now() });
+ok(Array.isArray(loadSave()?.progress.giftsGot), "save cũ thiếu giftsGot: mặc định []");
+console.log(fail ? `adminGift: ${fail} lỗi` : "adminGift: qua hết"); if (fail) process.exit(1);

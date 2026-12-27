@@ -107,6 +107,7 @@ export interface Progress {
   soloSeen: [number, number][]; // bản đồ riêng: các điểm mình đã đi qua, quanh đó tan sương mãi — game/worldTravel.ts (trod)
   soloHint: { id: string; at: [number, number]; t: number } | null; // bản đồ riêng: chỗ Cổ Sư qua đường chỉ cho (id = địa điểm, t = lúc được chỉ); tới gần thì xoá — game/soloHint.ts
   boonTurns: { key: string; n: number }; // số lượt đã hưởng "Bầy thú lớn" ở dấu hiện tại (key = khung giờ:địa danh)
+  giftsGot: number[];             // thư quà của admin đã nhận (id trong bảng gifts trên máy chủ, game/adminGift.ts)
   seenHelp: string[];             // hướng dẫn lần đầu đã xem (id trong data/helpTexts.ts) — đi theo tài khoản
   rocks: DenRock[];               // đá mua ở sòng đổ thạch, chưa mở (nội dung chốt lúc mua)
   denOffer: { gu: string; price: number } | null; // chủ quán đang trả giá mua lại Cổ vừa mở (nhờ sòng mở)
