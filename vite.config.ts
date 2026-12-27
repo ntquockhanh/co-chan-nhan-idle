@@ -9,5 +9,6 @@ export default defineConfig(({ command }) => ({
   optimizeDeps: { entries: ["index.html"] },
   build: {
     chunkSizeWarningLimit: 1500,
+    rollupOptions: { input: ["index.html", "admin.html"] }, // game và trang quản trị
   },
 }));

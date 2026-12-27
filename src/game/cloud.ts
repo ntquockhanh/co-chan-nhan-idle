@@ -7,7 +7,8 @@
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { emailOf, loginOf } from "./account";
 import { makeSync, type Ask, type CloudPort, type Head, type Mark } from "./cloudSync";
-import { game, persist, reloadSave, resetGame } from "./gameStore";
+import { giftLines, takeGifts, type GiftRow } from "./adminGift";
+import { game, persist, pushToast, reloadSave, resetGame } from "./gameStore";
 import { SAVE_EPOCH, backupRaw, clearSave, readRaw, writeRaw } from "./save";
 import { createStore } from "./store";
 import { SUPABASE_ENABLED, SUPABASE_KEY, SUPABASE_URL } from "./supabase";
@@ -115,6 +116,21 @@ function load(raw: string | null) {
   return false;
 }
 
+let gifts: (() => Promise<GiftRow[]>) | null = null;
+/** Nhận thư quà của admin; true = vừa nhận, cần gửi lại ván. Không hỏi được thì thôi, lần sau hỏi lại */
+async function receive(): Promise<boolean> {
+  if (!gifts || !game.get().character || cloud.get().ask) return false;
+  const rows = await gifts().catch(() => []);
+  const { character: c, progress: p } = game.get();
+  if (!c || !p) return false;
+  const r = takeGifts(c, p, rows);
+  if (!r.got.length) return false;
+  game.set((s) => ({ ...s, progress: r.p }));
+  persist();
+  for (const g of r.got) pushToast(g.note || "Quản trị gửi thư cho bạn", "info", giftLines(g.gift));
+  return true;
+}
+
 /** Mỗi lúc chỉ một việc với máy chủ; lỗi thì ghi lại và hẹn thử sau */
 let chain: Promise<unknown> = Promise.resolve();
 function run(job: (s: Sync) => Promise<void>): Promise<void> {
@@ -124,6 +140,7 @@ function run(job: (s: Sync) => Promise<void>): Promise<void> {
     patch({ busy: true });
     try {
       await job(s);
+      if (await receive()) await s.push();
       fails = 0; nextAt = Date.now() + PUSH_MIN * MIN;
       patch({ err: null, synced: true, okAt: Date.now() });
     } catch (e) {
@@ -137,6 +154,11 @@ function run(job: (s: Sync) => Promise<void>): Promise<void> {
 
 async function enter(c: SupabaseClient, u: User) {
   sync = makeSync(portOf(c, u.id), { user: u.id, epoch: SAVE_EPOCH, raw: readRaw, load, backup: backupRaw, mark: readMark, setMark: writeMark, ask: (ask) => patch({ ask }) });
+  gifts = async () => {
+    const { data, error } = await c.from("gifts").select("id,gift,note,created_at").eq("user_id", u.id).order("id", { ascending: false }).limit(50);
+    if (error) throw error;
+    return data as GiftRow[];
+  };
   patch({ synced: false, user: { id: u.id, name: u.user_metadata.ten ?? u.user_metadata.full_name ?? u.email?.split("@")[0] ?? "" } });
   await run((s) => s.sync());
   patch({ phase: "vao" });

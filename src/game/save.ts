@@ -145,6 +145,7 @@ export function loadSave(): SaveData | null {
     p.soloSeen ??= soloSeenOf(ch, p.visitedZones); // nơi đã đi qua tan sương mãi (2026-12-22)
     p.soloHint ??= null; // Cổ Sư chỉ đường (2026-12-22)
     p.seenHelp ??= [];
+    p.giftsGot ??= []; // thư quà của admin (2026-12-27)
     p.rocks ??= [];
     p.denOffer ??= null;
     p.quests ??= newQuestState(p.rank, p.areaKey);
