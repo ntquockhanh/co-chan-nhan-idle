@@ -85,7 +85,7 @@ export const EXPLORE_EVENTS: ExploreEventDef[] = [
     ] },
   // tự chế (người chơi chốt 2026-12-22), trọng số tự đặt
   { id: "co-su-chi-duong", name: "Cổ Sư qua đường", kind: "choice", weight: 3, hint: true,
-    text: "Một Cổ Sư lạ ngồi nghỉ bên đường, mắt không rời túi của bạn.",
+    text: "Một tán tu tự xưng Phù Vân Tử ngồi nghỉ bên đường, mắt không rời túi của bạn.",
     choices: [
       { id: "bat-chuyen", label: "Bắt chuyện", outcome: "Được chỉ một chỗ chưa tới, hay có đồ hợp tu vi: tan sương quanh đó và đánh dấu trên bản đồ." },
       { id: "di-tiep", label: "Đi tiếp", outcome: "Không có gì." },

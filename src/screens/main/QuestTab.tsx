@@ -1,5 +1,7 @@
 import { useState } from "react";
 import MainQuestCard from "./MainQuestCard";
+import DailyCard from "./DailyCard";
+import { dailyToday, taskDone } from "../../game/daily";
 import { stepReady } from "../../game/mainQuest";
 import type { Character, Progress, Quest } from "../../game/types";
 import { confirmSpend, updateProgress } from "../../game/gameStore";
@@ -24,7 +26,7 @@ const KIND_HINT = {
 } as const;
 
 export default function QuestTab({ c, p }: { c: Character; p: Progress }) {
-  const [seg, setSeg] = useState<"chinh" | "gia-toc" | "nop">("chinh");
+  const [seg, setSeg] = useState<"chinh" | "hang-ngay" | "gia-toc" | "nop">("chinh");
   const faction = factionById(c.factionId);
   const accepted = p.quests.board.filter((q) => q.accepted).length;
   const left = Math.max(0, Math.round((p.quests.refreshAt - Date.now()) / 1000));
@@ -37,12 +39,15 @@ export default function QuestTab({ c, p }: { c: Character; p: Progress }) {
         <button className={seg === "chinh" ? "on" : ""} onClick={() => setSeg("chinh")}>
           Chính tuyến{stepReady(p) && <span className="tab-dot seg-dot" />}
         </button>
+        <button className={seg === "hang-ngay" ? "on" : ""} onClick={() => setSeg("hang-ngay")}>
+          Hằng ngày{dailyToday(p).tasks.some((t) => !t.claimed && taskDone(t)) && <span className="tab-dot seg-dot" />}
+        </button>
         <button className={seg === "gia-toc" ? "on" : ""} onClick={() => setSeg("gia-toc")}>
           Gia tộc{p.quests.board.some((q) => questReady(p, q)) && <span className="tab-dot seg-dot" />}
         </button>
         <button className={seg === "nop" ? "on" : ""} onClick={() => setSeg("nop")}>Nộp cho tộc</button>
       </div>
-      {seg === "chinh" ? <div className="span-all"><MainQuestCard c={c} p={p} onFamily={() => setSeg("gia-toc")} /></div> : seg === "nop" ? <DonateCard p={p} /> : <>
+      {seg === "chinh" ? <div className="span-all"><MainQuestCard c={c} p={p} onFamily={() => setSeg("gia-toc")} /></div> : seg === "hang-ngay" ? <DailyCard c={c} p={p} /> : seg === "nop" ? <DonateCard p={p} /> : <>
       <div className="card span-all">
         <div className="home-top-bar">
           <div>

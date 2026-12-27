@@ -18,6 +18,8 @@ Mẫu: `- [A] <việc> — file: src/game/x.ts, src/data/y.ts — từ 2026-12-0
 - Còn mở từ trước: Kim Hồng Nhất Kích dùng Cổ thật; sát chiêu tứ chuyển; đấu giá tỉ lệ cực thấp; nguồn Hợp Hồn Cổ.
 
 ## Đã xong
+- [A] Rèn luyện, việc hằng ngày, PvP + truy nã (luật phía người chơi) — file: src/data/{training,daily,pvp}.ts, src/game/{training,daily,pvp,types,progression,save,home,worldTravel,vitality,mainQuestEvents}.ts, src/screens/main/{DailyCard,PvpCard,QuestTab,CharacterTab}.tsx, src/styles.css, tests/{daily,pvp}.test.ts — 2026-12-27
+- [A] NPC đợt 1 (Thanh Mao sơn): tuần tra ba gia tộc, Lý Lão Ưng, Vương lão hán, A Thảo, bảng thưởng Dốc Liên Minh, tên Phù Vân Tử cho Cổ Sư qua đường — file: src/data/npcs.ts (mới), src/game/npcs.ts (mới), src/screens/main/NpcLayer.tsx (mới), src/screens/main/WorldMap.tsx, src/game/{explore,types,progression,save}.ts, src/data/{helpTexts,exploreEvents}.ts, src/styles.css, tests/npcs.test.ts (mới) — 2026-12-27
 - [A] Phim Vạn Ngã trong trận bàn cờ (`vanNgaFilm.ts`, `VanNgaFilm.tsx`, `BoardBattle.tsx`, `BoardStage.tsx`, `TrainRoom.tsx`) — 2026-12-25
 - [A] 300 dáng sân đấu theo vực và giới tính (`fightArt.ts`, `fightTips.json`, `assets/art/fight/`) — 2026-12-25
 - [A] Sửa lỗi nhỏ sau khi chơi thử cả game — file: src/game/{exploreHints,hexMap,worldTravel,progression}.ts, src/combat/board.ts, src/data/{regionLabels,regionMaps}.ts, src/screens/{MainScreen,RegionMapPicker,Veil}.tsx, src/screens/main/{WorldMap,CultivationTab}.tsx, src/styles.css, tests/{hex,board,hints,offline}.test.ts — 2026-12-25

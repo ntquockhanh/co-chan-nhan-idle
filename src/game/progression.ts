@@ -18,6 +18,10 @@ import { newPartyLocal, newTideLocal } from "./tidePenalty";
 import { newClanState } from "./contrib";
 import { newSecretState, springMult, tickWellspring } from "./spring";
 import { newLectureState, tickLecture } from "./academyLecture";
+import { newTrainingState, tickTraining } from "./training";
+import { dailyCultivate } from "./daily";
+import { newPvpLocal } from "./pvp";
+import { newNpcState } from "./npcs";
 import { newArenaState } from "./arena";
 import { newHallState } from "./greatHall";
 import { maxTamLuc, tickPets } from "./noDao";
@@ -62,6 +66,7 @@ export const ACTIVITY_LABEL: Record<Activity, string> = {
   "suy-dien": "Suy diễn sát chiêu",
   "nghe-giang": "Nghe giảng ở học đường",
   "di-duong": "Đi đường",
+  "ren-luyen": "Rèn luyện",
 };
 
 export const capacityOf = (c: Character, p: Progress) => essenceCapacity(c.aptitude.percent, p.rank);
@@ -104,6 +109,12 @@ export function newProgress(c: Character): Progress {
     arena: newArenaState(),
     hall: newHallState(),
     strength: {},
+    training: newTrainingState(),
+    daily: null,
+    align: "chinh",
+    maTam: 0,
+    pvp: newPvpLocal(),
+    npc: newNpcState(),
     lair: newLairState(),
     khuyenVuong: newKvState(),
     tinVuong: newTvState(),
@@ -163,6 +174,7 @@ export function tickMut(c: Character, p: Progress, dt: number, sum: TickSummary,
   p.chanNguyen = Math.min(cap, p.chanNguyen + regenOf(c, p) * regenPenalty(p) * springMult(p) * dt);
   tickWellspring(p, dt);
   tickLecture(p, dt);
+  tickTraining(p, dt);
 
   // 2. Hoạt động hiện tại
   if (p.activity === "tu-luyen") {
@@ -170,6 +182,7 @@ export function tickMut(c: Character, p: Progress, dt: number, sum: TickSummary,
       const mult = offline ? OFFLINE_CULTIVATE_MULT : 1;
       // 2b. Tiêu chân nguyên ôn dưỡng khiếu bích (hoặc xung kích nếu đã ở đỉnh phong); Cổ tu luyện tăng tốc
       const use = Math.min(cultivateRateOf(c, p) * dt, p.chanNguyen);
+      if (!offline) dailyCultivate(p, dt);
       p.chanNguyen -= use;
       sum.nurtured += use * mult;
 
@@ -254,8 +267,9 @@ export function tickMut(c: Character, p: Progress, dt: number, sum: TickSummary,
   if (!offline) p.stipendTimer += dt;
   while (p.stipendTimer >= STIPEND_INTERVAL) {
     p.stipendTimer -= STIPEND_INTERVAL;
-    p.nguyenThach += p.rank * stipendPenalty(p);
-    sum.nguyenThach += p.rank * stipendPenalty(p);
+    const pay = (p.align ?? "chinh") === "chinh" ? p.rank * stipendPenalty(p) : 0; // rời gia tộc thì hết bổng lộc
+    p.nguyenThach += pay;
+    sum.nguyenThach += pay;
   }
   // 4. Suối linh (Tuyền Noãn Cổ)
   sum.nguyenThach += tickSpring(p, dt);
@@ -312,7 +326,7 @@ export function simulateOffline(c: Character, p: Progress, seconds: number) {
   const next = clone(p);
   const sum = emptySummary();
   for (let i = 0; i < total; i++) {
-    if (next.activity !== "tu-luyen" && next.activity !== "suy-dien" && !next.travel && !isMaxed(next)) {
+    if (next.activity !== "tu-luyen" && next.activity !== "suy-dien" && next.activity !== "ren-luyen" && !next.travel && !isMaxed(next)) {
       next.activity = "tu-luyen";
       next.refiningUid = null;
       next.exploreTimer = 0;

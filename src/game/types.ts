@@ -29,7 +29,7 @@ export interface Outing { zone: string; goal: OutingGoal; step: number; got: num
 export interface Trap { area: string; zone: string; kind: "thu"; target: string; setAt: number; readyAt: number }
 
 /** Hoạt động hiện tại — chỉ làm được MỘT việc một lúc */
-export type Activity = "tu-luyen" | "tham-hiem" | "nghi" | "luyen-hoa" | "suy-dien" | "nghe-giang" | "di-duong";
+export type Activity = "tu-luyen" | "tham-hiem" | "nghi" | "luyen-hoa" | "suy-dien" | "nghe-giang" | "di-duong" | "ren-luyen";
 
 /** Đang đi đường (người chơi chốt 2026-12-16: đi lại tốn thời gian thật, 1 thể lực = 1 phút). Thể lực / chân nguyên trừ lúc khởi hành */
 export interface Journey {
@@ -131,6 +131,12 @@ export interface Progress {
   arena: ArenaState;              // sân đấu võ
   hall: HallState;                // đại điện
   strength: Record<string, StrengthTrain>; // sức lực vĩnh viễn tập bằng Thỉ Cổ (khóa = id Cổ)
+  training: TrainingState;        // rèn luyện hằng ngày (chỉ số thân thể vĩnh viễn, có trần theo chuyển)
+  daily: DailyState | null;       // nhiệm vụ hằng ngày (null = chưa giao bộ việc nào)
+  align: Align;                   // chính đạo / ma đạo / tán tu
+  maTam: number;                  // điểm ma tâm 0–100: từ 30 bị truy nã, 100 bị trục xuất
+  pvp: PvpLocal;                  // PvP và truy nã phía người chơi
+  npc: NpcState;                  // việc NPC ngoài bản đồ nhờ hôm nay — game/npcs.ts
   lair: LairState;                 // sào huyệt thú vương
   khuyenVuong: KvState;            // truyền thừa Khuyển Vương (Tam Xoa sơn)
   tinVuong: TvState;               // truyền thừa Tín Vương (Tam Xoa sơn)
@@ -143,6 +149,26 @@ export interface Progress {
 /** Sào huyệt thú vương: ngày vào gần nhất mỗi sào huyệt, những sào huyệt đã phá, lần vào đang dở */
 export interface LairState { done: Record<string, string>; cleared: string[]; run: LairRun | null }
 export interface LairRun { id: string; floor: number; fight: number; seed: number; party?: string /* id phòng trận tổ đội (đi cùng tổ) */ }
+
+/** Phe của người chơi: chính đạo (trong gia tộc), ma đạo (bị trục xuất), tán tu (gia tộc bị diệt) */
+export type Align = "chinh" | "ma" | "tan-tu";
+/** PvP phía người chơi: cầm lệnh truy nã, miễn PvP tới lúc nào, đã lĩnh thưởng truy nã ai hôm nào, được đánh trả ai tới lúc nào */
+/** Việc NPC nhờ trong ngày: việc đang nhận (theo id NPC) và NPC đã trả việc */
+export interface NpcState { day: string; jobs: Record<string, Quest>; done: string[] }
+export interface PvpLocal { order: boolean; shieldUntil: number; claimed: Record<string, string>; revenge: Record<string, number> }
+
+/** Rèn luyện hằng ngày: chỉ số đã rèn (cộng vào thân thể), ngày, việc đã rèn hôm nay, buổi đang rèn */
+export interface TrainingState {
+  gained: { hp: number; str: number; def: number; speed: number };
+  day: string;
+  done: string[];                                  // id việc (data/training.ts) đã rèn hôm nay
+  job: { kind: string; left: number } | null;      // buổi đang rèn: id việc, giây còn lại
+}
+
+/** Một việc hằng ngày: loại, số cần, đã làm (tu luyện tính bằng giây), đã trả chưa */
+export interface DailyTask { kind: "kill" | "explore" | "feed" | "family" | "train" | "cultivate"; n: number; have: number; claimed: boolean }
+/** Nhiệm vụ hằng ngày: ngày, các việc, đã mở rương chưa */
+export interface DailyState { day: string; tasks: DailyTask[]; chest: boolean }
 
 /** Tập sức bằng một loài Thỉ Cổ: sức đã tăng (thuộc về thân thể) và ngày tập gần nhất */
 export interface StrengthTrain { gained: number; day: string }

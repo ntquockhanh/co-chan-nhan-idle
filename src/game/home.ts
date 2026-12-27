@@ -36,7 +36,8 @@ export const newHome = (): HomeState => ({ items: {}, materials: {}, stones: 0, 
 export const atHome = (p: Progress) => p.activity !== "tham-hiem" && !p.pendingEvent;
 /** Đang ở sơn trại gia tộc (tại cổng trại quê nhà, không đang đi đường hay thám hiểm) */
 export const atVillage = (c: Pick<Character, "regionId" | "factionId">, p: Progress) =>
-  p.areaKey === areaKeyOf(c) && p.exploreZone === defaultZoneId(areaKeyOf(c)) && !p.travel && p.activity !== "tham-hiem" && !p.pendingEvent;
+  p.areaKey === areaKeyOf(c) && p.exploreZone === defaultZoneId(areaKeyOf(c)) && !p.travel && p.activity !== "tham-hiem" && !p.pendingEvent
+  && (p.align ?? "chinh") === "chinh"; // bị trục xuất / gia tộc bị diệt thì không còn sơn trại
 export const capacityOfHome = (p: Progress) =>
   (p.home?.house ? HOUSE_LEVELS[p.home.house - 1].capacity + (hasFeature(p, "mat-that") ? SECRET_ROOM_CAPACITY : 0) : STARTER_HOUSE.capacity)
   + guUtil(p).storage; // Cổ trữ vật (Kim Bôi, Khí Nang…)

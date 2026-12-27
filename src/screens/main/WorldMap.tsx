@@ -43,6 +43,7 @@ import { guArtOf } from "../../data/guArt";
 import { materialArtOf } from "../../data/itemArt";
 import { UiIcon } from "../../art/uiIcons";
 import QuestMarker from "./QuestMarker";
+import NpcLayer from "./NpcLayer";
 import HexLayer from "./HexLayer";
 import { rumor, spotInfo } from "../../game/soloHint";
 import SolidFog from "./SolidFog";
@@ -525,6 +526,12 @@ export default function WorldMap({ c, p, onMsg, locked }: Props) {
     if (spawnHere(p, s)) { claimNow(s); return; }
     travel(s.anchor, "bo", s.at, { claim: s.id });
   }
+  /** Chạm NPC ở xa: đi tới chỗ họ đứng */
+  function walkToNpc(zone: string, at: [number, number]) {
+    if (walk) { setWalk(null); return; }
+    if (p.travel) { onMsg("Đang đi đường."); return; }
+    travel(zone, "bo", at);
+  }
   /** nút hình gọi qua ref để luôn dùng bản pickSpawn mới nhất mà không dựng lại nút theo máy quay */
   const pickRef = useRef(pickSpawn);
   pickRef.current = pickSpawn;
@@ -829,6 +836,9 @@ export default function WorldMap({ c, p, onMsg, locked }: Props) {
               {spawnEls}
             </div>
           )}
+          {/* NPC đứng ngoài bản đồ (data/npcs.ts): chạm để đi tới, đứng cạnh thì nói chuyện */}
+          {solo && !p.travel && <NpcLayer c={c} p={p} now={now} onWalk={walkToNpc}
+            style={{ transform: `translate(${w / 2 - cam.x * cam.z}px, ${h / 2 - cam.y * cam.z}px)`, "--z": cam.z } as CSSProperties} />}
           {/* rê chuột qua thú / vật phẩm: thông tin (chạm thì chỉ còn nút đi / săn, người chơi chốt 2026-12-18) */}
           {spawnHover && (() => {
             const s = spawnHover, [x, y] = S(...s.at), intel = s.kind === "thu" ? beastIntel(c, p, s.def, s.pack, kingGu(s)) : null;
