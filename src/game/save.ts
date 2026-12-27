@@ -28,7 +28,9 @@ const KEY = "ccn-save-v1";
 /** Bản sao save bị bỏ khi reset, để còn cứu được nếu cần */
 const OLD_KEY = "ccn-save-v1-truoc-reset";
 /** Đợt chơi: tăng số này là mọi người chơi phải tạo lại nhân vật (người chơi chốt reset 2026-12-22) */
-const SAVE_EPOCH = 1;
+export const SAVE_EPOCH = 1;
+/** Bản sao ván bị bỏ khi người chơi chọn ván kia lúc hai máy lệch nhau (game/cloudSync.ts) */
+const SYNC_BACKUP_KEY = "ccn-save-v1-truoc-dong-bo";
 let memoryFallback: string | null = null; // khi trình duyệt chặn localStorage
 
 /** Gọi một lần lúc mở game, trước loadSave: save của đợt chơi cũ thì cất bản sao rồi bỏ. true = vừa bỏ save cũ */
@@ -44,9 +46,7 @@ export function dropOldSave(): boolean {
 
 export function loadSave(): SaveData | null {
   try {
-    const raw = (() => {
-      try { return localStorage.getItem(KEY); } catch { return memoryFallback; }
-    })();
+    const raw = readRaw();
     if (!raw) return null;
     const data = JSON.parse(raw) as SaveData;
     if (data.version !== 1 || !data.character || !data.progress) return null;
@@ -195,6 +195,20 @@ export function loadSave(): SaveData | null {
 export function writeSave(data: SaveData) {
   const raw = JSON.stringify({ ...data, epoch: SAVE_EPOCH });
   try { localStorage.setItem(KEY, raw); } catch { memoryFallback = raw; }
+}
+
+/** Chuỗi save nguyên vẹn, để gửi lên máy chủ */
+export function readRaw(): string | null {
+  try { return localStorage.getItem(KEY); } catch { return memoryFallback; }
+}
+
+/** Ghi nguyên chuỗi tải từ máy chủ, giữ nguyên lastSaved để tính đúng thời gian vắng mặt */
+export function writeRaw(raw: string) {
+  try { localStorage.setItem(KEY, raw); } catch { memoryFallback = raw; }
+}
+
+export function backupRaw(raw: string) {
+  try { localStorage.setItem(SYNC_BACKUP_KEY, raw); } catch { /* đầy bộ nhớ */ }
 }
 
 export function clearSave() {

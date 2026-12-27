@@ -11,6 +11,7 @@
     "sim": "node tools/run-sim.mjs"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.109.0",
     "pixelfx": "github:patch-gg/pixelfx",
     "pixi.js": "^8.24.0",
     "react": "^19.2.0",

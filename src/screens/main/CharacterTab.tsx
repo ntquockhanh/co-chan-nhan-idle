@@ -6,7 +6,9 @@ import { REGIONS } from "../../data/regions";
 import { TIER_LABEL, factionById } from "../../data/factions";
 import { PATHS } from "../../data/paths";
 import { rankLabel } from "../../data/realms";
-import { resetGame } from "../../game/gameStore";
+import { cloud, wipeGame } from "../../game/cloud";
+import { useStore } from "../../game/store";
+import AccountPanel from "../AccountPanel";
 import VitalityCard from "./VitalityCard";
 import BagCard from "./BagCard";
 import HomeCard from "./HomeCard";
@@ -17,6 +19,7 @@ import { permaStrength } from "../../game/strength";
 
 export default function CharacterTab({ c, p }: { c: Character; p: Progress }) {
   const [confirming, setConfirming] = useState(false);
+  const signedIn = !!useStore(cloud).user;
   const grade = GRADE_BY_ID[c.aptitude.grade];
   const faction = factionById(c.factionId);
   const region = REGIONS[c.regionId];
@@ -71,6 +74,8 @@ export default function CharacterTab({ c, p }: { c: Character; p: Progress }) {
         </dl>
       </div>
 
+      <AccountPanel />
+
       <div className="card">
         <h4>Cài đặt</h4>
         {!confirming ? (
@@ -79,10 +84,10 @@ export default function CharacterTab({ c, p }: { c: Character; p: Progress }) {
           </button>
         ) : (
           <>
-            <p className="error">Xóa nhân vật và chơi lại từ đầu? Không thể hoàn tác.</p>
+            <p className="error">Xóa nhân vật và chơi lại từ đầu? {signedIn && "Ván trên máy chủ cũng bị xóa. "}Không thể hoàn tác.</p>
             <div className="row-gap">
               <button className="btn btn-block" onClick={() => setConfirming(false)}>Hủy</button>
-              <button className="btn btn-danger btn-block" onClick={resetGame}>Xóa</button>
+              <button className="btn btn-danger btn-block" onClick={wipeGame}>Xóa</button>
             </div>
           </>
         )}

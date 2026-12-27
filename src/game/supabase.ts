@@ -11,6 +11,7 @@ const URL = rawUrl && !/^https?:\/\//i.test(rawUrl)
 const KEY = (env.VITE_SUPABASE_ANON_KEY ?? "").trim();
 
 export const SUPABASE_ENABLED = Boolean(URL && KEY);
+export { URL as SUPABASE_URL, KEY as SUPABASE_KEY };
 
 function headers(extra?: Record<string, string>): Record<string, string> {
   return {
@@ -34,20 +35,5 @@ export async function sbSelect<T>(table: string, query: string): Promise<T[] | n
     return Array.isArray(data) ? (data as T[]) : null;
   } catch {
     return null;
-  }
-}
-
-/** Ghi 1 bản ghi INSERT vào bảng Supabase */
-export async function sbInsert(table: string, row: Record<string, unknown>): Promise<boolean> {
-  if (!SUPABASE_ENABLED) return false;
-  try {
-    const res = await fetch(`${URL}/rest/v1/${table}`, {
-      method: "POST",
-      headers: headers({ Prefer: "return=minimal" }),
-      body: JSON.stringify(row),
-    });
-    return res.ok;
-  } catch {
-    return false;
   }
 }

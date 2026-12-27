@@ -1,7 +1,8 @@
+import AccountPanel from "./AccountPanel";
 import s09Video from "../assets/art/s09.webm";
 import s09Poster from "../assets/art/s09-poster.jpg";
 
-export default function TitleScreen({ onStart, reset }: { onStart: () => void; reset: boolean }) {
+export default function TitleScreen({ onCreate, reset }: { onCreate: () => void; reset: boolean }) {
   return (
     <div className="screen title-screen">
       {/* Cảnh đỉnh núi giữa biển mây thủy mặc động (s09, video xuất sẵn từ Leonxlnx/shanshui) */}
@@ -12,7 +13,7 @@ export default function TitleScreen({ onStart, reset }: { onStart: () => void; r
         <p className="subtitle">Nhân giả, vạn vật chi linh. Cổ giả, thiên địa chi tinh.</p>
       </div>
       {reset && <p className="title-reset" role="status">Thế giới đã mở lại từ đầu. Mọi người chơi tạo nhân vật mới, cùng bắt đầu ở Nam Cương.</p>}
-      <button className="btn btn-primary btn-lg" onClick={onStart}>Bắt đầu tu hành</button>
+      <AccountPanel onCreate={onCreate} />
       <p className="hint">Chơi trên web và điện thoại</p>
     </div>
   );
