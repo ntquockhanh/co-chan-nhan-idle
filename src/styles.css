@@ -19187,3 +19187,8 @@ button.pseat { cursor: pointer; }
 .sc-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
 .sc-side { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 8px; text-align: center; overflow-wrap: anywhere; }
 .sc-side .btn { margin-top: auto; min-width: 0; padding-inline: 10px; }
+.rename { text-align: center; }
+.rename h4 { overflow-wrap: anywhere; margin: 0; }
+.rename-id { color: var(--muted); font-weight: 400; }
+.rename > .btn { margin: 8px auto 0; }
+.rename .input { text-align: center; }

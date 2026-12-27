@@ -14,6 +14,8 @@ export interface Aptitude {
 
 export interface Character {
   name: string;
+  firstName?: string; // tên lúc tạo, chỉ có sau khi đổi tên: giữ mã người chơi (playerTag) để không rơi khỏi tổ đội, xếp hạng
+  pid?: number;       // ID 6 chữ số máy chủ cấp cho tài khoản, hiện dạng Tên#ID (docs/supabase-players.sql)
   gender: Gender;
   aptitude: Aptitude;
   regionId: RegionId;

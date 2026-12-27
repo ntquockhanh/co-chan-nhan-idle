@@ -5,12 +5,14 @@ import StepScreen, { StepDots } from "./StepScreen";
 import squareArt from "../assets/art/nen-tao-nhan-vat.jpg";
 
 const NAME_MIN = 2;
-const NAME_MAX = 16;
+export const NAME_MAX = 16;
 // Chữ cái (kể cả tiếng Việt có dấu) và khoảng trắng
 const NAME_RE = /^[\p{L}][\p{L}\s]*$/u;
 
+export const tidyName = (raw: string) => raw.trim().replace(/\s+/g, " ");
+
 export function validateName(raw: string): string | null {
-  const name = raw.trim().replace(/\s+/g, " ");
+  const name = tidyName(raw);
   if (name.length < NAME_MIN) return `Tên cần ít nhất ${NAME_MIN} ký tự.`;
   if (name.length > NAME_MAX) return `Tên tối đa ${NAME_MAX} ký tự.`;
   if (!NAME_RE.test(name)) return "Tên chỉ gồm chữ cái và khoảng trắng.";
@@ -31,7 +33,7 @@ export default function CreateCharacter({ initial, onBack, onNext }: Props) {
 
   const submit = () => {
     setTouched(true);
-    if (!error) onNext(name.trim().replace(/\s+/g, " "), gender);
+    if (!error) onNext(tidyName(name), gender);
   };
 
   return (

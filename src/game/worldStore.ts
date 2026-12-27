@@ -107,9 +107,9 @@ export async function worldStore(): Promise<WorldStore> {
 }
 
 /** Mã người chơi trên máy này (phân biệt nhân vật trùng tên trong kho chung) */
-export function playerTag(name: string) {
+export function playerTag(c: { name: string; firstName?: string }) {
   let id = "";
   try { id = localStorage.getItem("ccn-device") ?? ""; if (!id) { id = Math.random().toString(36).slice(2, 8); localStorage.setItem("ccn-device", id); } } catch { /* không có localStorage */ }
-  return `${name}#${id}`;
+  return `${c.firstName ?? c.name}#${id}`;
 }
 export const showWho = (w: string) => String(w).split("#")[0];

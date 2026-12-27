@@ -95,7 +95,7 @@ export default function LairCard({ c, p }: { c: Character; p: Progress }) {
                   {p.party.id && <button className="btn btn-sm" disabled={!!block} onClick={() => {
                     const r0 = { id: x.id, floor: 0, fight: 0, seed: Math.floor(Math.random() * 1e9) };
                     setMsg("");
-                    void worldStore().then((s) => openPartyFight(s, { partyId: p.party.id!, c, p, tag: playerTag(c.name), kind: "lair", enemy: lairEnemy(x, r0), ref: { lair: x.id, run: r0 }, title: lairTitle(x.id, r0) }))
+                    void worldStore().then((s) => openPartyFight(s, { partyId: p.party.id!, c, p, tag: playerTag(c), kind: "lair", enemy: lairEnemy(x, r0), ref: { lair: x.id, run: r0 }, title: lairTitle(x.id, r0) }))
                       .then(() => setMsg("Đã mở phòng — chờ tổ viên vào rồi bắt đầu."), (e) => setMsg(e instanceof Error ? e.message : String(e)));
                   }}>Cùng tổ</button>}
                 </span>

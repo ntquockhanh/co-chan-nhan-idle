@@ -15,6 +15,7 @@ import { capacityOf } from "../../game/progression";
 import { essenceCostMult, maxHpOf, maxStaminaOf, powerOf } from "../../game/vitality";
 import { extraActions, maxTamLuc } from "../../game/noDao";
 import { permaStrength } from "../../game/strength";
+import RenameForm from "./RenameForm";
 import AccountPanel from "../AccountPanel";
 import VitalityCard from "./VitalityCard";
 import StrengthCard from "./StrengthCard";
@@ -66,6 +67,7 @@ export default function CharacterDrawer({ c, p, onClose }: { c: Character; p: Pr
         {page === "gu" && <div className="xbag-body xchar-gutab"><GuTab c={c} p={p} /></div>}
 
         {page === "info" && <div className="xbag-body xchar-body">
+          <RenameForm c={c} />
           <AccountPanel />
           {/* chip xuất thân & tư chất */}
           <div className="xchar-tags">

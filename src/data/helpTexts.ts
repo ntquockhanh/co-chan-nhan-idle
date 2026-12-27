@@ -238,6 +238,11 @@ export const HELP = {
     "Chỉ hiện những con mình lấy được: chỗ chưa đủ chuyển, thú mạnh hơn mình quá một chuyển hay dã Cổ cao chuyển hơn mình thì không hiện. Độ mạnh của thú theo chuyển của mình: phần lớn ngang chuyển, có con yếu hơn một chuyển, thỉnh thoảng gặp con mạnh hơn một chuyển.",
     "Hình có quầng sát khí đỏ là thú mạnh: nhãn ghi số chuyển là hơn mình một chuyển, vương miện ♛ là thú vương. Thú vương khí huyết gấp {kingHp}, công gấp {kingAtk} con thường, trong người có một hai dã Cổ trợ chiến, thưởng gấp {kingReward}; hạ rồi thì chờ khung {window} giờ sau. Nó cũng là thú dữ, thấy là đuổi: chưa đủ sức thì tránh xa.",
   ] },
+  "ten-id": { title: "Tên và ID", body: [
+    "Tên hiện dạng Tên#ID. ID là 6 chữ số do game tự cấp cho tài khoản, không ai trùng và không đổi được.",
+    "Đổi tên lúc nào cũng được, miễn phí. Nhiều người có thể trùng tên, ID mới phân biệt ai là ai.",
+    "Đổi tên không ảnh hưởng tổ đội, xếp hạng hay tên đăng nhập. Cần quản trị giúp thì gửi kèm ID.",
+  ] },
   "luu-may-chu": { title: "Lưu trên máy chủ", body: [
     "Đăng nhập bằng tên và mật khẩu, hoặc bằng Google, Discord, thì nhân vật được giữ trên máy chủ: đổi máy hay xoá trình duyệt vẫn chơi tiếp được. Phải đăng nhập mới vào game, miễn phí.",
     "Quên mật khẩu thì game không tự gửi lại được, phải nhắn người quản trị. Đừng dùng lại mật khẩu của nơi khác.",

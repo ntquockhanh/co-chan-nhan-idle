@@ -36,7 +36,7 @@ export default function PartyCard({ c, p }: { c: Character; p: Progress }) {
   const [tab, setTab] = useState<Tab>("nguoi");
   const [picked, setPicked] = useState<string | null>(null); // chỗ ngồi đang xem
   const [sure, setSure] = useState<string | null>(null);     // việc đang chờ bấm lần hai (đuổi, giao tổ, rời tổ)
-  const tag = playerTag(c.name);
+  const tag = playerTag(c);
   const village = villageOf(c.factionId);
   const me: Member = { tag, name: c.name, rank: p.rank, at: Date.now() };
 

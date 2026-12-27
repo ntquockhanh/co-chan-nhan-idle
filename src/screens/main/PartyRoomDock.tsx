@@ -13,7 +13,7 @@ export default function PartyRoomDock({ c, p }: { c: Character; p: Progress }) {
   const [store, setStore] = useState<WorldStore | null>(null);
   const [party, setParty] = useState<Party | null>(null);
   const [got, setGot] = useState("");
-  const tag = playerTag(c.name);
+  const tag = playerTag(c);
   const pid = p.party.id;
   useEffect(() => { void worldStore().then(setStore); }, []);
   useEffect(() => {

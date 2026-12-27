@@ -117,9 +117,26 @@ function load(raw: string | null) {
 }
 
 let gifts: (() => Promise<GiftRow[]>) | null = null;
-/** Nhận thư quà của admin; true = vừa nhận, cần gửi lại ván. Không hỏi được thì thôi, lần sau hỏi lại */
+let askPid: (() => Promise<number>) | null = null, pid: number | null = null;
+/** ID là của tài khoản: nhân vật mới tạo hay ván lấy từ tài khoản khác thì ghi lại cho đúng. true = vừa ghi */
+async function setPid(): Promise<boolean> {
+  pid ??= (await askPid?.().catch(() => null)) ?? null;
+  const c = game.get().character;
+  if (!pid || !c || c.pid === pid) return false;
+  game.set((s) => (s.character ? { ...s, character: { ...s.character, pid: pid! } } : s));
+  persist();
+  return true;
+}
+
+/** Nhận ID và thư quà của admin; true = ván vừa đổi, cần gửi lại. Không hỏi được thì thôi, lần sau hỏi lại */
 async function receive(): Promise<boolean> {
-  if (!gifts || !game.get().character || cloud.get().ask) return false;
+  if (!game.get().character || cloud.get().ask) return false;
+  const named = await setPid();
+  return (await takeMail()) || named;
+}
+
+async function takeMail(): Promise<boolean> {
+  if (!gifts) return false;
   const rows = await gifts().catch(() => []);
   const { character: c, progress: p } = game.get();
   if (!c || !p) return false;
@@ -154,6 +171,12 @@ function run(job: (s: Sync) => Promise<void>): Promise<void> {
 
 async function enter(c: SupabaseClient, u: User) {
   sync = makeSync(portOf(c, u.id), { user: u.id, epoch: SAVE_EPOCH, raw: readRaw, load, backup: backupRaw, mark: readMark, setMark: writeMark, ask: (ask) => patch({ ask }) });
+  pid = null;
+  askPid = async () => {
+    const { data, error } = await c.rpc("my_pid");
+    if (error) throw error;
+    return data as number;
+  };
   gifts = async () => {
     const { data, error } = await c.from("gifts").select("id,gift,note,created_at").eq("user_id", u.id).order("id", { ascending: false }).limit(50);
     if (error) throw error;
