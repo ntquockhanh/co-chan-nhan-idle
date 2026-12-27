@@ -4,6 +4,7 @@
  */
 import { MAIN_STEPS, type MainObjective } from "../data/mainQuest";
 import { zonesOf } from "../data/exploreZones";
+import { dailyEvent } from "./daily";
 import type { Progress } from "./types";
 
 export type MainEvent =
@@ -28,6 +29,7 @@ function matches(p: Progress, o: MainObjective, ev: MainEvent) {
 }
 
 export function mainQuestEvent(p: Progress, ev: MainEvent) {
+  dailyEvent(p, { type: ev.type }); // cùng sự kiện đếm cho nhiệm vụ hằng ngày
   const mq = p.mainQuest;
   if (!mq) return;
   const step = MAIN_STEPS[mq.step];

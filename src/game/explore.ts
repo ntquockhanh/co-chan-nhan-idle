@@ -20,6 +20,7 @@ import { dropLoot } from "./loot";
 import { applyMoveUses, fieldBonus } from "./killerMoves";
 import { KILLER_MOVES, MOVE_BY_ID, bookId } from "../data/killerMoves";
 import { questOnExplore, questOnKill } from "./questBoard";
+import { npcOnKill } from "./npcs";
 import { mainQuestEvent } from "./mainQuestEvents";
 import { randInt, weightedPick } from "./rng";
 import { applyBattleHp, dieAndRevive, maxHpOf, maxStaminaOf } from "./vitality";
@@ -354,6 +355,7 @@ export function resolveEvent(c: Character, p0: Progress, choiceId: string, rand:
         const member = packMember(enemy.id) ?? enemy.id;
         for (const [id, rank] of [[enemy.id, enemy.rank], ...Array.from({ length: pe.pack ?? 0 }, () => [member, enemyDefOf(member).rank])] as [string, number][]) {
           questOnKill(p, id);
+          npcOnKill(p, id);
           p.beastLore = { ...p.beastLore, [id]: (p.beastLore[id] ?? 0) + 1 };
           addGoal(p, "thu", id, 1);
           mainQuestEvent(p, { type: "kill", enemyId: id, rank });

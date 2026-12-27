@@ -5700,6 +5700,14 @@ button.chip {
   margin-bottom: 10px;
 }
 
+/* bốn mục nhiệm vụ: thu nhỏ lề nút cho vừa khung điện thoại */
+@media (max-width: 440px) {
+  .quest-seg button {
+    padding: 5px 8px;
+    font-size: 13px;
+  }
+}
+
 .seg-dot {
   top: 6px;
   right: 10px;
@@ -19189,3 +19197,20 @@ button.pseat { cursor: pointer; }
 .rename-id { color: var(--muted); font-weight: 400; }
 .rename > .btn { margin: 8px auto 0; }
 .rename .input { text-align: center; }
+
+/* NPC trên bản đồ riêng (NpcLayer): ấn tên tròn, dấu việc ở góc; trong sương chỉ còn dấu việc */
+.wmap-npcs .wmap-npc {
+  position: absolute; left: 0; top: 0; pointer-events: auto; will-change: transform;
+  transform: translate(calc(var(--x) * var(--z) * 1px - 50%), calc(var(--y) * var(--z) * 1px - 50%));
+  width: 36px; height: 36px; padding: 0; display: grid; place-items: center; border-radius: 50%;
+  border: 2px solid #f3ecdb; background: #2f4a5c; color: #f6f0e2; box-shadow: 0 1px 4px rgba(0, 0, 0, .45);
+}
+.wmap-npcs .wmap-npc.is-fog { width: 22px; height: 22px; border: 0; background: none; box-shadow: none; }
+.wmap-npc-seal { font-size: 10px; line-height: 1; white-space: nowrap; letter-spacing: -.2px; }
+.wmap-npc-badge {
+  position: absolute; right: -7px; top: -9px; min-width: 17px; height: 17px; padding: 0 3px; display: grid; place-items: center;
+  border-radius: 9px; font-size: 11px; font-style: normal; line-height: 1; background: #c8a23c; color: #2a1f10; border: 1.5px solid #f6f0e2;
+}
+.wmap-npc.is-fog .wmap-npc-badge { position: static; }
+.wmap-npc-badge.st-xong-du { background: #3f6b4a; color: #fff7e8; }
+.npc-card .npc-job { display: grid; gap: 2px; padding: 8px 10px; border: 1px solid rgba(90, 74, 58, .3); border-radius: 8px; }

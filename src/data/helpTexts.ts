@@ -250,12 +250,39 @@ export const HELP = {
     "Tiếng trận: chọn Tắt, Nhỏ, Vừa hoặc To. Chỉ chỉnh tiếng đánh. Nhạc nền và nhạc sân đấu chỉnh ở nút nhạc.",
     "Ngày đêm và bóng mây trên bản đồ là của game, chỉ để ngắm: đêm xuống thú và Cổ vẫn ra như ban ngày.",
   ], canon: "Tuyết Lôi sơn có tuyết và sấm sét, Hỏa Thán sơn là núi lửa ngủ, Tụ Vũ sơn mưa như trút, Bạch Cốt sơn là núi xương trắng." },
+  npc: { title: "Người trên đường", body: [
+    "Ngoài sơn trại có người đứng chờ: tuần tra các gia tộc, phàm nhân bẫy chim, săn thú, hái thuốc. Chạm vào người đó để đi tới, đứng cạnh thì nói chuyện được.",
+    "Mỗi người nhờ mỗi ngày {perDay} việc: săn thú hoặc mang đồ tới. Làm xong quay lại trả thì nhận nguyên thạch; tuần tra gia tộc trả thêm cống hiến.",
+    "Tuần tra chỉ giao việc cho người cùng nhà còn ở gia tộc, người ngoài chỉ được chào. Mỗi ngày một tuần tra ra Dốc Liên Minh treo thưởng chung săn Điện Lang cho cả ba nhà.",
+    "A Thảo đi khắp các vùng gần trại, Vương lão hán lúc có lúc không: cứ {roamH} giờ họ đổi chỗ. Còn sương thì không thấy ai; việc đang nhận vẫn có dấu trên sương.",
+    "Qua ngày mới thì việc chưa trả bị bỏ, ai cũng nhờ việc mới.",
+  ], canon: "Thanh Mao sơn có ba nhà Cổ Nguyệt, Bạch, Hùng, hay hội họp ở một con dốc; Vương lão hán là thợ săn phàm nhân ở sơn trại Cổ Nguyệt." },
+  "hang-ngay": { title: "Việc hằng ngày", body: [
+    "Mỗi ngày chấp sự giao {count} việc. Xong việc nào nhận việc đó ở sơn trại: {stones} nguyên thạch × chuyển và {contrib} cống hiến.",
+    "Xong cả {count} việc thì mở rương: {chestStones} nguyên thạch × chuyển, {chestContrib} cống hiến và {chestMats} vật liệu, có lúc ra vật liệu hiếm.",
+    "Qua ngày mới thì giao bộ việc mới, việc cũ chưa nhận thưởng bị bỏ.",
+  ] },
+  "ren-luyen": { title: "Rèn luyện", body: [
+    "Chọn một bài tập trong sơn trại: tốn {stamina} thể lực, tập {minutes} phút. Xong bài thì chỉ số đó tăng thêm một chút, ngẫu nhiên mỗi lần.",
+    "Mỗi chuyển có trần riêng cho từng chỉ số; chạm trần thì phải lên chuyển mới tập tiếp được.",
+    "Đổi sang việc khác giữa chừng thì bài đang tập bị bỏ, không hoàn thể lực.",
+  ] },
+  pvp: { title: "Thiện ác · Truy nã", body: [
+    "Chủ động đánh người không bị truy nã thì thêm {attack} ma tâm, hạ được thêm {kill}. Giết người cùng gia tộc thì bị trục xuất ngay.",
+    "Từ {wanted} ma tâm thì bị Thiết gia truy nã, không vào được Thiết gia thành; tiền thưởng tăng theo ma tâm. Tới {expel} thì bị trục xuất thành ma đạo, đồ trong nhà mất hết, không quay đầu được.",
+    "Muốn săn kẻ bị truy nã thì nhận lệnh ở Thiết gia thành. Mỗi người chỉ lĩnh thưởng một lần mỗi ngày.",
+    "Sơn trại và các thành là chỗ an toàn. Chênh từ {gap} chuyển thì không đánh nhau được, trừ khi kẻ thấp hơn đang bị truy nã. Thua thì được miễn đánh {shield} phút.",
+  ], canon: "Thiết gia ở Nam Cương chuyên truy bắt ma đạo; Thiết Huyết Lãnh là thần bổ của Thiết gia." },
 } satisfies Record<string, HelpText>;
 
 export type HelpId = keyof typeof HELP;
 
 /** Cảnh hướng dẫn lần đầu (chạm để tiếp). Khóa = id lưu trong Progress.seenHelp. */
 export const FIRST_SCENES: Record<string, SceneLine[]> = {
+  npc: [
+    { who: "ke", text: "Ngoài trại không chỉ có thú dữ: tuần tra, thợ săn, người hái thuốc cũng vào núi." },
+    { who: "ke", text: "Đứng cạnh thì họ nhờ việc. Làm xong quay lại, họ trả công." },
+  ],
   "do-thach": [
     { who: "ke", text: "Thương đoàn dựng một lều xám lớn: sòng đổ thạch." },
     { who: "ke", text: "Cổ đói hay tự bọc mình vào đá. Mở ra mới biết sống, chết hay đá đặc." },
