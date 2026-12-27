@@ -26,6 +26,17 @@ function init(): GameState {
 
 export const game = createStore<GameState>(init());
 
+/** Tăng mỗi lần thay cả ván (tải từ máy chủ): màn chính dựng lại từ đầu theo ván mới */
+export const saveLoads = createStore(0);
+/** Nạp lại từ save trên máy, đi đúng đường nâng cấp và tính vắng mặt như lúc mở game. false = không có save dùng được */
+export function reloadSave(): boolean {
+  dropOldSave();
+  const s = init();
+  game.set(s);
+  saveLoads.set((n) => n + 1);
+  return !!s.character;
+}
+
 /** Popup "cách tìm" cho vật phẩm đang thiếu */
 export const itemHelp = createStore<{ kind: "item" | "mat" | "gu" | "recipe"; id: string } | null>(null);
 /** Điều hướng tab từ bất kỳ đâu (vd. popup cách tìm → Giao dịch/Chợ) */

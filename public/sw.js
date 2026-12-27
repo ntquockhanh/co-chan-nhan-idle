@@ -16,6 +16,7 @@ self.addEventListener("activate", (e) => {
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
   if (new URL(e.request.url).origin !== self.location.origin) return; // hình Saga of Gu… để trình duyệt tự tải
+  if (new URL(e.request.url).searchParams.has("code")) return; // vừa đăng nhập Google / Discord về: không cất mã đăng nhập vào cache
   e.respondWith(
     fetch(e.request)
       .then((res) => {

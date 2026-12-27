@@ -32,6 +32,20 @@ Chỉ ghi điều người chơi đã đồng ý. Con số nằm trong code là 
 - Tam chuyển: Bạch / Hắc Thỉ Cổ tăng sức vĩnh viễn theo nguyên tác; Lôi Quan Lang là thú riêng, đi cùng và chỉ huy bầy sói; thêm vùng mới dựa trên nguyên tác; đủ Cổ tam chuyển.
 - Tứ chuyển: đủ Cổ tứ chuyển; cổ phương theo nguyên tác / Cổ Tiên Lộ / Saga of Gu.
 
+## Đăng nhập và lưu ván chơi lên máy chủ (2026-12-27)
+Theo `docs/ke-hoach/DANG-NHAP-LUU-MAY-CHU.md`, người chơi chốt mục 2–6:
+- **Đăng nhập bằng tên + mật khẩu, thêm nút Google và Discord** (người chơi, 2026-12-27): tên chưa đăng ký thì đăng ký luôn, mật khẩu từ 8 ký tự. [A] tự đặt, chờ chốt: tên 3–20 ký tự, chữ không dấu, số, gạch dưới, không phân biệt hoa thường; lúc đăng ký phải gõ lại mật khẩu.
+- ~~Không bắt buộc đăng nhập.~~
+- **Bắt buộc đăng nhập mới vào game** (người chơi, 2026-12-27, thay ý trên): bỏ nút "Bắt đầu tu hành". Đã đăng nhập mà mất mạng thì vẫn chơi bằng ván trên máy. Người chơi cũ đăng nhập xong thì nhân vật trên máy được đưa lên tài khoản.
+- **Hai máy có hai ván khác nhau thì hỏi người chơi chọn**, ván bị bỏ được cất một bản trên máy.
+- **Đăng xuất vẫn giữ ván trên máy**, có dòng nhắc nếu dùng máy chung.
+- **Gửi lên máy chủ mỗi 5 phút** và lúc rời trang.
+- **Xoá tài khoản:** đợt đầu người chơi nhắn, quản trị xoá trong Supabase; nút tự xoá làm sau.
+- **Địa chỉ game:** `https://co-chan-nhan-game.pages.dev/` (Cloudflare Pages, người chơi yêu cầu tạo 2026-12-27). Lệnh build trên Cloudflare: `npm run build -- --base=/`.
+- **Bỏ hẳn sổ khách ở khách điếm** (người chơi, 2026-12-27): gỡ khỏi game và khỏi Supabase, không chép dữ liệu cũ. Sáu mỹ nữ và trò trêu nạp tiền giữ nguyên.
+- **Thay dự án Supabase:** dự án mới `co-chan-nhan` (`oyokaiiokbbapyrjzbut`, Singapore) thay dự án cũ (`wmszexjmjqgiwrfnouhw`). Chỉ xoá dự án cũ khi dự án mới đã chạy.
+- Còn chờ người chơi: ai giữ tài khoản Supabase và Cloudflare.
+
 ## Tổ đội
 - Đánh theo thời gian thực; ai vắng thì không tham gia. Số người không đổi chỉ số thú vương.
 - Sát chiêu phối hợp (Tam Tâm Hợp Hồn…) đúng nguyên tác: đúng 3 người, cùng lượt, mỗi người dùng Cổ của mình; thiếu hoặc hết giờ lượt → thất bại.

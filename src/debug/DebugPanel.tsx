@@ -3,7 +3,8 @@
  * Chỉ hiện khi DEBUG_ENABLED (xem debugState.ts).
  */
 import { Suspense, lazy, useState } from "react";
-import { game, persist, resetGame, updateProgress } from "../game/gameStore";
+import { game, persist, updateProgress } from "../game/gameStore";
+import { wipeGame } from "../game/cloud";
 import { useStore } from "../game/store";
 import { capacityOf, newProgress, resourceWeights, simulateOffline } from "../game/progression";
 import { GRADES, type Grade } from "../data/aptitude";
@@ -397,7 +398,7 @@ export default function DebugPanel() {
                 <button onClick={copySave}>Sao chép</button>
                 <button onClick={importSave} disabled={!saveText.trim()}>Nạp từ ô dưới</button>
                 <button onClick={() => { up(() => newProgress(c)); debugOpenAll.set(null); debugNoFog.set(false); flash("Đã về mặc định: tiến độ như nhân vật mới tạo"); }}>Về mặc định</button>
-                <button className="danger" onClick={() => { resetGame(); setOpen(false); }}>Xoá, chơi lại</button>
+                <button className="danger" onClick={() => { wipeGame(); setOpen(false); }}>Xoá, chơi lại</button>
               </div>
               <textarea rows={3} placeholder="Dán bản lưu (JSON) vào đây để nạp" value={saveText} onChange={(e) => setSaveText(e.target.value)} />
             </section>
