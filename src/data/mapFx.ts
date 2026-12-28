@@ -29,8 +29,3 @@ export function nightOf(now: number): number {
   const d = ((now % DAY_MS) + DAY_MS) % DAY_MS / DAY_MS, k = Math.min(1, Math.max(0, d < 0.75 ? (d - 0.5 + DUSK / 2) / DUSK : (1 - d) / DUSK));
   return k * k * (3 - 2 * k);
 }
-
-/** Lang triều trên bản đồ: số sói lúc đầy đủ / nhẹ, phần sói lảng vảng lúc báo động, tốc độ chạy (px tranh / giây). Tự đặt, chờ chốt */
-export const TIDE_WOLVES = { "day-du": 240, nhe: 90 } as const, TIDE_ALARM_SHARE = 0.12, TIDE_SPEED = 26;
-/** Mỗi làng có ngần này dòng sói, bắt đầu cách làng chừng này px tranh */
-export const TIDE_STREAMS = 4, TIDE_FAR = 210;

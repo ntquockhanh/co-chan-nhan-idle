@@ -831,3 +831,4 @@ Mẫu: `- 2026-12-08 [A] …`
 - 2026-12-27 [A] Thêm `cuongcao98` làm admin (người chơi yêu cầu). Admin hiện có: `wukind`, `cuongcao98`.
 - 2026-12-27 [A] Thư quà đổi được tư chất (`aptitude`: %), không phải sửa SQL. `takeGifts` nay trả cả `c`.
 - 2026-12-27 [A] Trận bàn cờ 5 nhịp mỗi lượt (`BEATS`). `FOE_RATE` và số lần thú nô dịch cắn tính theo `RATE_BEATS` = 10. Bot bc trước → sau (Tự đánh thắng / chơi thường thắng): chuyển 1 94 / 85 → 93 / 87; chuyển 2 84 / 82 → 86 / 85; chuyển 3 65 / 43 → 75 / 54. Số cột lưới `.bb-row` trong CSS phải bằng `BEATS`.
+- 2026-12-28 [A] Bỏ bầy sói lang triều vẽ trên bản đồ (người chơi yêu cầu): xoá `art/mapTide.ts`, đường sói, hằng số `TIDE_*` trong `mapFx.ts`, nút DEV. `tideShow.ts` còn chỗ ba làng để thắp đèn, đổi tên `mapHomes.ts`. Luật lang triều (`tide.ts`), thẻ Thú triều, công trạng giữ nguyên.

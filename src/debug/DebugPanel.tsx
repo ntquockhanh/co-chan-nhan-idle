@@ -17,7 +17,7 @@ import { EXPLORE_EVENTS } from "../data/exploreEvents";
 import { exploreTurn, pickEnemy } from "../game/explore";
 import { loadSave, writeRaw } from "../game/save";
 import { useFx } from "../game/fxLevel";
-import { CARAVAN_PREVIEW_MS, debugCaravan, debugFreeGu, debugMapFps, debugNight, debugNoFog, debugOpenAll, debugPixiCrowd, debugSkipAwaken, debugSpeed, debugTideShow, setDebugFreeGu } from "./debugState";
+import { CARAVAN_PREVIEW_MS, debugCaravan, debugFreeGu, debugMapFps, debugNight, debugNoFog, debugOpenAll, debugPixiCrowd, debugSkipAwaken, debugSpeed, setDebugFreeGu } from "./debugState";
 import { ROUTE_AREAS, SITE_REGION, ZONE_BY_ID, areaKeyOf, zonesOf } from "../data/exploreZones";
 import type { Progress } from "../game/types";
 import { GU_GAME, ITEMS } from "../data/guGame";
@@ -52,7 +52,7 @@ export default function DebugPanel() {
   const { character: c, progress: p } = useStore(game);
   const speed = useStore(debugSpeed);
   const noFog = useStore(debugNoFog), freeGu = useStore(debugFreeGu);
-  const fxOff = useFx() === "tat", tideShow = useStore(debugTideShow), night = useStore(debugNight), crowd = useStore(debugPixiCrowd), fps = useStore(debugMapFps);
+  const fxOff = useFx() === "tat", night = useStore(debugNight), crowd = useStore(debugPixiCrowd), fps = useStore(debugMapFps);
   const openBak = useStore(debugOpenAll);
   const [open, setOpen] = useState(false), [train, setTrain] = useState(false);
   const [tab, setTab] = useState<DbgTab>("nhanh");
@@ -373,7 +373,6 @@ export default function DebugPanel() {
                 <button onClick={() => debugCaravan.set(null)}>Dừng đoàn</button>
               </div>
               <div className="dbg-row">
-                <button className={tideShow ? "on" : ""} disabled={fxOff} onClick={() => debugTideShow.set(tideShow === null ? "bao-dong" : tideShow === "bao-dong" ? "trieu" : tideShow === "trieu" ? "boss" : null)}>{tideShow ? { "bao-dong": "Lang triều: báo động", trieu: "Lang triều: sói tràn", boss: "Lang triều: Lôi Quan Lang" }[tideShow] : "Diễn lang triều"}</button>
                 <button className={night ? "on" : ""} disabled={fxOff} onClick={() => debugNight.set(night === null ? "ngay" : night === "ngay" ? "dem" : null)}>{night === null ? "Ngày đêm: theo giờ" : night === "ngay" ? "Ép ban ngày" : "Ép ban đêm"}</button>
                 <button className={crowd ? "on" : ""} disabled={fxOff} onClick={() => debugPixiCrowd.set(crowd ? 0 : 300)}>{crowd ? "Bỏ thú giả" : "Thả 300 thú giả"}</button>
                 <button className={fps ? "on" : ""} onClick={() => debugMapFps.set(!fps)}>Đo khung hình</button>

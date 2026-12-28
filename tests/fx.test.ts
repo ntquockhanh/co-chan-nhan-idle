@@ -1,9 +1,8 @@
 import "./imageStub";
-import { MAP_AIR, DAY_MS, TIDE_FAR, nightOf } from "../src/data/mapFx";
+import { MAP_AIR, DAY_MS, nightOf } from "../src/data/mapFx";
 import { HELP } from "../src/data/helpTexts";
 import { FX_SLOW_FPS, FX_SLOW_RUNS, fxJudge, fxResolve, lowerFx, parseLevel } from "../src/game/fxLevel";
-import { hexGrid, HEX } from "../src/game/hexMap";
-import { tideRoutes, tideVillages } from "../src/game/tideShow";
+import { mapHomes } from "../src/game/mapHomes";
 import { moveIcons } from "../src/art/moveIcons";
 import { KILLER_MOVES } from "../src/data/killerMoves";
 import { newProgress } from "../src/game/progression";
@@ -26,11 +25,8 @@ ok([...Array(400)].every((_, i) => Math.abs(at(i / 400) - at((i + 1) / 400)) < 0
 // ── không khí từng nơi ──
 ok(MAP_AIR["nam-cuong"]!.every((a) => a.at[0] > 0 && a.at[0] < 1536 && a.at[1] > 128 && a.at[1] < 896 && a.note && a.src), "nơi có hiệu ứng nằm trong tranh, có nguồn");
 
-// ── lang triều ──
-const g = hexGrid("nam-cuong")!, R = tideRoutes(g), V = tideVillages();
-ok(V.length === 3 && V.every((v) => R.some((r) => r[r.length - 1] === v || Math.hypot(r[r.length - 1][0] - v[0], r[r.length - 1][1] - v[1]) < 1)), "cả ba làng đều có sói tràn tới");
-ok(R.every((r) => r.every((q, i) => !i || Math.hypot(q[0] - r[i - 1][0], q[1] - r[i - 1][1]) <= HEX * 1.05)), "sói đi từng ô liền nhau, không nhảy");
-ok(R.every((r) => Math.hypot(r[0][0] - r[r.length - 1][0], r[0][1] - r[r.length - 1][1]) > TIDE_FAR * 0.4), "dòng sói bắt đầu từ xa");
+// ── đèn làng ──
+ok(mapHomes().length === 3 && mapHomes().every((q) => q.every(Number.isFinite)), "đủ chỗ ba làng để thắp đèn");
 
 // ── sát chiêu ──
 const p = newProgress({ name: "A", gender: "nam", regionId: "nam-cuong", factionId: "co-nguyet", aptitude: { percent: 50 } } as any);

@@ -1,14 +1,11 @@
 /**
- * Lớp PixiJS (GPU) của bản đồ riêng: không khí từng nơi (art/mapAir.ts), lang triều (art/mapTide.ts), sương, dã thú, ánh dã Cổ / vật liệu, đoàn thương đội.
+ * Lớp PixiJS (GPU) của bản đồ riêng: không khí từng nơi (art/mapAir.ts), sương, dã thú, ánh dã Cổ / vật liệu, đoàn thương đội.
  * Chỉ vẽ, không đụng luật chơi: chạm / rê chuột vẫn do các nút của WorldMap nhận, thương đội và thú giả chưa có tác dụng gì.
  * Tải riêng khi cần (lazy): mức hiệu ứng Tắt thì không phải tải PixiJS.
  */
 import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
 import { Application, CanvasSource, Container, Graphics, Mesh, MeshGeometry, Rectangle, Shader, Sprite, Text, Texture } from "pixi.js";
 import { MapAir, rnd, softDot, zap } from "../../art/mapAir";
-import { MapTide, type TideShow } from "../../art/mapTide";
-import { BEAST_ART } from "../../data/beastArt";
-import { TIDE_WOLVES } from "../../data/mapFx";
 import type { RegionId } from "../../data/regions";
 import type { FxLevel } from "../../game/fxLevel";
 import type { HexGrid } from "../../game/hexMap";
@@ -29,7 +26,7 @@ interface Props {
   level: Exclude<FxLevel, "tat">; region: RegionId; grid: HexGrid;
   /** máy quay dời mà React chưa vẽ lại (đang kéo): bản đồ gọi thẳng vào đây */
   live: RefObject<((c: Cam) => void) | null>;
-  glints: GlintMark[]; homes: Pt[]; tide: TideShow | null; tideRoutes: Pt[][];
+  glints: GlintMark[]; homes: Pt[];
   cam: Cam; w: number; h: number;
   view: Rect; edge: number;
   /** null = tắt sương */
@@ -51,7 +48,6 @@ const SIZE = 38, LEAD_SIZE = 48, KING_SIZE = 54;
 /** Ảnh thú nướng sẵn viền trắng ở cỡ này (đủ nét cho màn 2x) */
 const BAKE = 128, RIM = 4;
 /** Sói lang triều: viền mảnh, ánh điện lạnh để cả bầy không trắng xoá */
-const WOLF_RIM: [number, string] = [2, "#93a3c8"];
 /** Thở (phần co giãn), tia điện đổi hình mỗi ngần này ms, bụi chân sống ngần này ms, cỡ quầng sáng dã Cổ (px màn) */
 const BREATH = 0.022, ARC_MS = 90, DUST_MS = 520, GLINT_SIZE = 62;
 /** Thương đội: tốc độ (px tranh / giây), nghỉ ở hai đầu (giây), xe đi sau cóc ngần này px màn, bề ngang mỗi hình (px màn) */
@@ -118,7 +114,7 @@ interface Node { mark: BeastMark; size: number; mood: number; right: boolean; ar
 
 /** Phần vẽ, tách khỏi React: nhận dữ liệu qua `d` rồi tự vẽ mỗi khung hình */
 class Scene {
-  air: MapAir; tide: MapTide; glints = new Container(); fx = new Container();
+  air: MapAir; glints = new Container(); fx = new Container();
   shine: { m: GlintMark; halo: Sprite; dots: Sprite[] }[] = []; puffs: { s: Sprite; at: Pt; dx: number; t: number }[] = []; lastArc = 0;
   dot = softDot();
   under = new Container(); fogBox = new Container(); over = new Container(); mob = new Container();
@@ -152,15 +148,13 @@ class Scene {
       shader: this.fog,
     }) as unknown as Container);
     this.air = new MapAir(d.region, d.grid, d.homes, d.edge, d.level === "day-du");
-    this.tide = new MapTide(d.tideRoutes);
-    app.stage.addChild(this.air.box, this.tide.box, this.under, this.fogBox, this.glints, this.fx, this.mob, this.over);
+    app.stage.addChild(this.air.box, this.under, this.fogBox, this.glints, this.fx, this.mob, this.over);
     app.stage.eventMode = "none"; // chạm do các nút của WorldMap nhận
     void this.loadCaravan();
   }
 
   texture(src: string) { let t = this.tex.get(src); if (!t) this.tex.set(src, (t = bakeBeast(src))); return t; }
 
-  setTide(show: TideShow | null) { void this.tide.set(show, TIDE_WOLVES[this.d.level], (id) => bakeBeast(BEAST_ART[id].src, ...WOLF_RIM)).catch(() => {}); } // thiếu ảnh thì thôi diễn
 
   setGlints(list: GlintMark[]) {
     this.glints.removeChildren().forEach((c) => c.destroy());
@@ -289,9 +283,8 @@ class Scene {
   draw(now: number) {
     const { cam, w, h } = this.d, ox = w / 2 - cam.x * cam.z, oy = h / 2 - cam.y * cam.z, sec = now / 1000;
     const S = (q: Pt): Pt => [ox + q[0] * cam.z, oy + q[1] * cam.z];
-    for (const b of [this.fogBox, this.air.box, this.tide.box]) { b.position.set(ox, oy); b.scale.set(cam.z); }
+    for (const b of [this.fogBox, this.air.box]) { b.position.set(ox, oy); b.scale.set(cam.z); }
     this.air.draw(this.still ? 0 : sec, [-ox / cam.z, -oy / cam.z, (w - ox) / cam.z, (h - oy) / cam.z]);
-    this.tide.draw(now, this.still);
     if (!this.still) DRIFT.forEach((v, i) => { this.fog.resources.fogUniforms.uniforms.uShift[i] = ((sec * v) / WORLD_W) % 1; });
     if (this.melting.length) this.paintHoles(now);
 
@@ -359,7 +352,7 @@ class Scene {
 export default function PixiMapLayer(props: Props) {
   const host = useRef<HTMLDivElement>(null), scene = useRef<Scene | null>(null), latest = useRef(props);
   latest.current = props;
-  const { cam, w, h, fog, beasts, road, crowd, glints, tide, live: liveCam } = props;
+  const { cam, w, h, fog, beasts, road, crowd, glints, live: liveCam } = props;
 
   useEffect(() => {
     const app = new Application();
@@ -372,7 +365,7 @@ export default function PixiMapLayer(props: Props) {
       if (dead) { quit(); return; }
       const s = new Scene(app, latest.current), now = performance.now();
       scene.current = mine = s;
-      s.setFog(latest.current.fog, now); s.setRoad(latest.current.road); s.setBeasts(latest.current.beasts, now); void s.setCrowd(latest.current.crowd); s.setGlints(latest.current.glints); s.setTide(latest.current.tide);
+      s.setFog(latest.current.fog, now); s.setRoad(latest.current.road); s.setBeasts(latest.current.beasts, now); void s.setCrowd(latest.current.crowd); s.setGlints(latest.current.glints);
       app.canvas.addEventListener("webglcontextlost", () => latest.current.onReady(false));
       host.current!.appendChild(app.canvas);
       const loop = () => { if (!s.drawn) s.paint(); s.drawn = false; raf = requestAnimationFrame(loop); };
@@ -385,7 +378,6 @@ export default function PixiMapLayer(props: Props) {
   useEffect(() => scene.current?.setFog(fog, performance.now()), [fog]);
   useEffect(() => { const s = scene.current; if (s) { s.d = { ...s.d, me: latest.current.me }; s.setBeasts(beasts, performance.now()); } }, [beasts]);
   useEffect(() => scene.current?.setGlints(glints), [glints]);
-  useEffect(() => scene.current?.setTide(tide), [tide]);
   useEffect(() => {
     liveCam.current = (c) => { const s = scene.current; if (s) { s.d = { ...s.d, cam: c }; s.paint(); s.drawn = true; } };
     return () => { liveCam.current = null; };
