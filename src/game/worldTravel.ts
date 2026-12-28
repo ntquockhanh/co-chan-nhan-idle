@@ -12,8 +12,8 @@ import { detourWhy, hexAt, hexCost, hexGrid, hexRoute } from "./hexMap";
 import { VILLAGE_NODE } from "./journey";
 import { capacityOf, setActivity } from "./progression";
 import { areaBox, villageLocalPos, villagePos, type RevealPt } from "./worldFog";
-import { cutAtRoute, exitBlock, legStamina as walkLeg, walkBlock, type WalkPlan } from "./zoneWalk";
-import { SPAWN_NEAR, claimed, ringBeasts, ringItems, spawnAnchors, type Spawn } from "./spawns";
+import { cutAtRoute, exitBlock, legStamina as walkLeg, walkBlock, workBlock, type WalkPlan } from "./zoneWalk";
+import { BEAST_SLOT_MS, SPAWN_NEAR, claimed, ringBeasts, ringItems, spawnAnchors, type Spawn } from "./spawns";
 import { demonHuntBlock } from "./pvp";
 import type { Character, Journey, Progress } from "./types";
 
@@ -252,6 +252,18 @@ export function soloClear(c: Who, p: Progress, at: [number, number]): boolean {
  * Dã thú, dã Cổ và vật liệu đều tự sinh ngẫu nhiên trong vòng tầm nhìn quanh mình (ringBeasts, ringItems; vật phẩm từ 2026-12-22), đi khỏi thì không thấy nữa.
  */
 export function soloView(c: Who, p: Progress, now: number): Spawn[] {
+  // mỗi bước đi hỏi lại nhiều lần với cùng dữ liệu (đuổi, chạm trán, vẽ): nhớ vài kết quả gần nhất. Đủ mọi thứ `viewSolo` đọc tới
+  const key: unknown[] = [c.regionId, c.factionId, p.rank, p.areaKey, p.exploreZone, p.soloAt, p.soloSeen, p.soloHint, p.soloBeasts, p.spawnClaims, Math.floor(now / BEAST_SLOT_MS)];
+  const hit = views.find((v) => v.key.every((k, i) => k === key[i]));
+  if (hit) return [...hit.list];
+  const list = viewSolo(c, p, now);
+  views.unshift({ key, list });
+  views.length = Math.min(views.length, VIEWS_KEPT);
+  return [...list];
+}
+const views: { key: unknown[]; list: Spawn[] }[] = [], VIEWS_KEPT = 4;
+/** Tính thật cho `soloView` */
+function viewSolo(c: Who, p: Progress, now: number): Spawn[] {
   const me = herePos(c, p), reach = reachableNodes(c, p), R = SOLO_SIGHT.here.r * SOLO_RING_FILL;
   const anchors = spawnAnchors(c.regionId as RegionId).filter((id) => reach.has(id)), shown = ringItems(c, p, now, me, R, anchors), items = shown.map((s) => s.at);
   let beasts = ringBeasts(c, p, now, me, R, anchors, items);
@@ -319,9 +331,8 @@ export function busyBlock(p: Progress): string | null {
   if (p.travel) return "Đang đi đường.";
   if (p.pendingEvent) return "Giải quyết sự kiện đang chờ trước đã.";
   if (p.activity === "tham-hiem" || p.resumeExplore) return "Đang lên đường thám hiểm — dừng đi trước đã.";
-  if (p.activity === "tu-luyen") return "Đang bế quan tu luyện — xuất quan trước đã.";
-  if (p.activity === "luyen-hoa") return "Đang luyện hóa Cổ trùng — dừng lại trước đã.";
-  if (p.activity === "suy-dien") return "Đang suy diễn sát chiêu — dừng lại trước đã.";
+  const work = workBlock(p);
+  if (work) return work;
   if (p.injured) return "Đang trọng thương.";
   return null;
 }
@@ -462,9 +473,10 @@ export function villageLegCost(c: Who): number {
 /** Lý do chưa đi bộ vào Sơn trại từ Cổng trại được (null = đi được) */
 export function villageEnterBlock(c: Character, p: Progress): string | null {
   if ((p.align ?? "chinh") !== "chinh") return "Đã rời gia tộc, không còn vào sơn trại được.";
-  const busy = busyBlock({ ...p, injured: false }); // trọng thương vẫn vào được để dưỡng thương (người chơi chốt 2026-12-22)
-  if (busy) return busy;
   const cost = villageLegCost(c);
+  // trọng thương vẫn vào được để dưỡng thương (người chơi chốt 2026-12-22); vào trại không tốn đường đi thì việc trong trại (bế quan, luyện hóa…) cứ làm tiếp, không phải dừng
+  const busy = busyBlock({ ...p, injured: false, activity: !cost && workBlock(p) ? "nghi" : p.activity });
+  if (busy) return busy;
   if (p.stamina < cost) return `Cần ${cost} thể lực để vào sơn trại.`;
   return null;
 }
@@ -475,7 +487,7 @@ export function startVillageTrip(c: Character, p: Progress, plan?: TravelPlan): 
   if (p.areaKey === home && p.exploreZone === gateId) {
     if (villageEnterBlock(c, p)) return p;
     // bản đồ riêng: đứng ở cổng trại thì vào trại ngay, không đếm thời gian (người chơi chốt 2026-12-18)
-    if (!vCost) return { ...setActivity(p, "nghi"), soloAt: null, villageArrived: true };
+    if (!vCost) return { ...p, soloAt: null, villageArrived: true };
     return depart(p, {
       mode: "bo", path: [gateId, VILLAGE_NODE], areas: [home, home],
       legSec: [vCost * TRAVEL_SEC_PER_STAMINA], legCost: [vCost],

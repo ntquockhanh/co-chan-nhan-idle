@@ -36,6 +36,8 @@ interface Props {
   road: Pt[];
   me: Pt;
   crowd: number;
+  /** thẻ gặp chuyện hoặc trận đấu đang che bản đồ: ngừng vẽ */
+  paused: boolean;
   /** true: đã vẽ được, WorldMap thôi vẽ bản cũ; false: hỏng, quay về bản cũ */
   onReady: (ok: boolean) => void;
 }
@@ -43,6 +45,12 @@ interface Props {
 /** Thú trượt sang ô mới trong ngần này ms, nhún cao ngần này px; xa hơn JUMP px tranh thì hiện luôn ở chỗ mới */
 const GLIDE_MS = 260, HOP = 7, JUMP = 60;
 const FADE_MS = 250;
+/** Không có gì đang dời thì mây, nước, cây lay chỉ vẽ lại cách nhau ngần này ms (~30 hình / giây) cho nhẹ card đồ họa */
+const AIR_MS = 26;
+/** Máy quay vừa dời trong ngần này ms: khung nào cũng đã vẽ theo máy quay rồi, vòng vẽ khỏi vẽ thêm */
+const LED_MS = 50;
+/** Bản đồ bị che thì vẽ thêm ngần này ms cho hoạt ảnh dở chạy xong rồi mới ngừng */
+const SETTLE_MS = 600;
 /** Cỡ hình trên màn (px), khớp .wmap-spawn */
 const SIZE = 38, LEAD_SIZE = 48, KING_SIZE = 54;
 /** Ảnh thú nướng sẵn viền trắng ở cỡ này (đủ nét cho màn 2x) */
@@ -91,14 +99,14 @@ async function bakeBeast(src: string, rim = RIM, rimColor = "#fff") {
   const out = makeCanvas(BAKE, BAKE), g = out.getContext("2d")!;
   for (let i = 0; i < 12; i++) g.drawImage(white, Math.cos((i * Math.PI) / 6) * rim, Math.sin((i * Math.PI) / 6) * rim);
   g.drawImage(img, x, y, w, h);
-  return Texture.from(out);
+  return Texture.from(out, true); // true: không cất vào kho chung của Pixi, kẻo mỗi lần mở bản đồ lại giữ thêm một bộ ảnh
 }
 /** Quầng sát khí đỏ sau thú mạnh */
 function glowTexture() {
   const el = makeCanvas(64, 64), g = el.getContext("2d")!, r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
   r.addColorStop(0, "rgba(196,30,22,.75)"); r.addColorStop(0.45, "rgba(150,14,14,.4)"); r.addColorStop(0.7, "rgba(150,14,14,0)");
   g.fillStyle = r; g.fillRect(0, 0, 64, 64);
-  return Texture.from(el);
+  return Texture.from(el, true);
 }
 const centered = (t: Texture, size: number) => { const s = new Sprite(t); s.anchor.set(0.5); s.setSize(size); return s; };
 /** Nhãn chữ nền đỏ (số con, chuyển) */
@@ -120,6 +128,7 @@ class Scene {
   under = new Container(); fogBox = new Container(); over = new Container(); mob = new Container();
   nodes = new Map<string, Node>();
   tex = new Map<string, Promise<Texture>>();
+  melted = 0;
   glow = glowTexture();
   open = canvas(); holes = canvas(); melting: { q: RevealPt; t: number }[] = []; known: Set<string> | null = null;
   holeSrc = new CanvasSource({ resource: this.holes }); cloudSrc = new CanvasSource({ resource: cloudLayer(), addressMode: "repeat" });
@@ -174,7 +183,7 @@ class Scene {
   async loadCaravan() {
     const img = await loadImg(CARAVAN_ART), c = makeCanvas(img.naturalWidth, img.naturalHeight);
     c.getContext("2d")!.drawImage(img, 0, 0);
-    const { source } = Texture.from(c), cut = (frame: Rectangle, width: number) => { const s = new Sprite(new Texture({ source, frame })); s.anchor.set(0.5, 0.92); s.scale.set(width / frame.width); return s; };
+    const { source } = Texture.from(c, true), cut = (frame: Rectangle, width: number) => { const s = new Sprite(new Texture({ source, frame })); s.anchor.set(0.5, 0.92); s.scale.set(width / frame.width); return s; };
     this.toad = cut(TOAD, TOAD_W); this.cart = cut(CART, CART_W);
     this.under.addChild(this.cart, this.toad);
   }
@@ -276,9 +285,24 @@ class Scene {
     return { at: [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k], right: b[0] >= a[0] };
   }
 
-  /** máy quay vừa đổi nên khung này đã vẽ rồi: vòng lặp bỏ qua, khỏi vẽ hai lần */
-  drawn = false;
-  paint() { this.draw(performance.now()); this.app.render(); }
+  /** lúc vẽ gần nhất, lúc máy quay dời gần nhất, lúc bản đồ bắt đầu bị che (Infinity: đang thấy) */
+  painted = 0; led = 0; hidden = Infinity;
+  paint() { this.draw(this.painted = performance.now()); this.app.render(); }
+  /** Vẽ ngay theo máy quay vừa đổi */
+  lead() { this.paint(); this.led = this.painted; }
+  /** Có thứ đang chạy cần đủ khung hình không: thú trượt / hiện / mất, bụi chân, sương tan */
+  busy(now: number) {
+    if (this.melting.length || this.puffs.length) return true;
+    for (const n of this.nodes.values()) if (n.dying || now - n.t < GLIDE_MS || now - n.born < FADE_MS) return true;
+    return false;
+  }
+  /** Mỗi khung hình của trình duyệt: có cần vẽ thì mới vẽ */
+  frame() {
+    const now = performance.now();
+    if (now - this.led < LED_MS) return;
+    if (!this.busy(now) && (now - this.painted < AIR_MS || now - this.hidden > SETTLE_MS)) return;
+    this.paint();
+  }
 
   draw(now: number) {
     const { cam, w, h } = this.d, ox = w / 2 - cam.x * cam.z, oy = h / 2 - cam.y * cam.z, sec = now / 1000;
@@ -286,7 +310,8 @@ class Scene {
     for (const b of [this.fogBox, this.air.box]) { b.position.set(ox, oy); b.scale.set(cam.z); }
     this.air.draw(this.still ? 0 : sec, [-ox / cam.z, -oy / cam.z, (w - ox) / cam.z, (h - oy) / cam.z]);
     if (!this.still) DRIFT.forEach((v, i) => { this.fog.resources.fogUniforms.uniforms.uShift[i] = ((sec * v) / WORLD_W) % 1; });
-    if (this.melting.length) this.paintHoles(now);
+    // gửi lại cả tấm sương lên GPU khá nặng: tan sương ~30 hình / giây là đủ mượt
+    if (this.melting.length && now - this.melted >= AIR_MS) { this.melted = now; this.paintHoles(now); }
 
     this.shine.forEach(({ m, halo, dots }, i) => {
       const [x, y] = S(m.at), beat = this.still ? 0.5 : 0.5 + 0.5 * Math.sin(sec * 2.1 + i * 1.7);
@@ -352,7 +377,7 @@ class Scene {
 export default function PixiMapLayer(props: Props) {
   const host = useRef<HTMLDivElement>(null), scene = useRef<Scene | null>(null), latest = useRef(props);
   latest.current = props;
-  const { cam, w, h, fog, beasts, road, crowd, glints, live: liveCam } = props;
+  const { cam, w, h, fog, beasts, road, crowd, glints, paused, live: liveCam } = props;
 
   useEffect(() => {
     const app = new Application();
@@ -363,12 +388,14 @@ export default function PixiMapLayer(props: Props) {
       await app.init({ preference: "webgl", width: d.w, height: d.h, backgroundAlpha: 0, antialias: false, autoDensity: true, resolution: Math.min(2, devicePixelRatio), autoStart: false, sharedTicker: false });
       live = true;
       if (dead) { quit(); return; }
+      app.renderer.events.setTargetElement(null as unknown as HTMLElement); // chạm do WorldMap nhận: Pixi khỏi nghe chuột cả trang
       const s = new Scene(app, latest.current), now = performance.now();
       scene.current = mine = s;
       s.setFog(latest.current.fog, now); s.setRoad(latest.current.road); s.setBeasts(latest.current.beasts, now); void s.setCrowd(latest.current.crowd); s.setGlints(latest.current.glints);
       app.canvas.addEventListener("webglcontextlost", () => latest.current.onReady(false));
       host.current!.appendChild(app.canvas);
-      const loop = () => { if (!s.drawn) s.paint(); s.drawn = false; raf = requestAnimationFrame(loop); };
+      if (latest.current.paused) s.hidden = now;
+      const loop = () => { raf = requestAnimationFrame(loop); s.frame(); };
       raf = requestAnimationFrame(loop);
       latest.current.onReady(true);
     })().catch((e) => { console.warn("PixiJS không chạy được, dùng bản đồ cũ", e); if (!dead) latest.current.onReady(false); });
@@ -379,16 +406,17 @@ export default function PixiMapLayer(props: Props) {
   useEffect(() => { const s = scene.current; if (s) { s.d = { ...s.d, me: latest.current.me }; s.setBeasts(beasts, performance.now()); } }, [beasts]);
   useEffect(() => scene.current?.setGlints(glints), [glints]);
   useEffect(() => {
-    liveCam.current = (c) => { const s = scene.current; if (s) { s.d = { ...s.d, cam: c }; s.paint(); s.drawn = true; } };
+    liveCam.current = (c) => { const s = scene.current; if (s) { s.d = { ...s.d, cam: c }; s.lead(); } };
     return () => { liveCam.current = null; };
   }, [liveCam]);
   useEffect(() => scene.current?.setRoad(road), [road]);
+  useEffect(() => { if (scene.current) scene.current.hidden = paused ? performance.now() : Infinity; }, [paused]);
   useEffect(() => void scene.current?.setCrowd(crowd), [crowd]);
   useLayoutEffect(() => scene.current?.app.renderer.resize(w, h), [w, h]);
   // máy quay đổi: vẽ ngay trong cùng khung hình với tranh nền (HTML), chờ vòng vẽ kế tiếp thì sương trễ một nhịp so với tranh
   useLayoutEffect(() => {
     const s = scene.current; if (!s) return;
-    s.d = latest.current; s.paint(); s.drawn = true;
+    s.d = latest.current; s.lead();
   }, [cam, w, h, road]);
   return <div ref={host} className="wmap-pixi" aria-hidden="true" />;
 }

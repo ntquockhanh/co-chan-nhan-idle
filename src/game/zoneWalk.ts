@@ -9,7 +9,7 @@
 import { ZONE_BY_ID, zonesOf, type ExploreZone } from "../data/exploreZones";
 import { MAP_ASPECT, ROAD_EVENT_CHANCE, WALK_STAMINA_PER, zoneLinks } from "../data/zoneLinks";
 import { currentZone } from "./explore";
-import type { Progress } from "./types";
+import type { Activity, Progress } from "./types";
 
 /** Độ dài đường giữa hai vùng (đơn vị: chiều cao tranh khu vực) */
 export const zoneDist = (a: ExploreZone, b: ExploreZone) => Math.hypot((a.pos[0] - b.pos[0]) * MAP_ASPECT, a.pos[1] - b.pos[1]);
@@ -78,6 +78,22 @@ export function walkPath(p: Progress, to: string): string[] | null {
   return path && cutAtRoute(path);
 }
 
+/** Việc phải ngồi yên mới làm được: chưa dừng thì chưa lên đường. Nhãn là nút dừng ở thanh dưới của bản đồ (ExploreTab) */
+export const STOP_WORK: Partial<Record<Activity, string>> = {
+  "tu-luyen": "Xuất quan", "luyen-hoa": "Dừng luyện hóa", "suy-dien": "Dừng suy diễn", "ren-luyen": "Dừng rèn luyện", "nghe-giang": "Dừng nghe giảng",
+};
+const WORK_NAME: Partial<Record<Activity, string>> = {
+  "tu-luyen": "bế quan tu luyện", "luyen-hoa": "luyện hóa Cổ trùng", "suy-dien": "suy diễn sát chiêu", "ren-luyen": "rèn luyện", "nghe-giang": "nghe giảng",
+};
+/** Việc có người dạy, có chỗ tập trong trại: còn đang làm thì chưa ra khỏi trại (người chơi chốt 2026-12-28) */
+export const mustStay = (p: Progress) => p.activity === "ren-luyen" || p.activity === "nghe-giang";
+/** Đang ngồi yên làm việc nên chưa đi được: câu báo kèm tên nút cần bấm (null = không vướng) */
+export function workBlock(p: Progress): string | null {
+  const stop = STOP_WORK[p.activity];
+  if (!stop) return null;
+  return `Đang ${WORK_NAME[p.activity]} — bấm ${stop} ở thanh dưới rồi hãy đi.`;
+}
+
 /** Lý do không đi được tới vùng `to` (null = đi được) */
 export function walkBlock(p: Progress, to: string): string | null {
   const from = currentZone(p).id;
@@ -85,9 +101,8 @@ export function walkBlock(p: Progress, to: string): string | null {
   if (to === from) return "Đang ở đây.";
   if (p.pendingEvent) return "Giải quyết sự kiện đang chờ trước đã.";
   if (p.activity === "tham-hiem" || p.resumeExplore) return "Đang lên đường thám hiểm — dừng đi trước đã.";
-  if (p.activity === "tu-luyen") return "Đang bế quan tu luyện — xuất quan trước đã.";
-  if (p.activity === "luyen-hoa") return "Đang luyện hóa Cổ trùng — dừng lại trước đã.";
-  if (p.activity === "suy-dien") return "Đang suy diễn sát chiêu — dừng lại trước đã.";
+  const work = workBlock(p);
+  if (work) return work;
   if (p.injured) return "Đang trọng thương.";
   const z = ZONE_BY_ID[to];
   if (!z || !zonesOf(p.areaKey).includes(z)) return "Không có đường tới nơi này.";

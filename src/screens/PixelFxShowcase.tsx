@@ -8,6 +8,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { PixelFxModule } from "pixelfx";
 import { FX_CATALOG, type FxId } from "../art/pixelFx";
 import PixelFxCanvas from "./PixelFxCanvas";
+import { VEIL_CLOUDS } from "./Veil";
 import { playAncientSfx, type AncientSfxKind } from "../game/ancientSfx";
 import { playBattleSfx, type SfxKind } from "../combat/battleSfx";
 
@@ -374,12 +375,7 @@ export default function PixelFxShowcase({ onBack }: { onBack: () => void }) {
           className={`boot veil ${veilDemo.kind === "cloud" ? "veil-cloud" : veilDemo.kind === "ink" ? "veil-ink-demo" : "veil-scroll-demo"} ${veilDemo.phase === "out" ? "done" : ""}`}
           role="status"
         >
-          {veilDemo.kind === "cloud" && <>
-            <span className="vcloud vcloud-back" aria-hidden="true" />
-            <span className="vcloud vcloud-left" aria-hidden="true" />
-            <span className="vcloud vcloud-right" aria-hidden="true" />
-            <span className="vcloud vcloud-front" aria-hidden="true" />
-          </>}
+          {veilDemo.kind === "cloud" && VEIL_CLOUDS}
           {veilDemo.kind === "ink" && <span className="veil-bloom-demo" aria-hidden="true" />}
           {veilDemo.kind === "scroll" && <>
             <span className="vscroll-wing is-l" aria-hidden="true" />

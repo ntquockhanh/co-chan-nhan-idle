@@ -10,15 +10,13 @@ interface Props {
   alerts: Partial<Record<NavTab, boolean>>;
   /** tên gia tộc / sơn trại hiện ở đầu bản đồ */
   title: string;
-  onPick: (place: NavPlace) => void;
+  onPick: (place: NavPlace) => boolean; // false = chưa đi (đang hỏi lại người chơi)
   /** chỉ đường: bong bóng nhắc trên một điểm (vd. mới vào game → Gia tộc nhận bản mệnh Cổ) */
   guide?: { id: string; text: string } | null;
 }
 
-/** thời gian phóng vào điểm trước khi chuyển cảnh (ms), khớp với hoạt ảnh nmapZoom trong CSS */
-const ZOOM_MS = 240;
-/** chuyển cảnh không diễn ra (lệnh bị bỏ qua) thì sau chừng này trả bản đồ về như cũ, khỏi mờ mất luôn */
-const ZOOM_BACK_MS = 700;
+/** chuyển cảnh không diễn ra (lệnh bị bỏ qua) thì sau chừng này trả bản đồ về như cũ, khỏi phóng to mãi */
+const ZOOM_BACK_MS = 940;
 
 /** đường mòn nối các điểm trong viewBox w×h, toạ độ % lấy theo bộ (x,y) hoặc (wx,wy) */
 const trail = (w: number, h: number, wide: boolean) =>
@@ -26,20 +24,19 @@ const trail = (w: number, h: number, wide: boolean) =>
 const TRAIL_TALL = trail(90, 160, false);
 const TRAIL_WIDE = trail(160, 90, true);
 
-/** Bản đồ sơn trại phủ màn hình: bấm một điểm thì phóng vào điểm đó rồi chuyển cảnh */
+/** Bản đồ sơn trại phủ màn hình: bấm một điểm thì mây phủ lên trong lúc phóng vào điểm đó, rồi chuyển cảnh */
 export default function NavMap({ alerts, title, onPick, guide }: Props) {
   const frame = useRef<HTMLDivElement>(null);
   const [zoom, setZoom] = useState<string | null>(null);
 
-  /** phóng vào vị trí nút vừa bấm, xong mới chuyển trang (then); giảm chuyển động thì chuyển ngay */
-  const go = (btn: HTMLElement, then: () => void) => {
+  /** chuyển trang ngay (then: mây dâng lên che; trả false = chưa đi), trong lúc đó bản đồ phóng nhẹ vào nút vừa bấm; giảm chuyển động thì không phóng */
+  const go = (btn: HTMLElement, then: () => boolean) => {
     if (zoom) return;
     const f = frame.current;
-    if (!f || matchMedia("(prefers-reduced-motion: reduce)").matches) { then(); return; }
+    if (!then() || !f || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const a = f.getBoundingClientRect(), b = btn.getBoundingClientRect();
     setZoom(`${b.left + b.width / 2 - a.left}px ${b.top + b.height / 2 - a.top}px`);
-    setTimeout(then, ZOOM_MS);
-    setTimeout(() => setZoom(null), ZOOM_MS + ZOOM_BACK_MS);
+    setTimeout(() => setZoom(null), ZOOM_BACK_MS);
   };
 
   return (

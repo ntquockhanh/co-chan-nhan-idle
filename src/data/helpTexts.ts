@@ -207,7 +207,7 @@ export const HELP = {
     "Đối thủ mạnh dần qua từng vòng. Vào tứ cường trở lên có giải nguyên thạch và cống hiến.",
   ], canon: "Khảo hạch học đường đấu loại, giữa các vòng được trị thương (ch. 60–62)." },
   "giang-duong": { title: "Giảng đường", body: [
-    "Mỗi ngày học đường giảng một lưu phái (lưu phái chính được giảng nhiều hơn). Nghe đủ 10 phút được lĩnh ngộ; đang nghe thì không tu luyện, thám hiểm.",
+    "Mỗi ngày học đường giảng một lưu phái (lưu phái chính được giảng nhiều hơn). Nghe đủ 10 phút được lĩnh ngộ; đang nghe thì không tu luyện, thám hiểm, phải dừng nghe mới ra khỏi sơn trại được. Trong ngày quay lại thì nghe tiếp phần còn lại.",
     "Nghe xong có 3 câu vấn đáp bằng hình; mỗi câu trả lời một lần, đúng thì thêm lĩnh ngộ, đúng hết thêm nữa.",
     "Cổ kinh: trả cống hiến đọc kinh nghiệm một lưu phái tự chọn, mỗi tuần có hạn. Đường này chỉ đưa tới Chuẩn đại sư.",
   ], canon: "Học đường trưởng lão giảng cho học viên ngồi nghe (ch. 7); cảnh giới lưu phái cô đọng từ kinh nghiệm." },
@@ -265,7 +265,7 @@ export const HELP = {
   "ren-luyen": { title: "Rèn luyện", body: [
     "Chọn một bài tập trong sơn trại: tốn {stamina} thể lực, tập {minutes} phút. Xong bài thì chỉ số đó tăng thêm một chút, ngẫu nhiên mỗi lần.",
     "Mỗi chuyển có trần riêng cho từng chỉ số; chạm trần thì phải lên chuyển mới tập tiếp được.",
-    "Đổi sang việc khác giữa chừng thì bài đang tập bị bỏ, không hoàn thể lực.",
+    "Đổi sang việc khác giữa chừng thì bài đang tập bị bỏ, không hoàn thể lực. Đang tập thì phải dừng mới ra khỏi sơn trại được.",
   ] },
   pvp: { title: "Thiện ác · Truy nã", body: [
     "Chủ động đánh người không bị truy nã thì thêm {attack} ma tâm, hạ được thêm {kill}. Giết người cùng gia tộc thì bị trục xuất ngay.",

@@ -60,7 +60,7 @@ export default function DailyCard({ c, p }: { c: Character; p: Progress }) {
           const block = trainBlock(p, k.id);
           const mine = job?.kind === k.id;
           return (
-            <div key={k.id} className="home-row">
+            <div key={k.id} className="home-row" data-viec={mine || undefined}>
               <div style={{ flex: 1 }}>
                 <b>{k.name}</b> <small className="muted">{STAT_LABEL[k.stat]} +{got.toFixed(1)} / {cap}</small>
                 <div className="bar thin"><div className="bar-fill" style={{ width: `${Math.min(100, (got / cap) * 100)}%`, background: "#a0522d" }} /></div>

@@ -467,4 +467,5 @@ export const MATERIALS: MaterialDef[] = ROWS.map(([en, name, cap, rank, paths, g
 }));
 
 export const materialArtUrl = (m: MaterialDef) => materialArtSrcs(m.id);
-export const materialById = (id: string) => MATERIALS.find((m) => m.id === id);
+const BY_ID = new Map(MATERIALS.map((m) => [m.id, m]));
+export const materialById = (id: string) => BY_ID.get(id);

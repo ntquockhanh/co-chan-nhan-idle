@@ -1,9 +1,12 @@
 import { maxTamLuc } from "../game/noDao";
 import { useEffect, useState, useRef } from "react";
 import { stepReady } from "../game/mainQuest";
-import { dismissToast, game, nav, persist, pushToast, spendAsk, toasts, updateProgress } from "../game/gameStore";
+import { dismissToast, game, goTo, nav, persist, pushToast, spendAsk, toasts, updateProgress } from "../game/gameStore";
 import { useStore } from "../game/store";
-import { ACTIVITY_LABEL, capacityOf, formatDuration, isMaxed, tick } from "../game/progression";
+import { activityPlace, type NavPart } from "../game/activityPlace";
+import { mustStay } from "../game/zoneWalk";
+import LeaveDialog from "./main/LeaveDialog";
+import { ACTIVITY_LABEL, capacityOf, formatDuration, isMaxed, setActivity, tick } from "../game/progression";
 import { DEBUG_ENABLED, debugSkipAwaken, debugSpeed } from "../debug/debugState";
 import DebugPanel from "../debug/DebugPanel";
 import { questReady } from "../game/questBoard";
@@ -98,6 +101,8 @@ export default function MainScreen() {
   const atHomeGate = !!p && !!c && p.areaKey === areaKeyOf(c) && p.exploreZone === defaultZoneId(areaKeyOf(c));
   const [tab, setTab] = useState<Tab>(() => (atHomeGate ? "tu-luyen" : "tham-hiem"));
   const go = useStore(nav);
+  // mục con cần mở sẵn khi tới trang qua goTo(tab, part); at đổi thì dựng lại trang để mở đúng mục
+  const [part, setPart] = useState<{ tab: Tab; id: NavPart; at: number } | null>(null);
   // bản đồ sơn trại là màn chính; chọn một nơi thì chuyển cảnh vào nơi đó
   // bản đồ lớn (Thám hiểm) là màn chính; chưa có bản mệnh Cổ thì mở thẳng bản đồ sơn trại để tới Kho gia tộc
   const [onMap, setOnMap] = useState(() => !!p && !hasVital(p) && atHomeGate);
@@ -106,6 +111,10 @@ export default function MainScreen() {
   // trang con mở gần nhất của mỗi nơi (Nhà, Gia tộc), để quay lại đúng chỗ
   const [lastTab, setLastTab] = useState<Partial<Record<NavPlace, Tab>>>({});
   const [bagOpen, setBagOpen] = useState(false);
+  // đang rèn luyện / nghe giảng mà muốn ra khỏi trại: hỏi trước (LeaveDialog); việc xong trong lúc hỏi thì khỏi hỏi nữa
+  const [leaving, setLeaving] = useState(false);
+  const staying = !!p && mustStay(p);
+  useEffect(() => { if (!staying) setLeaving(false); }, [staying]);
   const [charOpen, setCharOpen] = useState(false);
   const [awakened, setAwakened] = useState<GuGameDef[]>([]);
   const { veiled, node: veil } = useVeil();
@@ -169,8 +178,14 @@ export default function MainScreen() {
       pushToast("Cần về sơn trại gia tộc mới mở được mục này.", "warn");
       return;
     }
+    if (go.tab === "tham-hiem" && staying && !immersive) { setLeaving(true); return; }
     setTab(go.tab as Tab); setOnMap(false); setSub(null); window.scrollTo({ top: 0 });
+    setPart(go.part ? { tab: go.tab as Tab, id: go.part, at: go.at } : null);
   }, [go]);
+  // việc đang chạy nằm khuất thì cuộn tới nó (dòng đang rèn, ô đang suy diễn: data-viec)
+  useEffect(() => { if (part) document.querySelector("[data-viec]")?.scrollIntoView({ block: "nearest" }); }, [part]);
+  // rời trang thì quên mục con: lần sau tự vào lại, trang mở mục mặc định
+  useEffect(() => { if (part && (onMap || sub || tab !== part.tab)) setPart(null); }, [part, onMap, sub, tab]);
   // đi bộ tới sơn trại (kể cả lúc đang mở màn khác hoặc tắt máy): mở màn trại qua hiệu ứng mây phủ
   useEffect(() => {
     if (!p?.villageArrived) return;
@@ -215,8 +230,14 @@ export default function MainScreen() {
   const mapTitle = faction?.name ?? "";
   // chỉ đường cho người mới: chưa có bản mệnh Cổ thì nhắc tới Gia tộc → Kho gia tộc
   const noVital = !hasVital(p);
+  /** bấm nhãn việc đang làm: tới trang nơi việc đó diễn ra qua mây phủ; đang ở đúng trang rồi thì chỉ đổi mục */
+  const toActivity = () => {
+    const to = activityPlace(p), open = () => goTo(to.tab, to.part);
+    if (!onMap && !sub && tab === to.tab) open(); else veiled(open);
+  };
   /** chọn nơi trên bản đồ: rời bản đồ, mở trang con gần nhất của nơi đó qua mây phủ */
   const pick = (place: NavPlace) => {
+    if (place === "tham-hiem" && staying) { setLeaving(true); return false; }
     veiled(() => {
       setOnMap(false); window.scrollTo({ top: 0 });
       if (hasSub(place)) { setSub(place); return; }
@@ -224,6 +245,13 @@ export default function MainScreen() {
       const spot = NAV_PLACES.find((s) => s.id === place)!;
       setTab(lastTab[place] ?? spot.tabs[0].tab);
     });
+    return true;
+  };
+  /** dừng việc đang làm rồi ra bản đồ lớn */
+  const leave = () => {
+    setLeaving(false);
+    updateProgress((_c, pp) => setActivity(pp, "nghi"));
+    veiled(() => { setOnMap(false); setSub(null); setTab("tham-hiem"); });
   };
   /** bấm công trình trên bản đồ con: mở trang gần nhất của công trình đó qua mây phủ */
   const pickSub = (spot: SubSpot) => {
@@ -240,7 +268,9 @@ export default function MainScreen() {
       <div ref={chrome} className="chrome">
       <header className="top-bar">
         <div className="top-bar-left">
-          <button type="button" className={`top-char-btn${charOpen ? " on" : ""}`} aria-label="Thông tin nhân vật" aria-expanded={charOpen} onClick={() => setCharOpen((o) => !o)}>
+          {/* nút mở ngăn nhân vật phủ kín khối; nhãn việc đang làm là nút riêng nằm trên (nút không lồng trong nút được) */}
+          <div className={`top-char-btn${charOpen ? " on" : ""}`}>
+            <button type="button" className="top-char-open" aria-label="Thông tin nhân vật" aria-expanded={charOpen} onClick={() => setCharOpen((o) => !o)} />
             <span className="top-char-seal">
               <span className="xact-char-crop">
                 {CHAR_ART[c.gender]?.stand.src ? <img src={CHAR_ART[c.gender]!.stand.src} alt="" draggable={false} /> : <UiIcon name="clan" />}
@@ -251,7 +281,7 @@ export default function MainScreen() {
               <span className="char-line">
                 <span className="char-name">{c.name}</span>
                 {/* màn chưa đủ rộng cho một hàng: việc đang làm và trọng thương nằm cạnh tên (CSS ẩn bản bên phải) */}
-                <span className={`activity-now char-state act-${p.activity}`}><span>{ACTIVITY_LABEL[p.activity]}</span></span>
+                <button type="button" className={`activity-now char-state act-${p.activity}`} title="Tới chỗ đang làm" onClick={toActivity}><span>{ACTIVITY_LABEL[p.activity]}</span></button>
               </span>
               <span className="char-sub">
                 {p.injured && <b className="char-hurt">Trọng thương · </b>}
@@ -259,7 +289,7 @@ export default function MainScreen() {
                 {" · "}{faction?.name}
               </span>
             </span>
-          </button>
+          </div>
           <span className="stat-row small" aria-live="polite">
             {p.injured && <span className="badge-injured">Trọng thương</span>}
             {([
@@ -286,7 +316,7 @@ export default function MainScreen() {
           </span>
         </div>
         <div className="top-bar-right">
-          {!immersive && <span className={`activity-now act-${p.activity}`}>{ACTIVITY_LABEL[p.activity]}</span>}
+          {!immersive && <button type="button" className={`activity-now act-${p.activity}`} title="Tới chỗ đang làm" onClick={toActivity}><span>{ACTIVITY_LABEL[p.activity]}</span></button>}
           {!immersive && (
             <button type="button" className={`top-bag-btn${bagOpen ? " on" : ""}`} aria-label="Mở túi đồ" aria-expanded={bagOpen} onClick={() => setBagOpen(true)}>
               <UiIcon name="bag" />
@@ -326,15 +356,15 @@ export default function MainScreen() {
             )}
             {tab === "tu-luyen" && <CultivationTab c={c} p={p} />}
             {tab === "tham-hiem" && <ExploreTab c={c} p={p} />}
-            {tab === "nhiem-vu" && <QuestTab c={c} p={p} />}
-            {tab === "co-trung" && <GuTab c={c} p={p} />}
+            {tab === "nhiem-vu" && <QuestTab key={part?.at} c={c} p={p} part={part?.id} />}
+            {tab === "co-trung" && <GuTab key={part?.at} c={c} p={p} part={part?.id} />}
             {tab === "giao-dich" && <TradeTab sub="cho" c={c} p={p} />}
             {tab === "thuong-doan" && <TradeTab sub="thuong-doan" c={c} p={p} />}
             {tab === "dau-gia" && <TradeTab sub="dau-gia" c={c} p={p} />}
             {tab === "co-pho" && <CodexTab />}
             {tab === "kho-gia-toc" && <ClanVault c={c} p={p} />}
             {tab === "duoc-duong" && <MedicineHall c={c} p={p} />}
-            {tab === "bi-dia" && <SecretGround c={c} p={p} />}
+            {tab === "bi-dia" && <SecretGround key={part?.at} c={c} p={p} part={part?.id} />}
             {tab === "giang-duong" && <LectureHall c={c} p={p} />}
             {tab === "san-dau" && <ArenaHall c={c} p={p} />}
             {tab === "dai-dien" && <GreatHall c={c} p={p} />}
@@ -348,6 +378,7 @@ export default function MainScreen() {
         </>
       )}
 
+      {leaving && <LeaveDialog p={p} onStay={() => setLeaving(false)} onLeave={leave} />}
       {bagOpen && <BagDrawer p={p} onClose={() => setBagOpen(false)} />}
       {charOpen && <CharacterDrawer c={c} p={p} onClose={() => setCharOpen(false)} />}
 
