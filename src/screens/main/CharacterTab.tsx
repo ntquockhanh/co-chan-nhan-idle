@@ -14,6 +14,7 @@ import BagCard from "./BagCard";
 import HomeCard from "./HomeCard";
 import PathsCard from "./PathsCard";
 import StrengthCard from "./StrengthCard";
+import PvpCard from "./PvpCard";
 import { permaStrength } from "../../game/strength";
 
 
@@ -23,6 +24,7 @@ export default function CharacterTab({ c, p }: { c: Character; p: Progress }) {
   const grade = GRADE_BY_ID[c.aptitude.grade];
   const faction = factionById(c.factionId);
   const region = REGIONS[c.regionId];
+  const trained = (k: "hp" | "str" | "def" | "speed") => { const v = p.training?.gained[k] ?? 0; return v > 0 ? ` · rèn luyện +${v.toFixed(1)}` : ""; };
 
   return (
     <div className="tab-content">
@@ -36,17 +38,18 @@ export default function CharacterTab({ c, p }: { c: Character; p: Progress }) {
 
       <div className="card">
         <h4>Thân thể</h4>
-        <p className="small muted">Thân thể Cổ Sư không dùng Cổ cải tạo thì như người thường: chỉ số dưới đây không tăng theo chuyển, chỉ sức tập từ Thỉ Cổ mới làm thay đổi (Cổ bị động không có tác dụng trong trận). Uy lực Cổ do phẩm chân nguyên quyết định.</p>
+        <p className="small muted">Thân thể Cổ Sư không dùng Cổ cải tạo thì như người thường: chỉ số dưới đây không tăng theo chuyển, chỉ sức tập từ Thỉ Cổ và rèn luyện hằng ngày mới làm thay đổi (Cổ bị động không có tác dụng trong trận). Uy lực Cổ do phẩm chân nguyên quyết định.</p>
         <ul className="small body-stats">
-          <li>Khí huyết gốc <b>{p.body.hp}</b> <span className="muted">({BODY_RANGES.hp.join("–")})</span></li>
-          <li>Sức lực <b>{p.body.str}</b> <span className="muted">({BODY_RANGES.str.join("–")})</span>{permaStrength(p) ? ` · Thỉ Cổ +${permaStrength(p).toFixed(1)} (vĩnh viễn)` : ""}</li>
-          <li>Da thịt <b>{p.body.def}</b> <span className="muted">({BODY_RANGES.def.join("–")})</span></li>
-          <li>Nhanh nhẹn <b>{p.body.speed}</b> <span className="muted">({BODY_RANGES.speed.join("–")})</span></li>
+          <li>Khí huyết gốc <b>{p.body.hp}</b> <span className="muted">({BODY_RANGES.hp.join("–")})</span>{trained("hp")}</li>
+          <li>Sức lực <b>{p.body.str}</b> <span className="muted">({BODY_RANGES.str.join("–")})</span>{permaStrength(p) ? ` · Thỉ Cổ +${permaStrength(p).toFixed(1)} (vĩnh viễn)` : ""}{trained("str")}</li>
+          <li>Da thịt <b>{p.body.def}</b> <span className="muted">({BODY_RANGES.def.join("–")})</span>{trained("def")}</li>
+          <li>Nhanh nhẹn <b>{p.body.speed}</b> <span className="muted">({BODY_RANGES.speed.join("–")})</span>{trained("speed")}</li>
           <li>Phẩm chân nguyên ×{powerOf(p).toFixed(2)} uy lực Cổ · chi phí Cổ cùng chuyển ×{essenceCostMult(p, p.rank).toFixed(3)}</li>
         </ul>
       </div>
 
       <StrengthCard p={p} />
+      <PvpCard p={p} />
       <VitalityCard p={p} />
 
       <PathsCard p={p} />

@@ -14,6 +14,7 @@ import { capacityOf, setActivity } from "./progression";
 import { areaBox, villageLocalPos, villagePos, type RevealPt } from "./worldFog";
 import { cutAtRoute, exitBlock, legStamina as walkLeg, walkBlock, type WalkPlan } from "./zoneWalk";
 import { SPAWN_NEAR, claimed, ringBeasts, ringItems, spawnAnchors, type Spawn } from "./spawns";
+import { demonHuntBlock } from "./pvp";
 import type { Character, Journey, Progress } from "./types";
 
 /** Số chuyển tối thiểu để qua vực bích (xem data/worldMap.ts) */
@@ -342,6 +343,8 @@ export function travelBlock(c: Character, p: Progress, to: string, toAt?: [numbe
   }
   const busy = busyBlock(p);
   if (busy) return busy;
+  const hunt = demonHuntBlock(p, n.area);
+  if (hunt) return hunt;
   if (SOLO_MAP[c.regionId] && !nodeLock(c, p.rank, n) && !soloSees(c, p, to, toAt)
     && !(toAt && Object.values(soloView(c, p, now)).flat().some((g) => g.at[0] === toAt[0] && g.at[1] === toAt[1]))) return "Còn trong sương mù, chưa thấy đường tới.";
   return nodeLock(c, p.rank, n);
@@ -458,6 +461,7 @@ export function villageLegCost(c: Who): number {
 
 /** Lý do chưa đi bộ vào Sơn trại từ Cổng trại được (null = đi được) */
 export function villageEnterBlock(c: Character, p: Progress): string | null {
+  if ((p.align ?? "chinh") !== "chinh") return "Đã rời gia tộc, không còn vào sơn trại được.";
   const busy = busyBlock({ ...p, injured: false }); // trọng thương vẫn vào được để dưỡng thương (người chơi chốt 2026-12-22)
   if (busy) return busy;
   const cost = villageLegCost(c);

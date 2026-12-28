@@ -81,7 +81,12 @@ export function rollBody(rand: () => number = Math.random): Body {
   const r = (k: keyof typeof BODY_RANGES) => Math.round(BODY_RANGES[k][0] + rand() * (BODY_RANGES[k][1] - BODY_RANGES[k][0]));
   return { hp: r("hp"), str: r("str"), def: r("def"), speed: r("speed") };
 }
-export const bodyOf = (p: Progress): Body => p.body ?? { hp: HP_BASE, str: 10, def: 1, speed: 6 };
+/** Thân thể đang dùng: thân thể gốc cộng phần rèn luyện hằng ngày (khí huyết, tốc độ lấy phần nguyên) */
+export function bodyOf(p: Progress): Body {
+  const b = p.body ?? { hp: HP_BASE, str: 10, def: 1, speed: 6 };
+  const t = p.training?.gained;
+  return t ? { hp: b.hp + Math.floor(t.hp), str: b.str + t.str, def: b.def + t.def, speed: b.speed + Math.floor(t.speed) } : b;
+}
 
 export const maxHpOf = (p: Progress) => Math.round(bodyOf(p).hp);
 
