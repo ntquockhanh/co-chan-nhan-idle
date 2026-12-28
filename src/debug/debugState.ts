@@ -33,8 +33,7 @@ export const debugOpenAll = createStore<Pick<Progress, "visitedZones" | "rank" |
 /** DEV: bỏ hết sương trên bản đồ lớn (chỉ trong phiên, không vào save) */
 export const debugNoFog = createStore<boolean>(false);
 
-/** DEV: ép cảnh lang triều trên bản đồ (null = theo lịch thật), chỉ đổi hình vẽ; và ép ban ngày / ban đêm */
-export const debugTideShow = createStore<"bao-dong" | "trieu" | "boss" | null>(null);
+/** DEV: ép ban ngày / ban đêm (null = theo giờ), chỉ đổi hình vẽ */
 export const debugNight = createStore<"ngay" | "dem" | null>(null);
 /** DEV: số thú giả thả thêm để thử tải, và ô đo khung hình */
 export const debugPixiCrowd = createStore<number>(0);

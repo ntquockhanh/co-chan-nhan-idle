@@ -51,15 +51,13 @@ import WorldFog from "./WorldFog";
 import WorldTiles from "./WorldTiles";
 import { PAN_COMMIT, useWorldCamera } from "./useWorldCamera";
 import { useStore } from "../../game/store";
-import { debugMapFps, debugNoFog, debugPixiCrowd, debugSpeed, debugTideShow } from "../../debug/debugState";
+import { debugMapFps, debugNoFog, debugPixiCrowd, debugSpeed } from "../../debug/debugState";
 import MapFps from "./MapFps";
 import type { BeastMark, GlintMark } from "./PixiMapLayer";
 import { glowOf } from "../../art/dodgeFx";
 import { rarityMeta } from "../../data/itemRarity";
 import { useFx } from "../../game/fxLevel";
-import { tideClock } from "../../game/tide";
-import { tideRoutes, tideVillages } from "../../game/tideShow";
-import { villageOf } from "../../data/tide";
+import { mapHomes } from "../../game/mapHomes";
 
 /** Bản thử PixiJS (bật ở bảng debug): tải riêng khi bật */
 const PixiMapLayer = lazy(() => import("./PixiMapLayer"));
@@ -263,7 +261,7 @@ export default function WorldMap({ c, p, onMsg, locked }: Props) {
   /** độ phóng khi đứng ở một vùng: tranh khu vừa khung, màn dọc thì phóng thêm cho các vùng khỏi chen nhau */
   const zHere = !size.w ? 1 : atSite ? SITE_ZOOM : Math.max(zArea, coverArea(size) * AREA_COVER);
   const noFog = useStore(debugNoFog); // DEV: tắt sương
-  const fxLevel = useFx(), tideForce = useStore(debugTideShow);
+  const fxLevel = useFx();
   const pixiWant = fxLevel !== "tat" && !!solo && !!hexGrid(c.regionId), pixiCrowd = useStore(debugPixiCrowd), showFps = useStore(debugMapFps);
   /** PixiJS đã vẽ xong khung đầu: lúc đó mới bỏ sương và hình thú bản cũ */
   const [pixiReady, setPixiReady] = useState(false);
@@ -327,10 +325,7 @@ export default function WorldMap({ c, p, onMsg, locked }: Props) {
     const { tier, color } = rarityMeta(s.kind === "co" ? "gu" : "mat", s.def), path = s.kind === "co" ? GU_GAME[s.def]?.path : undefined;
     return [{ id: s.id, at: s.at, color: path ? `rgb(${glowOf(path)})` : color, tier }];
   })), [pixiWant, spawns]);
-  /** lang triều diễn trên bản đồ: theo lịch thật của tide.ts, chỉ quanh Thanh Mao sơn */
-  const tideClk = home === "thanh-mao-son" ? tideClock(villageOf(c.factionId), now) : null;
-  const pixiTide = tideForce ?? (!tideClk || tideClk.phase === "binh" ? null : tideClk.boss ? "boss" : tideClk.phase);
-  const pixiHomes = useMemo(tideVillages, []), pixiTideRoutes = useMemo(() => (pixiWant && hex ? tideRoutes(hex) : []), [pixiWant, hex]);
+  const pixiHomes = useMemo(mapHomes, []);
   const pixiRoad = useMemo((): [number, number][] => {
     if (!pixiWant || !hex) return [];
     const from = hexAt(hex, villagePos(c), true);
@@ -726,7 +721,7 @@ export default function WorldMap({ c, p, onMsg, locked }: Props) {
 
         {solo && hex && pixiWant && (
           <Suspense fallback={null}>
-            <PixiMapLayer key={fxLevel} level={fxLevel} region={c.regionId} grid={hex} live={live} glints={pixiGlints} homes={pixiHomes} tide={pixiTide} tideRoutes={pixiTideRoutes} cam={cam} w={w} h={h} view={solo.view} edge={SOLO_EDGE_FADE} fog={noFog ? null : points} beasts={pixiBeasts} road={pixiRoad} me={hereAt()} crowd={pixiCrowd} onReady={setPixiReady} />
+            <PixiMapLayer key={fxLevel} level={fxLevel} region={c.regionId} grid={hex} live={live} glints={pixiGlints} homes={pixiHomes} cam={cam} w={w} h={h} view={solo.view} edge={SOLO_EDGE_FADE} fog={noFog ? null : points} beasts={pixiBeasts} road={pixiRoad} me={hereAt()} crowd={pixiCrowd} onReady={setPixiReady} />
           </Suspense>
         )}
         {/* lớp GPU vẽ lại sông, rừng (nước chảy, cây lay): lưới ô phải nằm trên nó, không thì sông che mất ô */}
