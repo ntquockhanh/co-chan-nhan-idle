@@ -1,23 +1,22 @@
 /**
- * Màn tu luyện: tranh thủy mặc Cổ Sư ngồi thiền (src/assets/art/tu-luyen.jpg)
- * + không khiếu động đặt đúng vị trí quả cầu trong lòng bàn tay:
+ * Màn tu luyện: nhân vật đang chơi ngồi xếp bằng (dáng "ngoi" của bộ chuẩn, data/fightArt.ts), không khiếu nằm giữa hai bàn tay.
+ * Lúc bế quan, nền giấy mở ra thành nguyên hải bên trong không khiếu (INNER_FRAG).
+ * Không khiếu:
  * - Chân nguyên gợn sóng như mặt biển; màu theo chuyển, đậm dần theo tiểu cảnh giới.
  * - Vách không khiếu đổi theo tiểu cảnh giới: quang bích / thủy bích / thạch bích / tinh bích.
  * - Khi bế quan: làn chân nguyên chảy quanh không khiếu, sóng dâng nhanh hơn.
  * - Khi xung kích đại cảnh giới: vết nứt hiện dần theo tiến độ.
- *
- * Đổi tranh: thay file ảnh rồi chỉnh ART / AX / AY / AR bên dưới cho khớp vị trí quả cầu mới.
  */
-import artUrl from "../../assets/art/tu-luyen.jpg";
 import { ESSENCE_LUSTER, essenceShade } from "../../data/realms";
 import { PAPER } from "../../art/ink";
 import type { Gender } from "../../game/types";
-import { SEA_FRAG, rgb01 } from "../../art/guShaders";
+import { INNER_FRAG, SEA_FRAG, rgb01 } from "../../art/guShaders";
+import { SIT_HANDS, fightArt } from "../../data/fightArt";
 import { useFx } from "../../game/fxLevel";
 import ShaderPane from "../ShaderPane";
 
 interface Props {
-  gender?: Gender;      // (tranh dùng chung cho nam/nữ)
+  gender?: Gender;
   accent?: string;
   rank: number;
   stage: number;
@@ -29,10 +28,12 @@ interface Props {
   canStart?: boolean;
 }
 
-// kích thước tranh (px) và vị trí không khiếu = khoảng trắng giữa hai lòng bàn tay trên tu-luyen.jpg (TL-LH-2)
+// khung vẽ và chỗ dựng không khiếu trong khung; lúc vẽ thì dời cả cụm vào giữa hai bàn tay
 const ART = 810;
 const AX = 405, AY = 534, AR = 34;
 const K = AR / 46; // hệ số so với thiết kế gốc (bán kính 46)
+/** Vệt mực mở / khép chậm hơn các số khác: chừng 1,5 giây */
+const OPEN_PACE = 2;
 
 /**
  * Chiều cao mực nước (0..1 đường kính) sao cho DIỆN TÍCH phần ngập trong hình tròn = `area` (0..1).
@@ -78,20 +79,25 @@ export default function MeditationView({ rank, stage, fill, limit = 1, cultivati
   const speed = cultivating ? 1 : 2.2;
   const waveLen = 52 * K;
   const interactive = !!onToggle && (cultivating || canStart);
-  const rich = useFx() !== "tat";
+  const fx = useFx(), rich = fx !== "tat", sharp = fx === "nhe" ? 0.7 : 1.25; // nền mờ ảo nên không cần nét bằng màn hình
+  const sit = fightArt("ngoi"), inner = { uOpen: cultivating ? 1 : 0, uStage: stage, uColor: rgb01(color), uLuster: rgb01(luster) };
 
   return (
     <div
-      className={`meditation${cultivating ? " is-cultivating" : ""}${interactive ? " is-action" : ""}`}
+      className={`meditation${cultivating ? " is-cultivating" : ""}${interactive ? " is-action" : ""}`} style={{ ["--ess" as string]: color }}
       role={interactive ? "button" : "img"}
       tabIndex={interactive ? 0 : undefined}
       aria-label={interactive
         ? (cultivating ? "Đang bế quan tu luyện — chạm để xuất quan nghỉ ngơi" : "Chạm vào hình để bế quan tu luyện")
-        : `Cổ Sư ngồi thiền, không khiếu chứa ${Math.round(fill * 100)}% chân nguyên`}
+        : `Cổ Sư ngồi xếp bằng tĩnh tâm, không khiếu chứa ${Math.round(fill * 100)}% chân nguyên`}
       onClick={interactive ? onToggle : undefined}
       onKeyDown={interactive ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onToggle(); } } : undefined}
     >
-      <img className="meditation-art" src={artUrl} alt="" draggable={false} />
+      <span className="med-inner">
+        {rich && <ShaderPane className="med-inner-gl" frag={INNER_FRAG} tex={sit} follow={OPEN_PACE} maxDpr={sharp} instant={["uStage"]} uniforms={{ ...inner, uSpan: 2, uFront: 0 }} />}
+      </span>
+      <img className="med-sit" src={sit} alt="" draggable={false} />
+      {rich && <ShaderPane className="med-front-gl" frag={INNER_FRAG} follow={OPEN_PACE} maxDpr={sharp} uniforms={{ ...inner, uSpan: 1.4, uFront: 1 }} />}
       <svg className="meditation-overlay" viewBox={`0 0 ${ART} ${ART}`} aria-hidden="true">
         <defs>
           <filter id={`${id}-rough`} x="-20%" y="-20%" width="140%" height="140%">
@@ -110,7 +116,8 @@ export default function MeditationView({ rank, stage, fill, limit = 1, cultivati
           </clipPath>
         </defs>
 
-        {/* quầng chân nguyên toả ra lòng bàn tay */}
+        <g transform={`translate(${(SIT_HANDS.x * ART) / 100 - AX} ${(SIT_HANDS.y * ART) / 100 - AY})`}>
+        {/* quầng chân nguyên toả ra đan điền */}
         <circle cx={AX} cy={AY} r={AR + 16} fill={color} opacity={cultivating ? 0.55 : 0.28} filter={`url(#${id}-glow)`} />
 
         {/* vòng gợi ý chạm để bế quan khi đang chưa tu luyện */}
@@ -167,6 +174,7 @@ export default function MeditationView({ rank, stage, fill, limit = 1, cultivati
             ))}
           </g>
         )}
+        </g>
       </svg>
       {/* nhìn vào trong không khiếu: nguyên hải dâng theo chân nguyên, vách theo tiểu cảnh giới */}
       {rich && (

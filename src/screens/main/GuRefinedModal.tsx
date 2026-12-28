@@ -2,7 +2,7 @@
  * Thông báo luyện hóa Cổ trùng thành công & hình ảnh lĩnh ngộ sức mạnh mới.
  * Tự bật từ MainScreen khi bất kỳ Cổ nào chuyển từ chưa luyện hóa → đã luyện hóa.
  */
-import tuLuyenArtUrl from "../../assets/art/tu-luyen.jpg";
+import PoseImg from "./PoseImg";
 import { PATHS } from "../../data/paths";
 import { RANK_NAMES } from "../../data/gu";
 import { ESSENCE_COLORS } from "../../data/realms";
@@ -69,9 +69,9 @@ export default function GuRefinedModal({
       >
         <div className="gu-awaken-eyebrow">Luyện hóa thành công · Lĩnh ngộ sức mạnh mới</div>
 
-        {/* Hình ảnh lĩnh ngộ: nền thủy mặc Cổ sư ngồi thiền + vòng hào quang đạo ngân + hình Cổ trùng + ấn 成 */}
+        {/* Hình ảnh lĩnh ngộ: nền là nhân vật dang tay tụ khí + vòng hào quang đạo ngân + hình Cổ trùng + ấn 成 */}
         <div className="gu-awaken-stage">
-          <img className="gu-awaken-bg" src={tuLuyenArtUrl} alt="" draggable={false} />
+          <PoseImg pose="tu" className="gu-awaken-bg" />
           <svg className="gu-awaken-rays" viewBox="0 0 200 200" aria-hidden="true">
             <defs>
               <radialGradient id="awaken-glow">

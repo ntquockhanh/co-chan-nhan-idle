@@ -97,46 +97,8 @@ export function landscape(w = 800, h = 420, variant = 1, sun = true) {
     ${grass}`, grads);
 }
 
-/* ───────── nhân vật Cổ Sư (nhìn sang phải) ───────── */
-
-const FIGURE_FRAME = { w: 160, h: 220 };
-
 const robeGrad = (id: string, top: string, bottom: string) =>
   `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${top}"/><stop offset="1" stop-color="${bottom}"/></linearGradient>`;
-
-export function figureParts(gender: "nam" | "nu", accent: string) {
-  const { w, h } = FIGURE_FRAME;
-  const body = svg(w, h, `
-    <g filter="url(#rough)">
-      <path d="M80 60 C92 60 100 66 102 76 L108 140 C112 170 120 196 126 212 L34 214 C28 205 40 186 46 160 L56 80 C58 68 68 60 80 60 Z" fill="url(#robe)"/>
-      <path d="M57 108 L104 106 L105 117 L56 119 Z" fill="${accent}"/>
-      <path d="M62 118 Q55 142 60 166" stroke="${accent}" stroke-width="4" fill="none" stroke-linecap="round"/>
-    </g>
-    <path d="M74 64 L81 82 L89 64" stroke="${PAPER}" stroke-width="2" fill="none" opacity=".9"/>
-    <path d="M70 124 Q64 168 50 206 M90 124 Q95 168 108 206 M80 126 Q80 170 79 210" stroke="${PAPER}" stroke-width="1.2" fill="none" opacity=".45"/>`,
-    robeGrad("robe", "#2b2824", "#5d5850"));
-
-  const hairTop = `<path d="M68 47 C66 31 78 26 89 29 C98 32 99 41 97 45 C91 38 80 38 72 50 Z" fill="${INK}"/>`;
-  const hair = gender === "nam"
-    ? `${hairTop}<circle cx="80" cy="25" r="7" fill="${INK}"/><path d="M68 25 L94 21" stroke="${accent}" stroke-width="2.2" stroke-linecap="round"/><path d="M69 47 Q65 56 72 61" fill="${INK}" stroke="${INK}" stroke-width="3"/>`
-    : `<path d="M71 40 C58 62 56 96 46 128 C64 106 72 82 78 56 Z" fill="${INK}"/>${hairTop}<circle cx="84" cy="26" r="6" fill="${INK}"/><circle cx="74" cy="28" r="5" fill="${INK}"/><path d="M86 22 L98 14" stroke="${accent}" stroke-width="2" stroke-linecap="round"/><circle cx="98" cy="14" r="2.4" fill="${CINNABAR}"/>`;
-  const head = svg(w, h, `
-    <g filter="url(#rough)">
-      <circle cx="83" cy="45" r="13" fill="${PAPER}" stroke="${INK}" stroke-width="1.6"/>
-      ${hair}
-    </g>
-    <path d="M87 44 L92 43" stroke="${INK}" stroke-width="1.6" stroke-linecap="round"/>`);
-
-  const sleeve = (dx: number, fill: string) => `
-    <g filter="url(#rough)" transform="translate(${dx} 0)">
-      <path d="M88 72 C102 74 108 90 110 110 C112 126 116 136 121 143 L98 147 C96 132 92 116 86 100 Z" fill="${fill}"/>
-      <path d="M98 147 L121 143" stroke="${PAPER}" stroke-width="1.6" opacity=".7"/>
-      <ellipse cx="112" cy="148" rx="5" ry="4" fill="${PAPER}" stroke="${INK}" stroke-width="1.2"/>
-    </g>`;
-  const armFront = svg(w, h, sleeve(0, "url(#sleeveF)"), robeGrad("sleeveF", "#24211e", "#4a463f"));
-  const armBack = svg(w, h, sleeve(-24, "#6e685e"));
-  return { body, head, armFront, armBack };
-}
 
 /* ───────── yêu thú (nhìn sang trái) ───────── */
 

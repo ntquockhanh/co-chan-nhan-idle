@@ -44,6 +44,83 @@ void main() {
 }`;
 
 /**
+ * Bế quan: tâm thần chìm vào không khiếu. Mực loang ra từ bụng người ngồi, trong vệt mực là nguyên hải của chính người ấy: mặt nước cùng màu chân nguyên có bóng người,
+ * vách không khiếu dựng sau lưng (đổi theo tiểu cảnh giới như SEA_FRAG), dải chân nguyên bay quanh người. Chưa bế quan thì chỉ có bóng mực và gợn nước dưới chỗ ngồi.
+ * Đơn vị: cạnh ô vuông chứa người = 1, gốc ở giữa ô, y hướng lên. uSpan: chiều cao tấm vẽ theo đơn vị ấy · uOpen: 0 nghỉ → 1 bế quan · uFront: 1 = tấm đặt trước mặt người, chỉ vẽ nửa trước của các dải.
+ */
+export const INNER_FRAG = `
+uniform float uSpan, uOpen, uStage, uFront; uniform vec3 uColor, uLuster; uniform sampler2D uTex;
+const float GROUND = -0.43, HORIZON = 0.0;
+vec4 body(vec2 p, float lod) {
+  vec2 uv = vec2(p.x * 1.117 + 0.5, 0.5 - p.y), o = max(max(-uv, uv - 1.0), 0.0);
+  return textureLod(uTex, clamp(uv, 0.0, 1.0), lod) * smoothstep(0.05, 0.0, max(o.x, o.y));
+}
+float orbit(vec2 p, float y0, float rx, float ry, float tilt, float side, float at) {
+  vec2 q = vec2(p.x / rx, (y0 + tilt * p.x - p.y) / ry); float near = smoothstep(-0.4, 0.4, q.y * side); if (near <= 0.0) return 0.0;
+  float l = length(q), d = abs(l - 1.0) * l / max(length(vec2(q.x / rx + q.y * tilt / ry, q.y / ry)), 0.001);
+  float s = fract((at - atan(q.x, q.y)) / 6.2832), tip = smoothstep(0.0, 0.05, s), w = 0.003 + 0.010 * (1.0 - s) * tip;
+  return near * tip * (exp(-d * d / (w * w)) + 0.28 * exp(-d / (w * 3.5))) * exp(-s * 3.4);
+}
+float ribbons(vec2 p, float side) {
+  return orbit(p, -0.29, 0.62, 0.115, 0.05, side, uTime * 1.0) + orbit(p, -0.05, 0.47, 0.085, -0.13, side, uTime * 1.3 + 2.1) + orbit(p, 0.17, 0.31, 0.055, 0.12, side, uTime * 1.7 + 4.2);
+}
+float motes(vec2 p, float n, float up) {
+  vec2 q = p * n; q.y -= uTime * up; vec2 id = floor(q); float h = hash(id), g = hash(id + 7.7);
+  vec2 c = vec2(0.5 + 0.3 * sin(uTime * 0.6 + h * 40.0), 0.2 + 0.6 * g); float d = length(fract(q) - c);
+  return step(0.62, h) * smoothstep(0.075, 0.0, d) * (0.35 + 0.65 * pow(0.5 + 0.5 * sin(uTime * (1.0 + g * 2.0) + h * 60.0), 2.0));
+}
+float wall(vec2 p) {
+  float t = uTime;
+  if (uStage < 0.5) return 0.9 * pow(fbm(vec2(p.x * 4.5 + 1.6 * fbm(p * 1.8 + t * 0.06), p.y * 0.8 - t * 0.05)), 2.0) + 0.35 * pow(0.5 + 0.5 * sin(p.x * 26.0 + 5.0 * fbm(vec2(p.x * 3.0, t * 0.1))), 5.0);
+  if (uStage < 1.5) { vec2 q = p * vec2(5.0, 3.2) + vec2(0.0, t * 0.35); q += fbm(q * 0.8 + t * 0.12) * 1.8; return pow(1.0 - abs(2.0 * noise(q) - 1.0), 5.0) * 0.75 + 0.18; }
+  if (uStage < 2.5) { float n = fbm(p * 4.0); return n * 0.55 + 0.5 * smoothstep(0.03, 0.0, abs(noise(p * 3.2 + n * 1.5) - 0.5)); }
+  vec2 q = p * 3.4, id = floor(q); float near = 9.0, face = 0.0;
+  for (int i = -1; i < 2; i++) for (int j = -1; j < 2; j++) { vec2 k = id + vec2(i, j); float d = length(k + vec2(hash(k), hash(k + 3.1)) - q); if (d < near) { near = d; face = hash(k + 9.4); } }
+  return 0.18 + 0.5 * face * (0.6 + 0.4 * sin(t * 0.8 + face * 30.0));
+}
+void main() {
+  vec2 p = (gl_FragCoord.xy - uRes * 0.5) * uSpan / uRes.y; float t = uTime, br = 0.5 + 0.5 * sin(t * 1.05);
+  vec3 lit = mix(uColor, vec3(1.0, 0.98, 0.92), 0.55), gold = max(mix(uLuster, vec3(1.0, 0.95, 0.85), 0.35), lit * 0.9), deep = mix(vec3(0.030, 0.045, 0.055), uColor, 0.17);
+  if (uFront > 0.5) { float g = ribbons(p, 1.0) * uOpen; outColor = vec4(min(mix(lit, vec3(1.0), 0.45) * g, 1.0), min(g, 1.0) * 0.7); return; }
+  vec2 q = vec2(p.x, (p.y - GROUND) * 3.4); float rr = length(q);
+  float ring = pow(0.5 + 0.5 * sin(rr * 24.0 - t * 1.7), 9.0) * smoothstep(1.25, 0.45, rr) * smoothstep(0.30, 0.55, rr);
+  vec4 rest = vec4(vec3(0.10, 0.09, 0.08), 1.0) * 0.30 * smoothstep(0.62, 0.12, rr) + vec4(uColor * 0.8, 1.0) * 0.30 * ring * smoothstep(1.05, 0.55, rr);
+  float grow = uOpen * uOpen * (3.0 - 2.0 * uOpen), e = length((p - vec2(0.0, mix(-0.18, -0.09, grow))) / vec2(1.12, 0.73)) / max(grow, 0.001);
+  e += (fbm(p * 2.6 + vec2(3.7, t * 0.03)) - 0.5) * 0.36 + (noise(p * 12.0) - 0.5) * 0.06;
+  float wide = uRes.x / uRes.y * uSpan * 0.5, fade = smoothstep(0.76, 0.64, p.y) * smoothstep(-0.98, -0.84, p.y) * max(step(wide, 1.0), smoothstep(0.0, 0.16, wide - abs(p.x)));
+  if (e > 1.4 || uOpen < 0.004) { outColor = rest * (1.0 - uOpen); return; }
+
+  vec2 hc = vec2(0.0, 0.215); float hr = length(p - hc), ha = atan(p.y - hc.y, p.x);
+  vec3 c = mix(deep * 1.9, deep * 0.75, smoothstep(HORIZON, 0.62, p.y));
+  if (p.y > HORIZON - 0.02) c += lit * wall(p) * 0.60 * smoothstep(HORIZON - 0.02, 0.22, p.y);
+  c += lit * (0.46 * exp(-hr * hr * 11.0) + 0.30 * exp(-abs(p.y - HORIZON) * 9.0) * exp(-p.x * p.x * 2.2));
+  float R = 0.31 + 0.005 * br;
+  if (abs(hr - R) < 0.15) c += gold * (0.45 + 0.55 * fbm(vec2(ha * 2.2 + t * 0.12, hr * 18.0))) * (0.85 * exp(-pow((hr - R) / 0.0065, 2.0)) + 0.35 * exp(-pow((hr - R * 1.075) / 0.003, 2.0)) + 0.16 * exp(-abs(hr - R) * 26.0));
+
+  if (p.y < HORIZON) {
+    float d = HORIZON - p.y, z = 1.0 / (d + 0.10); vec2 w = vec2(p.x * z, z * 1.5 + t * 0.30);
+    float n = noise(w * vec2(2.4, 5.0)) * 0.6 + noise(w * vec2(6.0, 11.0) + 4.0) * 0.4, web = pow(1.0 - abs(2.0 * n - 1.0), 7.0);
+    vec3 sea = mix(uColor * 0.80, deep * 0.85, smoothstep(0.0, 0.75, d));
+    sea += lit * web * 0.45 * smoothstep(0.0, 0.06, d) * exp(-d * 1.1);
+    sea += gold * 0.75 * exp(-pow(p.x / (0.05 + d * 0.55), 2.0)) * (0.25 + 0.9 * web) * exp(-d * 2.6);
+    sea += mix(lit, gold, 0.5) * ring * (0.45 + 0.35 * br);
+    vec4 im = body(vec2(p.x + (n - 0.5) * 0.05 + 0.006 * sin(p.y * 90.0 + t * 2.0), 2.0 * GROUND - p.y), 2.0);
+    float deepness = GROUND - p.y; if (deepness > 0.0) sea = mix(sea, im.rgb / max(im.a, 0.01) * mix(uColor, vec3(1.0), 0.35), im.a * 0.55 * smoothstep(0.34, 0.0, deepness));
+    c = mix(c, sea, smoothstep(0.0, 0.012, d));
+  }
+  float hd = length(p - vec2(0.0, -0.18));
+  if (hd < 0.95) c += lit * pow(0.5 + 0.5 * sin(atan(p.y + 0.18, p.x) * 22.0 + 6.0 * fbm(p * 2.0)), 6.0) * 0.22 * smoothstep(0.95, 0.35, hd) * pow(0.5 + 0.5 * sin(hd * 14.0 + t * 2.4), 2.0);
+  float flame = body(p + vec2((noise(vec2(p.x * 9.0, p.y * 5.0 - t * 1.1)) - 0.5) * 0.05, -0.035 * noise(vec2(p.x * 7.0, p.y * 4.0 - t * 1.4))), 5.0).a;
+  c += mix(lit, vec3(1.0), 0.25) * flame * (0.42 + 0.18 * br);
+  c += mix(lit, vec3(1.0), 0.45) * ribbons(p, -1.0) * 0.85 + gold * (motes(p, 9.0, 0.30) + motes(p + 3.3, 15.0, 0.55) * 0.7);
+
+  float inside = smoothstep(1.0, 0.86, e), stain = e < 0.86 ? 0.0 : smoothstep(1.35, 0.98, e) * (0.12 + 0.55 * fbm(p * 3.4 + 2.2 * vec2(noise(p * 3.1 + 1.7), noise(p * 2.7 + 8.2))));
+  vec3 ink = mix(vec3(0.05, 0.06, 0.07), uColor * 0.45, 0.45); c = mix(c, ink, smoothstep(0.60, 0.98, e) * 0.85);
+  vec4 pool = vec4(mix(mix(ink, uColor * 0.8, 0.6), min(c, vec3(1.0)), inside), 1.0) * max(inside, stain) * fade;
+  outColor = pool + rest * (1.0 - uOpen) * (1.0 - pool.a);
+}`;
+
+/**
  * Luyện hóa: chân nguyên quấn quanh con Cổ, ý chí Cổ đẩy ra. uAt: tâm (0–1, gốc trên trái), uUnit: bán kính vòng quấn (phần bề ngang),
  * uDone: phần đã luyện, uWill: ý chí còn lại, uPour: đang rót, uWarn: sắp phản kích, uWin: 0→1 lúc luyện xong.
  */

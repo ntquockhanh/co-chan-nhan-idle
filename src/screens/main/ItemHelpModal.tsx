@@ -119,7 +119,7 @@ export default function ItemHelpModal() {
           <ul className="source-list">
             {sources.map((s, i) => {
               const a = ACTION[s.kind];
-              const locked = !!a && s.kind !== "tham-hiem" && !inVillage;
+              const locked = !!a && s.kind !== "tham-hiem" && s.kind !== "hoc-duong" && !inVillage; // bản đồ và Tu luyện thì ở đâu cũng mở được
               return (
                 <li key={i}>
                   <span className="source-icon" aria-hidden="true">{ICON[s.kind]}</span>

@@ -9,6 +9,7 @@ import { CHAPTERS, MAIN_STEPS } from "../../data/mainQuest";
 import { claimMainStep, currentScene, currentStep, mainQuestDone, markSceneSeen, objectiveLabel, objectiveProgress, stepReady } from "../../game/mainQuest";
 import { questHave, questReady, questTitle, turnInQuest } from "../../game/questBoard";
 import { goTo, updateProgress } from "../../game/gameStore";
+import { canOpen } from "../../game/activityPlace";
 import { atVillage } from "../../game/home";
 import { UiIcon } from "../../art/uiIcons";
 import { GO } from "./MainQuestCard";
@@ -88,10 +89,10 @@ export default function QuestTracker({ c, p, onClose }: { c: Character; p: Progr
                       <button type="button" className="btn btn-sm btn-primary" onClick={() => setWatch(true)}>Xem cảnh</button>
                     )}
                     {go && go[0] !== "tham-hiem" && (
-                      <button type="button" className="btn btn-sm" disabled={!inVillage}
-                        title={inVillage ? undefined : "Cần về sơn trại gia tộc trước"}
+                      <button type="button" className="btn btn-sm" disabled={!canOpen(c, p, go[0])}
+                        title={canOpen(c, p, go[0]) ? undefined : "Cần về sơn trại gia tộc trước"}
                         onClick={() => goTo(go[0])}>
-                        {inVillage ? `${go[1]} ›` : `Về trại · ${go[1]}`}
+                        {canOpen(c, p, go[0]) ? `${go[1]} ›` : `Về trại · ${go[1]}`}
                       </button>
                     )}
                   </>

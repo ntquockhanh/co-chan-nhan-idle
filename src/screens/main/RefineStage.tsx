@@ -1,10 +1,9 @@
 /**
- * Hoạt ảnh luyện hóa Cổ tự động: tranh thủy mặc Cổ Sư vận chân nguyên (src/assets/art/luyen-hoa.jpg),
- * con Cổ lơ lửng giữa hai lòng bàn tay (50%, 54%), dòng chân nguyên chảy từ hai bàn tay vào Cổ,
+ * Hoạt ảnh luyện hóa Cổ tự động: nhân vật đang chơi ngẩng đầu dang tay (thế "tu" của bộ dáng chuẩn),
+ * con Cổ lơ lửng trên đầu, dòng chân nguyên chảy từ hai lòng bàn tay lên Cổ,
  * vòng tiến độ quanh Cổ, Cổ giãy theo ý chí còn lại. Xong: Cổ loé sáng, ấn 成 rồi thu vào không khiếu.
  */
 import { useEffect, useRef, useState } from "react";
-import refineArtUrl from "../../assets/art/luyen-hoa.jpg";
 import type { Progress } from "../../game/types";
 import { defOf } from "../../game/guSystem";
 import { ESSENCE_COLORS, ESSENCE_LUSTER } from "../../data/realms";
@@ -16,9 +15,11 @@ import type { Gender } from "../../game/types";
 import { REFINE_FRAG, rgb01 } from "../../art/guShaders";
 import { useFx } from "../../game/fxLevel";
 import ShaderPane from "../ShaderPane";
+import PoseImg, { BODY_AT, onBody } from "./PoseImg";
 
-/** Vị trí chính giữa hai lòng bàn tay trên tranh luyen-hoa.jpg (% khung vuông) */
-const GU_X = 50, GU_Y = 54;
+/** Người cao bằng phần này của khung vuông; con Cổ ở trên đầu; hai lòng bàn tay (% khung vuông). RefineSim dùng chung */
+export const REFINE_K = 0.62, GU_X = 50, GU_Y = 21;
+export const PALMS = [onBody(BODY_AT.tu.palmL, REFINE_K), onBody(BODY_AT.tu.palmR, REFINE_K)];
 const SPARKS = 14;
 
 export default function RefineStage({ p }: { p: Progress; gender: Gender }) {
@@ -48,7 +49,7 @@ export default function RefineStage({ p }: { p: Progress; gender: Gender }) {
 
   return (
     <div className={`refine-stage has-art ${done ? "is-done" : ""}`} aria-label={`Đang luyện hóa ${def.name}`}>
-      <img className="refine-art refine-art-ink" src={refineArtUrl} alt="" draggable={false} />
+      <PoseImg pose="tu" k={REFINE_K} />
       <div className="refine-glow" style={{ left: `${GU_X}%`, top: `${GU_Y}%`, background: color }} />
 
       {/* chân nguyên của mình (màu theo chuyển của mình) quấn lấy Cổ, ý chí Cổ đẩy ra */}
@@ -57,10 +58,9 @@ export default function RefineStage({ p }: { p: Progress; gender: Gender }) {
         uColor: rgb01(ESSENCE_COLORS[p.rank - 1] ?? ESSENCE_COLORS[0]), uLuster: rgb01(ESSENCE_LUSTER[p.rank - 1] ?? "#ffffff"),
       }} />}
 
-      {/* dòng chân nguyên chảy từ hai lòng bàn tay (36% & 64%) vào con Cổ ở giữa */}
+      {/* dòng chân nguyên chảy từ hai lòng bàn tay lên con Cổ */}
       {!done && Array.from({ length: SPARKS }, (_, i) => {
-        const fromX = i % 2 ? 36 - (i % 3) * 1.5 : 64 + (i % 3) * 1.5;
-        const fromY = 50 + ((i * 5) % 9);
+        const palm = PALMS[i % 2], fromX = palm.x + ((i % 3) - 1) * 1.5, fromY = palm.y - ((i * 5) % 9) * 0.6;
         return (
           <i key={i} className="refine-spark" style={{
             left: `${fromX}%`, top: `${fromY}%`, background: color,

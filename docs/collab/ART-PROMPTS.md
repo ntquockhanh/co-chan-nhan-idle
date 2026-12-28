@@ -229,3 +229,4 @@ Thám hiểm theo tuyến. Prompt trong `art-jobs/`.
 - Xong 2026-12-22 (Gemini web qua Chrome, nút Sao chép): NV-DANH-TO-2 (12 dáng ra đòn nhìn nghiêng), NV-DANH-TO-3 (12 dáng nhìn sau lưng) → `fight/*.webp`, `fightArt.ts`; ảnh mẫu NV-DANH-TO. Tư thế tự chế theo kiểu hiệu ứng.
 - Xong 2026-12-24 (Gemini web qua Chrome, nút Sao chép): HU-TO-1, HU-TO-2, HU-TO-3 (27 hiệu ứng chiêu, ảnh mẫu là tờ `fx/spells.webp`) → `fx/spells2.webp`, `skillMotif.ts`. Hình cụ thể tự chế, loại chiêu theo `skillForms.ts`.
 - Xong 2026-12-24 (Gemini web qua Chrome, nút Sao chép): HU-TO-4 (9 hình ánh sáng) → `fx/light.webp`, `skillLight.ts`.
+- Xong 2026-12-28 (Gemini web qua Chrome, nút Sao chép): NV-NGOI-NAM, NV-NGOI-NU (10 nhân vật chuẩn ngồi xếp bằng nhìn thẳng, mỗi tờ 5 người) → `fight/<vực>-<giới>/ngoi.webp` bằng `tools/cat-nhan-vat.py`, `fightArt("ngoi")`. Mỗi tờ một lượt là đạt: ảnh mẫu ghép hai dáng của từng người cho kết quả giữ đúng mặt và y phục.

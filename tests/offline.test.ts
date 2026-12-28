@@ -1,11 +1,13 @@
 // Feedback test 16–17/12 (người chơi chốt 2026-12-20): bỏ tự hấp thu, Cổ hoang hồi ý chí chậm, bản mệnh nửa ý chí.
 // Người chơi chốt 2026-12-28: bỏ tu luyện offline — vắng mặt không tăng tu vi.
 const LS: Record<string, string> = {}; (globalThis as any).localStorage = { getItem: (k: string) => LS[k] ?? null, setItem: (k: string, v: string) => { LS[k] = v; }, removeItem: (k: string) => { delete LS[k]; } };
-import { OFFLINE_CAP, clone, emptySummary, newProgress, simulateOffline, tickMut } from "../src/game/progression";
+import { OFFLINE_CAP, clone, emptySummary, newProgress, setActivity, simulateOffline, tickMut } from "../src/game/progression";
 import { VITAL_FIRST_WILL_MULT, WILD_WILL_REGEN_RATIO, WILL_REGEN_RATIO, claimVital, newGu, tickGu } from "../src/game/guSystem";
 import { tollOf } from "../src/game/explore";
 import { GU_GAME } from "../src/data/guGame";
 import { loadSave } from "../src/game/save";
+import { enterSpring, springLeft } from "../src/game/spring";
+import { ELDER_RANK, SPRING_DAILY_S } from "../src/data/secretGround";
 let fail = 0; const ok = (cnd: unknown, m: string) => { if (!cnd) { fail++; console.log("FAIL", m); } else console.log("ok", m); };
 const c: any = { name: "Giáp", gender: "nam", regionId: "nam-cuong", factionId: "co-nguyet", aptitude: { percent: 50 }, createdAt: 0 };
 const base: any = { ...newProgress(c), nguyenThach: 100 };
@@ -45,6 +47,14 @@ ok(!("useStones" in base) && !("stoneTimer" in base), "nhân vật mới không 
   ok(simulateOffline(c, base, 20 * 3600).seconds === OFFLINE_CAP, "tối đa 8 giờ");
   const ex = simulateOffline(c, { ...base, activity: "tham-hiem" }, 600);
   ok(ex.progress.activity === "nghi" && ex.summary.explores === 0, "đang thám hiểm: offline không thám hiểm, chuyển sang nghỉ");
+}
+{
+  // vắng mặt không tu luyện nên cũng không bị tính như đang tu luyện: hồi sức như nghỉ, không hao giờ nguyên tuyền
+  const tired: any = { ...base, rank: ELDER_RANK, activity: "nghi", hp: 10, stamina: 5, tamLuc: 1, injured: false }, cul: any = setActivity(tired, "tu-luyen"), seat: any = enterSpring(cul);
+  const rest = simulateOffline(c, tired, 200).progress, back = simulateOffline(c, cul, 200).progress, sprung = simulateOffline(c, seat, 200).progress;
+  ok(seat.secret.spring && back.activity === "tu-luyen" && back.tuVi === 0, "vắng mặt khi đang bế quan: mở lại vẫn ngồi đó");
+  ok(rest.hp > tired.hp && [back, sprung].every((q) => Math.abs(q.hp - rest.hp) < 1e-6 && Math.abs(q.stamina - rest.stamina) < 1e-6 && Math.abs(q.tamLuc - rest.tamLuc) < 1e-6 && Math.abs(q.chanNguyen - rest.chanNguyen) < 1e-6), "vắng mặt khi đang bế quan: hồi khí huyết, thể lực, tâm lực, chân nguyên đúng như lúc nghỉ");
+  ok(sprung.secret.spring && sprung.activity === "tu-luyen" && springLeft(sprung) === SPRING_DAILY_S, "vắng mặt khi ngồi nguyên tuyền: không hao giờ trong ngày, mở lại vẫn ngồi đó");
 }
 {
   // đang suy diễn: offline làm xong suy diễn (không mất 20◆ đã trả)

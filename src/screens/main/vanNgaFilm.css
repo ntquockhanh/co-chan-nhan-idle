@@ -3,5 +3,5 @@
 .vn-film canvas { display: block; width: 100%; height: 100%; object-fit: cover; }
 .vn-film canvas.is-left { scale: -1 1; }
 .vn-film button { position: absolute; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); min-width: 88px; min-height: 44px; }
-/* phòng tập mở ở màn dọc: không xoay ngang như trận nên chiếu đủ bề ngang phim */
-@media (orientation: portrait) { :root:not(.bb-turned) .vn-film canvas { object-fit: contain; } }
+/* màn dọc: chiếu đủ bề ngang phim */
+@media (orientation: portrait) { .vn-film canvas { object-fit: contain; } }

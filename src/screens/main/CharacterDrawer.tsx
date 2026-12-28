@@ -2,14 +2,14 @@
  * Ngăn kéo thông tin nhân vật trượt từ cạnh phải màn hình trên bản đồ chính:
  * hiện chân dung, cảnh giới, tư chất, chỉ số chiến đấu (công/thủ/tốc/khí huyết), trạng thái, Thỉ Cổ và lưu phái.
  */
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import type { Character, Progress } from "../../game/types";
 import { GRADE_BY_ID } from "../../data/aptitude";
 import { REGIONS } from "../../data/regions";
 import { TIER_LABEL, factionById } from "../../data/factions";
 import { essenceInk, rankLabel } from "../../data/realms";
-import { CHAR_ART } from "../../data/charArt";
+import { faceArt } from "../../data/charArt";
 import { playerFighter } from "../../combat/battle";
 import { capacityOf } from "../../game/progression";
 import { essenceCostMult, maxHpOf, maxStaminaOf, powerOf } from "../../game/vitality";
@@ -20,9 +20,13 @@ import AccountPanel from "../AccountPanel";
 import VitalityCard from "./VitalityCard";
 import StrengthCard from "./StrengthCard";
 import PathsCard from "./PathsCard";
+import CultivationTab from "./CultivationTab";
 import GuTab from "./GuTab";
 
-export default function CharacterDrawer({ c, p, onClose }: { c: Character; p: Progress; onClose: () => void }) {
+/** Trang của ngăn: thông tin nhân vật · Tu luyện · Cổ trùng. Hai trang sau đủ như ở Nhà, dùng được ở mọi nơi (người chơi chốt 2026-12-20, 2026-12-28) */
+export type CharPage = "info" | "tu" | "gu";
+
+export default function CharacterDrawer({ c, p, page, onPage, onClose }: { c: Character; p: Progress; page: CharPage; onPage: (page: CharPage) => void; onClose: () => void }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", onKey);
@@ -35,9 +39,6 @@ export default function CharacterDrawer({ c, p, onClose }: { c: Character; p: Pr
   const me = playerFighter(c, p);
   const perma = permaStrength(p);
   const maxHp = maxHpOf(p), maxSta = maxStaminaOf(p), maxEss = capacityOf(c, p), maxMind = maxTamLuc(p);
-  const portrait = CHAR_ART[c.gender]?.stand.src;
-  // hai trang: thông tin nhân vật · Cổ trùng (đủ như Nhà → Cổ trùng, dùng được ở mọi nơi — người chơi chốt 2026-12-20)
-  const [page, setPage] = useState<"info" | "gu">("info");
   const pct = (v: number, m: number) => `${Math.min(100, (v / Math.max(1, m)) * 100)}%`;
 
   return createPortal(
@@ -45,9 +46,7 @@ export default function CharacterDrawer({ c, p, onClose }: { c: Character; p: Pr
       <aside className={`xbag-panel xchar-panel${page === "gu" ? " is-wide" : ""}`} role="dialog" aria-modal="true" aria-label="Thông tin nhân vật" onClick={(e) => e.stopPropagation()}>
         <div className="xbag-head">
           <div className="xchar-head">
-            <span className="xchar-ava" aria-hidden="true">
-              {portrait ? <img src={portrait} alt="" draggable={false} /> : <b>{c.gender === "nam" ? "♂" : "♀"}</b>}
-            </span>
+            <span className="xchar-ava" aria-hidden="true"><img src={faceArt(c)} alt="" draggable={false} /></span>
             <div>
               <b>{c.name}</b>
               <small>
@@ -59,11 +58,13 @@ export default function CharacterDrawer({ c, p, onClose }: { c: Character; p: Pr
           <button type="button" className="xpick-x" aria-label="Đóng thông tin nhân vật" onClick={onClose}>✕</button>
         </div>
         <div className="sub-pills xchar-tabs" role="tablist">
-          <button type="button" role="tab" aria-selected={page === "info"} className={`sub-pill${page === "info" ? " on" : ""}`} onClick={() => setPage("info")}>Nhân vật</button>
-          <button type="button" role="tab" aria-selected={page === "gu"} className={`sub-pill${page === "gu" ? " on" : ""}`} onClick={() => setPage("gu")}>
+          <button type="button" role="tab" aria-selected={page === "info"} className={`sub-pill${page === "info" ? " on" : ""}`} onClick={() => onPage("info")}>Nhân vật</button>
+          <button type="button" role="tab" aria-selected={page === "tu"} className={`sub-pill${page === "tu" ? " on" : ""}`} onClick={() => onPage("tu")}>Tu luyện</button>
+          <button type="button" role="tab" aria-selected={page === "gu"} className={`sub-pill${page === "gu" ? " on" : ""}`} onClick={() => onPage("gu")}>
             Cổ trùng <span className="pill-n">{p.gu.length}</span>
           </button>
         </div>
+        {page === "tu" && <div className="xbag-body xchar-cult"><CultivationTab c={c} p={p} /></div>}
         {page === "gu" && <div className="xbag-body xchar-gutab"><GuTab c={c} p={p} /></div>}
 
         {page === "info" && <div className="xbag-body xchar-body">

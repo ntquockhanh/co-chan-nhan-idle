@@ -28,19 +28,22 @@ export type HeroPose = "thu" | "chay" | "luot" | "dam" | "chuong" | "da" | "tu" 
 export interface BoardUnit { key: string; src?: string; cell: number; w: number; h: number; flip: boolean; ghost?: boolean; faded?: boolean; dead?: boolean; crouch?: boolean; point?: boolean; foe?: boolean; hp?: number; hurt?: string; hero?: { pose: HeroPose; face: number; beat?: string } } // w, h: cỡ tranh thú tính theo ô · hero: người chơi, quay mặt về ô face; beat: nhịp đang diễn
 export interface BoardShot { key: string; from: number; to: number; spit?: boolean; shape?: Shape; area?: number[]; name?: string; path?: PathId | null; form?: SkillForm; self?: boolean; heal?: boolean; big?: boolean; gather?: number; formed?: boolean } // self: vận lên mình · big: sát chiêu · gather: đang tụ lực / vận công mấy mili giây (không bắn ra) · formed: đại quân Vạn Ngã đứng sẵn khắp sân, chờ lao vào
 export interface BoardPop { key: string; at: number; text: string; tone: string; old: boolean; lift: number }
+/** Thanh máu treo trên đầu một người trên sân; `key` trùng với BoardUnit. essence: chân nguyên hiện có và tối đa */
+export interface BoardBar { key: string; name: string; hp: number; max: number; shield?: number; essence?: [number, number] }
 export interface BoardStageProps {
-  w: number; h: number; stepMs: number; terrain: Terrain[]; ground: GroundId; foeId: string; marks: string[]; // marks: dấu của từng ô, cách nhau dấu cách: red (thú sắp đánh), blast (chiêu trùm), flash (vừa nổ), go (còn nhịp đi tới), can (nên tới), fit (trong tầm chiêu đang chọn), cur (đang rê chuột tới hoặc chọn bằng phím)
-  units: BoardUnit[]; route: number[]; aims: { cell: number; on: boolean }[]; shots: BoardShot[]; pops: BoardPop[];
+  w: number; h: number; tall?: boolean; stepMs: number; terrain: Terrain[]; ground: GroundId; foeId: string; marks: string[]; // marks: dấu của từng ô, cách nhau dấu cách: red (thú sắp đánh), blast (chiêu trùm), flash (vừa nổ), go (còn nhịp đi tới), can (nên tới), fit (trong tầm chiêu đang chọn), cur (đang rê chuột tới hoặc chọn bằng phím)
+  units: BoardUnit[]; route: number[]; aims: { cell: number; on: boolean }[]; shots: BoardShot[]; pops: BoardPop[]; bars?: BoardBar[];
   label: string; onCell: (n: number) => void; onHover?: (n: number | null) => void; // onHover: có khi đang chọn ô, để hiện trước vùng trúng
   onKeyDown: (e: KeyboardEvent) => void;
 }
 export { groundOf };
 
 // ── Kích thước, theo đơn vị sân (cùng cỡ với trận tự né đòn để hiệu ứng vừa vặn) ──
-const U = 58, SQUASH = 0.74, R = U / Math.sqrt(3), ROW = R * 1.5 * SQUASH; // bề ngang một ô; sân nhìn chếch nên bẹp lại
-const BOARD_W = (COLS + 0.5) * U, BOARD_H = (SIZE - 1) * ROW + R * 2 * SQUASH, SIDE = 14, HEAD = 74, FOOT = 14; // HEAD: chừa phía trên cho người đứng hàng đầu và cảnh xa
+const U = 58, R = U / Math.sqrt(3); // U: khoảng cách hai ô kề
+const SIDE = 14, HEAD = 74, FOOT = 14; // HEAD: chừa phía trên cho người đứng hàng đầu và cảnh xa
 const HERO_H = 96, PX = HERO_H / FRAME_H;
 const FLY_MS = 240, HURT_MS = 320, BREATH_MS = 70, STRIKE_MS = 300;
+export const POP_LIFT = 32;    // chữ nổi cách đỉnh đầu chừng này điểm ảnh, vừa trên thanh máu; lift âm (bầy) thì nằm ngang thân
 const LUNGE = 13;             // nhoài người tới lúc ra đòn
 const PACK_FIT = { lead: 1.45, mate: 1.2 }; // bầy: bề ngang tối đa của tranh, tính theo ô
 const CALM = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -74,10 +77,17 @@ const SLICE_MS = 230;                          // nhát chém xẻ cảnh: hai n
 const RIPPLE_MS = 420;                         // sóng xô méo hình quanh chỗ nổ (chỉ sát chiêu, mức Đầy đủ)
 
 interface P { x: number; y: number }
-const HOME: P[] = Array.from({ length: CELLS }, (_, n) => { const j = Math.floor(n / COLS); return { x: ((n % COLS) + (j % 2) / 2 + 0.5) * U, y: j * ROW + R * SQUASH }; });
+/** Hình học sân. Màn ngang: 18 cột trải theo bề ngang. Màn dọc: cả sân dựng đứng, cột đầu (phía người chơi) nằm dưới cùng; luật vẫn tính theo số ô nên không đổi */
+let TALL = false, SQUASH = 0.74, BOARD_W = 0, BOARD_H = 0, HOME: P[] = []; // SQUASH: sân nhìn chếch nên bẹp lại; màn dọc bẹp hơn để ô rộng hết bề ngang máy
+function shape(tall: boolean) {
+  TALL = tall; SQUASH = tall ? 0.62 : 0.74;
+  BOARD_W = tall ? (SIZE * 1.5 + 0.5) * R : (COLS + 0.5) * U; BOARD_H = tall ? (COLS + 0.5) * U * SQUASH : (SIZE * 1.5 + 0.5) * R * SQUASH;
+  HOME = Array.from({ length: CELLS }, (_, n) => { const j = Math.floor(n / COLS), i = (n % COLS) + (j % 2) / 2; return tall ? { x: (j * 1.5 + 1) * R, y: (COLS - i) * U * SQUASH } : { x: (i + 0.5) * U, y: (j * 1.5 + 1) * R * SQUASH }; });
+}
+shape(false);
 const { sin, cos, PI, min, max, hypot, atan2 } = Math, clamp = (v: number) => min(1, max(0, v)), out3 = (k: number) => 1 - (1 - clamp(k)) ** 3;
 const seeded = (n: number) => { const x = sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
-function hex(g: CanvasRenderingContext2D, p: P, k = 0.95) { g.beginPath(); for (let i = 0; i < 6; i++) { const a = PI / 6 + (i * PI) / 3; g.lineTo(p.x + cos(a) * R * k, p.y + sin(a) * R * SQUASH * k); } g.closePath(); }
+function hex(g: CanvasRenderingContext2D, p: P, k = 0.95) { g.beginPath(); for (let i = 0; i < 6; i++) { const a = (TALL ? 0 : PI / 6) + (i * PI) / 3; g.lineTo(p.x + cos(a) * R * k, p.y + sin(a) * R * SQUASH * k); } g.closePath(); }
 const rgbOf = (hexColor: string) => [1, 3, 5].map((i) => parseInt(hexColor.slice(i, i + 2), 16)).join(", ");
 
 /** Tranh đã viền sáng (và nhuộm nếu cần), làm một lần cho mỗi hình. `pad`: phần nới mép cho viền, tính bằng điểm ảnh */
@@ -132,13 +142,13 @@ class Stage {
     warmFight(stripOf(ground), foeId); warmBattleSfx();
   }
   spot = (n: number): P => ({ x: HOME[n].x + this.ox, y: HOME[n].y + this.oy });
-  resize(w: number, h: number) {
-    if (w < 2 || h < 2) return; this.sized = true;
+  resize(w: number, h: number, tall: boolean) {
+    if (w < 2 || h < 2) return; this.sized = true; const turn = tall !== TALL; if (turn) shape(tall);
     const dpr = min(2, window.devicePixelRatio || 1), z = min(w / (BOARD_W + SIDE * 2), h / (BOARD_H + HEAD + FOOT)), was = { x: this.ox, y: this.oy };
     this.canvas.width = Math.round(w * dpr); this.canvas.height = Math.round(h * dpr); this.z = z;
     const W = w / z, H = h / z, spare = H - BOARD_H - HEAD - FOOT;
     this.ox = (W - BOARD_W) / 2; this.oy = HEAD + spare * 0.55; this.F = { w: W, h: H, top: this.oy + 14, bottom: 0 }; this.landKey = "";
-    for (const a of this.actors.values()) for (const p of [a.from, a.to, a.at]) { p.x += this.ox - was.x; p.y += this.oy - was.y; }
+    for (const a of this.actors.values()) if (turn) { a.from = a.to = this.spot(a.u.cell); a.at = { ...a.to }; } else for (const p of [a.from, a.to, a.at]) { p.x += this.ox - was.x; p.y += this.oy - was.y; }
     this.stir(100);
   }
   private stir(ms: number) { this.busyUntil = max(this.busyUntil, performance.now() + ms); this.wake(); }
@@ -152,6 +162,9 @@ class Stage {
     return best < 0 ? null : best;
   }
   screen(n: number, up: number) { const p = this.spot(n); return [p.x * this.z, (p.y - up) * this.z] as const; }
+
+  /** Đỉnh đầu của một người trên sân (điểm ảnh trong khung). Người chơi lấy chiều cao cố định, đổi thế thì thanh máu không nhảy */
+  head(key: string) { const a = this.actors.get(key); return a && ([a.at.x * this.z, (a.at.y - (a.u.hero ? HERO_H + riseOf(a.up) : this.beastSize(a).h)) * this.z] as const); }
 
   // ── Nhận cảnh mới ──
   sync(q: BoardStageProps) {
@@ -415,20 +428,35 @@ class Stage {
   dispose() { this.off = true; cancelAnimationFrame(this.raf); clearTimeout(this.rest); }
 }
 
+const Meter = ({ v, max: full, extra = 0, tone }: { v: number; max: number; extra?: number; tone: string }) => (
+  <div className={`bb-meter ${tone}`}><i style={{ width: `${clamp(v / max(full, 1)) * 100}%` }} /><b>{max(0, Math.round(v))}/{full}{extra > 0 && ` +${Math.round(extra)}`}</b></div>
+);
+/** Đặt thanh máu trên đầu từng người. Hai người đứng sát thì hai thanh dạt ra hai bên, không đè nhau */
+function placeBars(s: Stage, box: HTMLElement, wide: number) {
+  const all = ([...box.children] as HTMLElement[]).flatMap((el) => { const p = s.head(el.dataset.key!); return p ? [{ el, x: p[0], y: max(el.offsetHeight + 2, p[1] - 3), w: el.offsetWidth, h: el.offsetHeight }] : []; }).sort((a, b) => a.x - b.x);
+  const [a, b] = all; if (b && Math.abs(a.y - b.y) < max(a.h, b.h) + 2) { const over = (a.w + b.w) / 2 + 4 - (b.x - a.x); if (over > 0) { a.x -= over / 2; b.x += over / 2; } }
+  for (const t of all) t.el.style.transform = `translate(${min(wide - t.w - 2, max(2, t.x - t.w / 2)).toFixed(1)}px, ${(t.y - t.h).toFixed(1)}px)`;
+}
+
 export default function BoardStage(q: BoardStageProps) {
-  const canvas = useRef<HTMLCanvasElement>(null), texts = useRef<SVGSVGElement>(null), stage = useRef<Stage | null>(null), size = useRef("");
+  const canvas = useRef<HTMLCanvasElement>(null), texts = useRef<SVGSVGElement>(null), tags = useRef<HTMLDivElement>(null), stage = useRef<Stage | null>(null), size = useRef("");
   useEffect(() => {
     const s = (stage.current = new Stage(canvas.current!, q.terrain, q.ground, q.foeId)); size.current = "";
-    s.afterDraw = () => { for (const t of texts.current?.children ?? []) { const d = (t as SVGElement).dataset, [x, y] = s.screen(Number(d.at), 62); t.setAttribute("x", String(x)); t.setAttribute("y", String(max(16, y - Number(d.lift)))); } };
+    s.afterDraw = () => { for (const t of texts.current?.children ?? []) { const d = (t as SVGElement).dataset, lift = Number(d.lift), [x, y] = s.screen(Number(d.at), lift < 0 ? 62 : HERO_H); t.setAttribute("x", String(x)); t.setAttribute("y", String(max(16 + max(0, lift - POP_LIFT), y - lift))); } if (tags.current) placeBars(s, tags.current, canvas.current!.clientWidth); };
     return () => { s.dispose(); stage.current = null; };
   }, [q.terrain, q.ground, q.foeId]);
   useEffect(enterArena, []); // nhạc sân đấu
-  useEffect(() => { const s = stage.current!, key = `${q.w}x${q.h}`; if (size.current !== key) { size.current = key; s.resize(q.w, q.h); } s.sync(q); });
+  useEffect(() => { const s = stage.current!, key = `${q.w}x${q.h}|${q.tall}`; if (size.current !== key) { size.current = key; s.resize(q.w, q.h, !!q.tall); } s.sync(q); });
   const over = useRef<number | null>(null), hover = (n: number | null) => { if (n !== over.current) { over.current = n; q.onHover?.(n); } };
   return (
     <div className="bb-stage" tabIndex={0} role="application" aria-label={q.label} onKeyDown={q.onKeyDown}>
       <canvas ref={canvas} onClick={(e) => { const n = stage.current?.pick(e.nativeEvent.offsetX, e.nativeEvent.offsetY); if (n != null) q.onCell(n); }}
         onPointerMove={(e) => { if (q.onHover && e.pointerType !== "touch") hover(stage.current?.pick(e.nativeEvent.offsetX, e.nativeEvent.offsetY) ?? null); }} onPointerLeave={() => hover(null)} />
+      {q.bars && <div ref={tags} className="bb-tags">{q.bars.map((t) => (
+        <div key={t.key} data-key={t.key} className="bb-tag" role="group" aria-label={t.name}>
+          <Meter v={t.hp} max={t.max} extra={t.shield} tone={t.key === "me" ? "is-me" : "is-foe"} />
+          {t.essence && <Meter v={t.essence[0]} max={t.essence[1]} tone="is-ess" />}
+        </div>))}</div>}
       <svg ref={texts} width={q.w} height={q.h}>{q.pops.map((t) => <text key={t.key} data-at={t.at} data-lift={t.lift} className={`bb-pop ${t.tone}${t.old ? " old" : ""}`}>{t.text}</text>)}</svg>
     </div>
   );

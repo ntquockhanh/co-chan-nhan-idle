@@ -1,16 +1,15 @@
 import type { Character, Progress } from "../../game/types";
 import {
   STONE_ESSENCE, absorbStone, capacityOf, crackHealOf, isAtPeak, isMaxed,
-  cultivateRateOf, regenOf, setActivity,
+  cultivateBlock, cultivateRateOf, regenOf, setActivity,
 } from "../../game/progression";
 import {
   ESSENCE_NAMES, STAGES, WALLS, apertureCapacity, crackRequired, essenceInk, essenceShade, wallRequired,
 } from "../../data/realms";
 import { confirmSpend, updateProgress } from "../../game/gameStore";
+import { WORK_NAME } from "../../game/zoneWalk";
 import { HelpTip } from "./Help";
 import MeditationView from "./MeditationView";
-import s09Video from "../../assets/art/s09.webm";
-import s09Poster from "../../assets/art/s09-poster.jpg";
 import { factionById } from "../../data/factions";
 import { PATHS } from "../../data/paths";
 
@@ -43,11 +42,10 @@ export default function CultivationTab({ c, p }: { c: Character; p: Progress }) 
   const factionPath = factionById(c.factionId)?.paths[0];
   const accent = factionPath ? PATHS[factionPath].color : "#4d6a5c";
   const effective = cultivating ? (starving ? regen : nurture) : 0;
-  const canStart = p.chanNguyen >= 1 && !maxed;
+  const block = cultivateBlock(p), canStart = !block;
 
   return (
     <div className={`tab-content cult-layout${cultivating ? " is-cultivating" : ""}`}>
-      {cultivating && <video className="s09-bg cult-s09-bg" src={s09Video} poster={s09Poster} autoPlay muted playsInline preload="auto" aria-hidden="true" />}
       <div className="meditation-wrap cult-hero">
         <MeditationView
           gender={c.gender}
@@ -62,7 +60,7 @@ export default function CultivationTab({ c, p }: { c: Character; p: Progress }) 
           onToggle={() => updateProgress((_c, pp) => setActivity(pp, cultivating ? "nghi" : "tu-luyen"))}
         />
         <div className="meditation-caption">
-          <b style={{ color: essenceInk(p.rank) }}>{ESSENCE_NAMES[p.rank - 1]} chân nguyên</b>
+          <b style={{ color: essenceInk(p.rank) }}>{ESSENCE_NAMES[p.rank - 1]} chân nguyên<HelpTip id="tu-luyen" /></b>
           <span>{WALLS[p.stage]} · ngập {Math.round((p.chanNguyen / aperture) * 100)}% / tối đa {c.aptitude.percent}%</span>
         </div>
         <div className={cultivating ? "clan-cap med-status" : "shrine-hint"} onClick={cultivating || canStart ? () => updateProgress((_c, pp) => setActivity(pp, cultivating ? "nghi" : "tu-luyen")) : undefined}>
@@ -70,14 +68,12 @@ export default function CultivationTab({ c, p }: { c: Character; p: Progress }) 
           <span>
             {cultivating
               ? "Đang bế quan · chạm hình để xuất quan"
-              : canStart
-                ? "Chạm vào hình để bế quan tu luyện"
-                : maxed ? "Đã tới cực hạn phàm nhân" : "Chờ hồi chân nguyên…"}
+              : block ?? "Chạm vào hình để bế quan tu luyện"}
           </span>
         </div>
-        {!cultivating && p.activity !== "nghi" && (
+        {!cultivating && canStart && p.activity !== "nghi" && (
           <p className="clan-cap">
-            Đang {p.activity === "tham-hiem" ? "thám hiểm" : p.activity === "luyen-hoa" ? "luyện hóa Cổ" : "suy diễn sát chiêu"} — bế quan sẽ dừng việc này.
+            Đang {WORK_NAME[p.activity] ?? "thám hiểm"} — bế quan sẽ dừng việc này.
           </p>
         )}
       </div>
