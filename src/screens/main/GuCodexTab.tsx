@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import CodexArt from "./CodexArt";
+import GuGameFacts from "./GuGameFacts";
 import { GU, GU_KIND_LABEL, RANK_NAMES, guArtUrl, guPageUrl, type GuDef, type GuKind } from "../../data/gu";
 import { PATHS, type PathId } from "../../data/paths";
 import { ESSENCE_COLORS, essenceInk } from "../../data/realms";
@@ -128,6 +129,7 @@ export default function GuCodexTab() {
             </dl>
             <h4>Công dụng</h4>
             <p className="gu-desc">{open.desc || <span className="muted">Chưa có mô tả — Cổ này mới có tên, chuyển và lưu phái.</span>}</p>
+            <GuGameFacts id={open.id} />
             {open.src === "sog" ? (
               <>
                 <a className="btn btn-block" href={guPageUrl(open)} target="_blank" rel="noreferrer">Xem đầy đủ trên Saga of Gu ↗</a>

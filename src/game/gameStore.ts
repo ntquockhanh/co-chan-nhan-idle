@@ -101,7 +101,3 @@ export function resetGame() {
 export function updateProgress(fn: (c: Character, p: Progress) => Progress) {
   game.set((s) => (s.character && s.progress ? { ...s, progress: fn(s.character, s.progress) } : s));
 }
-
-export function dismissOffline() {
-  game.set((s) => ({ ...s, offline: null }));
-}
