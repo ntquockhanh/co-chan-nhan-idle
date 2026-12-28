@@ -467,5 +467,4 @@ export const MATERIALS: MaterialDef[] = ROWS.map(([en, name, cap, rank, paths, g
 }));
 
 export const materialArtUrl = (m: MaterialDef) => materialArtSrcs(m.id);
-export const materialPageUrl = (m: MaterialDef) => `https://sagaofgu.com/materials/${m.id}/`;
 export const materialById = (id: string) => MATERIALS.find((m) => m.id === id);

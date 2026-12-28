@@ -429,7 +429,7 @@ const ROWS: Row[] = [
   ["Cleansing Water Gu", "Tịnh Thủy Cổ", 1, "phu", "", 0, "Nước trong dùng gột rửa; từng được rao bán trên Thanh Mao sơn."],
   ["Ghost Fire Gu", "Quỷ Hỏa Cổ", 1, "cong", "", 0, "Lửa ma, có bản nhất tới tam chuyển; Phương Nguyên dùng khi vây đánh Bùi bộ."],
   ["Grass Puppet Gu", "Thảo Khôi Cổ", 1, "phu", "moc", 0, "Tạo con rối cỏ đánh thay người; có bản nhiều chuyển, Bắc bộ dùng làm thảo kiếm binh."],
-  ["Moonlight Crawling Mountain Tiger", "Nguyệt Quang Ba Sơn Hổ", 1, "chua", "", 0, "Saga of Gu xếp vào mục Cổ, ghi nhất chuyển; trang chưa có thêm thông tin."],
+  ["Moonlight Crawling Mountain Tiger", "Nguyệt Quang Ba Sơn Hổ", 1, "chua", "", 0, "Nguyên tác xếp vào hàng Cổ, ghi nhất chuyển; chưa có thêm thông tin."],
   ["Second Aperture Gu", "Nhị Khiếu Cổ", 1, "tu", "", 0, "Cổ mở không khiếu thứ hai; cổ phương tìm thấy ở Tam Xoa sơn."],
   ["Slavery Gu", "Nô Dịch Cổ", 1, "no", "no", 0, "Gieo vào người để khống chế; có bản nhất, tam và ngũ chuyển."],
   ["Beggar Moth", "Khất Cái Nga", 2, "tru", "", 0, "Ngài chứa đồ, có bản nhị tới ngũ chuyển."],
@@ -557,9 +557,6 @@ export const GU: GuDef[] = [...SOG_GU, ...CTL_ONLY].sort((a, b) => a.rank - b.ra
  * hoặc thay GU_ART_BASE bằng thư mục hình của mình (cùng tên file <id>.webp).
  */
 export const guArtUrl = (g: GuDef) => guArtSrcs(g.id, g.path);
-/** Trang đầy đủ (chủ sở hữu, thức ăn, chương xuất hiện, công thức…) */
-export const guPageUrl = (g: GuDef) =>
-  g.src === "ctl" ? "https://cotienlo.com/wiki/co.html" : `https://sagaofgu.com/gu/${g.id}/`;
 
 export const RANK_NAMES = ["", "Nhất chuyển", "Nhị chuyển", "Tam chuyển", "Tứ chuyển", "Ngũ chuyển"];
 

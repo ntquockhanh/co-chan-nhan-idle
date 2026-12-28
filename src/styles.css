@@ -3731,29 +3731,11 @@ button.crumb:focus-visible {
   line-height: 1.5;
 }
 
-.gu-more {
-  display: block;
-  margin-top: 6px;
-  font-size: 12px;
-}
-
 .gu-nav {
   display: flex;
   justify-content: space-between;
   align-items: center;
   margin-top: 14px;
-}
-
-.gu-credit {
-  font-size: 12px;
-  text-align: center;
-}
-
-.gu-detail a.btn {
-  display: block;
-  text-align: center;
-  text-decoration: none;
-  color: var(--ink);
 }
 
 .codex-tab {
@@ -4721,20 +4703,6 @@ details.card>summary::after {
 .fs-tier-thap-dai {
   color: var(--cinnabar);
   font-weight: 700;
-}
-
-.fs-ref {
-  align-self: flex-start;
-  color: var(--muted);
-  text-decoration: none;
-  font-size: 14px;
-  padding: 2px 4px;
-  border-radius: 3px;
-}
-
-.fs-ref:hover,
-.fs-ref:focus-visible {
-  color: var(--cinnabar);
 }
 
 .fs-seat,

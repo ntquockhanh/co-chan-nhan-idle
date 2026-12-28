@@ -61,7 +61,7 @@ ok(recipeCost(r4) >= RECIPE_R4_MIN_PRICE && copyRecipe(c, pass, r4.id, "stones",
 const cave1 = caveGu(r1, NOW), cave3 = caveGu(elder, NOW);
 ok(cave1.length === CAVE_PER_WEEK && cave1.every((id) => GU_GAME[id].rank === 3), "hầm: Cổ tam chuyển");
 ok(cave3.length === CAVE_PER_WEEK + CAVE_R4_PER_WEEK && cave3.filter((id) => GU_GAME[id].rank === 4).length === CAVE_R4_PER_WEEK, "trưởng lão: thêm suất Cổ tứ chuyển");
-ok(cave3.every((id) => !GU_GAME[id].desc.includes("Cổ Tiên Lộ")), "không bày Cổ chỉ có ở wiki Cổ Tiên Lộ");
+ok(cave3.every((id) => !id.startsWith("ctl-")), "không bày Cổ ngoài nguyên tác");
 const tk: any = { ...elder, clan: { ...elder.clan, tokens: 1 } };
 const r4gu = cave3.find((id) => GU_GAME[id].rank === 4)!;
 const got = takeFromCave(tk, r4gu, NOW);

@@ -13,7 +13,7 @@ const weekKey = (now: number) => Math.floor(now / WEEK_MS);
 const log = (p: Progress, m: string) => { p.log = [m, ...p.log].slice(0, 40); };
 
 /** Cổ dùng ra đề: Cổ nguyên tác (bỏ Cổ chỉ có ở wiki Cổ Tiên Lộ), có lưu phái, tới chuyển người chơi biết được */
-const quizGu = (rank: number) => Object.values(GU_GAME).filter((g) => g.path && g.rank <= Math.max(2, rank) && !g.desc.includes("Cổ Tiên Lộ"));
+const quizGu = (rank: number) => Object.values(GU_GAME).filter((g) => g.path && g.rank <= Math.max(2, rank) && !g.id.startsWith("ctl-"));
 
 /** Lưu phái được giảng hôm nay: theo seed ngày, lưu phái chính nặng ký hơn; chỉ lưu phái đủ Cổ để ra đề */
 export function lecturePath(p: Progress, now = Date.now()): PathId {

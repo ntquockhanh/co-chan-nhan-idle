@@ -69,7 +69,7 @@ export const LAIRS: LairDef[] = [
   },
   {
     id: "soi-gio-vuong", name: "Hang Sói Gió vương", src: "tu-che", area: "tam-xoa", minRank: 4, advice: "Thiên thú vương tứ chuyển — nên đi cùng tổ.",
-    desc: "Hang sâu trong sơn cốc gió hú trên Tam Xoa sơn. Sói Gió vương (thiên thú vương, tên theo wiki Cổ Tiên Lộ) cầm đầu bầy Sói Gió.",
+    desc: "Hang sâu trong sơn cốc gió hú trên Tam Xoa sơn. Sói Gió vương (thiên thú vương) cầm đầu bầy Sói Gió.",
     floors: [
       { name: "Miệng hang", fights: 2, leader: "soi-gio", member: "ac-khuyen", size: [1, 2] },
       { name: "Lòng hang", fights: 1, leader: "soi-gio", member: "soi-gio", size: [1, 1] },
