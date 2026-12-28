@@ -21,7 +21,7 @@ import { CONE_LEN, SHAPES, type Shape } from "../../data/guShape";
 import { itemArtOf } from "../../data/itemArt";
 import { MOVE_BY_ID } from "../../data/killerMoves";
 import type { Terrain } from "../../data/hexTerrain";
-import BoardStage, { RISE, groundOf, warmArmy, type BoardShot, type BoardUnit, type HeroPose } from "./BoardStage";
+import BoardStage, { POP_LIFT, RISE, groundOf, warmArmy, type BoardBar, type BoardShot, type BoardUnit, type HeroPose } from "./BoardStage";
 import VanNgaFilm from "./VanNgaFilm";
 import { UiIcon } from "../../art/uiIcons";
 import { hasSeenHelp, markHelpSeen } from "../../game/help";
@@ -30,7 +30,7 @@ import { updateProgress } from "../../game/gameStore";
 import { useFx } from "../../game/fxLevel";
 import { hexHere } from "../../game/worldTravel";
 import { Coach, FirstScene, HelpTip, type CoachStep } from "./Help";
-import { HpBar, INTENT_UI, normVi, statusText } from "./ManualBattle";
+import { INTENT_UI, normVi, statusText } from "./ManualBattle";
 
 /** Thế ra đòn của người chơi: đòn kề thay nhau đấm, chưởng, đá; chiêu xa theo kiểu phạm vi */
 const FISTS: HeroPose[] = ["dam", "chuong", "da"], SHAPE_POSE = { don: "chieu", xuyen: "xuyen", quat: "quat", no: "no", lon: "no", giang: "giang" } as const;
@@ -52,15 +52,16 @@ const AUTO_WAIT_MS = 350, WIN_WAIT_MS = 1300;
 const COACH_ID = "ban-co-day";
 const W = 40; // bề ngang một ô khi đo cỡ tranh người và thú; BoardStage nhận theo đơn vị ô
 const colX = (n: number) => (n % COLS) + (Math.floor(n / COLS) % 2) / 2; // vị trí ngang của ô, để biết bên nào ở trái
-/** Màn dọc: xoay cả màn trận 90° cho sân nằm theo chiều dài máy */
-const TURNED = "(orientation: portrait) and (max-width: 759px), (orientation: portrait) and (pointer: coarse)";
+/** Cầm máy dọc: sân dựng đứng, ngươi ở dưới, thú ở trên */
+const UPRIGHT = "(orientation: portrait)";
 const TERRAIN_NAME: Partial<Record<Terrain, string>> = { rung: "rừng", dam: "đầm", nui: "núi", vuc: "vực" };
 const COACH: CoachStep[] = [
   { sel: ".bb-tip", text: "Không biết làm gì thì nhìn dòng này: nó luôn chỉ việc nên làm tiếp, chỗ cần bấm sẽ sáng viền vàng." },
   { sel: ".bb-foe-row", text: "Ô đỏ là đòn của thú: đầu ô là lúc nó nhắm, cuối ô là lúc nó đánh. Chữ Trúng đổi thành Né được là ngươi đã xếp đúng." },
   { sel: ".bb-board", text: "Chạm một ô để đi tới đó, đi khắp sân được. Chạm vào thú để lại gần nó. Chạm nhầm thì chạm ô khác để đổi." },
   { sel: ".bb-cards", text: "Chạm một thẻ, rồi chạm ô muốn đánh trên sân. Ô xa quá thì ngươi tự đi tới tầm rồi mới đánh. Nhiều Cổ thì lọc theo loại hoặc gõ tên để tìm." },
-  { sel: ".bb-bag", text: "Đồ hồi khí huyết và vật phẩm nằm riêng ở đây, chạm là dùng. Chờ, Hộ thể, Bỏ chạy nằm ở cột trái." },
+  { sel: ".bb-bag", text: "Đồ hồi khí huyết và vật phẩm nằm riêng ở đây, chạm là dùng." },
+  { sel: ".bb-btns", text: "Chờ, Hộ thể, Bỏ chạy và các nút khác đều nằm ở đây." },
   { sel: ".bb-me-row", text: "Việc đã xếp nằm ở dòng này. Chạm vào để bỏ. Chạm số nhịp ở dòng của thú để xem lúc đó ai đứng đâu." },
   { sel: ".bb-go", text: "Xếp xong thì bấm Ra tay: hai bên cùng làm một lúc. Lưỡng lự thì bấm Gợi ý để xem một cách xếp hay." },
 ];
@@ -229,7 +230,7 @@ export default function BoardBattle({ c, p, enemy, onFinish, onCancel }: { c: Ch
     if (b.preview(next).field.hero.cell !== path[path.length - 1]) setNote("Có kẻ chắn đường, không đi hết được");
   };
   const move = (e: KeyboardEvent) => {
-    const d = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -COLS, ArrowDown: COLS }[e.key], at = cursor ?? heroEnd;
+    const d = (tall ? { ArrowLeft: -COLS, ArrowRight: COLS, ArrowUp: 1, ArrowDown: -1 } : { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -COLS, ArrowDown: COLS })[e.key], at = cursor ?? heroEnd;
     if (d != null) { e.preventDefault(); if (at + d >= 0 && at + d < CELLS) setCursor(at + d); }
     else if ((e.key === "Enter" || e.key === " ") && cursor != null) { e.preventDefault(); tapCell(cursor); }
     else if (e.key === "Escape" && (target || dash)) { e.stopPropagation(); setAimFor(null); setPicked(null); setDash(false); setHover(null); setCursor(null); setNote(""); }
@@ -292,15 +293,15 @@ export default function BoardBattle({ c, p, enemy, onFinish, onCancel }: { c: Ch
   // chữ của nhịp trước mờ dần chứ không tắt phụt
   const pops = cur ? [cur.beat - 1, cur.beat].flatMap((beat) => (beat < 1 ? [] : popsAt(cur, beat).map((q, i, all) => ({ ...q, i: q.low ? 0 : all.slice(0, i).filter((o) => o.at === q.at && !o.low).length, key: `${cur.turn}-${beat}-${i}`, old: beat < cur.beat })))) : [];
 
-  // ── Sân nằm trọn trong cột giữa, không bảng nào đè lên ──
+  // ── Sân rộng hết bề ngang; chữ báo nằm ở hai góc trên ──
   const area = useRef<HTMLDivElement>(null);
-  const [size, setSize] = useState({ w: 0, h: 0 });
+  const [size, setSize] = useState({ w: 0, h: 0 }), [tall, setTall] = useState(() => matchMedia(UPRIGHT).matches);
   useLayoutEffect(() => {
-    const mq = matchMedia(TURNED), root = document.documentElement, turn90 = () => root.classList.toggle("bb-turned", mq.matches);
+    const mq = matchMedia(UPRIGHT), turn = () => setTall(mq.matches);
     const read = () => setSize({ w: area.current!.clientWidth, h: area.current!.clientHeight });
     const ro = new ResizeObserver(read);
-    turn90(); read(); ro.observe(area.current!); mq.addEventListener("change", turn90);
-    return () => { ro.disconnect(); mq.removeEventListener("change", turn90); root.classList.remove("bb-turned"); };
+    read(); ro.observe(area.current!); mq.addEventListener("change", turn);
+    return () => { ro.disconnect(); mq.removeEventListener("change", turn); };
   }, []);
 
   const mate = BEAST_ART[PACKS[enemy.id]?.member ?? enemy.id], mateW = Math.min(88, (mate?.w ?? 140) * 0.44) * MATE_SIZE, beast = BEAST_ART[enemy.id], beastW = Math.min(88, (beast?.w ?? 140) * 0.44);
@@ -377,7 +378,7 @@ export default function BoardBattle({ c, p, enemy, onFinish, onCancel }: { c: Ch
     return { lead, leaps, cell: leaps ? leapTo : home, point: lead && tip?.at === "foe", dead: herdHp[i] <= 0 || won };
   };
   const petAt = (i: number) => (bites.includes(i) ? NEXT[scene.foe].find((n) => n !== scene.hero)! : scene.pets[i]);
-  const left = (a: number, z: number) => colX(z) < colX(a);
+  const left = (a: number, z: number) => (tall ? Math.floor(z / COLS) < Math.floor(a / COLS) : colX(z) < colX(a));
   const units = (): BoardUnit[] => {
     const hero = (cell: number, face: number, key: string, ps: HeroPose): BoardUnit => ({ key, cell, w: 0, h: 0, flip: false, hero: { pose: ps, face, beat: cur ? `${cur.turn}-${cur.beat}` : undefined } });
     const wild = (cell: number, to: number, key: string, src?: string, w = beastW): BoardUnit => ({ key, src, cell, w: w / W, h: w / W, flip: !left(cell, to), foe: true });
@@ -406,58 +407,56 @@ export default function BoardBattle({ c, p, enemy, onFinish, onCancel }: { c: Ch
   const struck = new Set(cur ? shots.flatMap((e) => (e.hit ? e.hits.map((h) => h.i) : [])) : []);
   const aimRings = cur ? [] : plan.flatMap((a, i) => { const e = pre.events.find((x) => x.type === "act" && x.act === a); return e?.type === "act" && a.k === "danh" && (a.range > 1 || a.cell != null) ? [{ cell: e.cell, on: picked === i }] : []; });
 
+  // thanh máu treo trên đầu; bầy thì mỗi con đã có thanh riêng dưới chân, tổng cả bầy ghi ở góc phải
+  const bars: BoardBar[] = [
+    { key: "me", name: c.name, hp: hud.me, max: v.player.maxHp, shield: cur ? 0 : v.player.shield, essence: [hud.essence, Math.round(v.cap)] },
+    ...(scene.herd || hud.foe <= 0 ? [] : [{ key: "h0", name: enemy.name, hp: hud.foe, max: v.enemy.maxHp, shield: cur ? 0 : v.enemy.shield }]),
+  ];
+
   return createPortal(
     <div className="modal-backdrop bdark-backdrop dodge-backdrop">
       <div className="modal dodge bb" role="dialog" aria-label={`Trận bàn cờ với ${enemy.name}`} ref={box}>
         <div className="bb-board" ref={area}>
-          <BoardStage w={size.w} h={size.h} stepMs={Math.max(wait, GLIDE_MS / pace)} terrain={f.terrain} ground={ground} foeId={enemy.id} marks={marks} units={units()} route={route} aims={aimRings}
+          <BoardStage w={size.w} h={size.h} tall={tall} stepMs={Math.max(wait, GLIDE_MS / pace)} terrain={f.terrain} ground={ground} foeId={enemy.id} marks={marks} units={units()} route={route} aims={aimRings}
             shots={cur ? [...auras, ...shots.map((e, i) => shotOf(e, i, cur.beat)), ...(spit?.type === "strike" ? [{ key: `${cur.turn}-${cur.beat}-s`, from: scene.foe, to: spit.cell, spit: true }] : [])] : []}
-            pops={pops.map((q) => ({ key: q.key, at: q.at, text: q.text, tone: q.tone, old: q.old, lift: (q.low ? -14 : 12) + q.i * 16 }))} label={boardLabel} onCell={tapCell} onHover={target && !lock ? setHover : undefined} onKeyDown={move} />
+            pops={pops.map((q) => ({ key: q.key, at: q.at, text: q.text, tone: q.tone, old: q.old, lift: q.low ? -14 : POP_LIFT + q.i * 16 }))} bars={bars} label={boardLabel} onCell={tapCell} onHover={target && !lock ? setHover : undefined} onKeyDown={move} />
+          <div className="bb-info is-me">
+            <span className="bb-turn">Lượt {cur?.turn ?? turn}/{TURN_LIMIT}<SoundButton /></span>
+            <small className="dodge-st">{cur?.meLine ?? meLine}</small>
+          </div>
+          <div className="bb-info is-foe">
+            <b>{enemy.king ? "♛ " : ""}{enemy.name}</b>
+            {enemy.pack && <small className="dodge-st">Còn {living.length}/{herdHp.length} con{herdHp[0] > 0 ? "" : ", mất đầu đàn"} · cả bầy {Math.max(0, Math.round(hud.foe))}/{v.enemy.maxHp}</small>}
+            <small className="dodge-st">{cur?.foeLine ?? foeLine}</small>
+            <small className="dodge-st">{cur?.next ?? nextLine}</small>
+            {castLine && <small className={`dodge-st bb-cast${cast!.all ? " is-kill" : ""}`} role="status">{castLine}</small>}
+          </div>
           {cur?.stunned && cur.beat === 1 && <div className="bb-stun" role="alert"><b>Choáng!</b><span>Ngươi mất lượt {cur.turn}</span></div>}
         </div>
-
-        <section className="bb-side is-me" aria-label="Phía ngươi">
-          <b>{c.name}</b>
-          <HpBar hp={hud.me} max={v.player.maxHp} shield={cur ? 0 : v.player.shield} color="#a3392b" />
-          <HpBar hp={hud.essence} max={Math.round(v.cap)} color="#2f7d74" />
-          <small className="dodge-st">{cur?.meLine ?? meLine}</small>
-          <div className="bb-btns">
-          <button type="button" className={`bb-q${glow("wait")}`} disabled={lock || !!b.planWhy([...plan, { k: "cho" }])} onClick={() => add({ k: "cho" })}><UiIcon name="clock" /><b>Chờ</b><small>1 nhịp</small></button>
-          {tools.luot && <button type="button" className={`bb-q${dash ? " on" : ""}`} disabled={lock || !!b.planWhy([...plan, { k: "luot", path: [heroEnd], ref: tools.luot.uid }])} aria-pressed={dash} onClick={() => { setDash(!dash); setPicked(null); setAimFor(null); setLook(null); }}>
-              <img src={actLook({ k: "luot", path: [], ref: tools.luot.uid }, undefined, p).art} alt="" draggable={false} /><b>Lướt</b><small className="is-cost">{Math.round(v.cap * DASH_COST)} · 1 nhịp</small></button>}
-          {(tools.ho || guardOn) && <button type="button" className={`bb-q${guardOn ? " on" : ""}`} disabled={lock || !!b.planWhy([...plan, { k: "ho", ref: null }])} aria-pressed={!!guardOn} onClick={() => add({ k: "ho", ref: guardOn ? null : tools.ho!.uid })}>
-              <UiIcon name="shield" /><b>{guardOn ? "Tắt hộ thể" : "Hộ thể"}</b><small>{guardOn ? "1 nhịp" : `đỡ ${b.blockOf(tools.ho!.uid)}`}</small></button>}
-          {tools.an && <button type="button" className="bb-q" disabled={lock || !!b.planWhy([...plan, { k: "an", ref: tools.an.uid }])} onClick={() => add({ k: "an", ref: tools.an!.uid })}>
-              <img src={actLook({ k: "an", ref: tools.an.uid }, undefined, p).art} alt="" draggable={false} /><b>Ẩn thân</b><small className="is-cost">{Math.round(v.cap * HIDE_COST)} · 1 nhịp</small></button>}
-            <button type="button" className={`bskill-mini-btn${glow("flee")}`} disabled={lock} onClick={() => { const out = b.flee(); put(out); setNote(!out.length ? "Bị vây, không có đường ra mép" : out[out.length - 1].k === "thoat" ? "Rời trận trong lượt này" : "Chưa tới mép, lượt sau chạy tiếp"); }}>Bỏ chạy</button>
-          </div>
-        </section>
-
-        <section className="bb-side is-foe" aria-label="Phía thú">
-          <b>{enemy.king ? "♛ " : ""}{enemy.name}</b>
-          <HpBar hp={hud.foe} max={v.enemy.maxHp} shield={cur ? 0 : v.enemy.shield} color="#8a6a48" />
-          {enemy.pack && <small className="dodge-st">Còn {living.length}/{herdHp.length} con{herdHp[0] > 0 ? "" : ", mất đầu đàn"}</small>}
-          <small className="dodge-st">{cur?.foeLine ?? foeLine}</small>
-          <small className="dodge-st">{cur?.next ?? nextLine}</small>
-          {castLine && <small className={`dodge-st bb-cast${cast!.all ? " is-kill" : ""}`} role="status">{castLine}</small>}
-          <div className="bb-btns">
-            <span className="bb-turn">Lượt {cur?.turn ?? turn}/{TURN_LIMIT}<SoundButton /></span>
-            <div className="bb-pair">
-              <button type="button" className={`bskill-mini-btn${auto ? " on" : ""}`} aria-pressed={auto} disabled={done || !started} onClick={() => { put([]); setAuto(!auto); }}>{auto ? "Dừng" : "Tự đánh"}</button>
-              {cur || auto ? <button type="button" className="bskill-mini-btn" aria-label={`Tốc độ diễn ${pace}×`} onClick={() => setFast(!fast)}>{pace}×</button> : HELP_TIP}
-            </div>
-            {cur ? <button type="button" className="bskill-mini-btn" onClick={() => setShow([])}>Bỏ qua</button>
-              : <button type="button" className="bskill-mini-btn" disabled={lock} onClick={() => { const out = autoPlan(b); put(out); setHinted(out); }}>Gợi ý</button>}
-            <button type="button" className="bskill-mini-btn" disabled={lock || !plan.length} onClick={() => drop(picked ?? plan.length - 1)}>{chosen ? "Bỏ việc này" : "Hoàn tác"}</button>
-            <button type="button" className={`btn btn-primary bb-go${plan.length > 0 && !lock ? " is-ready" : ""}${glow("go")}`} disabled={lock} onClick={() => play(plan)}>Ra tay</button>
-          </div>
-        </section>
 
         <div className="bb-line">
           <p className={`bb-status${note ? " is-note" : ""}`} role="status">
             {idleStatus ? <>Còn <b>{free}</b> nhịp{spent > 0 && <> · tốn {Math.round(spent)} chân nguyên</>}</> : hint}
           </p>
           <p className="bb-tip" role="status">{tip && <><b>Mẹo</b><span>{tip.text}</span></>}</p>
+        </div>
+
+        <div className="bb-btns" role="group" aria-label="Các nút trong trận">
+            <button type="button" className={`bb-q${glow("wait")}`} disabled={lock || !!b.planWhy([...plan, { k: "cho" }])} onClick={() => add({ k: "cho" })}><UiIcon name="clock" /><b>Chờ</b><small>1 nhịp</small></button>
+            {tools.luot && <button type="button" className={`bb-q${dash ? " on" : ""}`} disabled={lock || !!b.planWhy([...plan, { k: "luot", path: [heroEnd], ref: tools.luot.uid }])} aria-pressed={dash} onClick={() => { setDash(!dash); setPicked(null); setAimFor(null); setLook(null); }}>
+                <img src={actLook({ k: "luot", path: [], ref: tools.luot.uid }, undefined, p).art} alt="" draggable={false} /><b>Lướt</b><small className="is-cost">{Math.round(v.cap * DASH_COST)} · 1 nhịp</small></button>}
+            {(tools.ho || guardOn) && <button type="button" className={`bb-q${guardOn ? " on" : ""}`} disabled={lock || !!b.planWhy([...plan, { k: "ho", ref: null }])} aria-pressed={!!guardOn} onClick={() => add({ k: "ho", ref: guardOn ? null : tools.ho!.uid })}>
+                <UiIcon name="shield" /><b>{guardOn ? "Tắt hộ thể" : "Hộ thể"}</b><small>{guardOn ? "1 nhịp" : `đỡ ${b.blockOf(tools.ho!.uid)}`}</small></button>}
+            {tools.an && <button type="button" className="bb-q" disabled={lock || !!b.planWhy([...plan, { k: "an", ref: tools.an.uid }])} onClick={() => add({ k: "an", ref: tools.an!.uid })}>
+                <img src={actLook({ k: "an", ref: tools.an.uid }, undefined, p).art} alt="" draggable={false} /><b>Ẩn thân</b><small className="is-cost">{Math.round(v.cap * HIDE_COST)} · 1 nhịp</small></button>}
+            <button type="button" className={`bskill-mini-btn${glow("flee")}`} disabled={lock} onClick={() => { const out = b.flee(); put(out); setNote(!out.length ? "Bị vây, không có đường ra mép" : out[out.length - 1].k === "thoat" ? "Rời trận trong lượt này" : "Chưa tới mép, lượt sau chạy tiếp"); }}>Bỏ chạy</button>
+            <i className="bb-wrap" />
+            <button type="button" className={`bskill-mini-btn${auto ? " on" : ""}`} aria-pressed={auto} disabled={done || !started} onClick={() => { put([]); setAuto(!auto); }}>{auto ? "Dừng" : "Tự đánh"}</button>
+            {cur || auto ? <button type="button" className="bskill-mini-btn bb-pace" aria-label={`Tốc độ diễn ${pace}×`} onClick={() => setFast(!fast)}>{pace}×</button> : HELP_TIP}
+            {cur ? <button type="button" className="bskill-mini-btn" onClick={() => setShow([])}>Bỏ qua</button>
+              : <button type="button" className="bskill-mini-btn" disabled={lock} onClick={() => { const out = autoPlan(b); put(out); setHinted(out); }}>Gợi ý</button>}
+            <button type="button" className="bskill-mini-btn" disabled={lock || !plan.length} onClick={() => drop(picked ?? plan.length - 1)}>{chosen ? "Bỏ việc này" : "Hoàn tác"}</button>
+            <button type="button" className={`btn btn-primary bb-go${plan.length > 0 && !lock ? " is-ready" : ""}${glow("go")}`} disabled={lock} onClick={() => play(plan)}>Ra tay</button>
         </div>
 
         <div className={`bb-deck${cur ? " playing" : ""}`}>
@@ -491,7 +490,7 @@ export default function BoardBattle({ c, p, enemy, onFinish, onCancel }: { c: Ch
             </div>
             <div className="bb-tools">{cards.length ? cards : <p className="bb-none">Không có thẻ nào khớp. <button type="button" className="bskill-mini-btn" onClick={() => { setFilter("all"); setQuery(""); }}>Bỏ lọc</button></p>}</div>
           </section>
-          <section className="bb-bag" aria-label="Đồ hồi khí huyết và vật phẩm">{goods.length ? goods : <p className="bb-none">Không có đồ hồi khí huyết</p>}</section>
+          {(!tall || goods.length > 0) && <section className="bb-bag" aria-label="Đồ hồi khí huyết và vật phẩm">{goods.length ? goods : <p className="bb-none">Không có đồ hồi khí huyết</p>}</section>}
         </div>
 
         {!started && (

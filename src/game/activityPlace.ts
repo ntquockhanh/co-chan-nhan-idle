@@ -1,11 +1,14 @@
 // Việc đang làm diễn ra ở trang nào: bấm nhãn việc đang làm trên thanh trên là tới đó.
 import type { NavTab } from "../data/navMap";
-import { rentActive, restingAtHome } from "./home";
+import { atVillage, rentActive, restingAtHome } from "./home";
 import { springActive } from "./spring";
-import type { Progress } from "./types";
+import type { Character, Progress } from "./types";
 
 /** Mục con cần mở sẵn trong trang (trang nào có nhiều mục) */
 export type NavPart = "hang-ngay" | "luyen" | "sat-chieu" | "tuyen";
+
+/** Trang mở được ở chỗ đang đứng: bản đồ và Tu luyện thì ở đâu cũng mở được (người chơi chốt 2026-12-28), trang khác phải ở trong sơn trại */
+export const canOpen = (c: Character, p: Progress, tab: string) => tab === "tham-hiem" || tab === "tu-luyen" || atVillage(c, p);
 
 /** Trang (và mục con) nơi diễn ra việc đang làm */
 export function activityPlace(p: Progress, now = Date.now()): { tab: NavTab; part?: NavPart } {

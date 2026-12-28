@@ -55,10 +55,12 @@ import { STOP_WORK, crossLeft } from "../../game/zoneWalk";
 /** Thông báo kết quả lối vừa chọn hiện bao lâu (ms) */
 /** Thể lực còn dưới số lượt này thì thanh chuyển son, nhấp nháy báo sắp cạn */
 const STA_LOW_TURNS = 2;
-const WARN_HINTS = new Set(["injured", "busy", "stamina", "low-hp", "low-essence"]);
+const WARN_HINTS = new Set(["injured", "stamina", "low-hp"]); // đang bận: đã có nút dừng ở thanh dưới; chân nguyên cạn: ô trên cùng đã đỏ
+/** Kết quả đã có bảng riêng (chọn đồ rơi, tử vong) thì khỏi báo thêm */
+const hasPanel = (before: Progress, after: Progress) => !!after.lootDrop || after.lastDeath !== before.lastDeath;
 
 /** Thám hiểm trên bản đồ lớn */
-export default function ExploreTab({ c, p }: { c: Character; p: Progress }) {
+export default function ExploreTab({ c, p, onCultivate }: { c: Character; p: Progress; onCultivate: () => void }) {
   const region = REGIONS[c.regionId];
   const faction = factionById(c.factionId);
   const [more, setMore] = useState(false);
@@ -222,6 +224,7 @@ export default function ExploreTab({ c, p }: { c: Character; p: Progress }) {
         msg = res.message;
         tone = /thu|nhận|bắt được|nhặt|đạt/i.test(res.message) ? "buy" : /bị thương|mất|thất bại/i.test(res.message) ? "warn" : "info";
       }
+      if (hasPanel(pp, res.progress)) msg = "";
       return res.progress;
     });
     if (msg) pushToast(msg, tone);
@@ -233,7 +236,7 @@ export default function ExploreTab({ c, p }: { c: Character; p: Progress }) {
     updateProgress((cc, pp) => {
       const res = resolveEvent(cc, pp, fight!.choice, Math.random, r);
       if (res.progress.exploreLog?.[0]) lastLogRef.current = res.progress.exploreLog[0];
-      lootMsg = res.message;
+      lootMsg = hasPanel(pp, res.progress) ? "" : res.message;
       return res.progress;
     });
     if (lootMsg) {
@@ -265,7 +268,7 @@ export default function ExploreTab({ c, p }: { c: Character; p: Progress }) {
   // bản đồ lớn nằm dưới mọi thứ; nhân vật chỉ là dấu ấn, không còn cảnh đi bộ
   // thông báo từ bản đồ (bắt / nhặt được, lý do chưa đi được) hiện ở hộp giữa màn hình (người chơi chốt 2026-12-18)
   const map = <WorldMap c={c} p={p} locked={!!(ev || fight)} onMsg={(text, tone) => pushToast(text, tone ?? "warn")} />;
-  const warn = hint && WARN_HINTS.has(hint.id) ? hint : null;
+  const warn = hint && WARN_HINTS.has(hint.id) && !(hint.id === "stamina" && (exploring || p.resumeExplore)) ? hint : null; // đang tự đi thì đã có bảng hồi thể lực
   // cảnh báo vì sao chưa đi được (trọng thương, bận, hết thể lực…): báo một lần ở hộp giữa màn hình khi vừa xuất hiện
   useEffect(() => { if (warn) pushToast(warn.text, "warn"); }, [warn?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const autoTip = "Tự đi: tự chọn lối ở ngã rẽ; hết thể lực thì nghỉ, hồi đầy đi tiếp";
@@ -600,6 +603,7 @@ export default function ExploreTab({ c, p }: { c: Character; p: Progress }) {
         {tripBar || staBar}
         <span className="zov-sep" aria-hidden="true" />
         <div className="zov-utils">
+          <button type="button" className={`xctl-tog xctl-cult${p.activity === "tu-luyen" ? " on" : ""}`} title="Tu luyện ngay tại đây" aria-haspopup="dialog" onClick={() => { setActiveBadge(null); onCultivate(); }}><UiIcon name="essence" /><span>Tu luyện</span></button>
           <button type="button" className={`xctl-tog xctl-bag${bagOpen ? " on" : ""}`} title="Mở túi" aria-label="Mở túi" aria-expanded={bagOpen} onClick={() => { setActiveBadge(null); setBagOpen(true); }}><UiIcon name="bag" /><span>Túi</span></button>
           {/* "Thêm" chỉ còn bảng tỉ lệ rơi theo lượt thám hiểm — bản đồ riêng (thú, Cổ nằm sẵn trên bản đồ) không dùng tới thì ẩn */}
           {!SOLO_MAP[c.regionId] && <button type="button" className={`btn btn-sm zov-nav-btn zov-more-btn${more ? " on" : ""}`} aria-expanded={more} onClick={() => setMore(!more)}><span>Thêm</span> ▴</button>}

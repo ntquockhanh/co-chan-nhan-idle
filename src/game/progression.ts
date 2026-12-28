@@ -80,6 +80,13 @@ export const crackHealOf = (c: Character, p: Progress) => regenOf(c, p) * CRACK_
 export const isAtPeak = (p: Progress) =>
   p.stage === STAGES.length - 1 && p.tuVi >= wallRequired(p.rank, p.stage);
 export const isMaxed = (p: Progress) => p.rank >= MAX_MORTAL_RANK && isAtPeak(p);
+/** Vì sao chưa ngồi bế quan được (null = được). Không xét đang đứng đâu: ở nhà, trong trại hay ngoài bản đồ đều được (người chơi chốt 2026-12-28) */
+export function cultivateBlock(p: Progress): string | null {
+  if (isMaxed(p)) return "Đã tới cực hạn phàm nhân";
+  if (p.pendingEvent) return "Đang gặp chuyện, xử lý xong đã";
+  if (p.travel) return "Đang đi đường, dừng chân rồi hãy bế quan";
+  return p.chanNguyen < 1 ? "Chờ hồi chân nguyên…" : null;
+}
 
 export function newProgress(c: Character): Progress {
   const p: Progress = {
@@ -317,13 +324,16 @@ export function tick(c: Character, p: Progress, dt: number): Progress {
 }
 
 /** Tiến trình offline: mô phỏng theo bước 1 giây, tối đa OFFLINE_CAP. Vắng mặt không tăng tu vi (người chơi chốt 2026-12-28):
- *  chân nguyên, thể lực, rèn luyện, suy diễn, đi đường, suối linh vẫn chạy; việc khác (thám hiểm, luyện hóa…) dừng thành nghỉ. */
+ *  chân nguyên, thể lực, rèn luyện, suy diễn, đi đường, suối linh vẫn chạy; việc khác (thám hiểm, luyện hóa…) dừng thành nghỉ.
+ *  Đang bế quan thì lúc vắng tính là nghỉ (hồi sức như nghỉ, không hao giờ nguyên tuyền), mở lại thì ngồi tiếp chỗ cũ. */
 export function simulateOffline(c: Character, p: Progress, seconds: number) {
   const total = Math.min(Math.max(0, Math.floor(seconds)), OFFLINE_CAP);
   const next = clone(p);
   const sum = emptySummary();
+  const seated = next.activity === "tu-luyen", spring = next.secret.spring;
+  if (seated) next.activity = "nghi";
   for (let i = 0; i < total; i++) {
-    if (next.activity !== "tu-luyen" && next.activity !== "suy-dien" && next.activity !== "ren-luyen" && next.activity !== "nghi" && !next.travel) {
+    if (next.activity !== "suy-dien" && next.activity !== "ren-luyen" && next.activity !== "nghi" && !next.travel) {
       next.activity = "nghi";
       next.refiningUid = null;
       next.exploreTimer = 0;
@@ -331,6 +341,7 @@ export function simulateOffline(c: Character, p: Progress, seconds: number) {
     }
     tickMut(c, next, 1, sum, false, true);
   }
+  if (seated) { next.activity = "tu-luyen"; next.secret = { ...next.secret, spring }; }
   questTick(next);
   settleAuctions(next);
   settleListings(next);
@@ -348,6 +359,7 @@ export function simulateOffline(c: Character, p: Progress, seconds: number) {
 export function setActivity(p: Progress, a: Activity): Progress {
   if (p.activity === a || p.travel) return p; // đang đi đường: dừng chân trước đã
   if (a === "tham-hiem" && (p.injured || p.stamina < zoneStamina(p))) return p; // trọng thương / kiệt sức
+  if (a === "tu-luyen" && p.pendingEvent) return p; // gặp thú thì phải xử lý, không ngồi xuống bế quan để né
   const next = clone(p);
   next.activity = a;
   next.exploreTimer = 0;

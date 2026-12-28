@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Character, GuInstance, Progress } from "../../game/types";
-import refineArtUrl from "../../assets/art/luyen-hoa.jpg";
+import PoseImg from "./PoseImg";
+import { GU_X, GU_Y, PALMS, REFINE_K } from "./RefineStage";
 import { RF_CONSOLIDATE_T, RF_TICK } from "../../data/refineSim";
 import { ESSENCE_COLORS, ESSENCE_LUSTER } from "../../data/realms";
 import { REFINE_FRAG, rgb01 } from "../../art/guShaders";
@@ -103,8 +104,8 @@ export default function RefineSim({ c, p, g, onClose }: { c: Character; p: Progr
                   onContextMenu={(e) => e.preventDefault()}
                 >
                   <div className="rsim-canvas">
-                    <img className="rsim-art" src={refineArtUrl} alt="" draggable={false} />
-                    {/* luồng chân nguyên chảy từ hai lòng bàn tay (37%, 54%) & (63%, 54%) vào con Cổ giữa (50%, 54%) */}
+                    <PoseImg pose="tu" k={REFINE_K} className="rsim-art" />
+                    {/* luồng chân nguyên chảy từ hai lòng bàn tay, vòng qua hai bên đầu, lên con Cổ */}
                     <svg className="rsim-fx" viewBox="0 0 100 100" aria-hidden="true">
                       <defs>
                         <radialGradient id="rsim-aura">
@@ -112,23 +113,26 @@ export default function RefineSim({ c, p, g, onClose }: { c: Character; p: Progr
                           <stop offset="1" stopColor={warn ? "#d9432a" : essColor} stopOpacity="0" />
                         </radialGradient>
                       </defs>
-                      <circle cx="50" cy="54" r={pouring ? 18 : 13} fill="url(#rsim-aura)" />
+                      <circle cx={GU_X} cy={GU_Y} r={pouring ? 18 : 13} fill="url(#rsim-aura)" />
                       {pouring && (
                         <>
-                          <path className="rsim-stream" d="M36 54 Q43 49 50 54" />
-                          <path className="rsim-stream d2" d="M36 56 Q43 60 50 54" />
-                          <path className="rsim-stream" d="M64 54 Q57 49 50 54" />
-                          <path className="rsim-stream d2" d="M64 56 Q57 60 50 54" />
+                          {PALMS.map(({ x, y }, i) => {
+                            const out = i ? 1 : -1;
+                            return [
+                              <path key={`a${i}`} className="rsim-stream" d={`M${x} ${y} Q${x + out * 9} ${GU_Y + 16} ${GU_X + out * 7} ${GU_Y + 6}`} />,
+                              <path key={`b${i}`} className="rsim-stream d2" d={`M${x + out * 2} ${y} Q${x + out * 15} ${GU_Y + 12} ${GU_X + out * 9} ${GU_Y}`} />,
+                            ];
+                          })}
                         </>
                       )}
-                      <circle cx="50" cy="54" r="13.5" className={pouring ? "shrine-pulse fast" : "shrine-pulse"} />
-                      <circle cx="50" cy="54" r="13.5" className={pouring ? "shrine-prog" : "shrine-guide"} />
+                      <circle cx={GU_X} cy={GU_Y} r="13.5" className={pouring ? "shrine-pulse fast" : "shrine-pulse"} />
+                      <circle cx={GU_X} cy={GU_Y} r="13.5" className={pouring ? "shrine-prog" : "shrine-guide"} />
                     </svg>
                     {rich && <ShaderPane className="refine-gl" frag={REFINE_FRAG} uniforms={{
-                      uAt: [0.5, 0.54], uUnit: 0.135, uDone: 1 - resist, uWill: resist, uPour: pouring ? 1 : 0, uWarn: warn ? 1 : 0, uWin: 0,
+                      uAt: [GU_X / 100, GU_Y / 100], uUnit: 0.135, uDone: 1 - resist, uWill: resist, uPour: pouring ? 1 : 0, uWarn: warn ? 1 : 0, uWin: 0,
                       uColor: rgb01(ESSENCE_COLORS[p.rank - 1] ?? ESSENCE_COLORS[0]), uLuster: rgb01(ESSENCE_LUSTER[p.rank - 1] ?? "#ffffff"),
                     }} />}
-                    <div className="rsim-gu-center">
+                    <div className="rsim-gu-center" style={{ left: `${GU_X}%`, top: `${GU_Y}%` }}>
                       <CodexArt src={guArtSrcs(g.defId, def.path)} alt={def.name} color={essColor} animated noGlyph />
                     </div>
                   </div>

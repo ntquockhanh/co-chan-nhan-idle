@@ -16,7 +16,15 @@ float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * 
 float fbm(vec2 p) { return noise(p) * 0.55 + noise(p * 2.1 + 7.3) * 0.3 + noise(p * 4.3 + 3.1) * 0.15; }
 `;
 
-export default function ShaderPane({ frag, uniforms, className, instant = [] }: { frag: string; uniforms: Uniforms; className: string; /** các số đổi là nhảy ngay */ instant?: string[] }) {
+interface Props {
+  frag: string; uniforms: Uniforms; className: string;
+  /** các số đổi là nhảy ngay */ instant?: string[];
+  /** thay FOLLOW khi muốn số chuyển chậm hơn */ follow?: number;
+  /** độ nét tối đa; nền mờ ảo thì để thấp cho nhẹ máy */ maxDpr?: number;
+  /** ảnh nền trong đưa vào shader: sampler2D uTex, gốc trên trái, đã nhân alpha */ tex?: string;
+}
+
+export default function ShaderPane({ frag, uniforms, className, instant = [], follow = FOLLOW, maxDpr = 2, tex }: Props) {
   const ref = useRef<HTMLCanvasElement>(null), want = useRef(uniforms), jump = useRef(instant);
   want.current = uniforms; jump.current = instant;
   useEffect(() => {
@@ -30,11 +38,19 @@ export default function ShaderPane({ frag, uniforms, className, instant = [] }: 
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     const at = gl.getAttribLocation(prog, "p"); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
     const loc = (n: string) => gl.getUniformLocation(prog, n), locs: Record<string, WebGLUniformLocation | null> = {}, cur: Record<string, number[]> = {};
+    if (tex) {
+      gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); // trong suốt trong lúc chờ ảnh
+      const im = new Image();
+      im.onload = () => { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D); };
+      im.src = tex;
+    }
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches, t0 = performance.now();
     let raf = 0, last = t0;
     const draw = (now: number) => {
       raf = requestAnimationFrame(draw);
-      const k = 1 - Math.exp(-Math.min(0.1, (now - last) / 1000) * FOLLOW), dpr = Math.min(2, devicePixelRatio), w = Math.round(el.clientWidth * dpr), h = Math.round(el.clientHeight * dpr);
+      const k = 1 - Math.exp(-Math.min(0.1, (now - last) / 1000) * follow), dpr = Math.min(maxDpr, devicePixelRatio), w = Math.round(el.clientWidth * dpr), h = Math.round(el.clientHeight * dpr);
       last = now;
       if (!w || !h) return;
       if (el.width !== w || el.height !== h) { el.width = w; el.height = h; }
@@ -51,6 +67,6 @@ export default function ShaderPane({ frag, uniforms, className, instant = [] }: 
     raf = requestAnimationFrame(draw);
     // không gọi loseContext: StrictMode dựng hai lần trên cùng một canvas, mất ngữ cảnh là lần sau không vẽ được
     return () => { cancelAnimationFrame(raf); gl.deleteProgram(prog); };
-  }, [frag]);
+  }, [frag, tex, follow, maxDpr]);
   return <canvas ref={ref} className={className} aria-hidden="true" />;
 }

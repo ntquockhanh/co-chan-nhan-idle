@@ -32,7 +32,7 @@ import { LOCAL_AREAS } from "../../data/localAreas";
 import { ZONE_ICON } from "../../data/zoneLinks";
 import { ZONE_ICON_ART } from "../../art/zoneIcons";
 import { PLACE_ART } from "../../data/placeArt";
-import { CHAR_ART } from "../../data/charArt";
+import { faceArt } from "../../data/charArt";
 import { currentZone, encounterEnemy, villageBlock } from "../../game/explore";
 import { crossLeft, pathStamina, planWalk, walkBlock, walkPath } from "../../game/zoneWalk";
 import { areaBox, fogPoints, knownZones, villagePos } from "../../game/worldFog";
@@ -485,16 +485,18 @@ export default function WorldMap({ c, p, onMsg, locked }: Props) {
   }
   /** Bước một ô rồi xét có đi tiếp không: dừng khi chạm trán, có chuyện, hết sức, thú dữ mới nhắm mình, hoặc đã với tới món cần lấy */
   function stepWalk(w: HexTrip) {
-    let res = { stop: undefined as string | undefined, got: undefined as Spawn | undefined, hunter: undefined as string | undefined };
+    let res = { stop: undefined as string | undefined, shown: false, got: undefined as Spawn | undefined, hunter: undefined as string | undefined };
     updateProgress((cc, pp) => {
       const t = Date.now(), old = new Set(beastThreats(cc, pp, t).map((x) => x.beast.id)), r = hexStep(cc, pp, w.cells[0], { goal: w.goal, now: t });
       const next = r.progress, hunter = r.stop ? undefined : beastThreats(cc, next, t).find((x) => !old.has(x.beast.id));
-      res = { stop: r.stop, hunter: hunter && spawnName(hunter.beast), got: !r.stop && w.claim ? soloView(cc, next, t).find((x) => x.id === w.claim && spawnHere(next, x)) : undefined };
+      // gặp chuyện thì thẻ sự kiện tự mở, hoặc kết quả được báo riêng (ExploreTab): khỏi báo thêm "Chạm trán…", "Có chuyện trên đường"
+      const shown = !!next.pendingEvent || (next.autoExplore && next.exploreLog[0] !== pp.exploreLog[0]);
+      res = { stop: r.stop, shown, hunter: hunter && spawnName(hunter.beast), got: !r.stop && w.claim ? soloView(cc, next, t).find((x) => x.id === w.claim && spawnHere(next, x)) : undefined };
       return next;
     });
     const cells = w.cells.slice(1);
     setWalk(null);
-    if (res.stop) { onMsg(res.stop, "warn"); return; }
+    if (res.stop) { if (!res.shown) onMsg(res.stop, "warn"); return; }
     if (res.got) { claimNow(res.got); return; }
     if (!cells.length) {
       if (w.short) onMsg("Hết sức, dừng lại nghỉ.", "warn");
@@ -516,7 +518,7 @@ export default function WorldMap({ c, p, onMsg, locked }: Props) {
       msg = r.message; got = r.progress !== pp;
       return got && s.kind !== "thu" ? soloDone(cc, r.progress, s.at, SOLO_SIGHT.near.r * 2) : r.progress;
     });
-    if (msg) onMsg(msg, got ? "buy" : "warn");
+    if (msg && !(got && s.kind === "thu")) onMsg(msg, got ? "buy" : "warn"); // đuổi kịp thú thì thẻ sự kiện đã mở
   }
   /** Chạm thú / vật phẩm: đứng tại đó thì săn / nhặt luôn; ở xa thì đi thẳng tới, tới nơi tự săn / nhặt (không còn thẻ, người chơi chốt 2026-12-21) */
   function pickSpawn(s: Spawn) {
@@ -692,7 +694,6 @@ export default function WorldMap({ c, p, onMsg, locked }: Props) {
       <span>{faction?.name ?? "Sơn trại"}</span>
     </button>
   );
-  const meSrc = CHAR_ART[c.gender]?.stand.src;
   const [vx, vy0] = S(...villagePos(c));
   const worldAt = { transform: `translate(${w / 2 - cam.x * cam.z}px, ${h / 2 - cam.y * cam.z}px) scale(${cam.z})` };
   /** Đang phóng trên bản đồ riêng: đặt mọi lớp theo máy quay `v` mà không qua React. Công thức phải khớp với phần vẽ bên dưới */
@@ -1105,11 +1106,9 @@ export default function WorldMap({ c, p, onMsg, locked }: Props) {
                   ))}
                 </svg>
               )}
-              {meSrc && (
-                <span ref={meEl} {...pin(mePos())} className={`wmap-me${activeTrip ? " is-moving" : hex ? (hexMe === hexAt(hex, graph.nodes.get(homeGateId)!.at, true) ? " is-at-site" : " is-hex") : atSite ? " is-at-site" : ""}`} style={{ left: meX, top: meY }} aria-hidden="true">
-                  <span className="wmap-me-frame"><img src={meSrc} alt="" draggable={false} /></span>
-                </span>
-              )}
+              <span ref={meEl} {...pin(mePos())} className={`wmap-me${activeTrip ? " is-moving" : hex ? (hexMe === hexAt(hex, graph.nodes.get(homeGateId)!.at, true) ? " is-at-site" : " is-hex") : atSite ? " is-at-site" : ""}`} style={{ left: meX, top: meY }} aria-hidden="true">
+                <span className="wmap-me-frame"><img src={faceArt(c)} alt="" draggable={false} /></span>
+              </span>
               {activeTrip && (
                 <div className="wmap-pick wmap-trip" style={{ left: Math.min(Math.max(activeTrip.pos[0], 110), w - 110), top: activeTrip.pos[1] - 40 }} role="status" aria-label="Đang đi đường">
                   <b>{activeTrip.j.mode === "bay" ? "Bay" : "Đi"} tới {activeTrip.endName}</b>

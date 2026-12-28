@@ -11,7 +11,7 @@ import { PARTY_KINDS, type FightInfo } from "../../game/partyKinds";
 import { updateProgress } from "../../game/gameStore";
 import { ActionPanel, HpBar, describe, statusText } from "./ManualBattle";
 import PartySeats from "./PartySeats";
-import { CHAR_ART } from "../../data/charArt";
+import { faceArt } from "../../data/charArt";
 import { BEAST_ART } from "../../data/beastArt";
 
 /** Một lần quét vòng chủ phòng (áp hành động, kiểm hết giờ) */
@@ -220,7 +220,7 @@ export default function PartyRoom({ store, party, c, p, tag, onFinish }: {
             {(st?.seats ?? []).map((s) => {
               const seat: RoomSeat | undefined = room.seats.find((x: RoomSeat) => x.tag === s.tag);
               const pn = st?.panels?.[s.tag];
-              const art = seat ? CHAR_ART[seat.c.gender]?.stand.src : undefined;
+              const art = seat && faceArt(seat.c);
               return (
                 <div key={s.tag} className={`pb-member${s.tag === tag ? " is-me" : ""}${s.waiting && !done ? " is-acting" : ""}${s.done && !done ? " is-out" : ""}`}>
                   <div className="pb-who">

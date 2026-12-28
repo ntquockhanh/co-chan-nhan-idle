@@ -82,7 +82,7 @@ export function walkPath(p: Progress, to: string): string[] | null {
 export const STOP_WORK: Partial<Record<Activity, string>> = {
   "tu-luyen": "Xuất quan", "luyen-hoa": "Dừng luyện hóa", "suy-dien": "Dừng suy diễn", "ren-luyen": "Dừng rèn luyện", "nghe-giang": "Dừng nghe giảng",
 };
-const WORK_NAME: Partial<Record<Activity, string>> = {
+export const WORK_NAME: Partial<Record<Activity, string>> = {
   "tu-luyen": "bế quan tu luyện", "luyen-hoa": "luyện hóa Cổ trùng", "suy-dien": "suy diễn sát chiêu", "ren-luyen": "rèn luyện", "nghe-giang": "nghe giảng",
 };
 /** Việc có người dạy, có chỗ tập trong trại: còn đang làm thì chưa ra khỏi trại (người chơi chốt 2026-12-28) */

@@ -6,11 +6,11 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { Character, Progress } from "../../game/types";
 import { SPEAKERS, type MainScene } from "../../data/mainScenes";
-import { CHAR_ART } from "../../data/charArt";
+import { poseArt } from "../../data/fightArt";
 import { NPC_ART } from "../../data/npcArt";
 import { currentStep, objectiveLabel, objectiveProgress } from "../../game/mainQuest";
 import { goTo } from "../../game/gameStore";
-import { atVillage } from "../../game/home";
+import { canOpen } from "../../game/activityPlace";
 import { areaKeyOf } from "../../data/exploreZones";
 import { GO } from "./MainQuestCard";
 
@@ -29,7 +29,7 @@ export default function SceneDialog({ c, p, scene, onClose, plain }: { c: Charac
   const last = i === lines.length - 1;
   const typing = shown < line.text.length;
   const sp = SPEAKERS[line.who];
-  const art = line.who === "ta" ? CHAR_ART[c.gender]?.stand.src : NPC_ART[line.who];
+  const art = line.who === "ta" ? poseArt(c, "thang") : NPC_ART[line.who];
 
   const step = plain ? undefined : currentStep(p);
   const todo = step?.objectives.find((o, k) => { const x = objectiveProgress(p, o, k); return x.have < x.need; });
@@ -59,7 +59,7 @@ export default function SceneDialog({ c, p, scene, onClose, plain }: { c: Charac
   return (
     <dialog ref={ref} className="scene-dlg" aria-labelledby={titleId} onClose={onClose} onClick={next}>
       <div className="scene-who">
-        {art ? <img src={art} alt="" draggable={false} /> : <span className="scene-seal" aria-hidden="true">{sp.seal}</span>}
+        {art ? <img className={line.who === "ta" ? "is-me" : undefined} src={art} alt="" draggable={false} /> : <span className="scene-seal" aria-hidden="true">{sp.seal}</span>}
       </div>
       <div className="scene-body">
         <div className="scene-top">
@@ -81,7 +81,7 @@ export default function SceneDialog({ c, p, scene, onClose, plain }: { c: Charac
         )}
         <div className="scene-actions">
           <span className="scene-hint">{typing ? "Chạm để hiện hết lời" : last ? "" : "Chạm khung để đọc tiếp…"}</span>
-          {last && !typing && go && (go[0] === "tham-hiem" || atVillage(c, p)) ? (
+          {last && !typing && go && canOpen(c, p, go[0]) ? (
             <button type="button" className="btn btn-primary" autoFocus
               onClick={(e) => { e.stopPropagation(); ref.current?.close(); goTo(go[0]); }}>{go[1]}</button>
           ) : (

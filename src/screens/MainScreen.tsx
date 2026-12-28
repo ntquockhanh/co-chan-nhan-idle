@@ -1,12 +1,12 @@
 import { maxTamLuc } from "../game/noDao";
 import { useEffect, useState, useRef } from "react";
 import { stepReady } from "../game/mainQuest";
-import { dismissToast, game, goTo, nav, persist, pushToast, spendAsk, toasts, updateProgress } from "../game/gameStore";
+import { game, goTo, nav, persist, pushToast, spendAsk, updateProgress } from "../game/gameStore";
 import { useStore } from "../game/store";
-import { activityPlace, type NavPart } from "../game/activityPlace";
+import { activityPlace, canOpen, type NavPart } from "../game/activityPlace";
 import { mustStay } from "../game/zoneWalk";
 import LeaveDialog from "./main/LeaveDialog";
-import { ACTIVITY_LABEL, capacityOf, formatDuration, isMaxed, setActivity, tick } from "../game/progression";
+import { ACTIVITY_LABEL, capacityOf, isMaxed, setActivity, tick } from "../game/progression";
 import { DEBUG_ENABLED, debugSkipAwaken, debugSpeed } from "../debug/debugState";
 import DebugPanel from "../debug/DebugPanel";
 import { questReady } from "../game/questBoard";
@@ -40,10 +40,7 @@ import type { GuGameDef } from "../data/guGame";
 import { defOf, hasVital } from "../game/guSystem";
 import { areaKeyOf, defaultZoneId } from "../data/exploreZones";
 import GuRefinedModal from "./main/GuRefinedModal";
-import { DEATH_GU_LOSS, DEATH_STONE_LOSS, markDeathSeen, maxHpOf, maxStaminaOf, staminaRegenOf } from "../game/vitality";
-import { atVillage } from "../game/home";
-import { zoneStamina } from "../game/explore";
-import { findItemNameSpan } from "../data/itemRarity";
+import { DEATH_GU_LOSS, DEATH_STONE_LOSS, markDeathSeen, maxHpOf, maxStaminaOf } from "../game/vitality";
 import { playAncientSfx } from "../game/ancientSfx";
 import { UiIcon } from "../art/uiIcons";
 import { NAV_PLACES, spotOf, subSpotOf, type NavPlace, type NavTab, type SubSpot } from "../data/navMap";
@@ -51,10 +48,10 @@ import NavMap from "./main/NavMap";
 import PlaceMap from "./main/PlaceMap";
 import HomeCard, { HomePart } from "./main/HomeCard";
 import BagDrawer from "./main/BagDrawer";
-import CharacterDrawer from "./main/CharacterDrawer";
-import PixelFxCanvas from "./PixelFxCanvas";
+import CharacterDrawer, { type CharPage } from "./main/CharacterDrawer";
+import ToastStack from "./ToastStack";
 import { useVeil } from "./Veil";
-import { CHAR_ART } from "../data/charArt";
+import { faceArt } from "../data/charArt";
 import { wearFight } from "../data/fightArt";
 
 // Chiến đấu tạm ẩn (CombatTab.tsx vẫn giữ); dã thú gặp khi thám hiểm được đánh tự động
@@ -95,7 +92,6 @@ export default function MainScreen() {
   useGameLoop();
   const { character: c, progress: p } = useStore(game);
   if (c) wearFight(c); // dáng trong sân đấu theo vực và giới tính
-  const toastList = useStore(toasts);
   const ask = useStore(spendAsk);
   // vào sơn trại phải đứng ở Cổng sơn trại: F5 ở nơi khác thì mở bản đồ lớn, không tự đưa vào trại / nhà
   const atHomeGate = !!p && !!c && p.areaKey === areaKeyOf(c) && p.exploreZone === defaultZoneId(areaKeyOf(c));
@@ -115,17 +111,10 @@ export default function MainScreen() {
   const [leaving, setLeaving] = useState(false);
   const staying = !!p && mustStay(p);
   useEffect(() => { if (!staying) setLeaving(false); }, [staying]);
-  const [charOpen, setCharOpen] = useState(false);
+  const [charPage, setCharPage] = useState<CharPage | null>(null); // trang đang mở của ngăn Nhân vật (null = đóng)
   const [awakened, setAwakened] = useState<GuGameDef[]>([]);
   const { veiled, node: veil } = useVeil();
   const prevRefined = useRef<Set<string> | null>(null);
-  const prevToastId = useRef<number>(0);
-  useEffect(() => {
-    const last = toastList[toastList.length - 1];
-    if (!last || last.id <= prevToastId.current) return;
-    prevToastId.current = last.id;
-    if (last.tone === "buy") playAncientSfx("loot");
-  }, [toastList]);
   const prevCult = useRef<{ activity: string; rank: number; stage: number; resumeExplore: boolean } | null>(null);
   useEffect(() => {
     if (!p) { prevRefined.current = null; prevCult.current = null; return; }
@@ -134,25 +123,13 @@ export default function MainScreen() {
     if (prevC) {
       if (p.rank > prevC.rank) {
         playAncientSfx("breakthrough");
-        pushToast(`Tu luyện đột phá! Đạt Cổ Sư chuyển ${p.rank} · ${STAGES[p.stage]}!`, "buy");
+        pushToast(`Tu luyện đột phá! — Cổ Sư chuyển ${p.rank} · ${STAGES[p.stage]}`, "buy");
       } else if (p.stage > prevC.stage) {
         playAncientSfx("breakthrough");
-        pushToast(`Tu luyện đột phá! Đạt chuyển ${p.rank} ${STAGES[p.stage]} (${WALLS[p.stage]}).`, "buy");
+        pushToast(`Tu luyện đột phá! — Chuyển ${p.rank} ${STAGES[p.stage]} (${WALLS[p.stage]})`, "buy");
       }
-      if (prevC.activity === "tu-luyen" && p.activity !== "tu-luyen") {
-        if (isMaxed(p)) pushToast("Tu luyện viên mãn — đã đạt cực hạn Cổ Sư phàm nhân!", "buy");
-        else pushToast("Tu luyện kết thúc — đã xuất quan.", "info");
-      }
-      if (prevC.activity === "tham-hiem" && p.activity === "nghi" && p.stamina < zoneStamina(p)) {
-        const regen = staminaRegenOf(p);
-        if (p.autoExplore && p.resumeExplore) {
-          const fullSec = regen > 0 ? Math.ceil(Math.max(0, maxStaminaOf(p) - p.stamina) / regen) : 0;
-          pushToast(`Thể lực cạn — tạm nghỉ hồi phục\nHồi đầy sẽ tự động thám hiểm tiếp${fullSec > 0 ? `\nƯớc tính hồi đầy: ~${formatDuration(fullSec)}` : ""}`, "info");
-        } else {
-          const turnSec = regen > 0 ? Math.ceil(Math.max(0, zoneStamina(p) - p.stamina) / regen) : 0;
-          pushToast(`Thể lực cạn — đã dừng thám hiểm\nTự chuyển sang nghỉ ngơi hồi thể lực${turnSec > 0 ? `\nĐủ 1 lượt sau: ~${formatDuration(turnSec)}` : ""}`, "info");
-        }
-      } else if (prevC.activity === "nghi" && prevC.resumeExplore && p.activity === "tham-hiem") {
+      if (prevC.activity === "tu-luyen" && p.activity !== "tu-luyen" && isMaxed(p)) pushToast("Tu luyện viên mãn — đã đạt cực hạn Cổ Sư phàm nhân!", "buy");
+      if (prevC.activity === "nghi" && prevC.resumeExplore && p.activity === "tham-hiem") {
         pushToast("Thể lực đã hồi đầy — tự động thám hiểm tiếp!", "buy");
       }
     }
@@ -167,17 +144,18 @@ export default function MainScreen() {
     if (newly.length > 0) {
       const defs = newly.map((g) => defOf(g));
       playAncientSfx("awaken");
-      defs.forEach((d) => pushToast(`Luyện hóa thành công ${d.name}!`, "buy"));
       setAwakened((q) => [...q, ...defs]);
     }
   }, [p]);
   useEffect(() => { setLastTab((m) => ({ ...m, [spotOf(tab).id]: tab })); }, [tab]);
   useEffect(() => {
     if (!go) return;
-    if (go.tab !== "tham-hiem" && c && p && !atVillage(c, p)) {
+    if (c && p && !canOpen(c, p, go.tab)) {
       pushToast("Cần về sơn trại gia tộc mới mở được mục này.", "warn");
       return;
     }
+    // tu luyện ở đâu cũng được: mở ngay tại chỗ trong ngăn Nhân vật, không kéo về nhà (đang ở sẵn trang đó thì thôi)
+    if (go.tab === "tu-luyen" && (onMap || sub || tab !== "tu-luyen")) { setCharPage("tu"); return; }
     if (go.tab === "tham-hiem" && staying && !immersive) { setLeaving(true); return; }
     setTab(go.tab as Tab); setOnMap(false); setSub(null); window.scrollTo({ top: 0 });
     setPart(go.part ? { tab: go.tab as Tab, id: go.part, at: go.at } : null);
@@ -230,10 +208,10 @@ export default function MainScreen() {
   const mapTitle = faction?.name ?? "";
   // chỉ đường cho người mới: chưa có bản mệnh Cổ thì nhắc tới Gia tộc → Kho gia tộc
   const noVital = !hasVital(p);
-  /** bấm nhãn việc đang làm: tới trang nơi việc đó diễn ra qua mây phủ; đang ở đúng trang rồi thì chỉ đổi mục */
+  /** bấm nhãn việc đang làm: tới trang nơi việc đó diễn ra qua mây phủ; đang ở đúng trang rồi thì chỉ đổi mục, tu luyện thì mở ngay tại chỗ */
   const toActivity = () => {
     const to = activityPlace(p), open = () => goTo(to.tab, to.part);
-    if (!onMap && !sub && tab === to.tab) open(); else veiled(open);
+    if (to.tab === "tu-luyen" || (!onMap && !sub && tab === to.tab)) open(); else veiled(open);
   };
   /** chọn nơi trên bản đồ: rời bản đồ, mở trang con gần nhất của nơi đó qua mây phủ */
   const pick = (place: NavPlace) => {
@@ -269,12 +247,10 @@ export default function MainScreen() {
       <header className="top-bar">
         <div className="top-bar-left">
           {/* nút mở ngăn nhân vật phủ kín khối; nhãn việc đang làm là nút riêng nằm trên (nút không lồng trong nút được) */}
-          <div className={`top-char-btn${charOpen ? " on" : ""}`}>
-            <button type="button" className="top-char-open" aria-label="Thông tin nhân vật" aria-expanded={charOpen} onClick={() => setCharOpen((o) => !o)} />
+          <div className={`top-char-btn${charPage ? " on" : ""}`}>
+            <button type="button" className="top-char-open" aria-label="Thông tin nhân vật" aria-expanded={!!charPage} onClick={() => setCharPage((o) => (o ? null : "info"))} />
             <span className="top-char-seal">
-              <span className="xact-char-crop">
-                {CHAR_ART[c.gender]?.stand.src ? <img src={CHAR_ART[c.gender]!.stand.src} alt="" draggable={false} /> : <UiIcon name="clan" />}
-              </span>
+              <span className="xact-char-crop"><img src={faceArt(c)} alt="" draggable={false} /></span>
               {p.injured && <i className="xact-dot" />}
             </span>
             <span className="top-char-info">
@@ -355,7 +331,7 @@ export default function MainScreen() {
               </div>
             )}
             {tab === "tu-luyen" && <CultivationTab c={c} p={p} />}
-            {tab === "tham-hiem" && <ExploreTab c={c} p={p} />}
+            {tab === "tham-hiem" && <ExploreTab c={c} p={p} onCultivate={() => setCharPage("tu")} />}
             {tab === "nhiem-vu" && <QuestTab key={part?.at} c={c} p={p} part={part?.id} />}
             {tab === "co-trung" && <GuTab key={part?.at} c={c} p={p} part={part?.id} />}
             {tab === "giao-dich" && <TradeTab sub="cho" c={c} p={p} />}
@@ -380,7 +356,7 @@ export default function MainScreen() {
 
       {leaving && <LeaveDialog p={p} onStay={() => setLeaving(false)} onLeave={leave} />}
       {bagOpen && <BagDrawer p={p} onClose={() => setBagOpen(false)} />}
-      {charOpen && <CharacterDrawer c={c} p={p} onClose={() => setCharOpen(false)} />}
+      {charPage && <CharacterDrawer c={c} p={p} page={charPage} onPage={setCharPage} onClose={() => setCharPage(null)} />}
 
       {/* đường dẫn ở đáy màn: từ Sơn trại trở lên (Sơn trại › nơi › công trình); bấm một chặng để lùi về chặng đó */}
       {!atWorld && (
@@ -418,60 +394,7 @@ export default function MainScreen() {
         />
       )}
 
-      {toastList.length > 0 && (
-        <div className="toast-stack" role="status" aria-live="polite">
-          {toastList.map((t) => {
-            const tone = t.tone ?? "info";
-            const glyph = tone === "buy" ? "✦" : tone === "sell" ? "◆" : tone === "warn" ? "!" : "☾";
-            // Tự tách thông báo dạng "Tiêu đề. Thu: a, b, c." hoặc có " — " / "\n" thành tiêu đề + danh sách liệt kê dọc
-            let title = t.text;
-            let lines = t.items ?? [];
-            if (!lines.length) {
-              const thuMatch = t.text.match(/^(.+?)\.\s*Thu:\s*(.+?)\.?$/);
-              if (thuMatch) {
-                title = thuMatch[1];
-                lines = thuMatch[2].split(/,\s*/).map((s) => s.trim()).filter(Boolean);
-              } else if (t.text.includes("\n")) {
-                const parts = t.text.split("\n").map((s) => s.trim()).filter(Boolean);
-                title = parts[0] ?? t.text;
-                lines = parts.slice(1);
-              } else if (t.text.includes(" — ")) {
-                const [head, ...rest] = t.text.split(" — ");
-                title = head.trim();
-                lines = rest.join(" — ").split(/,\s*/).map((s) => s.trim().replace(/\.$/, "")).filter(Boolean);
-              }
-            }
-            return (
-              <button key={t.id} type="button" className={`toast-item t-${tone}`} onClick={() => dismissToast(t.id)} title="Bấm để đóng thông báo">
-                <span className="toast-seal" aria-hidden="true">
-                  {glyph}
-                  {tone === "buy" && <PixelFxCanvas fx="collect-burst" playKey={t.id} className="pfx-toast-burst" fps={24} lightK={0.85} />}
-                </span>
-                <div className="toast-content">
-                  <div className="toast-text">{title}</div>
-                  {lines.length > 0 && (
-                    <ul className="toast-list">
-                      {lines.map((line, idx) => {
-                        const hit = findItemNameSpan(line);
-                        if (!hit) return <li key={idx}>{line}</li>;
-                        const cls = hit.meta ? `rarity-name rarity-${hit.meta.tier}` : "rarity-stone";
-                        return (
-                          <li key={idx}>
-                            {line.slice(0, hit.start)}
-                            <span className={cls}>{line.slice(hit.start, hit.end)}</span>
-                            {line.slice(hit.end)}
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  )}
-                </div>
-                <i className="toast-prog" aria-hidden="true" />
-              </button>
-            );
-          })}
-        </div>
-      )}
+      <ToastStack />
 
       {p.lastDeath && !p.lastDeath.seen && (
         <div className="modal-backdrop">

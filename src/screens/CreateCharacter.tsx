@@ -1,6 +1,8 @@
 import { useState } from "react";
 import type { Gender } from "../game/types";
 import type { Draft } from "../App";
+import { faceArt } from "../data/charArt";
+import { START_REGION } from "../data/regions";
 import StepScreen, { StepDots } from "./StepScreen";
 import squareArt from "../assets/art/nen-tao-nhan-vat.jpg";
 
@@ -55,7 +57,7 @@ export default function CreateCharacter({ initial, onBack, onNext }: Props) {
               className={`gender-btn ${gender === g ? "active" : ""}`}
               onClick={() => setGender(g)}
             >
-              <span className="gender-icon">{g === "nam" ? "♂" : "♀"}</span>
+              <img className="gender-face" src={faceArt({ regionId: START_REGION, gender: g })} alt="" draggable={false} />
               {g === "nam" ? "Nam" : "Nữ"}
             </button>
           ))}

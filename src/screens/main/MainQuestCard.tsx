@@ -2,6 +2,7 @@
 import { useState } from "react";
 import type { Character, Progress } from "../../game/types";
 import { goTo, updateProgress } from "../../game/gameStore";
+import { canOpen } from "../../game/activityPlace";
 import { atVillage } from "../../game/home";
 import { CHAPTERS, MAIN_STEPS, type MainObjective } from "../../data/mainQuest";
 import { claimMainStep, currentScene, currentStep, markSceneSeen, mainQuestDone, objectiveLabel, objectiveProgress, rewardText, stepReady } from "../../game/mainQuest";
@@ -74,8 +75,8 @@ export default function MainQuestCard({ c, p, onFamily }: { c: Character; p: Pro
             {inVillage ? "Nhận thưởng" : "Về sơn trại trả"}
           </button>
         ) : go && (
-          <button className="btn btn-sm" disabled={!inVillage && go[0] !== "tham-hiem" && go[0] !== "nhiem-vu"}
-            title={!inVillage && go[0] !== "tham-hiem" && go[0] !== "nhiem-vu" ? "Cần ở sơn trại gia tộc trước" : undefined}
+          <button className="btn btn-sm" disabled={!canOpen(c, p, go[0]) && go[0] !== "nhiem-vu"}
+            title={!canOpen(c, p, go[0]) && go[0] !== "nhiem-vu" ? "Cần ở sơn trại gia tộc trước" : undefined}
             onClick={() => (go[0] === "nhiem-vu" ? onFamily() : goTo(go[0]))}>
             {go[1]}
           </button>

@@ -68,7 +68,7 @@ const GROUPS: { title: string; subtitle: string; items: FxItem[] }[] = [
     title: "4. Nhặt chiến lợi phẩm & Thông báo thưởng",
     subtitle: "Lóe sáng quanh con dấu thông báo khi nhặt vật phẩm, bắt Cổ hoặc nhận thưởng.",
     items: [
-      { id: "collect-burst", label: "Nhặt đồ / Nhận thưởng", usage: "Con dấu thông báo (toast) loại thu hoạch" },
+      { id: "collect-burst", label: "Nhặt đồ / Nhận thưởng", usage: "Chưa dùng trong game" },
     ],
   },
 ];

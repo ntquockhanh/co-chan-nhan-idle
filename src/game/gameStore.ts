@@ -1,5 +1,6 @@
 import { ACADEMY_GIFT_STONES } from "../data/guGame";
 import { createStore } from "./store";
+import { addToast, toastMs, type ToastItem } from "./toast";
 import { clearSave, dropOldSave, loadSave, writeSave } from "./save";
 import { newProgress, simulateOffline, type TickSummary } from "./progression";
 import type { Character, Progress } from "./types";
@@ -44,31 +45,22 @@ export const itemHelp = createStore<{ kind: "item" | "mat" | "gu" | "recipe"; id
 export const nav = createStore<{ tab: string; part?: NavPart; at: number } | null>(null);
 export const goTo = (tab: string, part?: NavPart) => nav.set({ tab, part, at: Date.now() });
 
-/** Thông báo nhanh (toast) xác nhận giao dịch mua / bán / đổi / đặt giá */
-export interface ToastItem {
-  id: number;
-  text: string;
-  items?: string[];
-  tone?: "buy" | "sell" | "info" | "warn";
-}
 /** Hỏi lại trước mọi khoản chi nguyên thạch (người chơi chốt 2026-12-20): hiện hộp xác nhận, đồng ý mới chạy `onOk` */
 export interface SpendAsk { cost: number; what: string; onOk: () => void }
 export const spendAsk = createStore<SpendAsk | null>(null);
 export function confirmSpend(cost: number, what: string, onOk: () => void) {
   spendAsk.set({ cost, what, onOk });
 }
-export const TOAST_MS = 4500;
+/** Thông báo nổi. Chỉ dùng cho việc màn hình chưa tự cho thấy (đã mở bảng, đổi nút… thì thôi); luật gộp ở toast.ts */
 export const toasts = createStore<ToastItem[]>([]);
 let nextToastId = 1;
 export function dismissToast(id: number) {
   toasts.set((list) => list.filter((t) => t.id !== id));
 }
 export function pushToast(text: string, tone: ToastItem["tone"] = "info", items?: string[]) {
-  const id = nextToastId++;
-  toasts.set((list) => [...list.slice(-3), { id, text, items, tone }]);
-  setTimeout(() => {
-    dismissToast(id);
-  }, TOAST_MS);
+  const t: ToastItem = { id: nextToastId++, text, items, tone };
+  toasts.set((list) => addToast(list, t));
+  setTimeout(() => dismissToast(t.id), toastMs(t));
 }
 
 export function persist() {
