@@ -18,6 +18,7 @@ Mẫu: `- [A] <việc> — file: src/game/x.ts, src/data/y.ts — từ 2026-12-0
 - Còn mở từ trước: Kim Hồng Nhất Kích dùng Cổ thật; sát chiêu tứ chuyển; đấu giá tỉ lệ cực thấp; nguồn Hợp Hồn Cổ.
 
 ## Đã xong
+- [A] Gộp 440 hình Cổ từ upstream, sửa hình trống trong Cẩm nang — file: src/assets/art/gu/*.png, src/screens/main/CodexArt.tsx — 2026-12-28
 - [A] Tu luyện ngồi xếp bằng, nền nguyên hải — file: art-jobs/NV-NGOI-{NAM,NU}.md (mới), src/assets/art/fight/*/ngoi.webp (mới), tools/cat-nhan-vat.py, src/art/guShaders.ts (INNER_FRAG), src/data/{fightArt,helpTexts}.ts, src/screens/ShaderPane.tsx, src/screens/main/{MeditationView,CultivationTab}.tsx, src/styles.css, tests/fightArt.test.ts — 2026-12-28
 - [A] Nhân vật trận bàn cờ làm chuẩn cho mọi màn — file: tools/cat-nhan-vat.py (mới), src/assets/art/char/{mat,di}-* (mới), src/data/{charArt,fightArt}.ts, src/art/ink.ts, src/screens/{MainScreen,CreateCharacter}.tsx, src/screens/main/{PoseImg (mới),MeditationView,RefineStage,RefineSim,GuRefinedModal,CharacterDrawer,WorldMap,PartyRoom,SceneDialog,BattleStage}.tsx, src/styles.css, tests/fightArt.test.ts — 2026-12-28
 - [A] Thông báo nổi gọn lại, bỏ cái thừa — file: src/game/{toast (mới),gameStore}.ts, src/screens/{ToastStack (mới),MainScreen,PixelFxShowcase}.tsx, src/screens/main/{ExploreTab,WorldMap}.tsx, src/styles.css, tests/toast.test.ts (mới) — 2026-12-28
