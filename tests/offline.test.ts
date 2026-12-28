@@ -1,6 +1,7 @@
-// Feedback test 16–17/12 (người chơi chốt 2026-12-20): bỏ tự hấp thu, offline = bế quan nửa tốc độ, Cổ hoang hồi ý chí chậm, bản mệnh nửa ý chí
+// Feedback test 16–17/12 (người chơi chốt 2026-12-20): bỏ tự hấp thu, Cổ hoang hồi ý chí chậm, bản mệnh nửa ý chí.
+// Người chơi chốt 2026-12-28: bỏ tu luyện offline — vắng mặt không tăng tu vi.
 const LS: Record<string, string> = {}; (globalThis as any).localStorage = { getItem: (k: string) => LS[k] ?? null, setItem: (k: string, v: string) => { LS[k] = v; }, removeItem: (k: string) => { delete LS[k]; } };
-import { OFFLINE_CAP, OFFLINE_CULTIVATE_MULT, clone, emptySummary, newProgress, simulateOffline, tickMut } from "../src/game/progression";
+import { OFFLINE_CAP, clone, emptySummary, newProgress, simulateOffline, tickMut } from "../src/game/progression";
 import { VITAL_FIRST_WILL_MULT, WILD_WILL_REGEN_RATIO, WILL_REGEN_RATIO, claimVital, newGu, tickGu } from "../src/game/guSystem";
 import { tollOf } from "../src/game/explore";
 import { GU_GAME } from "../src/data/guGame";
@@ -17,32 +18,36 @@ ok(!("useStones" in base) && !("stoneTimer" in base), "nhân vật mới không 
   ok(p.nguyenThach === 100 && p.activity === "tu-luyen" && p.tuVi > 0, "online cạn chân nguyên: không tự đốt nguyên thạch, ngồi tiếp bằng chân nguyên tự hồi");
 }
 
-// ── offline: bế quan nửa tốc độ, không nhận nguyên thạch ──
+// ── offline: không tăng tu vi, không nhận nguyên thạch ──
 {
   const on: any = { ...clone(base), activity: "tu-luyen", chanNguyen: 200 };
   const off: any = clone(on);
   tickMut(c, on, 1, emptySummary());
-  tickMut(c, off, 1, emptySummary(), false, true);
-  ok(Math.abs(off.tuVi - on.tuVi * OFFLINE_CULTIVATE_MULT) < 1e-9 && off.tuVi > 0, `offline: tiến độ ôn dưỡng × ${OFFLINE_CULTIVATE_MULT}`);
+  const so = emptySummary();
+  tickMut(c, off, 1, so, false, true);
+  ok(on.tuVi > 0 && off.tuVi === 0 && so.nurtured === 0, "offline: đang bế quan cũng không tăng tu vi");
+  ok(off.chanNguyen > 200, "offline: chân nguyên vẫn tự hồi, không bị tiêu");
   const peak: any = { ...clone(base), activity: "tu-luyen", stage: 3, tuVi: 1e9, crack: 10, chanNguyen: 200 };
-  const pOn = clone(peak), pOff = clone(peak);
-  tickMut(c, pOn, 1, emptySummary()); tickMut(c, pOff, 1, emptySummary(), false, true);
-  ok(Math.abs((pOff.crack - 10) - (pOn.crack - 10) * OFFLINE_CULTIVATE_MULT) < 1e-9 && pOff.crack > 10, "offline ở đỉnh phong: xung kích ròng cũng × một nửa");
+  const pOff = clone(peak);
+  tickMut(c, pOff, 1, emptySummary(), false, true);
+  ok(pOff.crack < 10 && pOff.rank === peak.rank, "offline ở đỉnh phong: không xung kích, vết nứt tự lành");
 }
 {
   const r = simulateOffline(c, { ...base, activity: "nghi" }, 2 * 3600);
-  ok(r.progress.activity === "tu-luyen", "vắng mặt khi đang nghỉ: chuyển sang bế quan");
+  ok(r.progress.activity === "nghi", "vắng mặt khi đang nghỉ: vẫn nghỉ");
+  const cul = simulateOffline(c, { ...base, activity: "tu-luyen" }, 2 * 3600);
+  ok(cul.progress.activity === "tu-luyen" && cul.progress.tuVi === 0 && cul.progress.stage === 0 && cul.summary.stagesGained === 0, "vắng mặt khi đang bế quan: mở lại vẫn bế quan, tu vi không đổi");
   ok(r.progress.nguyenThach === 100 && r.summary.nguyenThach === 0, "offline: không nhận bổng lộc nguyên thạch");
   const sp = simulateOffline(c, { ...base, linhTuyen: { timer: 0, made: 0 } }, 2 * 3600);
   ok(sp.progress.nguyenThach > 100 && sp.summary.nguyenThach === sp.progress.nguyenThach - 100, "offline: suối linh vẫn cho nguyên thạch");
-  ok(r.progress.tuVi > 0 && r.summary.nurtured > 0, "offline 2 giờ: có tiến độ ôn dưỡng (dù chân nguyên cạn vẫn ngồi tiếp)");
-  ok(r.progress.log[0].startsWith("Vắng mặt 2 giờ"), "nhật ký ghi rõ vắng mặt tính là bế quan");
+  ok(r.progress.tuVi === 0 && r.summary.nurtured === 0, "offline 2 giờ: không tiến độ ôn dưỡng");
+  ok(r.progress.log[0].startsWith("Vắng mặt 2 giờ") && r.progress.log[0].includes("không tăng tu vi"), "nhật ký ghi rõ vắng mặt không tăng tu vi");
   ok(simulateOffline(c, base, 20 * 3600).seconds === OFFLINE_CAP, "tối đa 8 giờ");
   const ex = simulateOffline(c, { ...base, activity: "tham-hiem" }, 600);
-  ok(ex.progress.activity === "tu-luyen" && ex.summary.explores === 0, "đang thám hiểm: offline không thám hiểm, chuyển bế quan");
+  ok(ex.progress.activity === "nghi" && ex.summary.explores === 0, "đang thám hiểm: offline không thám hiểm, chuyển sang nghỉ");
 }
 {
-  // đang suy diễn: làm xong suy diễn trước rồi mới bế quan (không mất 20◆ đã trả)
+  // đang suy diễn: offline làm xong suy diễn (không mất 20◆ đã trả)
   const p: any = { ...clone(base), activity: "suy-dien", moves: { ...base.moves, deduce: { core: "x", supports: [], elapsed: 0, need: 120 } } };
   const r = simulateOffline(c, p, 60);
   ok(r.progress.activity === "suy-dien", "đang suy diễn: offline không cắt ngang");

@@ -5,7 +5,7 @@ import { WILD_GU_PATH_WEIGHT } from "../data/wildGuHost";
 import { randInt, weightedPick } from "./rng";
 
 /** Dã Cổ có thể cộng sinh: Cổ công kích, phòng ngự, trị liệu, tăng cường — không phải Cổ tiện ích / nô dịch / tu luyện */
-const hostable = (g: GuGameDef) =>
+export const hostable = (g: GuGameDef) =>
   !g.util && !g.enslave && !g.cultivate && !g.combat?.ctrl && !g.desc.includes("Chưa dùng được") &&
   (!!(g.combat && g.combat.power > 0) || !!g.guard || !!g.heal || !!(g.passive && (g.passive.atk || g.passive.hp || g.passive.speed)));
 

@@ -1,13 +1,11 @@
 import { maxTamLuc } from "../game/noDao";
 import { useEffect, useState, useRef } from "react";
 import { stepReady } from "../game/mainQuest";
-import { dismissOffline, dismissToast, game, nav, persist, pushToast, spendAsk, toasts, updateProgress } from "../game/gameStore";
+import { dismissToast, game, nav, persist, pushToast, spendAsk, toasts, updateProgress } from "../game/gameStore";
 import { useStore } from "../game/store";
-import { ACTIVITY_LABEL, OFFLINE_CAP, OFFLINE_CULTIVATE_MULT, capacityOf, formatDuration, isMaxed, tick } from "../game/progression";
+import { ACTIVITY_LABEL, capacityOf, formatDuration, isMaxed, tick } from "../game/progression";
 import { DEBUG_ENABLED, debugSkipAwaken, debugSpeed } from "../debug/debugState";
 import DebugPanel from "../debug/DebugPanel";
-import { lootName } from "../data/exploreLoot";
-import { EVENT_BY_ID } from "../data/exploreEvents";
 import { questReady } from "../game/questBoard";
 import { STAGES, WALLS, essenceInk, rankLabel } from "../data/realms";
 import { factionById } from "../data/factions";
@@ -35,7 +33,7 @@ import TradeTab from "./main/TradeTab";
 import ItemHelpModal from "./main/ItemHelpModal";
 import PartyRoomDock from "./main/PartyRoomDock";
 import { caravanState } from "../game/trade";
-import { ITEMS, type GuGameDef } from "../data/guGame";
+import type { GuGameDef } from "../data/guGame";
 import { defOf, hasVital } from "../game/guSystem";
 import { areaKeyOf, defaultZoneId } from "../data/exploreZones";
 import GuRefinedModal from "./main/GuRefinedModal";
@@ -92,7 +90,7 @@ function useGameLoop() {
 
 export default function MainScreen() {
   useGameLoop();
-  const { character: c, progress: p, offline } = useStore(game);
+  const { character: c, progress: p } = useStore(game);
   if (c) wearFight(c); // dáng trong sân đấu theo vực và giới tính
   const toastList = useStore(toasts);
   const ask = useStore(spendAsk);
@@ -458,45 +456,6 @@ export default function MainScreen() {
               <li>{p.lastDeath.guLost.length ? <>Thất lạc <b>{p.lastDeath.guLost.length}</b> Cổ: <b>{p.lastDeath.guLost.join(", ")}</b></> : <>Không mất Cổ nào (bản mệnh Cổ luôn đi theo; Cổ khác mất ~{Math.round(DEATH_GU_LOSS * 100)}%)</>}</li>
             </ul>
             <button className="btn btn-primary btn-block" onClick={() => updateProgress((_c, pp) => markDeathSeen(pp))}>Hồi sinh</button>
-          </div>
-        </div>
-      )}
-
-      {offline && offline.seconds > 0 && (
-        <div className="modal-backdrop" onClick={dismissOffline}>
-          <div className="modal modal-fit" onClick={(e) => e.stopPropagation()}>
-            <h3>Xuất quan</h3>
-            <div className="modal-scroll">
-            <p>
-              Ngươi vắng mặt <b>{formatDuration(offline.away)}</b>
-              {offline.away > OFFLINE_CAP ? <>, chỉ tính tối đa <b>{formatDuration(OFFLINE_CAP)}</b></> : null}.
-              Thời gian vắng được tính là bế quan tu luyện, tốc độ bằng {Math.round(OFFLINE_CULTIVATE_MULT * 100)}% lúc online, không nhận bổng lộc.
-            </p>
-            <ul className="reward-list">
-              {offline.summary.nurtured > 0 && <li>Chân nguyên ôn dưỡng khiếu bích <b>{Math.floor(offline.summary.nurtured).toLocaleString("vi-VN")}</b></li>}
-              {offline.summary.ranksGained > 0 && <li>Đột phá <b>{offline.summary.ranksGained}</b> đại cảnh giới</li>}
-              {offline.summary.stagesGained > 0 && <li>Tăng <b>{offline.summary.stagesGained}</b> tiểu cảnh giới</li>}
-              {offline.summary.nguyenThach > 0 && <li>Nhận <b>+{offline.summary.nguyenThach.toLocaleString("vi-VN")}</b> nguyên thạch</li>}
-              {offline.summary.explores > 0 && <li>Thám hiểm <b>{offline.summary.explores}</b> lượt</li>}
-              {offline.summary.wildGu > 0 && <li>Bắt được <b>{offline.summary.wildGu}</b> Cổ hoang</li>}
-              {(offline.summary.clues ?? 0) > 0 && <li>Gặp <b>{offline.summary.clues}</b> manh mối truyền thừa</li>}
-              {Object.keys(offline.summary.items).length > 0 && (
-                <li>Thu được {Object.entries(offline.summary.items).map(([id, n]) => `${ITEMS[id]?.name ?? id} ×${n}`).join(", ")}</li>
-              )}
-            </ul>
-            {Object.keys(offline.summary.materials).length > 0 && (
-              <div className="chips reward-chips">
-                {Object.entries(offline.summary.materials)
-                  .sort((a, b) => b[1] - a[1])
-                  .map(([id, n]) => <span key={id} className="chip">{lootName(id)} ×{n}</span>)}
-              </div>
-            )}
-            {offline.summary.pendingEvent && (
-              <p className="small error">Gặp sự kiện "{EVENT_BY_ID[offline.summary.pendingEvent]?.name}" — thám hiểm đang dừng chờ ngươi quyết định.</p>
-            )}
-            <p className="small muted">Mọi thứ trên đã được cộng sẵn.</p>
-            </div>
-            <button className="btn btn-primary btn-block" onClick={dismissOffline}>Tiếp tục</button>
           </div>
         </div>
       )}

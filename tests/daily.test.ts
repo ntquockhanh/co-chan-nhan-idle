@@ -46,7 +46,7 @@ ok(trainBlock({ ...quit, stamina: 100 }, "danh-coc", now) === null, "bỏ dở b
 let on: any = tick(c, p, TRAIN_SECONDS + 1);
 ok(on.activity === "nghi" && on.training.gained.hp > 0, "vòng tick online: rèn xong");
 const off = simulateOffline(c, p, TRAIN_SECONDS + 30).progress;
-ok(off.training.gained.hp > 0 && off.activity === "tu-luyen", "vắng mặt: rèn nốt buổi rồi mới vào bế quan");
+ok(off.training.gained.hp > 0 && off.activity !== "tu-luyen", "vắng mặt: rèn nốt buổi, không tự vào bế quan");
 
 // ── Nhiệm vụ hằng ngày ──
 const day = new Date(now).toDateString();

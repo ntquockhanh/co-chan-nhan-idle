@@ -54,8 +54,6 @@ export const STONE_ESSENCE = 50;         // 1 viên nguyên thạch = 50 chân n
 export const CRACK_HEAL_RATIO = 0.5;     // vết nứt tự lành bằng 50% tốc độ hồi chân nguyên
 export const STIPEND_INTERVAL = 60;      // bổng lộc phe phái mỗi 60 giây
 export const OFFLINE_CAP = 8 * 3600;     // tối đa 8 giờ tiến trình offline
-/** Game (người chơi chốt 2026-12-20): vắng mặt thì tính là bế quan, tiến độ ôn dưỡng / xung kích bằng nửa lúc online; không nhận bổng lộc (suối linh vẫn chảy) */
-export const OFFLINE_CULTIVATE_MULT = 0.5;
 const LOG_MAX = 40;
 
 export const ACTIVITY_LABEL: Record<Activity, string> = {
@@ -166,7 +164,7 @@ export function absorbStone(c: Character, p: Progress): Progress {
 }
 
 /** Một bước mô phỏng (đột biến `p`). Dùng chung cho vòng lặp online và offline.
- *  `offline`: tiến độ bế quan × OFFLINE_CULTIVATE_MULT, không nhận bổng lộc. */
+ *  `offline`: không tăng tu vi (người chơi bỏ tu luyện offline 2026-12-28), không nhận bổng lộc. */
 export function tickMut(c: Character, p: Progress, dt: number, sum: TickSummary, log = true, offline = false) {
   const cap = capacityOf(c, p);
 
@@ -177,17 +175,16 @@ export function tickMut(c: Character, p: Progress, dt: number, sum: TickSummary,
   tickTraining(p, dt);
 
   // 2. Hoạt động hiện tại
-  if (p.activity === "tu-luyen") {
+  if (p.activity === "tu-luyen" && !offline) {
     if (!isMaxed(p)) {
-      const mult = offline ? OFFLINE_CULTIVATE_MULT : 1;
       // 2b. Tiêu chân nguyên ôn dưỡng khiếu bích (hoặc xung kích nếu đã ở đỉnh phong); Cổ tu luyện tăng tốc
       const use = Math.min(cultivateRateOf(c, p) * dt, p.chanNguyen);
-      if (!offline) dailyCultivate(p, dt);
+      dailyCultivate(p, dt);
       p.chanNguyen -= use;
-      sum.nurtured += use * mult;
+      sum.nurtured += use;
 
       if (!isAtPeak(p)) {
-        p.tuVi += use * mult;
+        p.tuVi += use;
         let req = wallRequired(p.rank, p.stage);
         while (p.tuVi >= req && p.stage < STAGES.length - 1) {
           p.tuVi -= req;
@@ -205,7 +202,7 @@ export function tickMut(c: Character, p: Progress, dt: number, sum: TickSummary,
         }
       } else {
         // xung kích: vết nứt tăng theo chân nguyên dồn vào, nhưng tự lành dần
-        p.crack = Math.max(0, p.crack + (use - crackHealOf(c, p) * dt) * mult);
+        p.crack = Math.max(0, p.crack + use - crackHealOf(c, p) * dt);
         if (p.crack >= crackRequired(p.rank)) {
           p.rank += 1;
           p.stage = 0;
@@ -319,15 +316,15 @@ export function tick(c: Character, p: Progress, dt: number): Progress {
   return next;
 }
 
-/** Tiến trình offline: mô phỏng theo bước 1 giây, tối đa OFFLINE_CAP. Vắng mặt tính là bế quan tu luyện
- *  (đang suy diễn / đang đi đường thì làm xong việc đó trước rồi mới vào bế quan). */
+/** Tiến trình offline: mô phỏng theo bước 1 giây, tối đa OFFLINE_CAP. Vắng mặt không tăng tu vi (người chơi chốt 2026-12-28):
+ *  chân nguyên, thể lực, rèn luyện, suy diễn, đi đường, suối linh vẫn chạy; việc khác (thám hiểm, luyện hóa…) dừng thành nghỉ. */
 export function simulateOffline(c: Character, p: Progress, seconds: number) {
   const total = Math.min(Math.max(0, Math.floor(seconds)), OFFLINE_CAP);
   const next = clone(p);
   const sum = emptySummary();
   for (let i = 0; i < total; i++) {
-    if (next.activity !== "tu-luyen" && next.activity !== "suy-dien" && next.activity !== "ren-luyen" && !next.travel && !isMaxed(next)) {
-      next.activity = "tu-luyen";
+    if (next.activity !== "tu-luyen" && next.activity !== "suy-dien" && next.activity !== "ren-luyen" && next.activity !== "nghi" && !next.travel) {
+      next.activity = "nghi";
       next.refiningUid = null;
       next.exploreTimer = 0;
       next.resumeExplore = false;
@@ -339,9 +336,7 @@ export function simulateOffline(c: Character, p: Progress, seconds: number) {
   settleListings(next);
   pruneBought(next);
   if (total > 0) {
-    const parts = [`Vắng mặt ${formatDuration(total)}, tính là bế quan (tốc độ ${Math.round(OFFLINE_CULTIVATE_MULT * 100)}%)`];
-    if (sum.ranksGained) parts.push(`đột phá ${sum.ranksGained} đại cảnh giới`);
-    else if (sum.stagesGained) parts.push(`tăng ${sum.stagesGained} tiểu cảnh giới`);
+    const parts = [`Vắng mặt ${formatDuration(total)}, không tăng tu vi`];
     if (sum.nguyenThach) parts.push(`+${sum.nguyenThach} nguyên thạch`);
     if (sum.explores) parts.push(`thám hiểm ${sum.explores} lượt`);
     if (sum.pendingEvent) parts.push("gặp sự kiện đang chờ quyết định");
