@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 /**
  * Hình trong cẩm nang / Cổ trùng / vật phẩm.
@@ -24,9 +24,9 @@ export default function CodexArt({
 }) {
   const list = Array.isArray(src) ? src : [src];
   const key = list.join("|");
-  const [idx, setIdx] = useState(0);
-  const [ok, setOk] = useState(false);
-  useEffect(() => { setIdx(0); setOk(false); }, [key]);
+  // nhớ kèm `key`, đổi hình thì tự về đầu. Không đặt lại bằng effect: hình đã có trong bộ nhớ đệm báo tải xong trước khi effect chạy, đặt lại là hình bị ẩn luôn
+  const [got, setGot] = useState({ key, idx: 0, ok: false });
+  const { idx, ok } = got.key === key ? got : { idx: 0, ok: false };
   const failed = idx >= list.length;
   const state = ok ? "ok" : failed ? "fail" : "loading";
   return (
@@ -34,7 +34,7 @@ export default function CodexArt({
       {!ok && !noGlyph && glyph && <span className="gu-art-fallback">{glyph}</span>}
       {!failed && (
         <img key={list[idx]} src={list[idx]} alt={alt} loading="lazy" decoding="async" referrerPolicy="no-referrer" draggable={false}
-          onLoad={() => setOk(true)} onError={() => setIdx((i) => i + 1)} />
+          onLoad={() => setGot({ key, idx, ok: true })} onError={() => setGot({ key, idx: idx + 1, ok: false })} />
       )}
     </div>
   );
