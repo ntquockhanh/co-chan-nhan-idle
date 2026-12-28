@@ -9,6 +9,7 @@ import { ELDER_RANK, SECRET_PASS_COST, SECRET_PASS_MS, SPRING_DAILY_S, SPRING_MU
 import { weekKey } from "../../game/clanVault";
 import { buyPass, caveGu, copyRecipe, libraryOpen, libraryRecipes, recipeCost, recipeKnown, takeFromCave, viewRank } from "../../game/secretGround";
 import { enterSpring, leaveSpring, springActive, springLeft } from "../../game/spring";
+import type { NavPart } from "../../game/activityPlace";
 import { setActivity } from "../../game/progression";
 import { confirmSpend, updateProgress } from "../../game/gameStore";
 import CodexArt from "./CodexArt";
@@ -23,8 +24,8 @@ import { CLAN_ART } from "../../data/clanArt";
  */
 type Zone = "ham" | "phuong" | "tuyen";
 
-export default function SecretGround({ c, p }: { c: Character; p: Progress }) {
-  const [zone, setZone] = useState<Zone>(p.clan.tokens > 0 ? "ham" : "phuong");
+export default function SecretGround({ c, p, part }: { c: Character; p: Progress; part?: NavPart }) {
+  const [zone, setZone] = useState<Zone>(part === "tuyen" ? part : p.clan.tokens > 0 ? "ham" : "phuong");
   const zones: [Zone, string, boolean, string][] = [
     ["ham", "Hầm Cổ", p.clan.tokens > 0, CLAN_ART.hamCo],
     ["phuong", "Tàng phương", libraryOpen(p), CLAN_ART.tangPhuong],

@@ -19,7 +19,7 @@ const fract = (v: number) => v - Math.floor(v);
 const paintTex = (w: number, h: number, draw: (g: CanvasRenderingContext2D) => void) => {
   const el = Object.assign(document.createElement("canvas"), { width: w, height: h });
   draw(el.getContext("2d")!);
-  return Texture.from(el);
+  return Texture.from(el, true); // không cất vào kho chung của Pixi: mỗi lần mở bản đồ vẽ bộ mới, bộ cũ phải bỏ được
 };
 const radial = (size: number, stops: [number, string][]) => paintTex(size, size, (g) => {
   const r = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);

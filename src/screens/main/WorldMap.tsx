@@ -3,7 +3,7 @@
  * Sương phủ nơi chưa tới (game/worldFog.ts). Địa danh nối nhau bằng đường mòn: chạm một nơi → thẻ xem trước tuyến
  * (thể lực / chân nguyên) → bấm Đi bộ hoặc Bay, dấu nhân vật chạy theo đường vài giây là tới (game/worldTravel.ts).
  */
-import { Suspense, lazy, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { Character, Progress } from "../../game/types";
 import { AREA_FADE, MAX_AREA_ZOOM, REGION_FADE, REGION_GATE_RANK, REGION_RECT, SOLO_MAP, SOLO_SIGHT, WORLD_ART, siteAt, WORLD_H, WORLD_W, areaRegion, zoneAt } from "../../data/worldMap";
 import { REGIONS, REGION_IDS, type RegionId } from "../../data/regions";
@@ -49,7 +49,7 @@ import { rumor, spotInfo } from "../../game/soloHint";
 import SolidFog from "./SolidFog";
 import WorldFog from "./WorldFog";
 import WorldTiles from "./WorldTiles";
-import { PAN_COMMIT, useWorldCamera } from "./useWorldCamera";
+import { PAN_COMMIT, useWorldCamera, type Cam } from "./useWorldCamera";
 import { useStore } from "../../game/store";
 import { debugMapFps, debugNoFog, debugPixiCrowd, debugSpeed } from "../../debug/debugState";
 import MapFps from "./MapFps";
@@ -201,6 +201,8 @@ const ME_LIFT = 34, ME_LIFT_SITE = 14, ME_TAIL = 6;
 const SPOT_HAND_ID = "tay-buoc-o";
 /** Đi theo ô: mỗi bước cách nhau ngần này ms; hình nhân vật trượt sang ô mới trong STEP_GLIDE_MS */
 const STEP_MS = 270, STEP_GLIDE_MS = 220;
+/** Đang đi đường: dấu nhân vật nhích mỗi ngần này ms (một chặng dài cả phút nên không cần đủ từng khung hình) */
+const TRAVEL_DRAW_MS = 50;
 /** Nhảy xa hơn ngần này px tranh (bay tới, chết về trại) thì hiện luôn ở chỗ mới, không trượt */
 const HEX_JUMP = 60;
 /** Thẻ của ô vừa chạm cách tâm ô ngần này px tranh (không đè lên ô) */
@@ -231,6 +233,9 @@ const LABEL_CLEAR = 0.85;
 /** Huy hiệu "?" cách mép trên chưa tới ngần này px thì thẻ gợi ý nằm phía dưới; nửa bề ngang thẻ, để giữ thẻ trong khung */
 const UNKNOWN_CARD_ROOM = 250, UNKNOWN_CARD_HALF = 128;
 
+/** Chỗ của một hình trên bản đồ riêng (toạ độ tranh, cỡ, lệch theo px màn), để lúc phóng dời thẳng mà không qua React (xem `place`) */
+const pin = (at: Pt, { size = [0, 0], off = [0, 0] }: { size?: Pt; off?: Pt } = {}) => ({ "data-pin": [...at, ...size, ...off].join() });
+
 interface Props { c: Character; p: Progress; onMsg: (m: string, tone?: "buy" | "warn") => void; /** bản đồ đang bị khóa chạm (gặp chuyện, đang đánh): đừng mở cảnh thoại, không bấm được */ locked?: boolean }
 
 export default function WorldMap({ c, p, onMsg, locked }: Props) {
@@ -255,7 +260,7 @@ export default function WorldMap({ c, p, onMsg, locked }: Props) {
   // khu đang đứng có tranh riêng: hiện khi phóng sát vào khu
   const deep = !solo && !atSite && !!ZONE_MAPS[p.areaKey];
   // bản đồ riêng: phóng to nhất chỉ tới mức tranh khu vừa khung (người chơi chốt 2026-12-18), thu nhỏ thì được
-  const { box, size, cam, setCam, flyTo, zoomTo, zMin, bind, live } = useWorldCamera(
+  const { box, size, cam, setCam, flyTo, zoomTo, zMin, bind, live, rig } = useWorldCamera(
     (s) => (solo ? Math.max(fitArea(s), coverArea(s) * AREA_COVER) : Math.max(fitArea(s), coverArea(s)) * MAX_AREA_ZOOM), solo?.view);
   const zArea = size.w ? fitArea(size) : 1;
   /** độ phóng khi đứng ở một vùng: tranh khu vừa khung, màn dọc thì phóng thêm cho các vùng khỏi chen nhau */
@@ -331,24 +336,17 @@ export default function WorldMap({ c, p, onMsg, locked }: Props) {
     const from = hexAt(hex, villagePos(c), true);
     return [from, ...(hexRoute(hex, from, hexAt(hex, roadGraph(c).nodes.get(CARAVAN_TO)?.at ?? villagePos(c), true)) ?? [])].map((n) => hex.at[n]);
   }, [pixiWant, hex, c.regionId, c.factionId]); // eslint-disable-line react-hooks/exhaustive-deps
-  /** chỗ vẽ nhân vật trên bản đồ riêng: trượt từ ô cũ sang ô mới */
-  const [glide, setGlide] = useState<Pt | null>(null);
-  const glideFrom = useRef<Pt | null>(null);
-  useEffect(() => {
+  /** hình nhân vật trên bản đồ riêng: đặt ở ô mới rồi trượt tới từ ô cũ (trình duyệt tự chạy, React không vẽ lại từng khung) */
+  const meEl = useRef<HTMLSpanElement>(null), glideFrom = useRef<Pt | null>(null);
+  useLayoutEffect(() => {
     if (!hex) return;
     const to = hex.at[hexMe], from = glideFrom.current;
     glideFrom.current = to;
-    if (!from || Math.hypot(from[0] - to[0], from[1] - to[1]) > HEX_JUMP || matchMedia("(prefers-reduced-motion: reduce)").matches) { setGlide(to); return; }
-    const t0 = performance.now();
-    let raf = requestAnimationFrame(function step(t) {
-      const k = Math.min(1, Math.max(0, (t - t0) / STEP_GLIDE_MS));
-      setGlide(lerp(from, to, k));
-      if (k < 1) raf = requestAnimationFrame(step);
-    });
-    return () => cancelAnimationFrame(raf);
-  }, [hex, hexMe]);
+    if (!from || Math.hypot(from[0] - to[0], from[1] - to[1]) > HEX_JUMP || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    meEl.current?.animate([{ transform: `translate(${(from[0] - to[0]) * cam.z}px, ${(from[1] - to[1]) * cam.z}px)` }, { transform: "none" }], STEP_GLIDE_MS);
+  }, [hex, hexMe]); // eslint-disable-line react-hooks/exhaustive-deps
   /** chỗ nhân vật đang đứng (toạ độ tranh) */
-  const mePos = (): Pt => (hex ? glide ?? hex.at[hexMe] : herePos(c, p));
+  const mePos = (): Pt => (hex ? hex.at[hexMe] : herePos(c, p));
 
   const graph = roadGraph(c);
   const homeRegion = areaRegion(home, c.regionId);
@@ -362,7 +360,7 @@ export default function WorldMap({ c, p, onMsg, locked }: Props) {
     const b = areaBox(c, area);
     return [b.x + b.w / 2, b.y + b.h / 2];
   };
-  // Nội suy mượt thời gian chuyến đi theo khung hình (60fps) thay vì nhảy bậc mỗi 1 giây
+  // Nội suy mượt thời gian chuyến đi (mỗi TRAVEL_DRAW_MS) thay vì nhảy bậc mỗi 1 giây
   const [liveT, setLiveT] = useState(0);
   const travelRef = useRef<{ baseT: number; at: number } | null>(null);
   const travelT = p.travel?.t ?? -1;
@@ -371,13 +369,13 @@ export default function WorldMap({ c, p, onMsg, locked }: Props) {
     if (travelT < 0 || travelTotal <= 0) { travelRef.current = null; setLiveT(0); return; }
     travelRef.current = { baseT: travelT, at: performance.now() };
     setLiveT(travelT);
-    let raf = 0;
+    let raf = 0, drawn = 0;
     const step = (now: number) => {
       const ref = travelRef.current;
       if (!ref) return;
       const spd = Math.max(1, debugSpeed.get());
       const nextT = Math.min(travelTotal, ref.baseT + ((now - ref.at) / 1000) * spd);
-      setLiveT(nextT);
+      if (now - drawn >= TRAVEL_DRAW_MS || nextT >= travelTotal) { drawn = now; setLiveT(nextT); }
       if (nextT < travelTotal) raf = requestAnimationFrame(step);
     };
     raf = requestAnimationFrame(step);
@@ -417,6 +415,12 @@ export default function WorldMap({ c, p, onMsg, locked }: Props) {
   /** chỗ chưa tới gần nhất, còn trong sương: huy hiệu "?" kèm gợi ý (người chơi yêu cầu 2026-12-22) */
   const unknown = useMemo(() => (hex && !noFog ? soloUnknown(c, p).flatMap((u) => { const info = spotInfo(c, p, u); return info ? [{ ...u, tale: rumor(p, u.ids, info) }] : []; }) : []), [sight, noFog, spawns, p.gu, p.materials, p.quests, p.mainQuest]); // eslint-disable-line react-hooks/exhaustive-deps
   const [unkOpen, setUnkOpen] = useState<string | null>(null); // huy hiệu "?" đang mở gợi ý
+  // gặp chuyện / vào trận: bản đồ nằm dưới lớp phủ, dừng đi và đóng mọi thẻ đang mở
+  useEffect(() => {
+    if (!locked) return;
+    setWalk(null); setSite(null); setPick(null); setAct(null); setVillagePick(false); setSpotPick(null); setUnkOpen(null);
+    setSpawnHover(null); setHover(null); setVillageHover(false); setAreaHover(null);
+  }, [locked]);
 
   const points = useMemo(() => sight?.points ?? fogPoints(c, p), [sight, c, p.visitedZones, p.exploreZone, p.rank]); // eslint-disable-line react-hooks/exhaustive-deps
   const inFog = (at: Pt) => !!solo && !noFog && !points.some((q) => Math.hypot(q.at[0] - at[0], q.at[1] - at[1]) <= q.r * LABEL_CLEAR);
@@ -691,6 +695,19 @@ export default function WorldMap({ c, p, onMsg, locked }: Props) {
   const meSrc = CHAR_ART[c.gender]?.stand.src;
   const [vx, vy0] = S(...villagePos(c));
   const worldAt = { transform: `translate(${w / 2 - cam.x * cam.z}px, ${h / 2 - cam.y * cam.z}px) scale(${cam.z})` };
+  /** Đang phóng trên bản đồ riêng: đặt mọi lớp theo máy quay `v` mà không qua React. Công thức phải khớp với phần vẽ bên dưới */
+  function place(v: Cam) {
+    const ox = w / 2 - v.x * v.z, oy = h / 2 - v.y * v.z, all = (q: string) => box.current?.querySelectorAll<HTMLElement>(q) ?? [];
+    for (const el of all(":scope > .wmap-world")) el.style.transform = `translate(${ox}px, ${oy}px) scale(${v.z})`;
+    for (const el of all(".wmap-spawns")) { el.style.transform = `translate(${ox}px, ${oy}px)`; el.style.setProperty("--z", String(v.z)); }
+    for (const el of all("[data-pin]")) {
+      const [x, y, bw, bh, dx, dy] = el.dataset.pin!.split(",").map(Number);
+      el.style.left = `${ox + x * v.z + dx}px`; el.style.top = `${oy + y * v.z + dy}px`;
+      if (bw) { el.style.width = `${bw * v.z}px`; el.style.height = `${bh * v.z}px`; }
+    }
+  }
+  // thẻ và tuyến đường tự canh theo mép màn, không ghim được: đang mở thì lúc phóng để React vẽ như cũ
+  rig.current = { place, ok: !!solo && !site && !pick && !act && !villagePick && !villageHover && !areaHover && !hover && !spotPick && !spawnHover && !unkOpen && !walk && !p.travel };
   const hexLayer = hex && !p.travel && <HexLayer g={hex} me={hexMe} mult={walkMult(p)} threats={threats} picked={spotPick ? hexAt(hex, spotPick.at) : null} />;
 
   return (
@@ -721,7 +738,7 @@ export default function WorldMap({ c, p, onMsg, locked }: Props) {
 
         {solo && hex && pixiWant && (
           <Suspense fallback={null}>
-            <PixiMapLayer key={fxLevel} level={fxLevel} region={c.regionId} grid={hex} live={live} glints={pixiGlints} homes={pixiHomes} cam={cam} w={w} h={h} view={solo.view} edge={SOLO_EDGE_FADE} fog={noFog ? null : points} beasts={pixiBeasts} road={pixiRoad} me={hereAt()} crowd={pixiCrowd} onReady={setPixiReady} />
+            <PixiMapLayer key={fxLevel} level={fxLevel} region={c.regionId} grid={hex} live={live} glints={pixiGlints} homes={pixiHomes} cam={cam} w={w} h={h} view={solo.view} edge={SOLO_EDGE_FADE} fog={noFog ? null : points} beasts={pixiBeasts} road={pixiRoad} me={hereAt()} crowd={pixiCrowd} paused={!!locked} onReady={setPixiReady} />
           </Suspense>
         )}
         {/* lớp GPU vẽ lại sông, rừng (nước chảy, cây lay): lưới ô phải nằm trên nó, không thì sông che mất ô */}
@@ -734,7 +751,7 @@ export default function WorldMap({ c, p, onMsg, locked }: Props) {
           {solo && REGION_LABELS[c.regionId]?.filter((l) => !l.on).map((l) => {
             const k = solo.art.w / REGION_MAP_W, at: Pt = [solo.art.x + l.at[0] * k, solo.art.y + l.at[1] * k], [x, y] = S(...at);
             if (inFog(at)) return null; // còn sương thì chưa biết tên (người chơi chốt 2026-12-22)
-            return <span key={l.name} className="wmap-place-name" style={{ left: x, top: y }}>{l.name}</span>;
+            return <span key={l.name} className="wmap-place-name" {...pin(at)} style={{ left: x, top: y }}>{l.name}</span>;
           })}
           {!solo && (Object.keys(REGION_RECT) as RegionId[]).map((r) => {
             const a = 1 - aRegion(r), b = REGION_RECT[r];
@@ -745,10 +762,10 @@ export default function WorldMap({ c, p, onMsg, locked }: Props) {
           {/* khu lớn: khu đang đứng mờ dần khi phóng sát (nhường chỗ cho vùng con); các khu khác luôn giữ huy hiệu */}
           {solo && (() => {
             const hb = areaBox(c, home), [hx, hy] = S(hb.x, hb.y);
-            return <div className="wmap-area" style={{ left: hx, top: hy, width: hb.w * cam.z, height: hb.h * cam.z }}>{villageBtn}</div>;
+            return <div className="wmap-area" {...pin([hb.x, hb.y], { size: [hb.w, hb.h] })} style={{ left: hx, top: hy, width: hb.w * cam.z, height: hb.h * cam.z }}>{villageBtn}</div>;
           })()}
           {solo && !atSite && (
-            <div className="wmap-area" style={{ left: bx, top: by, width: box0.w * cam.z, height: box0.h * cam.z }}>
+            <div className="wmap-area" {...pin([box0.x, box0.y], { size: [box0.w, box0.h] })} style={{ left: bx, top: by, width: box0.w * cam.z, height: box0.h * cam.z }}>
               <QuestMarker c={c} p={p} walking={false} onWalk={pickPlace} />
             </div>
           )}
@@ -868,7 +885,7 @@ export default function WorldMap({ c, p, onMsg, locked }: Props) {
             const [x, y] = S(...at), open = unkOpen === id;
             if (x < -OUT || y < -OUT || x > w + OUT || y > h + OUT) return null;
             return (
-              <div key={id} className={`wmap-unknown${open ? " is-open" : ""}`} style={{ left: x, top: y }}
+              <div key={id} className={`wmap-unknown${open ? " is-open" : ""}`} {...pin(at)} style={{ left: x, top: y }}
                 onPointerEnter={(e) => { if (e.pointerType === "mouse") setUnkOpen(id); }} onPointerLeave={(e) => { if (e.pointerType === "mouse") setUnkOpen(null); }}>
                 <button type="button" className="wmap-unknown-seal" aria-label="Nơi chưa tới: xem gợi ý" aria-expanded={open} onClick={() => { setSpotPick(null); setUnkOpen(id); }}>?</button>
                 {open && (
@@ -892,7 +909,7 @@ export default function WorldMap({ c, p, onMsg, locked }: Props) {
               </button>
             );
             return (
-              <button type="button" className="wmap-hint" style={{ left: x, top: y }} disabled={!!p.travel || !!walk} onClick={() => { setSpotPick(null); travel(hint.id, "bo", hint.at); }}>
+              <button type="button" className="wmap-hint" {...pin(hint.at)} style={{ left: x, top: y }} disabled={!!p.travel || !!walk} onClick={() => { setSpotPick(null); travel(hint.id, "bo", hint.at); }}>
                 <span className="wmap-hint-card">
                   <b>Cổ Sư chỉ chỗ này</b>
                   <small>{ZONE_BY_ID[hint.id].name} · {hintCard.terrain}</small>
@@ -910,7 +927,7 @@ export default function WorldMap({ c, p, onMsg, locked }: Props) {
             if (!at) return null;
             const [x, y] = S(...at);
             return (
-              <div className="wmap-hand" style={{ left: x, top: y }} aria-hidden="true">
+              <div className="wmap-hand" {...pin(at)} style={{ left: x, top: y }} aria-hidden="true">
                 <i className="wmap-hand-ripple" />
                 <svg className="wmap-hand-svg" viewBox="0 0 32 40" width="30" height="38">
                   <path d="M9 18V5a3 3 0 0 1 6 0v11a3 3 0 0 1 5 .5a3 3 0 0 1 5 1a3 3 0 0 1 4.5 1.5V28c0 6-4 10-10 10h-3c-4 0-6-2-8-5L3 24a2.6 2.6 0 0 1 4-3z" />
@@ -1089,7 +1106,7 @@ export default function WorldMap({ c, p, onMsg, locked }: Props) {
                 </svg>
               )}
               {meSrc && (
-                <span className={`wmap-me${activeTrip ? " is-moving" : hex ? (hexMe === hexAt(hex, graph.nodes.get(homeGateId)!.at, true) ? " is-at-site" : " is-hex") : atSite ? " is-at-site" : ""}`} style={{ left: meX, top: meY }} aria-hidden="true">
+                <span ref={meEl} {...pin(mePos())} className={`wmap-me${activeTrip ? " is-moving" : hex ? (hexMe === hexAt(hex, graph.nodes.get(homeGateId)!.at, true) ? " is-at-site" : " is-hex") : atSite ? " is-at-site" : ""}`} style={{ left: meX, top: meY }} aria-hidden="true">
                   <span className="wmap-me-frame"><img src={meSrc} alt="" draggable={false} /></span>
                 </span>
               )}
@@ -1109,7 +1126,7 @@ export default function WorldMap({ c, p, onMsg, locked }: Props) {
             const ready = now >= t.readyAt;
             const label = `Bẫy ở ${z.name}: ${ready ? "đã chín, gặp thú ở đó sẽ sa bẫy" : `chín sau ${formatDuration((t.readyAt - now) / 1000)}`}`;
             return (
-              <button key={i} type="button" className={`wmap-trap${ready ? " ready" : ""}`} style={{ left: x - 44, top: y - 4 }} aria-label={label} title={label}
+              <button key={i} type="button" className={`wmap-trap${ready ? " ready" : ""}`} {...pin(t.area === SITE_AREA ? siteAt(c.regionId, t.zone) : zoneAt(c, t.area, t.zone), { off: [-44, -4] })} style={{ left: x - 44, top: y - 4 }} aria-label={label} title={label}
                 onClick={() => (graph.nodes.has(t.zone) && t.zone !== here.id ? pickSite(t.zone) : onMsg(label))}>
                 <UiIcon name={ready ? "take" : "clock"} />
               </button>
@@ -1120,7 +1137,7 @@ export default function WorldMap({ c, p, onMsg, locked }: Props) {
             const liveActs = ACT_MARKS.filter((m) => acts[m.id].live);
             if (!liveActs.length) return null;
             return (
-              <div className="wmap-act-row" style={{ left: vx, top: vy0 + ACT_BADGE_DY }}>
+              <div className="wmap-act-row" {...pin(villagePos(c), { off: [0, ACT_BADGE_DY] })} style={{ left: vx, top: vy0 + ACT_BADGE_DY }}>
                 {liveActs.map((m) => {
                   const art = PLACE_ART[`act-${m.id}`];
                   return (

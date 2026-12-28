@@ -1,9 +1,10 @@
 const LS: Record<string, string> = {}; (globalThis as any).localStorage = { getItem: (k: string) => LS[k] ?? null, setItem: (k: string, v: string) => { LS[k] = v; }, removeItem: (k: string) => { delete LS[k]; } };
-import { newProgress } from "../src/game/progression";
+import { newProgress, setActivity } from "../src/game/progression";
 import { loadSave } from "../src/game/save";
 import { defaultZoneId } from "../src/data/exploreZones";
 import { TERRAIN } from "../src/data/hexTerrain";
 import { villageBlock } from "../src/game/explore";
+import { STOP_WORK, mustStay } from "../src/game/zoneWalk";
 import { HEX, detourWhy, hexAt, hexCost, hexGrid, hexRoute } from "../src/game/hexMap";
 import { HUNT_SIGHT, beastThreats, hexStep } from "../src/game/hexWalk";
 import { pickHint, rumor, spotInfo } from "../src/game/soloHint";
@@ -11,11 +12,18 @@ import { resolveEvent } from "../src/game/explore";
 import { EXPLORE_EVENTS } from "../src/data/exploreEvents";
 import { SOLO_HINT, SOLO_SIGHT } from "../src/data/worldMap";
 import { roadEvent } from "../src/game/journey";
+import { seeded } from "../src/game/trade";
 import { BEAST_SLOT_MS, SPAWN_WINDOW_MS, spawnWindow, type Spawn } from "../src/game/spawns";
 import { RUN_STAMINA_MULT, activeHint, hexHere, reachableNodes, soloClear, soloDone, soloSight, soloUnknown, planTravel, roadGraph, soloView, spotTarget, startVillageTrip, villageEnterBlock } from "../src/game/worldTravel";
 let fail = 0; const ok = (cnd: unknown, m: string) => { if (!cnd) { fail++; console.log("FAIL", m); } else console.log("ok", m); };
 const c: any = { name: "Giáp", gender: "nam", regionId: "nam-cuong", factionId: "co-nguyet", aptitude: { percent: 50 } };
 const T = 10 * SPAWN_WINDOW_MS + 1000, g = hexGrid("nam-cuong")!, quiet = { now: T, rand: () => 0.999 };
+{
+  // hexAt tìm nhanh trong 9 ô quanh điểm: phải khớp với quét cả lưới, kể cả điểm ngoài tranh và sát vực
+  const scan = (p: [number, number], enter: boolean) => { let best = 0, bd = Infinity; g.at.forEach((q, n) => { const d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (d < bd && !(enter && g.terrain[n] === "vuc")) { bd = d; best = n; } }); return best; };
+  const rand = seeded("hexAt"), pts = Array.from({ length: 4000 }, (): [number, number] => [rand() * 1800 - 150, rand() * 1500 - 150]);
+  ok(pts.every((q) => hexAt(g, q) === scan(q, false) && hexAt(g, q, true) === scan(q, true)), "hexAt khớp với quét cả lưới");
+}
 const fresh = (): any => ({ ...newProgress(c), rank: 1, stamina: 100, activity: "nghi" });
 
 // ── lưới ──
@@ -156,6 +164,30 @@ for (const f of ["bach", "vo", "ba", "thiet"]) {
   const p: any = { ...fresh(), injured: true, villageArrived: false }, frozen = JSON.stringify(p), r = startVillageTrip(c, p);
   ok(villageEnterBlock(c, p) === null && r.villageArrived && r.injured && JSON.stringify(p) === frozen, "trọng thương đứng ở cổng: vẫn vào trại được, vẫn còn thương");
   ok(!startVillageTrip(c, { ...p, pendingEvent: { id: "da-thu", at: T, enemyId: "tho-nui" } }).villageArrived, "đang có chuyện thì vẫn phải giải quyết trước");
+}
+
+// ── đang làm việc trong trại (bế quan, luyện hoá, suy diễn, rèn luyện, nghe giảng) mà ra ngoài bản đồ ──
+{
+  const deduce = { core: "a", supports: [], elapsed: 5, need: 60 }, job = { kind: "chay-vach", left: 100 };
+  for (const activity of ["tu-luyen", "luyen-hoa", "suy-dien", "ren-luyen", "nghe-giang"] as const) {
+    const p: any = { ...fresh(), activity, villageArrived: false, refiningUid: activity === "luyen-hoa" ? "a" : null };
+    p.moves = { ...p.moves, deduce: activity === "suy-dien" ? deduce : null };
+    p.training = { ...p.training, job: activity === "ren-luyen" ? job : null };
+    const r = startVillageTrip(c, p);
+    ok(villageEnterBlock(c, p) === null && r.villageArrived, `${activity}: đứng ở cổng vẫn vào trại được`);
+    ok(r.activity === activity && r.refiningUid === p.refiningUid && r.moves.deduce === p.moves.deduce && r.training.job === p.training.job, `${activity}: vào trại không làm mất việc đang làm`);
+  }
+  // chưa đi chỗ khác được thì phải có nút dừng, và câu báo nêu đúng tên nút đó
+  const from = hexHere(c, fresh()), next = g.next[from][0];
+  for (const activity of ["tu-luyen", "luyen-hoa", "suy-dien", "ren-luyen", "nghe-giang"] as const) {
+    const p: any = { ...fresh(), activity }, r = hexStep(c, p, next);
+    ok(!r.moved && !!STOP_WORK[activity] && r.stop!.includes(STOP_WORK[activity]!), `${activity}: chưa bước được, câu báo chỉ đúng nút dừng`);
+    ok(hexStep(c, setActivity(p, "nghi"), next, { rand: () => 1 }).moved, `${activity}: bấm dừng rồi thì đi được`);
+  }
+  // rèn luyện, nghe giảng: phải dừng mới ra khỏi trại; bế quan, luyện hoá, suy diễn thì ra xem bản đồ được
+  const stay = (activity: string) => mustStay({ ...fresh(), activity });
+  ok(stay("ren-luyen") && stay("nghe-giang"), "đang rèn luyện / nghe giảng: chưa ra khỏi trại được");
+  ok(!["nghi", "tu-luyen", "luyen-hoa", "suy-dien", "tham-hiem", "di-duong"].some(stay), "việc khác: ra khỏi trại không bị hỏi");
 }
 
 // ── thú bước theo ──

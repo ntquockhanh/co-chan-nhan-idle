@@ -24,10 +24,11 @@ ok(id({ ...mk(), pendingEvent: { id: "da-thu" } }) === "event", "đang gặp s�
 const inj = { ...mk(), injured: true, hp: 1, pendingEvent: null };
 ok(id(inj) === "injured" && /phút/.test(exploreHint(c, inj)!.text), "trọng thương → nhắc nghỉ, có số phút");
 ok(!/ăn đồ/.test(exploreHint(c, { ...inj, items: {} })!.text), "không có đồ trị thương → không nhắc ăn");
-ok(/ăn đồ/.test(exploreHint(c, { ...inj, items: { "thit-thu": 1 } })!.text), "có thịt thú → nhắc ăn ở tab Nhân vật");
+ok(/ăn đồ/.test(exploreHint(c, { ...inj, items: { "thit-thu": 1 } })!.text), "có thịt thú → nhắc bấm hình nhân vật để ăn");
 ok(id({ ...mk(), activity: "tu-luyen" }) === "busy", "đang bế quan → nhắc xuất quan");
 ok(id({ ...mk(), stamina: 0 }) === "stamina", "hết thể lực → nhắc nghỉ");
-ok(/Bật nút tự đi/.test(exploreHint(c, { ...mk(), stamina: 0, autoExplore: false })!.text), "chưa bật tự đi → nhắc bật");
+ok(!/tự đi/.test(exploreHint(c, { ...mk(), stamina: 0, autoExplore: false })!.text), "bản đồ riêng không có nút tự đi → không nhắc");
+ok(/Bật nút tự đi/.test(exploreHint({ ...c, regionId: "trung-chau" }, { ...mk(), stamina: 0, autoExplore: false })!.text), "vực đi theo lượt, chưa bật tự đi → nhắc bật");
 ok(id({ ...mk(), hp: 1 }) === "low-hp", "khí huyết thấp (chưa trọng thương) → nhắc nghỉ");
 ok(id({ ...mk(), chanNguyen: 0 }) === "low-essence", "chân nguyên cạn → nhắc nghỉ (tu luyện tốn thêm chân nguyên)");
 ok(id({ ...mk(), activity: "tham-hiem", autoExplore: false }) === "auto", "đang đi, chưa bật tự đi → gợi ý bật");

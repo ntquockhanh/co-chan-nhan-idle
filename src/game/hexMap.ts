@@ -72,10 +72,19 @@ function buildGrid(region: RegionId): HexGrid | null {
 /** Ô chứa một điểm; `enter`: ô vực thì lấy ô vào được gần nhất */
 export function hexAt(g: HexGrid, p: Pt, enter = false): number {
   let best = 0, bd = Infinity;
-  for (let n = 0; n < g.at.length; n++) {
+  const look = (n: number) => {
     const d = Math.hypot(g.at[n][0] - p[0], g.at[n][1] - p[1]);
     if (d < bd && !(enter && g.terrain[n] === "vuc")) { bd = d; best = n; }
+  };
+  // lưới đều: ô gần nhất chắc chắn nằm trong 3 hàng × 3 cột quanh điểm, khỏi quét cả nghìn ô
+  const [x0, y0] = g.at[0], near = (v: number, max: number) => Math.min(max - 1, Math.max(0, Math.round(v)));
+  const row = near((p[1] - y0) / HEX_ROW, g.rows);
+  let gap = false;
+  for (let j = Math.max(0, row - 1); j <= Math.min(g.rows - 1, row + 1); j++) {
+    const col = near((p[0] - x0) / HEX - (j % 2) / 2, g.cols);
+    for (let i = Math.max(0, col - 1); i <= Math.min(g.cols - 1, col + 1); i++) { gap ||= enter && g.terrain[j * g.cols + i] === "vuc"; look(j * g.cols + i); }
   }
+  if (gap) { best = 0; bd = Infinity; g.at.forEach((_, n) => look(n)); } // sát vực: ô vào được gần nhất có thể ở xa hơn
   return best;
 }
 

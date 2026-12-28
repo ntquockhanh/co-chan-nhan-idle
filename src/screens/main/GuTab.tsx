@@ -3,6 +3,7 @@ import type { Character, Progress } from "../../game/types";
 import { goTo, updateProgress } from "../../game/gameStore";
 import { ItemLink } from "./ItemHelpModal";
 import { capacityOf, nurtureMaxOf, formatDuration, regenOf } from "../../game/progression";
+import type { NavPart } from "../../game/activityPlace";
 import { fieldBonus } from "../../game/killerMoves";
 import { regenPenalty } from "../../game/tidePenalty";
 import { springMult } from "../../game/spring";
@@ -55,14 +56,14 @@ function foodLabel(def: GuGameDef) {
   return `${ITEMS[f.item]?.name ?? lootName(f.item)} · ${per}`;
 }
 
-export default function GuTab({ c, p }: { c: Character; p: Progress }) {
+export default function GuTab({ c, p, part }: { c: Character; p: Progress; part?: NavPart }) {
   const [fusing, setFusing] = useState<RecipeDef | null>(null);
   const [taming, setTaming] = useState<string | null>(null); // uid Cổ đang luyện hóa chủ động
   const refined = p.gu.filter((g) => g.refined);
   const unrefined = p.gu.filter((g) => !g.refined);
   const refiningNow = p.activity === "luyen-hoa" && unrefined.some((g) => g.uid === p.refiningUid);
   const [sec, setSec] = useState<"kho" | "luyen" | "hop" | "sat-chieu" | "khac">(() =>
-    refiningNow || (refined.length === 0 && unrefined.length > 0) ? "luyen" : "kho"
+    part === "luyen" || part === "sat-chieu" ? part : refiningNow || (refined.length === 0 && unrefined.length > 0) ? "luyen" : "kho"
   );
   // thời gian còn lại: tính cả lúc bể chân nguyên cạn, chỉ còn luyện bằng phần tự hồi (game/guSystem refineEtaSeconds)
   const rate = nurtureMaxOf(c, p) * (1 + fieldBonus(p).refineSpeed);

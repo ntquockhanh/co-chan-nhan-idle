@@ -18,6 +18,11 @@ Mẫu: `- [A] <việc> — file: src/game/x.ts, src/data/y.ts — từ 2026-12-0
 - Còn mở từ trước: Kim Hồng Nhất Kích dùng Cổ thật; sát chiêu tứ chuyển; đấu giá tỉ lệ cực thấp; nguồn Hợp Hồn Cổ.
 
 ## Đã xong
+- [A] Nhắc khi ra khỏi trại lúc đang rèn luyện / nghe giảng — file: src/screens/main/{LeaveDialog (mới),NavMap}.tsx, src/screens/MainScreen.tsx, src/game/zoneWalk.ts, src/data/helpTexts.ts, src/styles.css, tests/hex.test.ts — 2026-12-28
+- [A] Hết kẹt ngoài trại khi đang bận việc, bản đồ phủ kín màn rộng — file: src/game/{zoneWalk,worldTravel,exploreHints}.ts, src/screens/main/ExploreTab.tsx, src/styles.css, tests/{hex,hints}.test.ts — 2026-12-28
+- [A] Bấm nhãn việc đang làm để tới chỗ đó — file: src/game/activityPlace.ts (mới), src/game/gameStore.ts, src/screens/MainScreen.tsx, src/screens/main/{QuestTab,GuTab,SecretGround,DailyCard,KillerMovesCard}.tsx, src/styles.css, tests/activityPlace.test.ts (mới) — 2026-12-28
+- [A] Chuyển cảnh sơn trại hết khựng — file: src/screens/{Veil,PixelFxShowcase}.tsx, src/screens/main/NavMap.tsx, src/game/ancientSfx.ts, src/styles.css, public/sw.js — 2026-12-28
+- [A] Giảm giật lag bản đồ — file: src/screens/main/{WorldMap,PixiMapLayer,SolidFog,ExploreTab}.tsx, src/screens/main/useWorldCamera.ts, src/game/{hexMap,worldTravel}.ts, src/data/materials.ts, src/art/mapAir.ts, src/styles.css, tests/hex.test.ts — 2026-12-28
 - [A] Rèn luyện, việc hằng ngày, PvP + truy nã (luật phía người chơi) — file: src/data/{training,daily,pvp}.ts, src/game/{training,daily,pvp,types,progression,save,home,worldTravel,vitality,mainQuestEvents}.ts, src/screens/main/{DailyCard,PvpCard,QuestTab,CharacterTab}.tsx, src/styles.css, tests/{daily,pvp}.test.ts — 2026-12-27
 - [A] NPC đợt 1 (Thanh Mao sơn): tuần tra ba gia tộc, Lý Lão Ưng, Vương lão hán, A Thảo, bảng thưởng Dốc Liên Minh, tên Phù Vân Tử cho Cổ Sư qua đường — file: src/data/npcs.ts (mới), src/game/npcs.ts (mới), src/screens/main/NpcLayer.tsx (mới), src/screens/main/WorldMap.tsx, src/game/{explore,types,progression,save}.ts, src/data/{helpTexts,exploreEvents}.ts, src/styles.css, tests/npcs.test.ts (mới) — 2026-12-27
 - [A] Phim Vạn Ngã trong trận bàn cờ (`vanNgaFilm.ts`, `VanNgaFilm.tsx`, `BoardBattle.tsx`, `BoardStage.tsx`, `TrainRoom.tsx`) — 2026-12-25

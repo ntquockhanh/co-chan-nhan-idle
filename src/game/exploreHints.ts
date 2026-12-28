@@ -10,6 +10,8 @@ import { currentZone } from "./explore";
 import { hpRegenOf, maxHpOf, maxStaminaOf, staminaRegenOf, INJURED_CLEAR_AT } from "./vitality";
 import { currentScene, questZone, stepReady } from "./mainQuest";
 import { zonesOf } from "../data/exploreZones";
+import { SOLO_MAP } from "../data/worldMap";
+import { workBlock } from "./zoneWalk";
 import { ITEMS } from "../data/guGame";
 import { tideClock } from "./tide";
 import { villageOf } from "../data/tide";
@@ -37,15 +39,15 @@ export function exploreHint(c: Character, p: Progress): ExploreHint | null {
   if (p.injured) {
     const food = Object.entries(p.items).some(([id, n]) => n > 0 && ITEMS[id]?.heal);
     const m = mins(maxHp * INJURED_CLEAR_AT - p.hp, hpRegenOf(resting));
-    return { id: "injured", icon: "hp", text: `Trọng thương: nghỉ ~${m} phút cho khí huyết hồi ${INJURED_CLEAR_AT * 100}%${food ? ", hoặc ăn đồ trị thương ở tab Nhân vật" : ""}.` };
+    return { id: "injured", icon: "hp", text: `Trọng thương: nghỉ ~${m} phút cho khí huyết hồi ${INJURED_CLEAR_AT * 100}%${food ? ", hoặc bấm hình nhân vật ở góc trên để ăn đồ trị thương" : ""}.` };
   }
-  if (p.activity === "tu-luyen" || p.activity === "luyen-hoa" || p.activity === "suy-dien")
-    return { id: "busy", icon: "hint", text: p.activity === "tu-luyen" ? "Đang bế quan — xuất quan mới lên đường được." : "Đang luyện hoá / suy diễn — dừng lại mới lên đường được." };
+  const work = workBlock(p);
+  if (work) return { id: "busy", icon: "hint", text: work };
 
   const maxSta = maxStaminaOf(p);
   if (p.stamina < zone.stamina) {
     const m = mins(maxSta - p.stamina, staminaRegenOf(resting));
-    return { id: "stamina", icon: "stamina", text: `Hết thể lực: nghỉ ~${m} phút sẽ đầy${p.autoExplore ? ", rồi tự đi tiếp" : ". Bật nút tự đi để tự lên đường lại"}.` };
+    return { id: "stamina", icon: "stamina", text: `Hết thể lực: nghỉ ~${m} phút sẽ đầy${SOLO_MAP[c.regionId] ? "" : p.autoExplore ? ", rồi tự đi tiếp" : ". Bật nút tự đi để tự lên đường lại"}.` };
   }
   if (p.hp < maxHp * HINT_LOW_HP) return { id: "low-hp", icon: "hp", text: "Khí huyết thấp — gặp thú dễ trọng thương. Nghỉ một lát cho hồi." };
   if (p.chanNguyen < capacityOf(c, p) * HINT_LOW_ESSENCE) return { id: "low-essence", icon: "essence", text: "Chân nguyên sắp cạn — Cổ khó thúc khi đánh. Nghỉ một lát cho hồi." };

@@ -31,6 +31,11 @@ function getCtx(): AudioContext | null {
   return audioCtx;
 }
 
+/** Mở bộ âm thanh có máy mất tới nửa giây đứng hình: mở sẵn sau cú chạm đầu tiên ngần này ms, đừng để dồn vào lúc chuyển cảnh */
+const WARM_MS = 1000;
+const warm = () => { if (!isMuted()) setTimeout(getCtx, WARM_MS); };
+if (typeof window !== "undefined") window.addEventListener("pointerdown", warm, { once: true });
+
 /** Gảy 1 dây cổ tranh (guzheng) tại tần số freq (Hz) ở thời điểm t */
 function pluckGuzheng(c: AudioContext, freq: number, t: number, vol = 0.11, dur = 1.15) {
   const osc1 = c.createOscillator();
@@ -116,6 +121,7 @@ function softCloudWind(c: AudioContext, t: number, dur = 0.7, vol = 0.055) {
 
 export function playAncientSfx(kind: AncientSfxKind) {
   if (isMuted()) return;
+  if (!audioCtx) { warm(); return; } // chưa mở xong thì bỏ qua tiếng này
   try {
     const c = getCtx();
     if (!c || c.state !== "running") return;

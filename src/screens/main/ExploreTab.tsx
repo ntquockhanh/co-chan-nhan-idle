@@ -49,7 +49,7 @@ import { EXPLORE_EVENTS } from "../../data/exploreEvents";
 import { maxStaminaOf, staminaRegenOf } from "../../game/vitality";
 import { UiIcon } from "../../art/uiIcons";
 import { actAlerts, exploreHint } from "../../game/exploreHints";
-import { crossLeft } from "../../game/zoneWalk";
+import { STOP_WORK, crossLeft } from "../../game/zoneWalk";
 
 /** Gợi ý dạng cảnh báo (vì sao chưa đi / chưa nên đi) vẫn hiện trên bản đồ; gợi ý hướng dẫn thì ẩn */
 /** Thông báo kết quả lối vừa chọn hiện bao lâu (ms) */
@@ -242,8 +242,7 @@ export default function ExploreTab({ c, p }: { c: Character; p: Progress }) {
     setFight(null);
   };
 
-  const startLabel = p.injured ? "Đang trọng thương" : p.stamina < zone.stamina ? "Thiếu thể lực"
-    : p.activity === "tu-luyen" ? "Xuất quan để đi" : p.activity === "luyen-hoa" ? "Dừng luyện hóa để đi" : p.activity === "suy-dien" ? "Dừng suy diễn để đi" : "Lên đường";
+  const startLabel = p.injured ? "Đang trọng thương" : p.stamina < zone.stamina ? "Thiếu thể lực" : "Lên đường";
   const outing = outingHere(p);
   /** Tiến độ chuyến đi (mục tiêu, chặng) */
   const outingChip = outing && (
@@ -591,8 +590,10 @@ export default function ExploreTab({ c, p }: { c: Character; p: Progress }) {
           </span>}
         </span>
         <span className="zov-sep" aria-hidden="true" />
+        {/* đang bế quan / luyện hóa / suy diễn: dừng được ngay ở đây, khỏi phải về trại mới dừng được */}
+        {STOP_WORK[p.activity] && <button type="button" className="btn btn-primary xctl-go" onClick={() => updateProgress((_c, pp) => setActivity(pp, "nghi"))}>{STOP_WORK[p.activity]}</button>}
         {/* bản đồ riêng: không còn thám hiểm theo lượt, tự đi tới thú / Cổ trên bản đồ */}
-        {tripStop || (!SOLO_MAP[c.regionId] && <button type="button" className="btn btn-primary xctl-go" disabled={p.injured || p.stamina < zone.stamina}
+        {tripStop || (!SOLO_MAP[c.regionId] && !STOP_WORK[p.activity] && <button type="button" className="btn btn-primary xctl-go" disabled={p.injured || p.stamina < zone.stamina}
           onClick={() => (outing && !outing.done ? updateProgress((_c, pp) => setActivity(pp, "tham-hiem")) : setGoalOpen(!goalOpen))}>
           {outing && !outing.done && startLabel === "Lên đường" ? `Đi tiếp · chặng ${outing.step}/${OUTING_STEPS + outing.extra}` : startLabel}
         </button>)}
@@ -614,7 +615,8 @@ export default function ExploreTab({ c, p }: { c: Character; p: Progress }) {
     <div className="tab-content">
       {/* bản đồ lớn phủ kín khung (kéo, phóng được), mọi thứ khác nằm đè trong khung */}
       <div className="xmapscreen xworld">
-        {map}
+        {/* cùng chỗ với .xfield-map-lock ở trên: gặp chuyện / xong chuyện thì bản đồ được giữ nguyên, không dựng lại từ đầu */}
+        <div>{map}</div>
         <div className="zov">
           {controls}
           {badgePanel}

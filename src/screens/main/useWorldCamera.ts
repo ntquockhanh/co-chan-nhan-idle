@@ -14,6 +14,10 @@ const FLY_MS = 450;
 const WHEEL_EASE_MS = 90;
 /** Kéo / bay ngang: chỉ dời các lớp bằng CSS, quá số pixel này (hoặc lúc dừng) mới cho React vẽ lại cả màn bản đồ */
 export const PAN_COMMIT = 160;
+/** Phóng: cũng chỉ dời các lớp, lệch quá ngần này lần (hoặc lúc dừng) mới cho React vẽ lại */
+const ZOOM_COMMIT = Math.log(1.25);
+/** Máy quay đứng yên ngần này ms thì vẽ nét lại các lớp (lúc dời thì để card đồ họa kéo giãn ảnh có sẵn) */
+const REST_MS = 160;
 
 /**
  * Kéo để di, cuộn chuột / chụm hai ngón để phóng (giữ điểm dưới tay đứng yên), bay tới một chỗ.
@@ -42,18 +46,38 @@ export function useWorldCamera(zMaxOf: (s: { w: number; h: number }) => number, 
 
   /** máy quay của lần React vẽ gần nhất, và lớp vẽ riêng (PixiJS) cần báo khi máy quay dời mà React chưa vẽ lại */
   const shown = useRef(cam), live = useRef<((c: Cam) => void) | null>(null);
+  /** bản đồ giao cách đặt mọi thứ theo một máy quay bất kỳ; `ok` = false (đang mở thẻ, tuyến đường…) thì lúc phóng phải để React vẽ */
+  const rig = useRef<{ ok: boolean; place: (c: Cam) => void }>({ ok: false, place: () => {} });
+  /** các lớp đang đặt ở độ phóng khác lần React vẽ gần nhất */
+  const bent = useRef(false), rest = useRef(0);
   const shift = useCallback(() => {
     const s = shown.current, v = camRef.current, k = v.z === s.z ? s.z : 0, dx = (s.x - v.x) * k, dy = (s.y - v.y) * k;
     box.current?.querySelectorAll<HTMLElement>(":scope > .wmap-world, :scope > .wmap-ov").forEach((el) => { el.style.translate = dx || dy ? `${dx}px ${dy}px` : ""; });
-    if (dx || dy) live.current?.(v);
+    // cùng độ phóng mà trước đó đã đặt lệch: đặt lại đúng chỗ React đã vẽ, vì React không biết các lớp vừa bị dời
+    if (!k || bent.current) { rig.current.place(k ? s : v); bent.current = !k; }
+    if (dx || dy || !k) live.current?.(v);
   }, []);
-  /** `settle` = false: đang kéo dở, được phép chỉ dời lớp chứ chưa vẽ lại */
+  /** Đánh dấu bản đồ đang dời (styles.css: tách lớp cho card đồ họa), đứng yên một lúc thì bỏ */
+  const stir = useCallback(() => {
+    box.current?.setAttribute("data-moving", "");
+    clearTimeout(rest.current);
+    rest.current = window.setTimeout(() => box.current?.removeAttribute("data-moving"), REST_MS);
+  }, []);
+  /** `settle` = false: đang kéo / phóng dở, được phép chỉ dời lớp chứ chưa vẽ lại */
   const setCam = useCallback((c: Cam, settle = true) => {
-    const v = clamp(c), s = shown.current;
+    const v = clamp(c), s = shown.current, loose = v.z === s.z || (s.z > 0 && rig.current.ok);
     camRef.current = v;
-    if (settle || v.z !== s.z || Math.max(Math.abs(v.x - s.x), Math.abs(v.y - s.y)) * s.z > PAN_COMMIT) setCamRaw(v); else shift();
-  }, [clamp, shift]);
+    stir();
+    if (loose) shift();
+    if (settle || !loose || Math.abs(Math.log(v.z / s.z)) > ZOOM_COMMIT || Math.max(Math.abs(v.x - s.x), Math.abs(v.y - s.y)) * s.z > PAN_COMMIT) setCamRaw(v);
+  }, [clamp, shift, stir]);
   useLayoutEffect(() => { shown.current = cam; shift(); }, [cam, shift]);
+  /** Theo ngón tay / chuột: gom mọi cú dời trong một khung hình rồi mới đặt lại lớp một lần */
+  const pan = useRef(0);
+  const follow = (c: Cam) => {
+    camRef.current = clamp(c);
+    if (!pan.current) pan.current = requestAnimationFrame(() => { pan.current = 0; setCam(camRef.current, false); });
+  };
 
   // đo khung
   useEffect(() => {
@@ -76,18 +100,17 @@ export function useWorldCamera(zMaxOf: (s: { w: number; h: number }) => number, 
     };
     fly.current = requestAnimationFrame(step);
   }, [clamp, setCam]);
-  useEffect(() => () => cancelAnimationFrame(fly.current), []);
+  useEffect(() => () => { cancelAnimationFrame(fly.current); cancelAnimationFrame(pan.current); clearTimeout(rest.current); }, []);
 
-  /** Phóng theo hệ số k quanh điểm màn (sx, sy) */
-  const zoomAt = useCallback((k: number, sx: number, sy: number) => {
+  /** Máy quay sau khi phóng theo hệ số k quanh điểm màn (sx, sy) */
+  const zoomAt = useCallback((k: number, sx: number, sy: number): Cam => {
     const c = camRef.current;
     const z = Math.min(Math.max(c.z * k, zMin), zMax);
     const wx = c.x + (sx - size.w / 2) / c.z, wy = c.y + (sy - size.h / 2) / c.z;
     const at = (z: number): Cam => ({ x: wx - (sx - size.w / 2) / z, y: wy - (sy - size.h / 2) / z, z });
     // giới hạn làm đổi độ phóng: tính lại tâm theo độ phóng thật để điểm dưới tay vẫn đứng yên (không trôi)
-    const got = clamp(at(z)).z;
-    setCam(at(got));
-  }, [clamp, setCam, size.w, size.h, zMin, zMax]);
+    return at(clamp(at(z)).z);
+  }, [clamp, size.w, size.h, zMin, zMax]);
 
   /** Phóng mượt tới mức z quanh điểm màn (sx, sy): dùng cho nút +/− */
   const zoomTo = useCallback((z: number, sx: number, sy: number) => {
@@ -97,8 +120,8 @@ export function useWorldCamera(zMaxOf: (s: { w: number; h: number }) => number, 
   }, [flyTo, size.w, size.h, zMin, zMax]);
 
   // cuộn chuột: cộng dồn vào mức đích, mỗi khung hình đuổi dần theo (không nhảy bậc). Cần listener không passive để chặn cuộn trang
-  const zoomRef = useRef(zoomAt);
-  zoomRef.current = zoomAt;
+  const zoomRef = useRef((_k: number, _sx: number, _sy: number, _settle: boolean) => {});
+  zoomRef.current = (k, sx, sy, settle) => setCam(zoomAt(k, sx, sy), settle);
   useEffect(() => {
     const el = box.current; if (!el) return;
     const step = (now: number) => {
@@ -107,7 +130,7 @@ export function useWorldCamera(zMaxOf: (s: { w: number; h: number }) => number, 
       const e = 1 - Math.exp(-Math.max(0, now - W.t) / WHEEL_EASE_MS);
       W.t = Math.max(W.t, now);
       const d = Math.log(W.z / c.z), done = Math.abs(d) < 0.003;
-      zoomRef.current(done ? W.z / c.z : Math.exp(d * e), W.sx, W.sy);
+      zoomRef.current(done ? W.z / c.z : Math.exp(d * e), W.sx, W.sy, done);
       // mức đích đã kẹp trong [zMin, zMax] nên luôn tới được: chỉ dừng khi tới nơi
       if (!done) fly.current = requestAnimationFrame(step);
       else W.t = 0;
@@ -131,6 +154,7 @@ export function useWorldCamera(zMaxOf: (s: { w: number; h: number }) => number, 
   const drag = useRef({ moved: false, sx: 0, sy: 0, pinch: 0 });
   const lift = (e: RPointerEvent<HTMLDivElement>) => {
     pts.current.delete(e.pointerId); drag.current.pinch = 0;
+    cancelAnimationFrame(pan.current); pan.current = 0;
     if (camRef.current !== shown.current) setCam(camRef.current); // buông tay: vẽ lại đúng chỗ đang nhìn trước khi nhận cú bấm
   };
   const bind = {
@@ -155,12 +179,12 @@ export function useWorldCamera(zMaxOf: (s: { w: number; h: number }) => number, 
         const dist = Math.hypot(a.x - b.x, a.y - b.y);
         if (d.pinch) {
           const r = e.currentTarget.getBoundingClientRect();
-          zoomAt(dist / d.pinch, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top);
+          follow(zoomAt(dist / d.pinch, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top));
         }
         d.pinch = dist;
         return;
       }
-      setCam({ x: c.x - (e.clientX - prev.x) / c.z, y: c.y - (e.clientY - prev.y) / c.z, z: c.z }, false);
+      follow({ x: c.x - (e.clientX - prev.x) / c.z, y: c.y - (e.clientY - prev.y) / c.z, z: c.z });
     },
     onPointerUp: lift,
     onPointerCancel: lift,
@@ -168,5 +192,5 @@ export function useWorldCamera(zMaxOf: (s: { w: number; h: number }) => number, 
     onClickCapture: (e: RMouseEvent) => { if (drag.current.moved) { e.stopPropagation(); e.preventDefault(); drag.current.moved = false; } },
   };
 
-  return { box, size, cam, setCam, flyTo, zoomAt, zoomTo, zMin, bind, live };
+  return { box, size, cam, setCam, flyTo, zoomTo, zMin, bind, live, rig };
 }

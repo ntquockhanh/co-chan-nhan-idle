@@ -47,6 +47,33 @@ const VEIL_LINES = [
   "Lấy sát chứng đạo, đạp lên gió máu mà tới…",
 ] as const;
 
+/** Cỡ tranh mây (px): mây mềm sẵn nên vẽ nhỏ rồi để card đồ họa kéo giãn ra cả màn */
+const CLOUD_PX = 128;
+/** Một đám mây: [bán kính ngang, dọc, tâm x, y (phần của tấm), độ đục ở tâm, ở quãng giữa, mốc quãng giữa, mốc tan hết] */
+type Puff = [number, number, number, number, number, number, number, number];
+/** Bốn tấm mây: màu tâm, màu quãng giữa, các đám (đám đầu nằm trên cùng) */
+const CLOUDS: Record<"back" | "left" | "right" | "front", { core: string; rim: string; puffs: Puff[] }> = {
+  back: { core: "249,245,236", rim: "212,206,194", puffs: [[.4, .38, .16, .24, .94, .62, .55, .8], [.46, .42, .52, .18, .96, .64, .56, .82], [.42, .38, .86, .26, .92, .58, .55, .8], [.48, .44, .32, .66, .95, .6, .56, .82], [.46, .42, .74, .68, .94, .58, .56, .82]] },
+  left: { core: "253,251,245", rim: "224,218,206", puffs: [[.52, .4, .36, .28, .92, .58, .56, .82], [.56, .44, .48, .58, .94, .6, .58, .84], [.48, .38, .28, .84, .92, .54, .55, .8]] },
+  right: { core: "253,251,245", rim: "224,218,206", puffs: [[.52, .4, .64, .26, .92, .58, .56, .82], [.56, .44, .52, .56, .94, .6, .58, .84], [.48, .38, .72, .84, .92, .54, .55, .8]] },
+  front: { core: "255,255,255", rim: "238,232,218", puffs: [[.36, .42, .2, .72, .92, .56, .58, .84], [.44, .48, .52, .66, .94, .58, .6, .85], [.38, .44, .84, .72, .92, .56, .58, .84]] },
+};
+/** Vẽ một tấm mây lên canvas nhỏ */
+function paintCloud(el: HTMLCanvasElement | null, { core, rim, puffs }: (typeof CLOUDS)["back"]) {
+  const g = el?.getContext("2d");
+  if (!g) return;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, CLOUD_PX, CLOUD_PX);
+  for (const [rx, ry, x, y, a, b, mid, end] of [...puffs].reverse()) {
+    const r = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+    r.addColorStop(0, `rgba(${core},${a})`); r.addColorStop(mid, `rgba(${rim},${b})`); r.addColorStop(end, `rgba(${rim},0)`);
+    g.setTransform(rx * CLOUD_PX, 0, 0, ry * CLOUD_PX, x * CLOUD_PX, y * CLOUD_PX);
+    g.fillStyle = r; g.fillRect(-1, -1, 2, 2);
+  }
+}
+/** Bốn tấm mây của màn phủ. Trước đây là nền gradient CSS to hơn cả màn: mỗi lần chuyển cảnh card đồ họa vẽ lại từ đầu, đứng 0,2–0,3 giây */
+export const VEIL_CLOUDS = (["back", "left", "right", "front"] as const).map((k) =>
+  <canvas key={k} ref={(el) => paintCloud(el, CLOUDS[k])} width={CLOUD_PX} height={CLOUD_PX} className={`vcloud vcloud-${k}`} aria-hidden="true" />);
+
 /** veiled(fn): che màn bằng màn loading, chạy fn (đổi bước), mở ra khi màn mới đã sẵn sàng */
 export function useVeil() {
   const [veil, setVeil] = useState<"off" | "in" | "out">("off");
@@ -77,10 +104,7 @@ export function useVeil() {
 
   const node = veil === "off" ? null : (
     <div className={`boot veil veil-cloud ${veil === "out" ? "done" : ""}`} role="status">
-      <span className="vcloud vcloud-back" aria-hidden="true" />
-      <span className="vcloud vcloud-left" aria-hidden="true" />
-      <span className="vcloud vcloud-right" aria-hidden="true" />
-      <span className="vcloud vcloud-front" aria-hidden="true" />
+      {VEIL_CLOUDS}
       <b className="veil-seal" aria-hidden="true">蠱</b>
       <small>{line}</small>
     </div>

@@ -85,7 +85,7 @@ function DeducePanel({ c, p }: { c: Character; p: Progress }) {
     const g = p.gu.find((x) => x.uid === job.core);
     const pct = Math.min(100, (job.elapsed / job.need) * 100);
     return (
-      <div className="deduce-box">
+      <div className="deduce-box" data-viec>
         <p className="small">Đang suy diễn với <b>{g ? GU_GAME[g.defId].name : "?"}</b>{job.supports.length ? ` + ${job.supports.length} Cổ phụ` : ""} · còn {formatDuration(Math.max(0, job.need - job.elapsed))}</p>
         <div className="bar"><div className="bar-fill" style={{ width: `${pct}%`, background: "#7a1f12" }} /></div>
         <button className="btn btn-sm" onClick={() => updateProgress((_c, pp) => cancelDeduce(pp))}>Dừng suy diễn</button>

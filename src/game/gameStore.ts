@@ -3,6 +3,7 @@ import { createStore } from "./store";
 import { clearSave, dropOldSave, loadSave, writeSave } from "./save";
 import { newProgress, simulateOffline, type TickSummary } from "./progression";
 import type { Character, Progress } from "./types";
+import type { NavPart } from "./activityPlace";
 
 export interface GameState {
   character: Character | null;
@@ -40,8 +41,8 @@ export function reloadSave(): boolean {
 /** Popup "cách tìm" cho vật phẩm đang thiếu */
 export const itemHelp = createStore<{ kind: "item" | "mat" | "gu" | "recipe"; id: string } | null>(null);
 /** Điều hướng tab từ bất kỳ đâu (vd. popup cách tìm → Giao dịch/Chợ) */
-export const nav = createStore<{ tab: string; at: number } | null>(null);
-export const goTo = (tab: string) => nav.set({ tab, at: Date.now() });
+export const nav = createStore<{ tab: string; part?: NavPart; at: number } | null>(null);
+export const goTo = (tab: string, part?: NavPart) => nav.set({ tab, part, at: Date.now() });
 
 /** Thông báo nhanh (toast) xác nhận giao dịch mua / bán / đổi / đặt giá */
 export interface ToastItem {

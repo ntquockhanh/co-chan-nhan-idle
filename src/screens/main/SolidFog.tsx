@@ -70,7 +70,7 @@ export default function SolidFog({ points }: { points: RevealPt[] }) {
       g.globalAlpha = 1;
       g.globalCompositeOperation = "destination-out";
       s.melting = s.melting.filter(({ q, t }) => {
-        const k = Math.min(1, (now - t) / MELT_MS);
+        const k = Math.min(1, Math.max(0, now - t) / MELT_MS); // giờ của khung hình có thể sớm hơn lúc ghi: âm thì vòng khoét âm, vẽ hỏng và sương đứng im
         if (k >= 1) { hole(s.open.getContext("2d")!, q); return false; }
         hole(g, q, 0.25 + 0.75 * (1 - (1 - k) ** 3));
         return true;

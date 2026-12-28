@@ -5,6 +5,7 @@ import { dailyToday, taskDone } from "../../game/daily";
 import { stepReady } from "../../game/mainQuest";
 import type { Character, Progress, Quest } from "../../game/types";
 import { confirmSpend, updateProgress } from "../../game/gameStore";
+import type { NavPart } from "../../game/activityPlace";
 import { atVillage } from "../../game/home";
 import {
   MAX_ACCEPTED, REROLL_COST, abandonQuest, acceptQuest, questContrib, questHave, questReady, questTitle, rerollBoard, turnInQuest,
@@ -25,8 +26,8 @@ const KIND_HINT = {
   "san-thu": "Gặp dã thú khi thám hiểm và chọn Chiến đấu.",
 } as const;
 
-export default function QuestTab({ c, p }: { c: Character; p: Progress }) {
-  const [seg, setSeg] = useState<"chinh" | "hang-ngay" | "gia-toc" | "nop">("chinh");
+export default function QuestTab({ c, p, part }: { c: Character; p: Progress; part?: NavPart }) {
+  const [seg, setSeg] = useState<"chinh" | "hang-ngay" | "gia-toc" | "nop">(part === "hang-ngay" ? part : "chinh");
   const faction = factionById(c.factionId);
   const accepted = p.quests.board.filter((q) => q.accepted).length;
   const left = Math.max(0, Math.round((p.quests.refreshAt - Date.now()) / 1000));
