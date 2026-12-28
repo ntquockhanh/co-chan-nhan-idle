@@ -185,7 +185,7 @@ function build(g: GuDef, parts: MoveParts): GuGameDef | null {
   const partOnly = usedIn && (k === "reserved") && !RESERVED[g.name];
   if (partOnly) k = "util";
   const t = hash01(g.id);
-  const self = g.src === "ctl" ? " (Cổ chỉ có ở wiki Cổ Tiên Lộ — vai trò game xếp theo tên)" : "";
+  const self = g.src === "ctl" ? " (Cổ ngoài nguyên tác — vai trò game xếp theo tên)" : "";
   const base = g.desc || `Cổ ${RANK_WORD[g.rank]} chuyển${g.path && PATHS[g.path] ? " " + PATHS[g.path].name : ""}.`;
   const def: GuGameDef = {
     id: g.id, name: g.name, rank: g.rank, path: g.path, role: "passive", desc: base + self, will: T.will,

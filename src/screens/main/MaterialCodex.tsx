@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import CodexArt from "./CodexArt";
 import {
-  MATERIALS, MATERIAL_CAP_LABEL, MATERIAL_GROUPS, materialArtUrl, materialPageUrl,
+  MATERIALS, MATERIAL_CAP_LABEL, MATERIAL_GROUPS, materialArtUrl,
   type MaterialCap, type MaterialDef, type MaterialGroup,
 } from "../../data/materials";
 import { PATHS } from "../../data/paths";
@@ -94,9 +94,6 @@ export default function MaterialCodex() {
         ))}
       </div>
 
-      <p className="gu-credit muted">
-        Dữ liệu và hình ảnh: <a href="https://sagaofgu.com/materials/" target="_blank" rel="noreferrer">Saga of Gu</a>. Phần lớn tên Hán Việt, nhóm và lưu phái là game tạm dịch / suy luận.
-      </p>
 
       {open && (
         <div className="modal-backdrop gu-backdrop" onClick={() => setOpenId(null)}>
@@ -120,10 +117,6 @@ export default function MaterialCodex() {
             </dl>
             <h4>Công dụng / nguồn gốc</h4>
             <p className="gu-desc">{open.desc}</p>
-            <a className="btn btn-block" href={materialPageUrl(open)} target="_blank" rel="noreferrer">
-              Xem đầy đủ trên Saga of Gu ↗
-            </a>
-            <small className="muted center gu-more">Tên khác, nguồn gốc, chương xuất hiện…</small>
             {list.length > 1 && (
               <div className="gu-nav">
                 <button className="btn" onClick={() => go(-1)}>‹ Trước</button>

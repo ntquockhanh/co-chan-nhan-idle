@@ -16,7 +16,7 @@ export const isElder = (p: Progress) => p.rank >= ELDER_RANK;
 function cavePool(rank: number, [lo, hi]: [number, number]) {
   return Object.keys(GU_GAME).filter((id) => {
     const v = basePrice("gu", id);
-    return GU_GAME[id].rank === rank && v >= lo && v <= hi && !SIGNATURE_GU.includes(id) && !GU_GAME[id].desc.includes("Cổ Tiên Lộ");
+    return GU_GAME[id].rank === rank && v >= lo && v <= hi && !SIGNATURE_GU.includes(id) && !id.startsWith("ctl-");
   }).sort();
 }
 function pick(pool: string[], n: number, key: string) {

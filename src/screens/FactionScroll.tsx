@@ -37,7 +37,6 @@ export default function FactionScroll({ faction, seat, onJoin }: Props) {
             <h3>{faction.name}</h3>
             <span className={`fs-tier fs-tier-${faction.tier}`}>{TIER_LABEL[faction.tier]}</span>
           </div>
-          <a className="fs-ref" href={faction.ref} target="_blank" rel="noreferrer" title="Xem trên sagaofgu" aria-label="Xem trên sagaofgu">↗</a>
         </div>
         <p className="fs-seat">{seat ? `Trụ sở: ${seat}` : "Trụ sở: nguyên tác không ghi rõ, vị trí trên bản đồ là tạm đặt"}</p>
         <p className="fs-desc">{faction.desc}</p>

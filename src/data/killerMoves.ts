@@ -158,7 +158,7 @@ export const KILLER_MOVES: KillerMoveDef[] = [
   // Cổ chưa rõ tên Việt / chuyển: tên, chuyển do game đặt (xem gu.ts). Dữ kiện: docs/ref/sagaofgu/sat-chieu-tra-cuu.tsv
   { id: "toan-toan-tinh-thuong", name: "Toàn Toản Tinh Thương", canon: "nguyen-tac", minRank: 5,
     desc: "Thương sao xoắn khoan, xuyên thủng gần như mọi phòng ngự phàm cấp.",
-    note: "Nguyên tác: sát chiêu phàm cấp thượng hạng rao bán ở chợ của Cổ Tiên (Spiral Drill Star Spear), Cổ thành phần Loa Toàn Cốt Thương Cổ, Tinh Hà Cổ, Tinh Phiêu Cổ, Lưu Tinh Cổ. Game lấy Tinh Hà Cổ (ngũ chuyển theo wiki Cổ Tiên Lộ) làm hạch tâm.",
+    note: "Nguyên tác: sát chiêu phàm cấp thượng hạng rao bán ở chợ của Cổ Tiên (Spiral Drill Star Spear), Cổ thành phần Loa Toàn Cốt Thương Cổ, Tinh Hà Cổ, Tinh Phiêu Cổ, Lưu Tinh Cổ. Game lấy Tinh Hà Cổ (ngũ chuyển) làm hạch tâm.",
     core: "ctl-tinh-ha-co", supports: [{ gu: "spiral-bone-spear-gu", label: "Loa Toàn Cốt Thương Cổ" }, { gu: "star-dart-gu", label: "Tinh Phiêu Cổ" }, { gu: "ctl-luu-tinh-co", label: "Lưu Tinh Cổ" }],
     costMult: 1.5, cooldown: 3, effect: { hits: 1, power: 3.2, defPierce: 0.5, crit: 0.2 }, bookPrice: 6000 },
   { id: "mao-giap", name: "Mao Giáp", canon: "nguyen-tac", minRank: 5,

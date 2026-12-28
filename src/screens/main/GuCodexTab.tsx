@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import CodexArt from "./CodexArt";
 import GuGameFacts from "./GuGameFacts";
-import { GU, GU_KIND_LABEL, RANK_NAMES, guArtUrl, guPageUrl, type GuDef, type GuKind } from "../../data/gu";
+import { GU, GU_KIND_LABEL, RANK_NAMES, guArtUrl, type GuDef, type GuKind } from "../../data/gu";
 import { PATHS, type PathId } from "../../data/paths";
 import { ESSENCE_COLORS, essenceInk } from "../../data/realms";
 
@@ -93,9 +93,6 @@ export default function GuCodexTab() {
         ))}
       </div>
 
-      <p className="gu-credit muted">
-        Dữ liệu và hình ảnh: <a href="https://sagaofgu.com/gu/" target="_blank" rel="noreferrer">Saga of Gu</a>. Tên, chuyển và lưu phái bổ sung: <a href="https://cotienlo.com/wiki/co.html" target="_blank" rel="noreferrer">wiki Cổ Tiên Lộ</a>. Tên Hán Việt của Cổ ít gặp là bản dịch tạm của game.
-      </p>
 
       {open && (
         <div className="modal-backdrop gu-backdrop" onClick={() => setOpenId(null)}>
@@ -116,7 +113,7 @@ export default function GuCodexTab() {
                     <span style={{ color: PATHS[open.path].color, fontWeight: 700 }}>{PATHS[open.path].name}</span>
                     {open.paths2?.map((p) => <span key={p} style={{ color: PATHS[p].color, fontWeight: 700 }}> · {PATHS[p].name}</span>)}{" "}
                     <span className={`chip ${open.pathSrc === "sog" ? "" : "muted"}`}>
-                      {open.pathSrc === "sog" ? "nguồn ghi rõ" : open.pathSrc === "ctl" ? "theo wiki Cổ Tiên Lộ" : "suy theo tên/công dụng"}
+                      {open.pathSrc === "sog" ? "nguồn ghi rõ" : open.pathSrc === "ctl" ? "tham khảo ngoài nguyên tác" : "suy theo tên/công dụng"}
                     </span>
                   </>
                 ) : <span className="muted">Chưa rõ</span>}
@@ -130,14 +127,6 @@ export default function GuCodexTab() {
             <h4>Công dụng</h4>
             <p className="gu-desc">{open.desc || <span className="muted">Chưa có mô tả — Cổ này mới có tên, chuyển và lưu phái.</span>}</p>
             <GuGameFacts id={open.id} />
-            {open.src === "sog" ? (
-              <>
-                <a className="btn btn-block" href={guPageUrl(open)} target="_blank" rel="noreferrer">Xem đầy đủ trên Saga of Gu ↗</a>
-                <small className="muted center gu-more">Chủ sở hữu, thức ăn, cách kích hoạt, chương xuất hiện, công thức luyện…</small>
-              </>
-            ) : (
-              <a className="btn btn-block" href={guPageUrl(open)} target="_blank" rel="noreferrer">Xem danh sách trên wiki Cổ Tiên Lộ ↗</a>
-            )}
             {idx >= 0 && list.length > 1 && (
               <div className="gu-nav">
                 <button className="btn" onClick={() => go(-1)}>‹ Trước</button>

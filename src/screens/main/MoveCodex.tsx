@@ -12,7 +12,7 @@ import { effectText } from "./KillerMovesCard";
 const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
 
 type Filter = "" | "sog-pham" | "sog-chua" | "ctl" | "choi";
-const FILTERS: [Filter, string][] = [["", "Tất cả"], ["sog-pham", "Phàm"], ["sog-chua", "Chưa ghi bậc"], ["ctl", "Cổ Tiên Lộ"], ["choi", "Học được"]];
+const FILTERS: [Filter, string][] = [["", "Tất cả"], ["sog-pham", "Phàm"], ["sog-chua", "Chưa ghi bậc"], ["ctl", "Ngoài nguyên tác"], ["choi", "Học được"]];
 const PATHS_USED = [...new Set(MOVE_CODEX.flatMap((m) => m.paths))].sort((a, b) => PATHS[a].name.localeCompare(PATHS[b].name, "vi"));
 const SRC_COLOR = { sog: "#7a1f12", ctl: "#6e695e" };
 
@@ -84,16 +84,13 @@ export default function MoveCodex() {
             {(m.rank ?? m.ctlRank) && <span className="gu-rank" style={{ background: SRC_COLOR.ctl, color: "#fff" }}>{m.rank ?? m.ctlRank}</span>}
             <b className="gu-name">{m.name}</b>
             <small className="gu-sub">
-              {m.src === "sog" ? (m.tier === "pham" ? "Phàm" : "Chưa ghi bậc") : "Cổ Tiên Lộ"}
+              {m.src === "sog" ? (m.tier === "pham" ? "Phàm" : "Chưa ghi bậc") : "Ngoài nguyên tác"}
               {m.paths[0] ? ` · ${PATHS[m.paths[0]].name}` : ""}{m.playable ? " · học được" : ""}
             </small>
           </button>
         ))}
       </div>
 
-      <p className="gu-credit muted">
-        Dữ kiện: <a href="https://sagaofgu.com/moves/" target="_blank" rel="noreferrer">Saga of Gu</a> (nguyên tác) và <a href="https://cotienlo.com/wiki/sat-chieu.html" target="_blank" rel="noreferrer">wiki Cổ Tiên Lộ</a> (game khác — chỉ lấy tên, bậc, Cổ thành phần). Tên Hán Việt của chiêu ít gặp là bản dịch tạm của game.
-      </p>
 
       {open && (
         <div className="modal-backdrop gu-backdrop" onClick={() => setOpenId(null)}>
@@ -104,11 +101,11 @@ export default function MoveCodex() {
             {open.en && <p className="gu-en">{open.en}</p>}
             <dl className="gu-facts">
               <dt>Nguồn</dt>
-              <dd>{open.src === "sog" ? "Saga of Gu (nguyên tác)" : "Wiki Cổ Tiên Lộ (game khác)"}</dd>
+              <dd>{open.src === "sog" ? "Nguyên tác" : "Ngoài nguyên tác (chỉ lấy tên, bậc, Cổ thành phần)"}</dd>
               <dt>Bậc</dt>
               <dd>
                 {open.src === "sog" ? (open.tier === "pham" ? "Phàm cấp" : <span className="muted">Trang không ghi</span>) : `Bậc ${open.rank ?? "?"}`}
-                {open.ctlRank ? ` · wiki Cổ Tiên Lộ: bậc ${open.ctlRank}` : ""}
+                {open.ctlRank ? ` · tham khảo: bậc ${open.ctlRank}` : ""}
               </dd>
               <dt>Lưu phái</dt>
               <dd>
@@ -119,7 +116,7 @@ export default function MoveCodex() {
               {open.role && <><dt>Vai</dt><dd>{open.role}</dd></>}
               <dt>Cổ thành phần</dt>
               <dd>{open.gu.length ? open.gu.join(", ") : <span className="muted">Chưa rõ</span>}</dd>
-              {open.ctlGu && <><dt>Theo Cổ Tiên Lộ</dt><dd>{open.ctlGu.join(", ")}</dd></>}
+              {open.ctlGu && <><dt>Thành phần tham khảo</dt><dd>{open.ctlGu.join(", ")}</dd></>}
               {open.users && <><dt>Người dùng</dt><dd>{open.users.join(", ")}</dd></>}
               {open.derived && <><dt>Gốc từ</dt><dd>{open.derived.join(", ")}</dd></>}
               {open.chapter && <><dt>Xuất hiện</dt><dd>Chương {open.chapter}</dd></>}
@@ -134,11 +131,6 @@ export default function MoveCodex() {
                   <small className="muted">{effectText(play.effect)} · hồi {play.cooldown} lượt · {play.deduceOnly ? "chỉ học bằng suy diễn" : "có chiêu thư"}</small>
                 </p>
               </>
-            )}
-            {open.en && (
-              <a className="btn btn-block" href={`https://sagaofgu.com/moves/${open.en.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}/`} target="_blank" rel="noreferrer">
-                Xem trên Saga of Gu ↗
-              </a>
             )}
             {list.length > 1 && (
               <div className="gu-nav">
