@@ -299,8 +299,9 @@ const vn = (n: number) => n.toFixed(1).replace(/\.0$/, "").replace(".", ",");
 const AUTO_GAP_MS = 320;
 const AUTO_GAP_FAST_MS = 160;
 
-export default function ManualBattle({ c, p, enemy, onFinish, onCancel, auto = false }: {
+export default function ManualBattle({ c, p, enemy, onFinish, onCancel, auto = false, scene }: {
   c: Character; p: Progress; enemy: EnemyDef; onFinish: (r: BattleResult) => void; onCancel?: () => void; auto?: boolean;
+  /** tranh nền; có tranh là đấu võ với đồng môn, thua không chết */ scene?: string;
 }) {
   const ref = useRef<BattleSession | null>(null);
   if (!ref.current) ref.current = createBattle(c, p, enemy, Math.random, !auto);
@@ -357,7 +358,7 @@ export default function ManualBattle({ c, p, enemy, onFinish, onCancel, auto = f
             <span className="bdark-emblem" aria-hidden="true">⚔</span>
             <div>
               <div className="bdark-name">
-                <b>CHIẾN ĐẤU</b>
+                <b>{scene ? "KHẢO HẠCH" : "CHIẾN ĐẤU"}</b>
                 <span><i>— </i> {v.enemy.king ? "♛ " : ""}{v.enemy.name}</span>
               </div>
               <div className="bdark-sub">
@@ -490,6 +491,7 @@ export default function ManualBattle({ c, p, enemy, onFinish, onCancel, auto = f
           <BattleStage
             c={c}
             enemy={enemy}
+            scene={scene}
             events={v.events}
             outcome={r?.outcome}
             playerShield={v.player.shield}
@@ -514,18 +516,18 @@ export default function ManualBattle({ c, p, enemy, onFinish, onCancel, auto = f
               <div className="bdark-end">
                 <div className={`bdark-end-title o-${r.outcome}`}>
                   {{
-                    win: `Trảm sát ${v.enemy.name}!`,
-                    retreat: "Đã thoát thân an toàn",
+                    win: scene ? `Thắng ${v.enemy.name}!` : `Trảm sát ${v.enemy.name}!`,
+                    retreat: scene ? "Ngươi xin thua" : "Đã thoát thân an toàn",
                     draw: "Bất phân thắng bại",
-                    death: "Thân tử đạo tiêu…",
+                    death: scene ? `Thua ${v.enemy.name}` : "Thân tử đạo tiêu…",
                   }[r.outcome]}
                 </div>
                 <p className="bdark-end-sub">
                   {r.outcome === "win"
-                    ? "Trận chiến hạ màn. Đang tự động thu chiến lợi phẩm…"
+                    ? scene ? "Giám khảo hô dừng, cả sân vỗ tay." : "Trận chiến hạ màn. Đang tự động thu chiến lợi phẩm…"
                     : r.outcome === "death"
-                      ? "Khí huyết cạn kiệt, hồn phách bị kéo về sơn trại…"
-                      : "Tạm rút lui bảo toàn thực lực."}
+                      ? scene ? "Giám khảo hô dừng, Cổ sư trị thương chạy ra đỡ ngươi dậy." : "Khí huyết cạn kiệt, hồn phách bị kéo về sơn trại…"
+                      : scene ? "Giám khảo gật đầu, trận đấu dừng lại." : "Tạm rút lui bảo toàn thực lực."}
                 </p>
                 {r.outcome !== "win" && (
                   <button type="button" className="bskill-mini-btn is-primary is-lg" onClick={() => finishOnce(r)}>

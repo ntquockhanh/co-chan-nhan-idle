@@ -17,6 +17,7 @@ import { INJURED_BELOW, bodyOf, essenceCostMult, maxHpOf, powerOf } from "../gam
 import { CRIT_BASE, DODGE_BASE, defReduction, resolveHit } from "./formulas";
 import { MIX_COUNTER_COST, MIX_COUNTER_FAIL, PATH_TRAITS, XP_GU_USE, XP_MOVE_CORE, XP_MOVE_FAIL, XP_MOVE_SUPPORT, STATUS_LABEL, counterMult, pathTrait, type OnHit, type StatusId } from "../data/pathTraits";
 import { beastTrait } from "../data/beastTraits";
+import type { Rival } from "../data/arena";
 import type { PathId } from "../data/paths";
 import { mainPath, realmMult } from "../game/paths";
 import { PET_ATK_MULT, bypassCount, TAM_LUC_EXTRA_COST, beastStats, extraActions, maxTamLuc, petActCost } from "../game/noDao";
@@ -50,7 +51,7 @@ export interface EnemyDef extends Fighter {
   /** Thú độc nhất (chân truyền, không gặp ngoài hoang dã / thủ vệ / nhiệm vụ) */
   unique?: boolean;
   /** Đối thủ là người (khảo hạch sân đấu): vẽ hình người thay vì thú */
-  human?: { gender: "nam" | "nu"; accent: string };
+  human?: { gender: "nam" | "nu"; accent: string; /** học viên có hình riêng */ look?: Rival };
 }
 
 export const ENEMIES: EnemyDef[] = [

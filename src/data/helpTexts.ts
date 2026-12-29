@@ -139,7 +139,8 @@ export const HELP = {
     "Mỗi lượt có {beats} nhịp. Thú báo trước việc nó làm, ngươi xếp việc vào dòng nhịp, bấm Ra tay thì hai bên cùng làm một lúc. Cùng một nhịp thì bên nhanh hơn ra tay trước.",
     "Sân rộng 18×9 ô, hai bên đi khắp sân được, nhưng không đứng chung ô. Chạm một ô để đi tới đó, chạm vào thú để lại gần; chạm nhầm thì chạm ô khác, đường đi đổi theo. Đi một ô tốn 1 nhịp; nhanh hơn thú từ {gap} tốc độ thì một nhịp đi được 2 ô.",
     "Giá nhịp: Cổ công kích và quyền cước {gu}, Cổ khống chế và vật phẩm {ctrl}, sát chiêu {cast} đến {castMax}. Mỗi Cổ dùng một lần mỗi lượt. Sát chiêu vận chưa xong thì nối sang lượt sau.",
-    "Vùng đỏ là chỗ thú sắp đánh, số trong dòng của thú là nhịp ra đòn. Thú thu mình nhắm vào chỗ ngươi đang đứng, rồi lao tới vồ dù đang ở xa và lui về chỗ cũ: rời vùng đỏ sau lúc nó thu mình thì né được, chạy sớm quá thì nó nhắm vào chỗ mới. Thú nhanh hơn ngươi từ {gap} tốc độ thì vồ rộng thêm một ô: đi bộ không kịp, phải Lướt hoặc bật Hộ thể.",
+    "Vùng đỏ là chỗ thú sắp đánh, số trong dòng của thú là nhịp ra đòn. Thú thu mình nhắm vào chỗ ngươi đang đứng, rồi vồ tới và đứng lại ngay đó: rời vùng đỏ sau lúc nó thu mình thì né được, chạy sớm quá thì nó nhắm vào chỗ mới. Thú nhanh hơn ngươi từ {gap} tốc độ thì vồ rộng thêm một ô: đi bộ không kịp, phải Lướt hoặc bật Hộ thể.",
+    "Thú phải tới gần mới đánh được: thú nhất chuyển vồ xa {pounce} ô, cao thêm một chuyển thì xa thêm một ô. Đòn nặng, hoặc thú nhanh hơn ngươi từ {gap} tốc độ, cũng xa thêm một ô. Thú phun độc, ném đá, thét sóng âm thì đánh xa {spit} ô. Góc trên bên phải ghi tầm của nó trong lượt này: ngươi còn ở ngoài tầm đó thì nó chỉ chạy lại gần.",
     "Thanh trên đầu ngươi là khí huyết và chân nguyên, thanh trên đầu thú là khí huyết của nó. Mọi nút nằm ngay dưới sân. Góc trên bên phải báo thú sắp làm gì. Cầm máy dọc hay ngang đều chơi được: cầm dọc thì ngươi ở dưới, thú ở trên; cầm ngang thì ngươi bên trái, thú bên phải.",
     "Chạm số nhịp ở dòng của thú để xem lúc đó ai đứng đâu. Chạm việc đã xếp để bỏ; chiêu đánh thì chạm thêm một ô để nhắm lại.",
     "Số ~ trên thẻ là sát thương ước tính lên con thú này, đã trừ phòng thủ của nó; lúc nó thủ thế thì số tụt, lúc nó lộ sơ hở thì số tăng. Thẻ sát chiêu ghi thêm % hỏng: hỏng thì không ra đòn mà còn phản phệ, dùng nhiều cho thuần thục thì giảm.",
@@ -205,8 +206,9 @@ export const HELP = {
     "Lên tam chuyển thì được phong trưởng lão: nhận quà phong một lần, sau đó mỗi tuần nhận bổng lộc.",
   ], canon: "Cổ sư tam chuyển trong tộc được phong trưởng lão, hưởng bổng lộc của tộc." },
   "gio-vo": { title: "Giờ võ", body: [
-    "Đấu quyền cước trong vòng tròn, không dùng Cổ. Mỗi hiệp chọn một thế: Đánh thắng Xô, Xô thắng Đỡ, Đỡ thắng Đánh.",
-    "Thua thế thì bị đẩy lùi (Đỡ thua bị đẩy 2 bước). Cùng ra Đánh hoặc Xô thì cả hai cùng lùi. Ra khỏi vòng là thua; hết 10 hiệp ai xa mép hơn thì thắng.",
+    "Đấu quyền cước trong vòng phấn, không dùng Cổ. Chọn đối thủ rồi vào vòng, mỗi hiệp ra một thế: Đánh thắng Xô, Xô thắng Đỡ, Đỡ thắng Đánh.",
+    "Thua thế thì bị đẩy lùi một bước (Đỡ thua bị đẩy 2 bước). Cùng ra Đánh hoặc Xô thì cả hai cùng lùi. Ra khỏi vòng phấn là thua; hết {rounds} hiệp ai xa mép hơn thì thắng.",
+    "Mỗi bên bắt đầu cách mép {start} bước, xem ở mấy vạch dưới tên. Còn một bước thì nửa vòng bên đó đỏ lên.",
     "Mỗi đối thủ có thói quen riêng, đôi khi đoán thế bạn. Thắng được cống hiến, thắng liên tiếp đủ chuỗi thưởng thêm.",
   ], canon: "Học viên Cổ Nguyệt luyện quyền cước, đấu võ trên sân trước khi có Cổ chiến đấu." },
   "khao-hach": { title: "Khảo hạch tuần", body: [

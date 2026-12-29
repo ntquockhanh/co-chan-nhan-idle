@@ -3,7 +3,7 @@ import { newProgress } from "../../src/game/progression";
 import { newGu } from "../../src/game/guSystem";
 import { ENEMIES, simulateBattle, type EnemyDef } from "../../src/combat/battle";
 import { autoPlan, createBoard, FOE_RATE, type BoardSession } from "../../src/combat/board";
-import { toward, type Act } from "../../src/combat/boardField";
+import { hexDist, toward, type Act, type BeatEvent, type Field } from "../../src/combat/boardField";
 import { beastStats } from "../../src/game/noDao";
 import { essenceCapacity } from "../../src/data/realms";
 import { maxHpOf } from "../../src/game/vitality";
@@ -25,19 +25,29 @@ function plain(b: BoardSession): Act[] {
   let n = way.length; while (n && b.planWhy([{ k: "di", path: way.slice(0, n) }])) n--;
   return n ? [{ k: "di", path: way.slice(0, n) }] : [];
 }
+/** Số đòn của thú trong một lượt, và bao nhiêu đòn ra tay khi còn cách người chơi hơn 2 ô (người chỉ đánh được ô kề chưa đánh trả được) */
+const strikesOf = (f: Field, events: BeatEvent[]) => {
+  let me = f.hero.cell, foe = f.foe.cell, gap = 0, all = 0, far = 0;
+  for (const e of events) {
+    if (e.type === "step") { if (e.who === "hero") me = e.to; else if (e.who === "foe") foe = e.to; }
+    else if (e.type === "aim") gap = hexDist(me, foe);
+    else if (e.type === "strike") { all++; far += +(gap > 2); }
+  }
+  return [all, far];
+};
 const pct = (n: number) => `${Math.round((100 * n) / N)}%`.padStart(4);
 const foes: [string, EnemyDef][] = ENEMIES.filter((e) => e.rank === rank && !e.unique).map((e) => [e.name, e]);
 if (rank < 3) { const e = ENEMIES.find((x) => x.id === (rank === 1 ? "heo-rung" : "gau-nui"))!; foes.push([`${e.name} vương`, beastStats(e, true)]); }
 let gap = 0, plainGap = 0, rows = 0, longest = 0; const t0 = Date.now();
 for (const [kit, gus] of KITS[rank]) for (const [name, e] of foes) {
-  const p = mk(rank, gus); let aw = 0, bw = 0, sw = 0, turns = 0, dead = 0, adead = 0, ahp = 0, bhp = 0;
+  const p = mk(rank, gus); let aw = 0, bw = 0, sw = 0, turns = 0, dead = 0, adead = 0, ahp = 0, bhp = 0, hits = 0, far = 0;
   for (let i = 0; i < N; i++) {
     const a = simulateBattle(c, p, e, rng(i * 97 + 11)); aw += +(a.outcome === "win"); adead += +(a.outcome === "death"); ahp += Math.max(0, a.hpAfter);
     const b = createBoard(c, p, e, kind, rng(i * 97 + 11), rate); while (!b.done()) b.resolve(autoPlan(b)); const r = b.result();
     bw += +(r.outcome === "win"); dead += +(r.outcome === "death"); turns += b.turn(); longest = Math.max(longest, b.turn()); bhp += Math.max(0, r.hpAfter);
-    const s = createBoard(c, p, e, kind, rng(i * 97 + 11), rate); while (!s.done()) s.resolve(plain(s)); sw += +(s.result().outcome === "win");
+    const s = createBoard(c, p, e, kind, rng(i * 97 + 11), rate); while (!s.done()) { const [n, x] = strikesOf(s.field(), s.resolve(plain(s))); hits += n; far += x; } sw += +(s.result().outcome === "win");
   }
   gap += Math.abs(aw - bw) / N; plainGap += (sw - aw) / N; rows++;
-  console.log(`${kit.padEnd(8)} ${name.padEnd(22)} cũ thắng ${pct(aw)} chết ${pct(adead)} máu ${String(Math.round(ahp / N)).padStart(3)} | bàn cờ thắng ${pct(bw)} chết ${pct(dead)} máu ${String(Math.round(bhp / N)).padStart(3)} ${(turns / N).toFixed(1).padStart(4)} lượt | chơi thường ${pct(sw)}`);
+  console.log(`${kit.padEnd(8)} ${name.padEnd(22)} cũ thắng ${pct(aw)} chết ${pct(adead)} máu ${String(Math.round(ahp / N)).padStart(3)} | bàn cờ thắng ${pct(bw)} chết ${pct(dead)} máu ${String(Math.round(bhp / N)).padStart(3)} ${(turns / N).toFixed(1).padStart(4)} lượt | chơi thường ${pct(sw)}, đòn từ xa ${Math.round((100 * far) / Math.max(1, hits))}%`);
 }
 console.log(`lệch trung bình ${Math.round((100 * gap) / rows)} điểm, chơi thường ${Math.round((100 * plainGap) / rows)} điểm, dài nhất ${longest} lượt, ${((Date.now() - t0) / 1000).toFixed(0)}s`);

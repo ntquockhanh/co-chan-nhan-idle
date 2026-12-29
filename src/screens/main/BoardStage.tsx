@@ -4,23 +4,28 @@
  */
 import { useEffect, useRef, type KeyboardEvent } from "react";
 import { CELLS, COLS, SIZE } from "../../combat/boardField";
-import { playCharge, playStrike, warmBattleSfx } from "../../combat/skillSfx";
+import { playBattleSfx, playCharge, playStrike, warmBattleSfx } from "../../combat/skillSfx";
 import { enterArena } from "../../combat/fightMusic";
 import type { Actor as FoeActor, Shot } from "../../combat/dodge";
 import { createFx, glow, glowOf } from "../../art/dodgeFx";
 import { groundOf, paintGround, stripOf, type GroundId } from "../../art/dodgeGround";
 import { FRAME_H, type Stance } from "../../art/dodgePose";
 import { image, ready, warmFight } from "../../art/fightImages";
-import { drawCircle, drawSpell } from "../../art/inkVfx";
+import { drawCircle } from "../../art/inkVfx";
 import { warmFilm } from "../../art/vanNgaFilm";
-import { castMotif, motifOf, pellet, warmMotif, type Motif } from "../../art/skillMotif";
+import { castGuard } from "../../art/skillGuard";
+import { warmPieces } from "../../art/pieceSheet";
+import { cueOf, castMotif, gatherMotif, motifOf, stageOf, pellet, warmMotif, type Guise, type Motif, type MotifCast, type MotifStage } from "../../art/skillMotif";
+import { track } from "../../art/skillKit";
+import { rehearse, type Kit } from "../../art/skillWarm";
+import { warmSmoke } from "../../art/smoke";
 import { BEAST_ART } from "../../data/beastArt";
 import { beastTrait } from "../../data/beastTraits";
 import { FIGHT_BACK, fightArt, fightTip, filmArt, type FightPose, type FilmPose } from "../../data/fightArt";
 import type { Shape } from "../../data/guShape";
 import type { Terrain } from "../../data/hexTerrain";
 import type { PathId } from "../../data/paths";
-import type { Beast, SkillForm } from "../../data/skillForms";
+import { auraForm, type AuraForm, type Beast, type SkillForm } from "../../data/skillForms";
 import { fxAuto, fxChoice, fxResolve } from "../../game/fxLevel";
 
 /** Thế của người chơi trong trận. vannga: dang tay lơ lửng, dùng suốt chiêu Vạn Ngã */
@@ -31,10 +36,11 @@ export interface BoardPop { key: string; at: number; text: string; tone: string;
 /** Thanh máu treo trên đầu một người trên sân; `key` trùng với BoardUnit. essence: chân nguyên hiện có và tối đa */
 export interface BoardBar { key: string; name: string; hp: number; max: number; shield?: number; essence?: [number, number] }
 export interface BoardStageProps {
-  w: number; h: number; tall?: boolean; stepMs: number; terrain: Terrain[]; ground: GroundId; foeId: string; marks: string[]; // marks: dấu của từng ô, cách nhau dấu cách: red (thú sắp đánh), blast (chiêu trùm), flash (vừa nổ), go (còn nhịp đi tới), can (nên tới), fit (trong tầm chiêu đang chọn), cur (đang rê chuột tới hoặc chọn bằng phím)
+  w: number; h: number; tall?: boolean; stepMs: number; rate?: number; terrain: Terrain[]; ground: GroundId; foeId: string; marks: string[]; // rate: tốc độ diễn (1 hay 2) · marks: dấu của từng ô, cách nhau dấu cách: red (thú sắp đánh), blast (chiêu trùm), flash (vừa nổ), go (còn nhịp đi tới), can (nên tới), fit (trong tầm chiêu đang chọn), cur (đang rê chuột tới hoặc chọn bằng phím)
   units: BoardUnit[]; route: number[]; aims: { cell: number; on: boolean }[]; shots: BoardShot[]; pops: BoardPop[]; bars?: BoardBar[];
   label: string; onCell: (n: number) => void; onHover?: (n: number | null) => void; // onHover: có khi đang chọn ô, để hiện trước vùng trúng
   onKeyDown: (e: KeyboardEvent) => void;
+  kit?: Kit[]; // chiêu người chơi mang theo: nhuộm màu sẵn lúc đầu trận (chỉ đọc một lần)
 }
 export { groundOf };
 
@@ -42,6 +48,8 @@ export { groundOf };
 const U = 58, R = U / Math.sqrt(3); // U: khoảng cách hai ô kề
 const SIDE = 14, HEAD = 74, FOOT = 14; // HEAD: chừa phía trên cho người đứng hàng đầu và cảnh xa
 const HERO_H = 96, PX = HERO_H / FRAME_H;
+/** Kẻ bị đánh văng: bật lùi trong `out` mili giây, về lại chỗ lúc `back` · máy quay giật nhiều nhất `kick` điểm ảnh */
+const SHOVE = { out: 85, back: 640, kick: 13 };
 const FLY_MS = 240, HURT_MS = 320, BREATH_MS = 70, STRIKE_MS = 300;
 export const POP_LIFT = 32;    // chữ nổi cách đỉnh đầu chừng này điểm ảnh, vừa trên thanh máu; lift âm (bầy) thì nằm ngang thân
 const LUNGE = 13;             // nhoài người tới lúc ra đòn
@@ -52,10 +60,11 @@ const LAND: Record<Terrain, Rgba> = { dat: [238, 226, 196, .2], duong: [238, 226
 const CLEAR: Rgba = [238, 226, 196, 0]; // ô không có dấu: để lộ nền đã vẽ sẵn
 const MARK: [string, Rgba, number][] = [["go", [132, 214, 178, .52], 0.7], ["fit", [246, 188, 50, .6], 0.75], ["red", [205, 58, 40, .72], 0.9], ["blast", [72, 150, 196, .74], 0.9], ["can", [96, 224, 184, .8], 0.9]]; // dấu sau đè dấu trước: ô né được nằm trong vùng đỏ vẫn phải thấy xanh
 const POSE: Record<HeroPose, FightPose> = { thu: "thu", chay: "chay", luot: "chay", dam: "dam", chuong: "chieu", da: "da", tu: "tu", chieu: "chieu", xuyen: "thuong", quat: "chem", no: "troi", giang: "dat", van: "an", ne: "chay", do: "do", trung: "trung", guc: "trung", thang: "thang", vannga: "tu" };
+const SNAP_MS = 60; // cảnh chiêu tự đổi thế thì đổi nhanh hơn, cho kịp cú đấm
 const TURN_MS = 150; // đổi thế: tranh mới hiện dần đè lên tranh cũ (TỰ ĐẶT)
 const STRIKES = new Set<HeroPose>(["dam", "chuong", "da", "chieu", "xuyen", "quat"]);
 /** Thú ảnh dùng tranh của loài gần nhất; voi, rùa chưa có tranh nên dùng hiệu ứng lưu phái */
-const SPIRIT: Partial<Record<Beast, string>> = { gau: "gau-nui", heo: "heo-rung", trau: "da-nguu", sau: "ca-sau", bao: "anh-bao", soi: "da-lang", coc: "coc-dam", khi: "thach-hau", doi: "doi-hang", ngua: "tho-ma", ran: "ran-rung" };
+export const SPIRIT: Partial<Record<Beast, string>> = { gau: "gau-nui", heo: "heo-rung", trau: "da-nguu", sau: "ca-sau", bao: "anh-bao", soi: "da-lang", coc: "coc-dam", khi: "thach-hau", doi: "doi-hang", ngua: "tho-ma", ran: "ran-rung" };
 /** Vạn Ngã (nguyên tác ch. 649: đại quân bóng của chính mình). Số bóng, đội hình, nhịp TỰ CHẾ: mỗi tốp `team` bóng, tốp sau cách `gap`, lao tới `run`, lướt qua rồi tan `out` (mili giây) */
 const SELVES = { full: 24, lite: 12, team: 5, gap: 200, run: 500, out: 380 };
 /** Vạn Ngã trên sân, hình như trong phim (filmArt). Cỡ theo cạnh dài của hình, đơn vị sân; hover: lơ lửng cách đất; TỰ ĐẶT */
@@ -139,7 +148,7 @@ class Stage {
     this.g = canvas.getContext("2d")!;
     const level = fxResolve(fxChoice.get(), fxAuto.get()); this.fx = createFx(CALM, level); this.lite = level !== "day-du"; this.plain = CALM || level === "tat";
     this.tint = terrain.map(() => [...CLEAR]); this.want = terrain.map(() => [...CLEAR]);
-    warmFight(stripOf(ground), foeId); warmBattleSfx();
+    warmFight(stripOf(ground), foeId); warmBattleSfx(); warmPieces(); warmSmoke(); // mảnh thú, tay, binh khí và vân khói: có sẵn trước chiêu đầu tiên
   }
   spot = (n: number): P => ({ x: HOME[n].x + this.ox, y: HOME[n].y + this.oy });
   resize(w: number, h: number, tall: boolean) {
@@ -171,12 +180,13 @@ class Stage {
     const now = performance.now(); this.q = q;
     q.marks.forEach((cls, n) => { const has = cls.split(" "), w: Rgba = [...CLEAR]; for (const [k, c, much] of MARK) if (has.includes(k)) for (let i = 0; i < 4; i++) w[i] += (c[i] - w[i]) * much; if (has.includes("flash") && this.want[n].join() !== w.join()) this.tint[n] = [240, 250, 255, .95]; this.want[n] = w; });
     const live = new Set(q.units.map((u) => u.key)); for (const k of this.actors.keys()) if (!live.has(k)) this.actors.delete(k);
-    for (const u of q.units) this.place(u, now, q.stepMs);
+    const blow = q.shots.find((s) => !s.gather && !s.spit && !s.self), show = blow && stageOf(blow.form, blow.path ?? null), land = !blow || !show ? FLY_MS * 0.8 : this.seen.has(blow.key) ? 0 : show.land / (q.rate ?? 1); // con thú giật mình đúng lúc chiêu chạm tới
+    for (const u of q.units) this.place(u, now, q.stepMs, land);
     for (const s of q.shots) if (!this.seen.has(s.key)) { this.seen.add(s.key); this.cast(s, now); }
     if (!q.shots.length) this.seen.clear();
     this.stir(max(q.stepMs, 450));
   }
-  private place(u: BoardUnit, now: number, ms: number) {
+  private place(u: BoardUnit, now: number, ms: number, land: number) {
     const to = this.spot(u.cell); let a = this.actors.get(u.key);
     if (!a) { a = { from: to, to, at: { ...to }, t0: now, ms: 1, u, fall: u.dead ? 1 : 0, hitAt: -1e9, face: 1, back: false, beatAt: -1e9, ang: 0, up: 0, turnAt: -1e9 }; this.actors.set(u.key, a); }
     const old = a.u;
@@ -189,8 +199,8 @@ class Stage {
         if (u.hero.pose === "trung" || u.hero.pose === "do") { const c = { x: to.x, y: to.y - 44, ang: a.ang + PI }, zap = u.hero.pose === "trung" && !this.plain && beastTrait(this.q.foeId).path === "loi"; if (zap) this.motif("setgiang", undefined, "#a9b8ff", aim, to, to, [], false, now); this.fx.onCue({ type: u.hero.pose === "do" ? "blocked" : "hurt", ...c }, this.stance(a, aim), this.fake(zap ? "" : this.q.foeId, aim)); }
       }
     }
-    if (u.hurt && u.hurt !== old.hurt) a.hitAt = now + FLY_MS * 0.8;
-    if (u.dead && !old.dead) { const p = { ...to }; this.due.push({ at: now + (u.hurt && u.hurt !== old.hurt ? FLY_MS + 120 : 0), run: () => this.fx.fall(p.x, p.y - 20) }); }
+    if (u.hurt && u.hurt !== old.hurt) a.hitAt = now + land;
+    if (u.dead && !old.dead) { const p = { ...to }; this.due.push({ at: now + (u.hurt && u.hurt !== old.hurt ? land + 170 : 0), run: () => this.fx.fall(p.x, p.y - 20) }); }
     a.u = u;
   }
   private fake = (id: string, p: P) => ({ id, x: p.x, y: p.y, phase: "di", attack: "vo" }) as unknown as FoeActor; // bộ hiệu ứng chỉ đọc tên loài và chỗ đứng
@@ -199,7 +209,10 @@ class Stage {
     const x = a?.to.x ?? to.x, y = (a?.to.y ?? to.y) + 5, pose = a?.u.hero ? this.poseOf(a) : "thu", [tx, ty] = fightTip(pose), face = a?.face ?? 1, tip = a?.u.hero?.pose === "vannga" ? { x, y: y - riseOf(a.up) - FILM_SIZE["ban-the"] / 2 } : { x: x + face * tx * PX, y: y - ty * PX }; // Vạn Ngã: khí tụ về giữa thân, theo người bay lên
     return { to: { x: to.x, y: to.y - 26 }, pose, face, lean: 0, x, y, ang: atan2(to.y - 26 - tip.y, to.x - tip.x), tip, k: 0 };
   }
-  private poseOf(a: Actor): FightPose { const h = a.u.hero!.pose, p = performance.now() < this.finger && !a.u.ghost && (h === "chieu" || h === "chuong" || h === "tu") ? "thuong" : POSE[h]; return (a.back && FIGHT_BACK[p]) || p; }
+  private forced: { t0: number; ms: number; pose: FightPose }[] = [];
+  /** Thế mà cảnh chiêu đang bắt người ra chiêu đứng (cái hẹn sau đè cái hẹn trước) */
+  private posed(now = performance.now()): FightPose | null { this.forced = this.forced.filter((f) => now < f.t0 + f.ms); let p: FightPose | null = null; for (const f of this.forced) if (now >= f.t0) p = f.pose; return p; }
+  private poseOf(a: Actor): FightPose { const own = a.u.ghost ? null : this.posed(); if (own) return (a.back && FIGHT_BACK[own]) || own; const h = a.u.hero!.pose, p = performance.now() < this.finger && !a.u.ghost && (h === "chieu" || h === "chuong" || h === "tu") ? "thuong" : POSE[h]; return (a.back && FIGHT_BACK[p]) || p; }
   private add(wait: number, ms: number, draw: Fx["draw"], low = false, y?: number) { this.list.push({ t0: performance.now() + wait, ms, draw, low, y }); this.busyUntil = max(this.busyUntil, performance.now() + wait + ms); }
 
   // ── Ra chiêu ──
@@ -210,7 +223,7 @@ class Stage {
       this.add(0, FLY_MS, (g, k) => { for (let i = 0; i < 4; i++) { const u = max(0, k - i * 0.07); glow(g, a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u - sin(PI * u) * 22, 26 - i * 5, "255, 110, 60", 0.9 - i * 0.2); } });
       this.due.push({ at: now + FLY_MS, run: () => this.fx.onCue({ type: "blast", x: to.x, y: to.y, r: 34 }, this.stance(me, to), this.fake("", to)) }); this.stir(FLY_MS + 700); return;
     }
-    const name = () => { if (big && s.name && now - this.sealed > 1500) { this.sealed = now; this.fx.onCue({ type: "cast", name: s.name, path, fail: false, guard: !!s.self, heal: !!s.heal, attack: !s.self }, this.stance(me, to), this.fake("", to)); this.stir(1300); } };
+    const name = () => { if (big && s.name && now - this.sealed > 1500) { this.sealed = now; this.fx.onCue({ type: "cast", name: s.name, path, fail: false, guard: false, heal: false, attack: !s.self }, this.stance(me, to), this.fake("", to)); this.stir(1300); } };
     const spirits = [s.form?.beast ?? []].flat().flatMap((b) => (SPIRIT[b] ? [BEAST_ART[SPIRIT[b]!]] : [])), army = s.form?.f === "thu" && s.form.v?.includes("nguoi");
     const pan = (to.x / this.F.w) * 2 - 1;
     if (s.formed) { // phim vừa dứt: loá sáng tan ra, cả đại quân đã đứng trên sân
@@ -218,21 +231,22 @@ class Stage {
       this.add(0, ms + 60, (g, k) => { for (const m of men) this.drawSelf(g, m, k * (ms + 60) - ms, 1); }); return;
     }
     if (s.gather) {
-      playCharge({ name: s.name ?? "", form: s.form, motif: s.self ? null : motifOf(s.form, path), path, big, near: false, self: s.self, heal: s.heal }, (from.x / this.F.w) * 2 - 1);
+      playCharge({ name: s.name ?? "", form: s.form, motif: s.self ? null : motifOf(s.form, path), cue: s.self ? null : cueOf(s.form, path), path, big, near: false, self: s.self, heal: s.heal }, (from.x / this.F.w) * 2 - 1);
       name(); const ms = s.gather, mo = s.self ? null : motifOf(s.form, path); if (mo) warmMotif(mo, s.form?.c ?? "#a9b8ff"); if (mo === "khidan") return this.nip(me, from, to, ms);
       this.light({ x: from.x, y: from.y - 20 }, rgb, big ? 0.75 : 0.45, 0, ms + 260);
-      if (s.self) { // vận lên mình: trận đồ dưới chân, sen linh quang bọc người
+      if (mo) this.motif(mo, s.form, s.form?.c ?? "#a9b8ff", this.stance(me, to).tip, from, to, [], big, now, false, s.name, ms, path);
+      if (s.self) { // vận lên mình: trận đồ dưới chân, rồi thứ khoác lên người (art/skillGuard)
         this.add(0, ms, (g, k) => { g.save(); g.translate(from.x, from.y); g.scale(1, 0.46); drawCircle(g, 62 * out3(k * 3), rgb, min(1, (1 - k) * 3), k * 3); g.restore(); }, true);
-        this.add(0, ms, (g, k) => drawSpell(g, { kind: "sen", x: from.x, y: from.y, r: big ? 74 : 58, angle: 0, rgb: s.heal ? null : rgb, t: k, dur: 1 }, (x, y, r, c, a) => glow(g, x, y, r, c, a))); return;
+const look = auraForm(s.name ?? "", path); this.motif("tay", undefined, s.heal ? "#7fe07a" : look.c, this.stance(me, to).tip, from, { x: from.x + (me?.face ?? 1) * U, y: from.y }, [], big, now, false, s.name, 0, path, { form: look, heal: !!s.heal }); return;
       }
       // tụ lực: linh quang chảy vào lòng bàn tay; Vạn Ngã thì quầng nhạt để còn thấy rõ người đang bay lên
       const tip = () => this.stance(me, to).tip, n = big ? 34 : 16;
       this.add(0, ms, (g, k) => { const p = tip(), on = min(1, (k * ms) / 140, ((1 - k) * ms) / 80); g.save(); g.globalCompositeOperation = "lighter"; for (let i = 0; i < n; i++) { const u = (seeded(i) + k * (1 + ms / 600)) % 1, an = seeded(i + 50) * 6.28 + u * 2.6, d = (big ? 92 : 58) * (0.5 + seeded(i + 90) * 0.5) * (1 - u); glow(g, p.x + cos(an) * d, p.y + sin(an) * d * 0.8, 6 + 5 * seeded(i + 20), rgb, sin(PI * u) * on); } glow(g, p.x, p.y, (big ? 46 : 28) * (0.3 + 0.7 * k), rgb, (army ? 0.25 : 0.8) * on); g.restore(); });
       if (army) void warmFilm();
-      else if (s.form?.f === "thu") spirits.slice(0, 8).forEach((b, i, all) => this.spirit(b, from, to, i, all.length, rgb, s.form!.s ?? 2, 0, ms, null)); // thú ảnh hiện dần sau lưng
+      else if (s.form?.f === "thu" && !mo) spirits.slice(0, 8).forEach((b, i, all) => this.spirit(b, from, to, i, all.length, rgb, s.form!.s ?? 2, 0, ms, null)); // thú ảnh hiện dần sau lưng
       return;
     }
-    playStrike({ name: s.name ?? "", form: s.form, motif: motifOf(s.form, path), path, big, near: hypot(to.x - from.x, to.y - from.y) < U * 1.3 }, pan);
+    playStrike({ name: s.name ?? "", form: s.form, motif: motifOf(s.form, path), cue: cueOf(s.form, path), rate: this.q.rate, path, big, near: hypot(to.x - from.x, to.y - from.y) < U * 1.3 }, pan);
     name();
     this.dusk((big ? 0.5 : 0.3) * NIGHT[big ? "move" : "gu"], 900); this.zoom = { ...to, much: ZOOM[big ? "move" : "gu"], t0: now + 120 };
     const land = s.shape && s.shape !== "don" && s.shape !== "xuyen" && s.shape !== "quat", near = hypot(to.x - from.x, to.y - from.y) < U * 1.3, st = this.stance(me, to), foes = [...this.actors.values()].filter((a) => a.u.foe && !a.u.dead && !a.u.ghost).map((a) => this.fake("", a.at));
@@ -242,14 +256,14 @@ class Stage {
       this.add(0, life, (g, k) => { for (const m of men) this.drawSelf(g, m, k * life, 1); });
       for (let w = 0; w < W; w++) hit(to, 80 + w * SELVES.gap + SELVES.run, w === W - 1); return;
     }
-    if (s.form?.f === "thu" && spirits.length) { // thú ảnh lao tới rồi mới nổ
+    if (s.form?.f === "thu" && spirits.length && !motifOf(s.form, path)) { // thú ảnh lao tới rồi mới nổ
       const N = min(8, spirits.length); spirits.slice(0, N).forEach((b, i) => this.spirit(b, from, to, i, N, rgb, s.form!.s ?? 2, i * 70, 520, to)); for (const i of N > 1 ? [0, N - 1] : [0]) hit(to, 330 + i * 70, big && i === N - 1); return;
     }
     const m = motifOf(s.form, path);
     if (m) { // chiêu có hình vẽ riêng
       if (m === "khidan") { this.finger = now + 850; st.tip = this.stance(me, to).tip; }
       const cells = s.shape && s.shape !== "don" ? (s.area ?? []).filter((n) => n !== s.to).sort((a, b) => seeded(a) - seeded(b)).map(this.spot) : [];
-      this.motif(m, s.form, s.form?.c ?? "#a9b8ff", st.tip, from, to, cells, big, now, s.shape === "xuyen", s.name);
+      this.motif(m, s.form, s.form?.c ?? "#a9b8ff", st.tip, from, to, cells, big, now, s.shape === "xuyen", s.name, 0, path);
       return;
     }
     this.fx.onCue({ type: "shoot", path, big, ally: false }, st, this.fake("", to));
@@ -264,15 +278,17 @@ class Stage {
       for (let i = 0; i < (this.lite ? 7 : 14); i++) { const u = (seeded(i) + k * (1.2 + ms / 500)) % 1, r = 74 * (1 - u) ** 1.4 + 6, a = seeded(i + 40) * 6.28 + u * 4.2; for (const [w, c, o] of [[3, "46, 70, 80", 0.28], [1.5, "255, 255, 255", 0.9]] as const) { g.strokeStyle = `rgba(${c}, ${o * sin(PI * u)})`; g.lineWidth = w * (0.4 + u * 0.6); g.beginPath(); for (let j = 0; j < 7; j++) { const b = a - j * 0.09, q = r + j * 2.6; g.lineTo(p.x + cos(b) * q, p.y + sin(b) * q * 0.86); } g.stroke(); } } // sợi khí xoáy vào
       const r = 13 - 6.5 * out3(k * 1.2), shiver = k > 0.6 ? sin(k * 190) * 0.7 : 0; pellet(g, p.x + 3 * (this.actors.get("me")?.face ?? 1), p.y + shiver, r * min(1, k * 5), 0.95); });
   }
-  /** Diễn một hình vẽ của chiêu (art/skillMotif), kèm đèn, rung, vết cháy đúng lúc trúng */
-  private motif(m: Motif, form: SkillForm | undefined, color: string, hand: P, from: P, to: P, cells: P[], big: boolean, now: number, line = false, name?: string) {
+  /** Diễn một hình vẽ của chiêu (art/skillMotif), kèm đèn, rung, vết cháy đúng lúc trúng. `gather`: mới đang tụ lực, chừng ấy mili giây nữa mới ra đòn */
+  private motif(m: Motif, form: SkillForm | undefined, color: string, hand: P, from: P, to: P, cells: P[], big: boolean, now: number, line = false, name?: string, gather = 0, path: PathId | null = null, guard?: { form: AuraForm; heal: boolean }) {
     const rgb = rgbOf(color), near = hypot(to.x - from.x, to.y - from.y) < U * 1.3;
     /** Chấn động lan trên mặt đất: vành xung kích và bụi cuộn */
     const quake = (p: P, wait: number, r: number) => { this.add(wait, 620, (g, k) => { g.save(); g.translate(p.x, p.y + 3); g.scale(1, SQUASH); for (let i = 0; i < 2; i++) { const u = clamp(k * 1.2 - i * 0.16); if (u <= 0 || u >= 1) continue; const z = r * out3(u); for (const [w, c] of [[11, `rgba(24, 18, 16, ${0.34 * (1 - u)})`], [5, `rgba(${rgb}, ${0.85 * (1 - u)})`], [2, `rgba(255, 255, 255, ${1 - u})`]] as const) { g.strokeStyle = c; g.lineWidth = w * (1 - u * 0.7); g.beginPath(); g.arc(0, 0, z, 0, 7); g.stroke(); } } g.restore(); }, false, -1);
-      this.due.push({ at: performance.now() + wait, run: () => { this.fx.jolt(big ? 13 : 8, 0.04); for (let i = 0; i < (this.lite ? 6 : 14); i++) { const a = (i / 14) * 6.28; this.fx.bit({ x: p.x + cos(a) * 20, y: p.y + sin(a) * 14, vx: cos(a) * r * 2.4, vy: sin(a) * r * 1.5 - 20, life: 0.55, r: 15, rgb: "206, 190, 158", shape: "khoi" }); } } }); };
-    const hit = (p: P, wait: number, strong: boolean) => { this.light(p, rgb, strong ? 1 : 0.55, wait, strong ? 650 : 340); this.due.push({ at: now + wait, run: () => { this.fx.jolt(strong ? (big ? 11 : 5) : 2, strong && big ? 0.05 : 0); if (strong && m !== "khidan") this.fx.scar(p.x, to.y, big ? 70 : 38, rgb); } }); if (strong && big) { if (this.ripples.length < 2) this.ripple(p, wait); quake({ x: p.x, y: to.y }, wait, U * 2.1); } this.stir(wait + 900); };
-    castMotif({ name, m, form, color, rgb, hand, from, to, cells, near, big, line, lite: this.lite, unit: U, squash: SQUASH }, { add: (wait, ms, draw, y) => this.add(wait, ms, draw, false, y), hit, glow, bit: this.fx.bit, at: (wait, run) => { this.due.push({ at: performance.now() + wait, run }); this.stir(wait + 900); }, quake,
-      dusk: (a, ms) => this.dusk(a, ms), slice: (p, ang, wait, far) => { if (this.plain || this.lite) return; const t0 = performance.now() + wait; if (this.slices.some((c) => Math.abs(c.t0 - t0) < SLICE_MS && c.far > far)) return; this.slices = this.slices.filter((c) => Math.abs(c.t0 - t0) >= SLICE_MS); this.slices.push({ x: p.x, y: p.y, ang, far, t0 }); }, flash: (c, a, wait, ms) => { if (!this.plain) this.flashes.push({ rgb: c, a, t0: performance.now() + wait, ms }); } });
+      this.due.push({ at: performance.now() + wait, run: () => { this.fx.jolt(big ? 13 : 8, 0.04); for (let i = 0; i < (this.lite ? 5 : 11); i++) { const a = (i / (this.lite ? 5 : 11)) * 6.28 + Math.random() * 0.5, v = 1.5 + Math.random() * 1.3; this.fx.bit({ x: p.x + cos(a) * r * 0.3, y: p.y + sin(a) * r * 0.2, vx: cos(a) * r * v, vy: sin(a) * r * v * 0.6 - 10, g: -12, life: 0.45 + Math.random() * 0.4, r: 5 + Math.random() * 7, rgb: "198, 182, 150", shape: "khoi" }); } } }); };
+    const pale = rgb.split(",").every((v) => Number(v) > 185) ? 0.42 : 1; // màu gần trắng mà rọi hết sức thì loá mất cả con thú
+    const hit = (p: P, wait: number, strong: boolean) => { this.light(p, rgb, (strong ? 1 : 0.55) * pale, wait, strong ? 650 : 340); this.due.push({ at: now + wait, run: () => { if (strong && stageOf(form, null)) playBattleSfx("impact"); this.fx.jolt(strong ? (big ? 11 : 5) : 2, strong && big ? 0.05 : 0); if (strong && m !== "khidan") this.fx.scar(p.x, to.y, big ? 70 : 38, rgb); } }); if (strong && big) { if (this.ripples.length < 2) this.ripple(p, wait); quake({ x: p.x, y: to.y }, wait, U * 2.1); } this.stir(wait + 900); };
+    const cast: MotifCast = { name, m, form, path, color, rgb, hand, from, to, cells, near, big, line, lite: this.lite, unit: U, squash: SQUASH, rate: this.q.rate }, stage: Omit<MotifStage, "more"> = { body: (wait, ms, f) => { this.guises.push({ t0: now + wait, ms, f }); this.stir(wait + ms); }, me: (g, o) => this.mirror(g, o), pose: (wait, ms, pose) => { this.forced.push({ t0: now + wait, ms, pose }); this.stir(wait + ms + TURN_MS); }, stand: (pose) => { const a = this.actors.get("me"), face = a?.face ?? 1, p = (a?.back && FIGHT_BACK[pose]) || pose, [tx, ty] = fightTip(p); return { tip: { x: from.x + face * tx * PX, y: from.y + 5 - ty * PX }, face, back: !!a?.back }; }, shove: (p, dir, far, wait, hold = 0) => { if (this.plain) return; this.shoves.push({ x: p.x, y: p.y, dir, far, hold, t0: now + wait }); this.stir(wait + hold + SHOVE.back + 60); }, add: (wait, ms, draw, y) => this.add(wait, ms, draw, false, y), hit, glow, bit: this.fx.bit, at: (wait, run) => { this.due.push({ at: performance.now() + wait, run }); this.stir(wait + 900); }, quake,
+      dusk: (a, ms) => this.dusk(a, ms), slice: (p, ang, wait, far) => { if (this.plain || this.lite) return; const t0 = performance.now() + wait; if (this.slices.some((c) => Math.abs(c.t0 - t0) < SLICE_MS && c.far > far)) return; this.slices = this.slices.filter((c) => Math.abs(c.t0 - t0) >= SLICE_MS); this.slices.push({ x: p.x, y: p.y, ang, far, t0 }); }, flash: (c, a, wait, ms) => { if (!this.plain) this.flashes.push({ rgb: c, a, t0: performance.now() + wait, ms }); } };
+    if (guard) castGuard(guard.form, cast, { ...stage, more: () => {} }, guard.heal); else if (gather) gatherMotif(cast, stage, gather); else castMotif(cast, stage);
   }
   private light(p: P, rgb: string, much: number, wait: number, ms: number) { if (!this.plain) this.lights.push({ x: p.x, y: p.y, rgb, much, t0: performance.now() + wait, ms }); }
   private dusk(a: number, ms: number) { if (!this.plain) this.night = { a, t0: performance.now(), ms }; }
@@ -368,28 +384,43 @@ class Stage {
       g.beginPath(); g.moveTo(x + w * 0.05, y - h * 0.58); g.lineTo(x + w * 0.2, y - h * 0.3); g.lineTo(x + w * 0.05, y - h * 0.08); g.lineWidth = 1; g.stroke();
     }
   }
+  private shoves: { x: number; y: number; dir: number; far: number; hold: number; t0: number }[] = [];
+  /** Kẻ đứng ở `at` đang bị đánh văng ra sao: khựng run và bẹp lại, bật lùi, rồi lảo đảo về chỗ */
+  private shoved(at: P, now: number): Required<Omit<Guise, "a">> {
+    const o = { x: 0, y: 0, kx: 1, ky: 1, turn: 0 }; for (const s of this.shoves) { const t = now - s.t0, dx = cos(s.dir), dy = sin(s.dir) * 0.45; if (t < 0 || hypot(s.x - at.x, s.y - at.y) > U * 0.6) continue;
+      if (t < s.hold) { o.kx *= 0.84; o.ky *= 1.07; o.x += dx * 4 + sin(t / 4.5) * 2; continue; } const u = t - s.hold, d = track(u, [0, 0], [SHOVE.out, 1], [SHOVE.out + 130, 0.94], [SHOVE.back, 0]); o.x += dx * s.far * d; o.y += dy * s.far * d - 0.3 * s.far * sin(PI * clamp(u / 210)); o.turn += Math.sign(dx || 1) * min(0.42, s.far * 0.011) * track(u, [0, 0], [SHOVE.out, 1], [260, 0.5], [SHOVE.back * 0.8, 0]); const z = 0.16 * (1 - clamp(u / 160)); o.kx *= 1 - z; o.ky *= 1 + z * 0.5; }
+    return o;
+  }
+  /** Máy quay giật theo hướng cú đánh rồi lắc lại */
+  private kick(now: number): P { const o = { x: 0, y: 0 }; this.shoves = this.shoves.filter((s) => now < s.t0 + s.hold + SHOVE.back); for (const s of this.shoves) { const t = now - s.t0; if (t < 0 || t > 420) continue; const a = min(SHOVE.kick, s.far * 0.34) * Math.exp(-t / 105) * cos(t / 30); o.x += cos(s.dir) * a; o.y += sin(s.dir) * a; } return o; }
+  private guises: { t0: number; ms: number; f: (k: number) => Guise }[] = [];
+  /** Dáng người ra chiêu lúc này (phồng to, mờ đi, bay lên…), nhiều phép chồng lên nhau thì cộng dồn */
+  private guise(now: number): Required<Guise> { const o = { x: 0, y: 0, kx: 1, ky: 1, turn: 0, a: 1 }; this.guises = this.guises.filter((q) => now < q.t0 + q.ms); for (const q of this.guises) if (now >= q.t0) { const v = q.f((now - q.t0) / q.ms); o.x += v.x ?? 0; o.y += v.y ?? 0; o.kx *= v.kx ?? 1; o.ky *= v.ky ?? 1; o.turn += v.turn ?? 0; o.a *= v.a ?? 1; } return o; }
+  /** Vẽ thêm một bóng của người ra chiêu */
+  private mirror(g: CanvasRenderingContext2D, o: Guise & { tint?: string }) { const a = this.actors.get("me"), s = a?.look && (o.tint ? sprite(a.look.src, "#fff4dc", o.tint) : a.look.s); if (!a || !s) return; g.save(); g.globalAlpha *= clamp(o.a ?? 1); g.translate(a.at.x + (o.x ?? 0), a.at.y + 5 + (o.y ?? 0)); g.rotate(o.turn ?? 0); g.scale(a.face * (o.kx ?? 1), o.ky ?? 1); stamp(g, s, a.look!.tall); g.restore(); }
   private dark = 0; private finger = 0; // tới lúc nào thì còn giữ thế chỉ kiếm (chiêu búng tay)
   private drawActor(g: CanvasRenderingContext2D, a: Actor, now: number) {
     const u = a.u, k = clamp((now - a.t0) / a.ms), far = hypot(a.to.x - a.from.x, a.to.y - a.from.y), hop = sin(PI * k) * min(26, far * 0.13) + riseOf(a.up) + (CALM ? 0 : sin(now / 330) * 3 * a.up), show = (u.ghost ? 0.42 : u.faded ? 0.5 : 1) * (u.hero ? 1 : 1 - a.fall); if (show <= 0.01) return;
     const { x, y } = a.at; g.save(); g.globalAlpha = show * (u.ghost ? 0.6 : 0.85);
-    g.fillStyle = u.point ? "rgba(255, 212, 94, .8)" : u.foe ? "rgba(196, 40, 28, .5)" : "rgba(47, 125, 116, .62)"; g.beginPath(); g.ellipse(x, y + 2, 21, 21 * SQUASH * 0.75, 0, 0, 7); g.fill(); g.globalAlpha = show; g.translate(x, y - hop);
+    g.fillStyle = u.point ? "rgba(255, 212, 94, .8)" : u.foe ? "rgba(196, 40, 28, .5)" : "rgba(47, 125, 116, .62)"; g.beginPath(); g.ellipse(x, y + 2, 21, 21 * SQUASH * 0.75, 0, 0, 7); g.fill(); g.globalAlpha = show; const blow = u.hero ? null : this.shoved(a.at, now); g.translate(x + (blow?.x ?? 0), y - hop + (blow?.y ?? 0));
     if (u.hero) {
-      const pose = u.hero.pose, since = now - a.beatAt, line = "#fff4dc", film = pose === "vannga" ? filmSprite("ban-the", line) : null, src = film?.src ?? fightArt(this.poseOf(a)), made = film?.s ?? sprite(src, line), b = STRIKES.has(pose) && !CALM ? sin(PI * clamp(since / STRIKE_MS)) : 0;
+      const pose = u.hero.pose, since = now - a.beatAt, line = "#fff4dc", film = pose === "vannga" ? filmSprite("ban-the", line) : null, src = film?.src ?? fightArt(this.poseOf(a)), made = film?.s ?? sprite(src, line), set = !u.ghost && !!this.posed(now), b = STRIKES.has(pose) && !CALM && !set ? sin(PI * clamp(since / STRIKE_MS)) : 0;
       if (made && a.look?.src !== src) { a.was = a.look; a.look = { s: made, src, tall: film?.tall ?? image(src).naturalHeight * PX }; a.turnAt = now; }
       if (a.look) { // tranh thế mới chưa tải xong thì còn giữ thế cũ, không biến mất
-        const { s, src: art, tall } = a.look, turn = clamp((now - a.turnAt) / TURN_MS);
+        const { s, src: art, tall } = a.look, turn = clamp((now - a.turnAt) / (set ? SNAP_MS : TURN_MS));
         if (pose === "luot" && k < 1) for (let j = 3; j > 0; j--) { g.save(); g.globalAlpha = 0.16 * show; g.translate(-cos(a.ang) * j * 22, 5 - sin(a.ang) * j * 22); g.scale(a.face, 1); stamp(g, s, tall); g.restore(); }
         if (!u.ghost && pose !== "guc") { g.save(); g.translate(0, 5 + hop); this.shadeOf(g, s, art, tall, a.at, a.face, show, this.dark, false); g.restore(); }
-        g.translate(cos(a.ang) * LUNGE * b, 5 + sin(a.ang) * LUNGE * b); g.scale(a.face, 1);
+        const z = u.ghost ? null : this.guise(now), seen = show * (z?.a ?? 1); if (seen < 0.02) { g.restore(); return; }
+        g.translate(cos(a.ang) * LUNGE * b + (z?.x ?? 0), 5 + sin(a.ang) * LUNGE * b + (z?.y ?? 0)); g.rotate(z?.turn ?? 0); g.scale(a.face * (z?.kx ?? 1), z?.ky ?? 1);
         if (pose === "guc") g.rotate(-1.25 * out3(since / 700)); else if (pose === "trung") g.rotate(-0.16 * (1 - clamp(since / 420))); else if (pose === "chay" && k < 1) g.rotate(0.06 + 0.05 * sin(k * PI * 4)); else g.rotate(0.08 * b);
         if (!CALM && !u.ghost && pose !== "guc") g.scale(1, 1 + sin(now / 520) * 0.01); // thở
-        if (a.was && turn < 1) { g.globalAlpha = show * min(1, 2 - turn * 2); stamp(g, a.was.s, a.was.tall); g.globalAlpha = show * min(1, turn * 2); } // tranh mới đặc dần rồi tranh cũ mới tan, người không bị trong suốt giữa chừng
-        stamp(g, s, tall); g.globalAlpha = show; if (!u.ghost) this.shadeOf(g, s, art, tall, { x: a.at.x, y: a.at.y }, 1, show, this.dark, true);
+        if (a.was && turn < 1) { g.globalAlpha = seen * min(1, 2 - turn * 2); stamp(g, a.was.s, a.was.tall); g.globalAlpha = seen * min(1, turn * 2); } else g.globalAlpha = seen; // tranh mới đặc dần rồi tranh cũ mới tan, người không bị trong suốt giữa chừng
+        stamp(g, s, tall); g.globalAlpha = seen; if (!u.ghost) this.shadeOf(g, s, art, tall, { x: a.at.x, y: a.at.y }, 1, seen, this.dark, true);
       }
     } else {
       const size = this.beastSize(a), hit = (now - a.hitAt) / HURT_MS, sore = hit >= 0 && hit < 1 ? 1 - hit : 0, line = u.foe && !u.ghost ? (u.point ? "#ffd45e" : "#fff4dc") : "rgba(255, 244, 220, .55)", s = u.src ? sprite(u.src, line, sore > 0.25 ? "#e0402c" : undefined) : null;
       const live = s && u.src && !u.ghost ? s : null, flip = u.flip ? -1 : 1; if (live && a.fall < 0.05) { g.save(); g.translate(0, 6 + hop); this.shadeOf(g, live, u.src!, size.h, a.at, flip, show, this.dark, false); g.restore(); }
-      g.translate(CALM ? 0 : sin(hit * 28) * sore * 5, 6); g.rotate(a.fall * 1.2 * (u.flip ? 1 : -1)); g.scale(u.flip ? -1 : 1, (u.crouch ? 0.86 : 1) * (CALM ? 1 : 1 + sin(now / 610 + a.to.x) * 0.012));
+      g.translate(CALM ? 0 : sin(hit * 28) * sore * 5, 6); g.rotate(a.fall * 1.2 * (u.flip ? 1 : -1) + blow!.turn); g.scale((u.flip ? -1 : 1) * blow!.kx, (u.crouch ? 0.86 : 1) * (CALM ? 1 : 1 + sin(now / 610 + a.to.x) * 0.012) * blow!.ky);
       if (s) { stamp(g, s, size.h); if (live) this.shadeOf(g, live, u.src!, size.h, a.at, 1, show, this.dark, true); } else { g.font = "40px serif"; g.textAlign = "center"; g.fillStyle = "#3a1a14"; g.fillText("獸", 0, -4); }
     }
     g.restore();
@@ -405,7 +436,8 @@ class Stage {
     g.setTransform(s, 0, 0, s, 0, 0); g.globalAlpha = 1; g.drawImage(land, 0, 0, F.w, F.h);
     // máy quay: nhích lại gần đích rồi lùi ra, rung theo đòn
     const zk = (now - this.zoom.t0) / ZOOM.ms, z = this.plain || zk <= 0 || zk >= 1 ? 1 : 1 + this.zoom.much * sin(PI * zk ** 0.6); if (z > 1) { g.translate(this.zoom.x, this.zoom.y); g.scale(z, z); g.translate(-this.zoom.x, -this.zoom.y); }
-    if (sh) g.translate(sh[0] * 0.6, sh[1] * 0.6); if (z > 1 || sh) g.drawImage(land, 0, 0, F.w, F.h);
+    const jerk = this.shoves.length ? this.kick(now) : null; if (jerk) g.translate(jerk.x, jerk.y);
+    if (sh) g.translate(sh[0] * 0.6, sh[1] * 0.6); if (z > 1 || sh || jerk) g.drawImage(land, 0, 0, F.w, F.h);
     this.lights = this.lights.filter((l) => now < l.t0 + l.ms); this.lit = this.lights.filter((l) => now >= l.t0).map((l) => { const k = (now - l.t0) / l.ms; return { x: l.x, y: l.y, rgb: l.rgb, a: l.much * min(1, k * 7, (1 - k) * 2.2) * (0.9 + 0.1 * sin(now / 31)) }; }).sort((a, b) => b.a - a.a).slice(0, this.lite ? 1 : 3);
     const nk = (now - this.night.t0) / this.night.ms; this.dark = nk < 1 ? this.night.a * min(1, nk * 9, (1 - nk) * 3) : 0;
     for (let n = 0; n < CELLS; n++) { const c = this.tint[n], w = this.want[n]; for (let i = 0; i < 4; i++) c[i] += (w[i] - c[i]) * mix; const p = this.spot(n); if (c[3] > 0.01) { hex(g, p); g.fillStyle = `rgba(${c[0] | 0}, ${c[1] | 0}, ${c[2] | 0}, ${c[3].toFixed(3)})`; g.fill(); } if (/\bcur\b/.test(q.marks[n])) { hex(g, p, 0.88); g.strokeStyle = "#ffd45e"; g.lineWidth = 3.4; g.stroke(); } }
@@ -446,6 +478,7 @@ export default function BoardStage(q: BoardStageProps) {
     return () => { s.dispose(); stage.current = null; };
   }, [q.terrain, q.ground, q.foeId]);
   useEffect(enterArena, []); // nhạc sân đấu
+  useEffect(() => (q.kit?.length ? rehearse(q.kit, U, SQUASH) : undefined), []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const s = stage.current!, key = `${q.w}x${q.h}|${q.tall}`; if (size.current !== key) { size.current = key; s.resize(q.w, q.h, !!q.tall); } s.sync(q); });
   const over = useRef<number | null>(null), hover = (n: number | null) => { if (n !== over.current) { over.current = n; q.onHover?.(n); } };
   return (

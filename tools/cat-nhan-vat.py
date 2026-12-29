@@ -3,6 +3,7 @@ Cắt hình nhân vật ngoài trận từ bộ dáng sân đấu (src/assets/ar
   - Chân dung vuông (đầu và cổ áo) của 10 nhân vật: char/mat-<vực>-<giới tính>.webp, cắt từ dáng đứng "thang".
   - Dáng đi nhìn từ sau lưng của hai nhân vật Nam Cương (lễ khai khiếu): char/di-<giới tính>-<1..8>.webp, dựng từ dáng "s-an".
   - Dáng ngồi xếp bằng của 10 nhân vật (tu luyện): fight/<vực>-<giới tính>/ngoi.webp, cắt từ hai tờ art-inbox/NV-NGOI-{NAM,NU}.png (không lên git; không có thì bỏ qua).
+  - Ba học viên cùng khóa ở sân đấu võ: arena/<người>/<thế>.webp và chân dung arena/<người>/mat.webp, cắt từ art-inbox/SDV-HV.png (cũng không lên git).
 Đổi bộ dáng sân đấu thì chạy lại: python3 tools/cat-nhan-vat.py   (cần Pillow, numpy)
 """
 from concurrent.futures import ProcessPoolExecutor
@@ -192,7 +193,61 @@ def sit():
         list(pool.map(sit_one, [(g, i) for g in SIT_HANDS for i in range(5)]))
 
 
+# ── Ba học viên ở sân đấu võ: lưới 6 thế × 3 người. AXIS: trục thân từng cột, FEET: hàng đế giày từng người (đo trên tờ 2720×1530) ──
+RIVAL_SHEET = (2720, 1530)
+RIVAL_POSES = ["thu", "dam", "do", "chieu", "trung", "troi"]
+RIVAL_AXIS = [218, 685, 1127, 1595, 2067, 2502]
+# cao: chiều cao thế thủ trên tờ → chiều cao muốn có, theo điểm ảnh của bộ chuẩn (người chuẩn cao 396). Nguyên tác: Mạc Bắc cao lớn nhất, Xích Thành thấp nhất lớp
+RIVALS = {"mac-bac": dict(feet=494, tall=(381, 418)), "xich-thanh": dict(feet=1000, tall=(360, 346)), "phuong-chinh": dict(feet=1494, tall=(378, 388))}
+RIVAL_SIZE = (440, 490)  # mọi thế cùng khung, trục thân ở giữa, đế giày chạm đáy
+RIVAL_FACE = (3, 98)  # chân dung cắt từ thế thủ: tâm lệch trục thân, cạnh
+OUTLINE = (250, 247, 238)  # viền sáng 3 điểm quanh người, như bộ chuẩn
+
+
+def outlined(im, px=3):
+    a = np.array(im)
+    m = a[..., 3] > 110
+    for _ in range(px):
+        m = grow(m)
+    rim = Image.fromarray((m * 255).astype("uint8")).filter(ImageFilter.GaussianBlur(0.6))
+    under = Image.new("RGBA", im.size, OUTLINE + (0,))
+    under.putalpha(rim)
+    under.alpha_composite(im)
+    return under
+
+
+def rival_one(job):
+    who, col = job
+    src = ART.parent.parent.parent / "art-inbox/SDV-HV.png"
+    if not src.exists():
+        return print("thiếu", src.name, "→ giữ hình đang có của", who)
+    sheet = Image.open(src).convert("RGB")
+    assert sheet.size == RIVAL_SHEET, sheet.size
+    m, cw, ch = RIVALS[who], RIVAL_SHEET[0] // 6, RIVAL_SHEET[1] // 3
+    top = list(RIVALS).index(who) * ch
+    x0 = round(col * RIVAL_SHEET[0] / 6)
+    cell = cutout(sheet.crop((x0, top, x0 + cw, top + ch)))
+    k = m["tall"][1] / m["tall"][0]
+    cell = cell.resize((round(cw * k), round(ch * k)), Image.LANCZOS)
+    out = Image.new("RGBA", RIVAL_SIZE)
+    out.paste(cell, (round(RIVAL_SIZE[0] / 2 - (RIVAL_AXIS[col] - x0) * k), round(RIVAL_SIZE[1] - 3 - (m["feet"] - top) * k)))
+    out = outlined(out)
+    folder = ART / "arena" / who
+    folder.mkdir(parents=True, exist_ok=True)
+    out.save(folder / f"{RIVAL_POSES[col]}.webp", quality=88)
+    if col == 0:
+        dx, side = RIVAL_FACE
+        x, y = RIVAL_SIZE[0] // 2 + dx - side // 2, out.getbbox()[1] + 2
+        out.crop((x, y, x + side, y + side)).save(folder / "mat.webp", quality=92)
+
+
+def rivals():
+    with ProcessPoolExecutor(6) as pool:
+        list(pool.map(rival_one, [(w, i) for w in RIVALS for i in range(6)]))
+
+
 if __name__ == "__main__":
     faces()
     walk()
     sit()
+    rivals()

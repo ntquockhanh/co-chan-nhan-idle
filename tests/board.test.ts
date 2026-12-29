@@ -3,7 +3,7 @@ const LS: Record<string, string> = {}; (globalThis as any).localStorage = { getI
 import { debugFreeGu } from "../src/debug/debugState";
 import { essenceCapacity } from "../src/data/realms";
 import { areaOf, herdCells, packCells, BEATS, CELLS, COLS, NEXT, SIZE, clearShot, hexDist, frameAt, isEdge, pathTo, runBeats, toward, walkable, type Act, type Field, type FoePlan } from "../src/combat/boardField";
-import { FOE_AT, HERO_AT, TURN_LIMIT, advice, autoPlan, boardTerrain, createBoard } from "../src/combat/board";
+import { FOE_AT, HERO_AT, POUNCE_BASE, SPIT_REACH, TURN_LIMIT, advice, autoPlan, boardTerrain, createBoard } from "../src/combat/board";
 import { ENEMIES } from "../src/combat/battle";
 import { attacksOf } from "../src/combat/dodge";
 import { GU_GAME } from "../src/data/guGame";
@@ -19,7 +19,7 @@ const rng = (s: number) => () => { s |= 0; s = (s + 0x6d2b79f5) | 0; let t = Mat
 const at = (x: number, y: number) => y * COLS + x;
 const field = (o: any = {}): Field => ({ terrain: Array(CELLS).fill("dat"), pets: [], target: -1, seen: o.hero?.cell ?? at(4, 6), hide: 0, guard: null, carry: null, ...o,
   hero: { cell: at(4, 6), speed: 6, slow: false, rate: 1, ...o.hero }, foe: { cell: at(4, 5), speed: 5, slow: false, rate: 1, king: false, ...o.foe } });
-const bite = (atBeat = 5, lock = 3, leap = 1, intent: FoePlan["intent"] = "thuong"): FoePlan => ({ intent, strikes: [{ at: atBeat, lock, leap, far: false, mult: 1 }] });
+const bite = (atBeat = 5, lock = 3, leap = 1, intent: FoePlan["intent"] = "thuong", reach = 2): FoePlan => ({ intent, strikes: [{ at: atBeat, lock, reach, leap, far: false, mult: 1 }] });
 const shot = (cell: number | null, o: any = {}): Act => ({ k: "danh", kind: "gu", ref: "a", beats: 3, range: 3, cell, est: 10, breaks: false, ...o });
 const has = (r: any, type: string, f: (e: any) => boolean = () => true) => r.events.some((e: any) => e.type === type && f(e));
 
@@ -39,7 +39,7 @@ ok(has(runBeats(field(), away, bite()), "strike", (e) => !e.hit), "chạy hai ô
   const fast = runBeats(field(), away, bite()), slowHero = runBeats(field({ hero: { speed: 4 } }), away, bite());
   ok(has(fast, "strike", (e) => !e.hit) && has(slowHero, "strike", (e) => e.hit), "cùng một nhịp thì bên tốc độ cao trước");
 }
-{ const far: FoePlan = { intent: "thuong", strikes: [{ at: 4, lock: 2, leap: 0, far: true, mult: 1 }] }, f = field({ foe: { cell: at(4, 3) } });
+{ const far: FoePlan = { intent: "thuong", strikes: [{ at: 4, lock: 2, reach: 5, leap: 0, far: true, mult: 1 }] }, f = field({ foe: { cell: at(4, 3) } });
   ok(has(runBeats(f, [], far), "strike", (e) => e.hit) && has(runBeats(f, [{ k: "ho", ref: null }, { k: "ho", ref: null }, { k: "di", path: [at(5, 6)] }, ], { ...far, strikes: [{ ...far.strikes[0], at: 3 }] }), "strike", (e) => !e.hit), "đòn bắn xa nhắm ô: rời ô sau khi bị ngắm thì trượt"); }
 ok(has(runBeats(field(), [shot(at(4, 5))], null), "act", (e) => e.hit) && has(runBeats(field(), [shot(at(4, 4))], null), "act", (e) => !e.hit), "đòn xa của ta cũng phải đúng ô thú đứng");
 ok(has(runBeats(field({ foe: { cell: at(4, 1) } }), [shot(at(4, 1))], null), "act", (e) => !e.hit && e.why === "Ngoài tầm"), "ngoài tầm thì không trúng");
@@ -53,7 +53,7 @@ ok(!has(runBeats(field(), [{ k: "ho", ref: null }, { k: "ho", ref: null }, shot(
 { let broke = 0; const cast = shot(at(4, 5), { kind: "move", beats: 8 }); runBeats(field(), [cast], bite(), { strike: () => ({ cut: true }), broken: () => { broke++; } }); ok(broke === 1, "đang vận sát chiêu mà choáng thì đứt chiêu"); }
 { const cast = shot(at(4, 5), { kind: "move", beats: 6 }), r1 = runBeats(field(), [{ k: "di", path: [at(4, 7)] }, cast], null); ok(r1.field.carry?.left === 2 && has(runBeats(r1.field, [], null), "act", (e) => e.beat === 2), "sát chiêu vận dở thì nối sang lượt sau"); }
 ok(runBeats(field({ hero: { cell: at(4, 8) }, foe: { cell: at(4, 0) } }), [{ k: "thoat" }], bite()).escaped && !runBeats(field(), [{ k: "thoat" }], null).escaped, "chỉ rời trận được ở ô mép");
-{ const f = field({ foe: { cell: at(4, 2) } }), seen = runBeats(f, [{ k: "di", path: [at(5, 6), at(6, 6), at(7, 6)] }], bite()), hid = runBeats(f, [{ k: "an", ref: "x" }, { k: "di", path: [at(5, 6), at(6, 6), at(7, 6), at(8, 6)] }], bite());
+{ const f = field({ foe: { cell: at(4, 2) } }), go = bite(5, 3, 1, "thuong", 5), seen = runBeats(f, [{ k: "di", path: [at(5, 6), at(6, 6), at(7, 6)] }], go), hid = runBeats(f, [{ k: "an", ref: "x" }, { k: "di", path: [at(5, 6), at(6, 6), at(7, 6), at(8, 6)] }], go);
   ok(has(seen, "strike", (e) => e.hit) && !has(hid, "strike", (e) => e.hit), "ẩn thân thì thú đuổi tới chỗ thấy sau cùng"); }
 { const f = field(), before = JSON.stringify(f), acts = [...away], a0 = JSON.stringify(acts); runBeats(f, acts, bite()); ok(JSON.stringify(f) === before && JSON.stringify(acts) === a0, "không sửa dữ liệu đầu vào"); }
 
@@ -133,10 +133,26 @@ const boar = ENEMIES.find((e) => e.id === "heo-rung")!, kit = ["moonlight-gu", "
 // ── đi khắp sân ──
 { const L = at(8, 4), Q = at(9, 4), f = field({ hero: { cell: L }, foe: { cell: at(13, 4) } });
   ok(runBeats(f, [{ k: "di", path: [Q, at(10, 4)] }], null).field.hero.cell === at(10, 4) && pathTo(f.terrain, L, (n) => n === Q)?.length === 1, "người chơi bước sang nửa kia được");
-  const r = runBeats(field({ hero: { cell: at(3, 4) }, foe: { cell: at(10, 4) } }), [], bite()); ok(has(r, "strike", (e) => e.hit) && r.field.foe.cell % COLS < SIZE, "thú đuổi sang tận nơi"); }
+  const r = runBeats(field({ hero: { cell: at(3, 4) }, foe: { cell: at(10, 4) } }), [], bite()); ok(r.field.foe.cell % COLS < SIZE && has(runBeats(r.field, [], bite()), "strike", (e) => e.hit), "thú đuổi sang tận nơi rồi mới vồ"); }
+// ── tầm vồ ──
+{ const f = field({ hero: { cell: at(3, 4) }, foe: { cell: at(10, 4) } }), r = runBeats(f, [], bite()); ok(!has(r, "aim") && !has(r, "strike") && hexDist(r.field.foe.cell, at(3, 4)) === 2, "còn ngoài tầm thì thú chỉ chạy lại gần, không vồ"); }
+{ const f = field({ hero: { cell: at(3, 4) }, foe: { cell: at(8, 4) } }), near = runBeats(f, [], bite()), wide = runBeats(f, [], bite(5, 3, 1, "thuong", 3)); // đi 2 nhịp thì còn cách 3 ô
+  ok(!has(near, "strike") && has(wide, "strike", (e) => e.hit) && hexDist(wide.field.foe.cell, at(3, 4)) === 1, "vồ xa 3 ô thì với tới, vồ xong đứng ngay cạnh người chơi");
+  const dodge = runBeats(f, [{ k: "cho" }, { k: "cho" }, { k: "cho" }, { k: "di", path: [at(2, 4), at(1, 4)] }], bite(5, 3, 1, "thuong", 3)); ok(has(dodge, "strike", (e) => !e.hit) && dodge.field.foe.cell === at(3, 4), "vồ hụt thì đáp xuống đúng ô đã nhắm"); }
+{ const f = field({ hero: { cell: at(3, 4) }, foe: { cell: at(10, 4) } }), r = runBeats(f, [], { intent: "thuong", strikes: [{ at: 2, lock: 2, reach: 5, leap: 0, far: true, mult: 1 }] }), aim = r.events.find((e) => e.type === "aim")!; ok(frameAt(f, r.events, aim.beat).foe === at(8, 4) && r.field.foe.cell !== at(3, 4) && !r.events.some((e) => e.type === "step" && e.leap), "thú phun lại gần đủ 5 ô mới bắn, bắn xong không nhảy tới"); }
+{ const { t, f } = (() => { const t = Array(CELLS).fill("dat"); for (const n of NEXT[at(4, 6)]) if (n !== at(4, 7)) t[n] = "vuc"; return { t, f: field({ terrain: t, foe: { cell: at(4, 8) } }) }; })(), r = runBeats(f, [], bite()); ok(has(r, "strike", (e) => e.hit) && t[r.field.foe.cell] !== "vuc" && r.field.foe.cell === at(4, 7), "không đáp xuống vực hay ô đã có người"); }
 { let bad = 0, crossed = 0; const three = groupEnemy(boar, boar, 3, boar.rank); for (let i = 0; i < 24; i++) { const b = createBoard(c, mk(kit, { pets: [{ uid: "p1", enemyId: "da-lang", hp: 60, king: false }] }), three, (["dat", "rung", "dam", "nui"] as const)[i % 4], rng(i));
     while (!b.done()) { const f = b.field(), acts = autoPlan(b, 20), ev = b.resolve(acts); for (let k = 0; k <= BEATS; k++) { const s = frameAt(f, ev, k), here = [s.hero, ...s.pets, ...herdCells(f.terrain, s.foe, s.herd, [s.hero, ...s.pets])].filter((n) => n >= 0); if (new Set(here).size !== here.length || here.some((n) => f.terrain[n] === "vuc")) bad++; if (s.foe % COLS < SIZE) crossed++; } } }
   ok(bad === 0 && crossed > 0, `đánh trọn trận với cả bầy: không ai đứng chung ô, không ai vào vực (${bad})`); }
+{ const plan = (e: any, speed: number) => Array.from({ length: 30 }, (_, i) => createBoard(c, mk([], { body: { hp: 80, str: 10, def: 1, speed } }), e, "dat", rng(i)).shown().plan!), of = (id: string) => ENEMIES.find((e) => e.id === id)!;
+  const reaches = (id: string, speed = 30) => { const all = plan(of(id), speed), at0 = (nang: boolean) => [...new Set(all.filter((q) => (q.intent === "nang") === nang).map((q) => q.strikes[0].reach))].join(); return `${at0(false)}/${at0(true)}`; };
+  ok(reaches("heo-rung") === `${1 + POUNCE_BASE}/${2 + POUNCE_BASE}` && reaches("gau-nui") === `${2 + POUNCE_BASE}/${3 + POUNCE_BASE}` && reaches("phi-hung") === `${3 + POUNCE_BASE}/${4 + POUNCE_BASE}`, `tầm vồ theo chuyển của thú, đòn nặng xa thêm một ô (${reaches("heo-rung")}, ${reaches("gau-nui")}, ${reaches("phi-hung")})`);
+  ok(reaches("dien-lang", 1) === `${2 + POUNCE_BASE}/${3 + POUNCE_BASE}`, "thú nhanh hơn người chơi hẳn thì vồ xa thêm một ô");
+  const spitter = ENEMIES.find((e) => e.rank === 1 && ["phun", "vong"].includes(attacksOf(e.id)[0]))!; ok(plan(spitter, 6).every((q) => q.strikes.every((k) => k.far && k.reach === SPIT_REACH)), `thú phun xa ${SPIT_REACH} ô (${spitter.name})`); }
+{ // người mới chỉ đánh được ô kề, cứ đi thẳng tới thú nhất chuyển: vồ xong nó đứng cách nhiều nhất 2 ô, lượt sau bước một ô là đấm được
+  let far = 0, n = 0; for (const e of ENEMIES.filter((x) => x.rank === 1 && !x.unique && !x.pack && !["phun", "vong"].includes(attacksOf(x.id)[0]))) for (let i = 0; i < 12; i++) { const b = createBoard(c, mk([]), { ...e, hp: 1e6 }, "dat", rng(i));
+    for (let t = 0; t < 4 && !b.done(); t++) { const f = b.field(), way = toward(f.terrain, f.hero.cell, f.foe.cell, 1); while (way.length && b.planWhy([{ k: "di", path: way }])) way.pop(); const ev = b.resolve(way.length ? [{ k: "di", path: way }] : []); if (ev.some((x) => x.type === "strike")) { n++; const end = frameAt(f, ev, BEATS); if (hexDist(end.hero, end.foe) > 2) far++; } } }
+  ok(n > 50 && far === 0, `bị thú nhất chuyển vồ thì lượt sau người chỉ đánh được ô kề luôn đánh trả được (${n} đòn, sai ${far})`); }
 // ── phạm vi trúng ──
 { const flat = Array(CELLS).fill("dat"), me = at(4, 4), size = (s: any, r = 3, cell = at(7, 4), t = flat) => areaOf(t, me, cell, r, s), cone = size("quat"), line = size("xuyen", 5, at(6, 4));
   ok(size("don").size === 1 && size("no").size === 7 && size("giang").size === 7 && size("lon").size === 19, "đơn 1 ô, nổ và giăng 7 ô, nổ lớn 19 ô");
