@@ -14,7 +14,7 @@ CELLS = [("chem", "sang", "giua", 45, 0), ("cheo", "sang", "tam", 0, 5), ("nguye
          ("docvu", "sang", "tam", 0, 0), ("cotthuong", "dac", "mui", 0, 0), ("muasao", "sang", "sao", 0, 0), ("quyen", "dac", "mui", 0, 0), ("quy", "dac", "tam", 0, 0), ("daygai", "dac", "chan", 0, 0),
          ("rong", "dac", "tam", 0, 0), ("hoacau", "sang", "mui", 22, 0), ("bienlua", "sang", "chan", 0, 0), ("ran", "dac", "tam", 0, 0), ("chim", "dac", "tam", 0, 0), ("datroi", "dac", "chan", 0, 0),
          ("songam", "sang", "goc", 0, 0), ("haccau", "dac", "tam", 0, 0), ("xich", "dac", "tam", 0, 0)]
-SKIP = {"chem", "cheo", "nguyet", "vuot"}  # nay vẽ bằng nét trong skillEdge.ts cho sắc
+SKIP = {"chem", "cheo", "nguyet", "vuot", "rong", "ran", "chim"}  # nay vẽ bằng nét trong skillEdge.ts cho sắc; con vật thì ghép từ bộ phận rời (tools/cat-xuong-thu.py)
 FLOOR = 14 / 255  # nền "đen" của Gemini hơi xám
 def cut(k):
     im = Image.open(R / f"art-inbox/HU-TO-{k // 9 + 1}.png").convert("RGB"); w = im.width / 3; i = k % 9; x, y = i % 3, i // 3

@@ -8,7 +8,7 @@ import { GUARD_TAKE, INTENT_HIT, OPEN_TAKE, createBattle, rollIntent, type Enemy
 import { DASH_COST, HIDE_COST, attacksOf } from "./dodge";
 import { BEATS, CELLS, COLS, HIDE_BEATS, NEXT, SPEED_GAP, actBeats, beastsOf, hexDist, isAimed, isEdge, pathTo, rateOf, reachWhy, runBeats, stood, toward, walkable, type Act, type BeatEvent, type Field, type FoePlan, type Strike } from "./boardField";
 import { GU_GAME, ITEMS } from "../data/guGame";
-import { MID, NEAR, guRange } from "../data/guRange";
+import { FAR, MID, NEAR, guRange } from "../data/guRange";
 import { SHAPES, guShape, moveShape, shapeRange, type Shape } from "../data/guShape";
 import type { Terrain } from "../data/hexTerrain";
 import { MOVE_BY_ID } from "../data/killerMoves";
@@ -24,6 +24,9 @@ export const TURN_LIMIT = 60;                      // quá thì bất phân th�
 const RATE_BEATS = 10;                             // FOE_RATE và tốc độ cắn của thú nô dịch đo cho chừng này nhịp; lượt ngắn hơn thì chia theo tỉ lệ
 export const FOE_RATE = 1.45;                      // sức thú mỗi RATE_BEATS nhịp so với trận theo thanh tốc độ. Lượt 5 nhịp thì Cổ mạnh nhất dùng được dày gấp đôi, nên tăng từ 1 lên để tỉ lệ thắng gần như lượt 10 nhịp (bot bc, 2026-12-27)
 export const FOE_RATIO_MIN = 0.6, FOE_RATIO_MAX = 1.25; // tỉ số tốc độ thú / người tính vào sức đó
+/** Tầm vồ: thú chuyển r vồ được mục tiêu cách nó r + POUNCE_BASE ô; đòn nặng, hoặc nhanh hơn người chơi từ SPEED_GAP, thì mỗi thứ xa thêm một ô. Thú chuyển thấp vồ gần, để người mới chỉ đánh được ô kề không bị đánh từ xa (bot bc, 2026-12-29) */
+export const POUNCE_BASE = 1;
+export const SPIT_REACH = FAR;                     // thú phun, ném, thét: xa bằng Cổ tầm xa của người chơi
 const BOMB_RANGE = MID;
 const AIM_TRIES = 5;                               // số lần nhắm lại khi thú vừa đi vừa bị nhắm
 const HIT_LOW = 0.9;                               // sát thương thấp nhất so với số ước tính (resolveHit lệch ±10%)
@@ -72,7 +75,8 @@ export function createBoard(c: Character, p: Progress, enemy: EnemyDef, kind: Te
   const makePlan = (): FoePlan => {
     const kindOf = intent as FoePlan["intent"], beats = (isFar ? FAR_BEATS : NEAR_BEATS)[kindOf];
     const total = Math.max(FOE_RATIO_MIN, Math.min(FOE_RATIO_MAX, enemy.speed / Math.max(1, speed))) * foeRate * INTENT_HIT[kindOf] * (BEATS / RATE_BEATS);
-    return { intent: kindOf, strikes: beats.map(([at, lock, leap]): Strike => ({ at, lock, leap: isFar ? 0 : leap + (enemy.speed >= speed + SPEED_GAP ? 1 : 0), far: isFar, mult: total / beats.length })) };
+    const fast = enemy.speed >= speed + SPEED_GAP ? 1 : 0, reach = isFar ? SPIT_REACH : enemy.rank + POUNCE_BASE + (kindOf === "nang" ? 1 : 0) + fast;
+    return { intent: kindOf, strikes: beats.map(([at, lock, leap]): Strike => ({ at, lock, reach, leap: isFar ? 0 : leap + fast, far: isFar, mult: total / beats.length })) };
   };
   /** Đầu lượt: trạng thái theo lượt, thú chọn việc. Người chơi bị choáng thì lượt này đứng yên và giải luôn */
   const begin = () => {

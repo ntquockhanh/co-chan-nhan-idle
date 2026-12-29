@@ -18,7 +18,8 @@ import { GU_GAME } from "../../data/guGame";
 import { guArtOf } from "../../data/guArt";
 import { KILLER_MOVES } from "../../data/killerMoves";
 import { PATHS, type PathId } from "../../data/paths";
-import { fightArt, poseArt, FIGHT_FRAME, type FightPose } from "../../data/fightArt";
+import { fightArt, FIGHT_FRAME, type FightPose } from "../../data/fightArt";
+import { boxerArt, type BoxerPose } from "../../data/arenaArt";
 import { playBattleSfx } from "../../combat/battleSfx";
 
 /** Màu chiêu theo lưu phái của Cổ (tên Cổ) hoặc của Cổ hạch tâm (tên sát chiêu) */
@@ -170,6 +171,59 @@ function stageEvent(ev: BattleEvent, id: number, enemyPath?: PathId): {
   return { act, floats };
 }
 
+/** Nền rừng trúc vẽ bằng nét: trời, trăng, hai lớp núi, thân trúc đung đưa */
+function paintGrove(bgCtx: CanvasRenderingContext2D, w: number, h: number, time: number, bamboo: { x: number; w: number; ph: number; a: number }[]) {
+  // Nền trời tranh thủy mặc giấy tuyên ấm (để cả nhân vật lẫn thú mực tối đều nổi bật tự nhiên)
+  const sky = bgCtx.createLinearGradient(0, 0, 0, h);
+  sky.addColorStop(0, "#ede4ce");
+  sky.addColorStop(0.58, "#e3d7bc");
+  sky.addColorStop(1, "#d3c4a5");
+  bgCtx.fillStyle = sky;
+  bgCtx.fillRect(0, 0, w, h);
+
+  // Vầng trăng nhạt & sương sáng sau đỉnh núi
+  const mx = w * 0.72, my = h * 0.28;
+  const mg = bgCtx.createRadialGradient(mx, my, 10, mx, my, Math.min(w, h) * 0.65);
+  mg.addColorStop(0, "rgba(255, 252, 242, 0.85)");
+  mg.addColorStop(0.45, "rgba(246, 238, 218, 0.35)");
+  mg.addColorStop(1, "rgba(246, 238, 218, 0)");
+  bgCtx.fillStyle = mg;
+  bgCtx.fillRect(0, 0, w, h);
+
+  // Rặng núi thủy mặc xa (mực loãng)
+  bgCtx.fillStyle = "rgba(74, 66, 52, 0.16)";
+  bgCtx.beginPath();
+  bgCtx.moveTo(0, h);
+  bgCtx.lineTo(0, h * 0.68);
+  bgCtx.quadraticCurveTo(w * 0.22, h * 0.42, w * 0.46, h * 0.64);
+  bgCtx.quadraticCurveTo(w * 0.72, h * 0.36, w, h * 0.6);
+  bgCtx.lineTo(w, h);
+  bgCtx.closePath();
+  bgCtx.fill();
+
+  // Lớp núi gần mờ hơn
+  bgCtx.fillStyle = "rgba(56, 50, 38, 0.11)";
+  bgCtx.beginPath();
+  bgCtx.moveTo(0, h);
+  bgCtx.lineTo(0, h * 0.78);
+  bgCtx.quadraticCurveTo(w * 0.32, h * 0.62, w * 0.62, h * 0.76);
+  bgCtx.quadraticCurveTo(w * 0.86, h * 0.64, w, h * 0.74);
+  bgCtx.lineTo(w, h);
+  bgCtx.closePath();
+  bgCtx.fill();
+
+  // Thân trúc thủy mặc đung đưa
+  for (const b of bamboo) {
+    const sway = Math.sin(time * 0.0008 + b.ph) * 10;
+    bgCtx.strokeStyle = `rgba(52, 68, 56, ${b.a * 0.9})`;
+    bgCtx.lineWidth = b.w;
+    bgCtx.beginPath();
+    bgCtx.moveTo(b.x, h);
+    bgCtx.quadraticCurveTo(b.x + sway * 0.5, h * 0.5, b.x + sway, 0);
+    bgCtx.stroke();
+  }
+}
+
 export default function BattleStage({
   c,
   enemy,
@@ -186,6 +240,7 @@ export default function BattleStage({
   skip = 0,
   intent,
   partsOf,
+  scene,
 }: {
   c: Character;
   enemy: EnemyDef;
@@ -208,6 +263,8 @@ export default function BattleStage({
   intent?: { tone: string; text: string } | null;
   /** Các Cổ thành phần của một sát chiêu, để diễn cảnh hợp chiêu */
   partsOf?: (move: string) => MoveIcon[];
+  /** Tranh nền thay cho rừng trúc vẽ bằng nét (sân đấu võ) */
+  scene?: string;
 }) {
   const seen = useRef(0); // từ đầu trận: thú ra đòn trước cũng được diễn
   const queue = useRef<BattleEvent[]>([]);
@@ -281,55 +338,8 @@ export default function BattleStage({
       // dừng khung (bạo kích): giữ nguyên hình đang có, không cập nhật gì
       if (performance.now() < freezeUntil.current) { raf = requestAnimationFrame(draw); return; }
       const w = bg.width, h = bg.height;
-      // Nền trời tranh thủy mặc giấy tuyên ấm (để cả nhân vật lẫn thú mực tối đều nổi bật tự nhiên)
-      const sky = bgCtx.createLinearGradient(0, 0, 0, h);
-      sky.addColorStop(0, "#ede4ce");
-      sky.addColorStop(0.58, "#e3d7bc");
-      sky.addColorStop(1, "#d3c4a5");
-      bgCtx.fillStyle = sky;
-      bgCtx.fillRect(0, 0, w, h);
-
-      // Vầng trăng nhạt & sương sáng sau đỉnh núi
-      const mx = w * 0.72, my = h * 0.28;
-      const mg = bgCtx.createRadialGradient(mx, my, 10, mx, my, Math.min(w, h) * 0.65);
-      mg.addColorStop(0, "rgba(255, 252, 242, 0.85)");
-      mg.addColorStop(0.45, "rgba(246, 238, 218, 0.35)");
-      mg.addColorStop(1, "rgba(246, 238, 218, 0)");
-      bgCtx.fillStyle = mg;
-      bgCtx.fillRect(0, 0, w, h);
-
-      // Rặng núi thủy mặc xa (mực loãng)
-      bgCtx.fillStyle = "rgba(74, 66, 52, 0.16)";
-      bgCtx.beginPath();
-      bgCtx.moveTo(0, h);
-      bgCtx.lineTo(0, h * 0.68);
-      bgCtx.quadraticCurveTo(w * 0.22, h * 0.42, w * 0.46, h * 0.64);
-      bgCtx.quadraticCurveTo(w * 0.72, h * 0.36, w, h * 0.6);
-      bgCtx.lineTo(w, h);
-      bgCtx.closePath();
-      bgCtx.fill();
-
-      // Lớp núi gần mờ hơn
-      bgCtx.fillStyle = "rgba(56, 50, 38, 0.11)";
-      bgCtx.beginPath();
-      bgCtx.moveTo(0, h);
-      bgCtx.lineTo(0, h * 0.78);
-      bgCtx.quadraticCurveTo(w * 0.32, h * 0.62, w * 0.62, h * 0.76);
-      bgCtx.quadraticCurveTo(w * 0.86, h * 0.64, w, h * 0.74);
-      bgCtx.lineTo(w, h);
-      bgCtx.closePath();
-      bgCtx.fill();
-
-      // Thân trúc thủy mặc đung đưa
-      for (const b of bamboo) {
-        const sway = Math.sin(time * 0.0008 + b.ph) * 10;
-        bgCtx.strokeStyle = `rgba(52, 68, 56, ${b.a * 0.9})`;
-        bgCtx.lineWidth = b.w;
-        bgCtx.beginPath();
-        bgCtx.moveTo(b.x, h);
-        bgCtx.quadraticCurveTo(b.x + sway * 0.5, h * 0.5, b.x + sway, 0);
-        bgCtx.stroke();
-      }
+      if (scene) bgCtx.clearRect(0, 0, w, h); // nền là tranh có sẵn, lớp này chỉ còn lá bay và vệt mực
+      else paintGrove(bgCtx, w, h, time, bamboo);
 
       // Lá trúc bay
       for (const l of leaves) {
@@ -442,7 +452,7 @@ export default function BattleStage({
     };
     raf = requestAnimationFrame(draw);
     return () => { cancelAnimationFrame(raf); ro.disconnect(); };
-  }, []);
+  }, [scene]);
 
   /** Chỗ đứng giữa thân hai bên trên canvas (toạ độ pixel canvas) */
   const sideAt = (side: "p" | "e", w: number, h: number): [number, number] => [w * (side === "e" ? 0.76 : 0.24), h * 0.56];
@@ -571,15 +581,18 @@ export default function BattleStage({
   const POSE: Record<string, FightPose> = { atk: "dam", cast: "chieu", fail: "chieu", hit: "trung", stumble: "trung", flee: "chay" };
   const pose: FightPose = pEnd === "down" ? "trung" : end === "win" ? "thang" : POSE[act.p] ?? "thu";
 
+  const foePose: BoxerPose = eEnd === "down" || act.e === "hit" || act.e === "stumble" ? "trung" : pEnd === "down" ? "troi" : act.e === "atk" ? "dam" : act.e === "cast" ? "chieu" : "thu";
+
   const pStatusFx = statusFxOf(playerSt);
   const eStatusFx = statusFxOf(enemySt);
 
   return (
     <div ref={stageRef} className={`bstage bstage-ink${rich.current && enemySt?.freeze ? " foe-ice" : ""}${level === "day-du" && enemySt?.burn ? " foe-heat" : ""}`} aria-hidden="true">
+      {scene && <img className="bstage-scene" src={scene} alt="" draggable={false} />}
       <canvas ref={bgRef} className="bstage-bg" />
       <canvas ref={vfxRef} className="bstage-vfx" />
       <div className="bstage-mist" />
-      {!end && <div className="bstage-vs">ĐẤU</div>}
+      {!end && !scene && <div className="bstage-vs">ĐẤU</div>}
       {!outcome && intent && <span className={`bstage-intent is-${intent.tone}`}>{intent.text}</span>}
 
       <div className={`bfig bfig-p ${pEnd ? `end-${pEnd}` : ""}`} style={{ ["--frame" as string]: String(FIGHT_FRAME) }}>
@@ -591,12 +604,12 @@ export default function BattleStage({
 
       <div
         key={`e${act.id}`}
-        className={`bfig bfig-e a-${act.e} ${eEnd ? `end-${eEnd}` : ""} ${beastImg?.fly ? "fly" : ""} ${enemy.human ? "human" : ""}`}
+        className={`bfig bfig-e a-${act.e} ${eEnd ? `end-${eEnd}` : ""} ${beastImg?.fly ? "fly" : ""} ${enemy.human ? "human" : ""} ${enemy.human?.look ? "is-look" : ""}`}
         style={{ ["--bw" as string]: String((beastImg?.w ?? BEAST_W_DEFAULT) / HERO_REF_H) }}
       >
         {enemyShield > 0 && <span className="bfig-aura is-armor" />}
         {enemy.human ? (
-          <img src={poseArt({ regionId: c.regionId, gender: enemy.human.gender }, eEnd === "down" || act.e === "hit" || act.e === "stumble" ? "trung" : "thu")} alt="" draggable={false} />
+          <img src={boxerArt({ who: { regionId: c.regionId, gender: enemy.human.gender }, look: enemy.human.look }, foePose)} alt="" draggable={false} />
         ) : beastImg ? (
           <img src={beastImg.src} alt="" draggable={false} />
         ) : (
@@ -649,7 +662,7 @@ export default function BattleStage({
           {f.text}
         </span>
       ))}
-      {end && <b className={`bstage-end o-${end}`}>{{ win: "THẮNG", death: "BẠI", retreat: "THOÁT", draw: "HOÀ" }[end]}</b>}
+      {end && <b className={`bstage-end o-${end}`}>{{ win: "THẮNG", death: "BẠI", retreat: scene ? "XIN THUA" : "THOÁT", draw: "HOÀ" }[end]}</b>}
     </div>
   );
 }

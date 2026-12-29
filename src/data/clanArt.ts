@@ -7,12 +7,11 @@ import hamCo from "../assets/art/clan/ham-co.webp";
 import tangPhuong from "../assets/art/clan/tang-phuong.webp";
 import nguyenTuyen from "../assets/art/clan/nguyen-tuyen.webp";
 import giangDuong from "../assets/art/clan/giang-duong.webp";
-import sanVo from "../assets/art/clan/san-vo.webp";
 import kho from "../assets/art/clan/kho.webp";
 import truongLao from "../assets/art/clan/truong-lao.webp";
 
 export const CLAN_ART = {
-  tuDuong, nhang, duocDuong, hamCo, tangPhuong, nguyenTuyen, giangDuong, sanVo, kho, truongLao,
+  tuDuong, nhang, duocDuong, hamCo, tangPhuong, nguyenTuyen, giangDuong, kho, truongLao,
 } as const;
 
 /**

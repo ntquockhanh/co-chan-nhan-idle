@@ -6,19 +6,31 @@ import type { PathId } from "../data/paths";
 import type { SkillForm } from "../data/skillForms";
 import type { Bit } from "./dodgeFx";
 import { boltPath } from "./inkVfx";
+import type { Cue } from "../combat/skillScores";
+import type { FightPose } from "../data/fightArt";
 import { art, META, PAD, type Drawn } from "./motifSheet";
+import { RIGGED, beastTime, castBeast, gatherBeast } from "./skillBeast";
+import { airOf, airTime, castAir, gatherAir } from "./skillAir";
+import { bindOf, bindTime, castBind, gatherBind } from "./skillBind";
+import { birdTime, castBird, gatherBird } from "./skillBird";
 import { castClaw, castEdge } from "./skillEdge";
+import { poseFor } from "./skillPose";
+import { castFly, flyBeat, flyTime, gatherFly, shotOf } from "./skillFly";
+import { castGrip, gatherGrip, gripOf, gripTime } from "./skillGrip";
+import { GAP } from "./skillPunch";
 import { castLight } from "./skillLight";
+import { castSerpent, gatherSerpent, serpentTime } from "./skillSerpent";
+import { castSwarm, flockOf, gatherSwarm, swarmTime } from "./skillSwarm";
 import { castTide } from "./skillTide";
 
-/** Ngoài tờ hình còn bốn loại vẽ bằng nét: khidan viên khí búng tay · chem, nguyet, vuot ở skillEdge · anhsang ở skillLight */
-export type Motif = Drawn | "khidan" | "chem" | "nguyet" | "vuot" | "anhsang";
-/** Cách diễn: bay tới · mọc từ đất · xoáy tại chỗ · giáng từ trời · lan toả · rơi · ập vào · hai nửa chập lại · uốn lượn lao qua · cháy lan · sóng âm · nuốt · trói */
-type Act = "bay" | "moc" | "xoay" | "giang" | "lan" | "roi" | "ap" | "chap" | "luon" | "chay" | "am" | "nuot" | "troi";
-/** Chém, vuốt, nguyệt nhận diễn ở skillEdge; nước ở skillTide */
-const ACT: Partial<Record<Drawn, Act>> = { bangtien: "bay", loithuong: "bay", cotthuong: "bay", quyen: "bay", bangmoc: "moc", daygai: "moc", baotuyet: "xoay", locgio: "xoay", setgiang: "giang", docvu: "lan", muasao: "roi", quy: "ap", songvan: "chap", rong: "luon", ran: "luon", chim: "luon", hoacau: "bay", bienlua: "chay", datroi: "moc", songam: "am", haccau: "nuot", xich: "troi" };
+/** Ngoài tờ hình còn: khidan viên khí búng tay · chem, nguyet, vuot ở skillEdge · anhsang ở skillLight · rong, ran (gồm cả rết) ở skillSerpent · chim ở skillBird · thu (thú ảnh) ở skillBeast · bay (kiếm, giáo, tên, cầu…) ở skillFly · tay (đấm, vuốt, miệng, cục thịt) ở skillGrip · dan (dơi, ong, kiến, chuột) ở skillSwarm · troi (dây, lồng, gai) ở skillBind · khi (gió, mây, khói, âm) ở skillAir */
+export type Motif = Drawn | "khidan" | "chem" | "nguyet" | "vuot" | "anhsang" | "rong" | "ran" | "chim" | "thu" | "bay" | "tay" | "dan" | "troi" | "khi";
+/** Cách diễn: bay tới · mọc từ đất · xoáy tại chỗ · giáng từ trời · lan toả · rơi · ập vào · hai nửa chập lại · cháy lan · sóng âm · nuốt · trói */
+type Act = "bay" | "moc" | "xoay" | "giang" | "lan" | "roi" | "ap" | "chap" | "chay" | "am" | "nuot" | "troi";
+/** Chém, vuốt, nguyệt nhận diễn ở skillEdge; nước ở skillTide; con vật ở skillSerpent, skillBird */
+const ACT: Partial<Record<Drawn, Act>> = { bangtien: "bay", loithuong: "bay", cotthuong: "bay", quyen: "bay", bangmoc: "moc", daygai: "moc", baotuyet: "xoay", locgio: "xoay", setgiang: "giang", docvu: "lan", muasao: "roi", quy: "ap", songvan: "chap", hoacau: "bay", bienlua: "chay", datroi: "moc", songam: "am", haccau: "nuot", xich: "troi" };
 /** Bề dài hình so với cỡ chiêu */
-const LONG: Record<Drawn, number> = { bangtien: 1.25, loithuong: 1.7, cotthuong: 1.35, quyen: 1.2, bangmoc: 1.35, daygai: 1.3, baotuyet: 1.45, locgio: 1.45, setgiang: 1, docvu: 1.65, song: 1.45, muasao: 1.7, quy: 1.2, songvan: 1.7, rong: 2.5, ran: 2.1, chim: 2.2, hoacau: 1.6, bienlua: 1.75, datroi: 1.6, songam: 1.5, haccau: 1.35, xich: 1.35 };
+const LONG: Record<Drawn, number> = { bangtien: 1.25, loithuong: 1.7, cotthuong: 1.35, quyen: 1.2, bangmoc: 1.35, daygai: 1.3, baotuyet: 1.45, locgio: 1.45, setgiang: 1, docvu: 1.65, song: 1.45, muasao: 1.7, quy: 1.2, songvan: 1.7, hoacau: 1.6, bienlua: 1.75, datroi: 1.6, songam: 1.5, haccau: 1.35, xich: 1.35 };
 export const FLIGHT = 230;
 const SIZE = { base: 1.55, per: 0.5, big: 1.3, max: 5.6 }; // cỡ chiêu tính bằng ô: base + per × s, sát chiêu to hơn
 const { sin, cos, PI, min, max, atan2, floor } = Math, TAU = PI * 2, clamp = (v: number) => min(1, max(0, v)), out3 = (k: number) => 1 - (1 - clamp(k)) ** 3, back = (k: number) => { const c = clamp(k) - 1; return 1 + 2.4 * c ** 3 + 1.4 * c ** 2; };
@@ -27,6 +39,11 @@ const rnd = (n: number) => { const v = sin(n * 91.7 + 3.1) * 43758.5453; return 
 /** Hình của chiêu; null: loại này chưa có hình vẽ, dùng hiệu ứng lưu phái */
 export function motifOf(form: SkillForm | undefined, path: PathId | null): Motif | null {
   if (!form) return path === "loi" ? "setgiang" : null;
+  if (flockOf(form)) return "dan";
+  if (shotOf(form, path)) return "bay";
+  if (gripOf(form, path)) return "tay";
+  if (bindOf(form, path)) return "troi";
+  if (airOf(form, path)) return "khi";
   const v = (form.v ?? "").split(" "), is = (w: string) => v.includes(w), ice = form.c === "#c9f1ff" || is("bang") || is("tuyet") || path === "bang", zap = path === "loi" || is("set");
   switch (form.f) {
     case "nguyet": return "nguyet";
@@ -55,6 +72,7 @@ export function motifOf(form: SkillForm | undefined, path: PathId | null): Motif
     case "no": return zap ? "setgiang" : ice ? "bangmoc" : path === "hon" ? "quy" : is("lua") ? "bienlua" : "songam";
     case "dan": return is("bung") ? "khidan" : is("tuyet") ? "bangtien" : is("sao") ? "muasao" : "hoacau";
     case "chim": return "chim";
+    case "thu": return [form.beast ?? []].flat().some(RIGGED) ? "thu" : null; // Vạn Ngã (bóng người) diễn ở BoardStage
     default: return zap ? "setgiang" : ice ? "bangmoc" : null; // thú ảnh dùng tranh thú (BoardStage), đòn tay thường: chưa có hình riêng
   }
 }
@@ -63,18 +81,30 @@ export function motifOf(form: SkillForm | undefined, path: PathId | null): Motif
 export function warmMotif(m: Motif, color: string) { if (m in META) art(m as Drawn, color); if (m === "hoacau" || m === "rong" || m === "ran") art("bienlua", color); if (m === "songvan") art("setgiang", "#a9b8ff"); }
 
 interface P { x: number; y: number }
-export interface MotifCast { m: Motif; form: SkillForm | undefined; color: string; rgb: string; hand: P; from: P; to: P; cells: P[]; name?: string; near: boolean; big: boolean; line: boolean; lite: boolean; unit: number; squash: number }
+/** kx, ky: ngang, cao gấp mấy · turn: nghiêng (rad) · a: đậm nhạt */
+export interface Guise { x?: number; y?: number; kx?: number; ky?: number; turn?: number; a?: number }
+export interface MotifCast { m: Motif; form: SkillForm | undefined; color: string; rgb: string; hand: P; from: P; to: P; cells: P[]; name?: string; near: boolean; big: boolean; line: boolean; lite: boolean; unit: number; squash: number; path?: PathId | null; /** diễn nhanh gấp mấy (nút tốc độ của trận), chỉ áp cho cảnh dài (SCENES) */ rate?: number }
 /** Sân cho mượn. `y`: chân hình nằm ở đâu, để xếp trước sau với người và thú; bỏ trống thì vẽ trên cùng */
 export interface MotifStage {
   add: (wait: number, ms: number, draw: (g: CanvasRenderingContext2D, k: number) => void, y?: number) => void;
   hit: (at: P, wait: number, strong: boolean) => void; glow: (g: CanvasRenderingContext2D, x: number, y: number, r: number, rgb: string, a: number) => void; bit: (b: Partial<Bit> & P) => void; at: (wait: number, run: () => void) => void;
   /** xẻ cảnh làm đôi theo đường nghiêng `ang` qua `p`, hai nửa lệch nhau `far` */
   slice: (p: P, ang: number, wait: number, far: number) => void;
+  /** đổi dáng chính người ra chiêu trong `ms`: dời, phồng, xoay, mờ đi. `k` từ 0 tới 1 */
+  body: (wait: number, ms: number, f: (k: number) => Guise) => void;
+  /** vẽ thêm một bóng của người ra chiêu, lệch (x, y) so với chỗ đang đứng */
+  me: (g: CanvasRenderingContext2D, o: Guise & { tint?: string }) => void;
+  /** kẻ đứng ở `at` ăn trọn cú đánh: khựng và bẹp lại `hold` mili giây, rồi văng lùi `far` điểm ảnh theo hướng `dir` và từ từ về chỗ; máy quay giật theo */
+  shove: (at: P, dir: number, far: number, wait: number, hold?: number) => void;
+  /** người ra chiêu đổi sang thế `pose` trong `ms` mili giây, để động tác tay ăn khớp với hiệu ứng (đổi nhanh, không đổ người theo nhịp đòn thường nữa) */
+  pose: (wait: number, ms: number, pose: FightPose) => void;
+  /** ở thế `pose` thì đầu tay nằm đâu, quay mặt bên nào, có phải đang quay lưng (đánh lên phía trên) */
+  stand: (pose: FightPose) => { tip: P; face: 1 | -1; back: boolean };
   dusk: (a: number, ms: number) => void; flash: (rgb: string, a: number, wait: number, ms: number) => void; quake: (p: P, wait: number, r: number) => void;
-  /** nối thêm một hình trong tờ vào đích */
-  more: (m: Drawn, wait: number, size: number) => void;
+  /** nối thêm một hình trong tờ vào đích, hoặc vào chỗ `at` */
+  more: (m: Drawn, wait: number, size: number, at?: P) => void;
 }
-const later = (S: MotifStage, wait: number): MotifStage => ({ ...S, add: (w, ms, d, y) => S.add(w + wait, ms, d, y), hit: (p, w, b) => S.hit(p, w + wait, b), at: (w, r) => S.at(w + wait, r), slice: (p, a, w, f) => S.slice(p, a, w + wait, f), flash: (c, a, w, ms) => S.flash(c, a, w + wait, ms), quake: (p, w, r) => S.quake(p, w + wait, r) });
+const later = (S: MotifStage, wait: number): MotifStage => ({ ...S, add: (w, ms, d, y) => S.add(w + wait, ms, d, y), hit: (p, w, b) => S.hit(p, w + wait, b), at: (w, r) => S.at(w + wait, r), slice: (p, a, w, f) => S.slice(p, a, w + wait, f), flash: (c, a, w, ms) => S.flash(c, a, w + wait, ms), quake: (p, w, r) => S.quake(p, w + wait, r), shove: (p, d, f, w, h) => S.shove(p, d, f, w + wait, h), pose: (w, ms, z) => S.pose(w + wait, ms, z) });
 
 /** Viên khí nén bằng đầu ngón cái, tâm ở (x, y) */
 export function pellet(g: CanvasRenderingContext2D, x: number, y: number, r: number, a: number) {
@@ -107,20 +137,49 @@ function flick(q: MotifCast, S: MotifStage) {
   S.at(FLICK.first + FLICK.ms, () => { for (let i = 0; i < 12; i++) { const b = Math.random() * TAU; S.bit({ x: body.x, y: body.y, vx: cos(b) * 300, vy: sin(b) * 220, life: 0.3, r: 2.4, rgb, shape: "tia" }); } });
 }
 
-export function castMotif(q0: MotifCast, S0: Omit<MotifStage, "more">) {
+/** Bao lâu cho từng đoạn (mili giây): tụ lực, tới lúc chạm đích, tới lúc đã xem đủ */
+export interface Stage { gather: number; land: number; hold: number }
+interface Scene { time: (form: SkillForm | undefined, path: PathId | null, m: Motif) => Stage; gather: (q: MotifCast, S: MotifStage, ms: number) => void; cast: (q: MotifCast, S: MotifStage) => void }
+const serpent: Scene = { time: (form, _, m) => serpentTime({ m, form }), gather: gatherSerpent, cast: castSerpent };
+/** Cảnh diễn dài, có lúc hiện hình riêng; trận đấu chờ tới lúc chạm đích mới tính máu */
+const SCENES: Partial<Record<Motif, Scene>> = {
+  rong: serpent, ran: serpent, chim: { time: (form) => birdTime({ form }), gather: gatherBird, cast: castBird }, thu: { time: (form) => beastTime({ form }), gather: gatherBeast, cast: castBeast },
+  bay: { time: (form, path) => flyTime(form, path)!, gather: (q, S, ms) => gatherFly(q, S, ms, q.path ?? null), cast: (q, S) => castFly(q, S, q.path ?? null) },
+  tay: { time: gripTime, gather: (q, S, ms) => gatherGrip(q, S, ms, q.path ?? null), cast: (q, S) => castGrip(q, S, q.path ?? null) },
+  dan: { time: swarmTime, gather: gatherSwarm, cast: castSwarm }, khi: { time: airTime, gather: (q, S, ms) => gatherAir(q, S, ms, q.path ?? null), cast: (q, S) => castAir(q, S, q.path ?? null) }, troi: { time: bindTime, gather: (q, S, ms) => gatherBind(q, S, ms, q.path ?? null), cast: (q, S) => castBind(q, S, q.path ?? null) },
+};
+/** null: chiêu thường, diễn trong một nhịp */
+export function stageOf(form: SkillForm | undefined, path: PathId | null): Stage | null { const m = motifOf(form, path); return (m && SCENES[m]?.time(form, path, m)) ?? null; }
+/** Để phối tiếng: con vật, vật bay, động tác nào · chạm đích lúc giây thứ mấy (đích cách chừng ba ô) · mấy lần chạm, cách nhau bao lâu. null: chiêu thường */
+export function cueOf(form: SkillForm | undefined, path: PathId | null): Cue | null {
+  const m = motifOf(form, path), st = stageOf(form, path); if (!m || !st) return null; const herd = [form?.beast ?? []].flat().length, shot = m === "bay" ? shotOf(form, path)! : null, grip = m === "tay" ? gripOf(form, path)! : null;
+  const act = shot ? (typeof shot === "string" ? shot : shot.id) : grip ? grip.act : m === "khi" ? airOf(form, path)! : m === "troi" ? bindOf(form, path)!.act : m === "dan" ? flockOf(form)! : "", [n, gap] = shot ? Object.values(flyBeat(form, path)) : grip?.act === "tay" ? [8, 130] : grip?.act === "dam" ? [max(1, min(3, grip.n ?? 1)), GAP] : m === "thu" ? [max(1, herd), herd > 3 ? 110 : 230] : [1, 0];
+  return { act, land: st.land / 1000, n, gap: gap / 1000 };
+}
+const hasten = <T extends Omit<MotifStage, "more">>(S: T, r = 1): T => (r === 1 ? S : { ...S, add: (w, ms, d, y) => S.add(w / r, ms / r, d, y), hit: (p, w, b) => S.hit(p, w / r, b), at: (w, f) => S.at(w / r, f), body: (w, ms, f) => S.body(w / r, ms / r, f), quake: (p, w, z) => S.quake(p, w / r, z), shove: (p, d, f, w, h) => S.shove(p, d, f, w / r, (h ?? 0) / r), pose: (w, ms, z) => S.pose(w / r, ms / r, z), dusk: (a, ms) => S.dusk(a, ms / r) });
+const BOLT = { color: "#a9b8ff", rgb: "190, 196, 255" }; // sét luôn ánh tím
+/** Lúc đang tụ lực, còn `ms` mili giây nữa mới ra đòn: con vật hiện hình quanh người. false: chiêu này không có cảnh riêng */
+export function gatherMotif(q: MotifCast, S: Omit<MotifStage, "more">, ms: number): boolean {
+  if (q.form) { const [pose] = poseFor(q.m, q.form, q.path ?? null, cueOf(q.form, q.path ?? null)?.act ?? ""); S.pose(0, ms + 260, pose); q = { ...q, hand: S.stand(pose).tip }; }
+  const act = SCENES[q.m]?.gather; act?.(q, hasten({ ...S, more: () => {} }, q.rate), ms * (q.rate ?? 1)); return !!act;
+}
+/** `part`: chỉ là hình nối thêm của một chiêu khác, không đổi tư thế người */
+export function castMotif(q0: MotifCast, S0: Omit<MotifStage, "more">, part = false) {
+  if (q0.form && !part) { const [, pose] = poseFor(q0.m, q0.form, q0.path ?? null, cueOf(q0.form, q0.path ?? null)?.act ?? ""); S0.pose(0, (stageOf(q0.form, q0.path ?? null)?.hold ?? 720) / (q0.rate ?? 1), pose); q0 = { ...q0, hand: S0.stand(pose).tip }; } // tư thế hợp với chiêu, hình rời đúng bàn tay của tư thế ấy
   // đứng sát thì đầu ngón tay đã quá thân địch, lấy từ ngực người ra để hướng đánh không bị ngược
   const q = q0.near ? { ...q0, hand: { x: q0.from.x + (q0.to.x - q0.from.x) * 0.2, y: q0.from.y - 24 + (q0.to.y - q0.from.y) * 0.2 } } : q0;
-  const S: MotifStage = { ...S0, more: (o, wait, size) => castMotif({ ...q, m: o, near: true, cells: [], big: false, form: { f: "no", c: q.color, s: size * 2 } }, later(S, wait)) }, m = q.m;
+  const S: MotifStage = { ...S0, more: (o, wait, size, at = q.to) => castMotif({ ...q, m: o, to: at, near: true, cells: [], big: false, form: { f: "no", c: q.color, s: size * 2 }, ...(o === "setgiang" ? BOLT : {}) }, later(S, wait), true) }, m = q.m;
   if (m === "khidan") return flick(q, S);
   if (m === "vuot") return castClaw(q, S);
   if (m === "song") return castTide(q, S);
   if (m === "anhsang") return castLight(q, S);
   if (m === "chem" || m === "nguyet") return castEdge(q, S);
-  const { form: F, color, rgb, hand, to, big, lite, unit: U } = q, [, , w, h, ax, ay] = META[m], s = F?.s ?? 1.6, size = U * min(SIZE.max, (SIZE.base + SIZE.per * s) * (big ? SIZE.big : 1)), k0 = (size * LONG[m]) / max(w, h), n = max(1, F?.n ?? 1), v = (F?.v ?? "").split(" ");
+  const scene = SCENES[m]; if (scene) { const r = q.rate ?? 1; return scene.cast(q, { ...hasten(S, r), more: (o: Drawn, w: number, z: number, at?: P) => S.more(o, w / r, z, at) }); }
+  const D = m as Drawn, { form: F, color, rgb, hand, to, big, lite, unit: U } = q, [, , w, h, ax, ay] = META[D], s = F?.s ?? 1.6, size = U * min(SIZE.max, (SIZE.base + SIZE.per * s) * (big ? SIZE.big : 1)), k0 = (size * LONG[D]) / max(w, h), n = max(1, F?.n ?? 1), v = (F?.v ?? "").split(" ");
   const body = { x: to.x, y: to.y - 24 }, flight = q.near ? 90 : FLIGHT;
   /** Vẽ hình với điểm neo ở gốc toạ độ. `cut`: chỉ vẽ phần [x0, y0, x1, y1] của hình (0..1) */
   const put = (g: CanvasRenderingContext2D, a: number, kx = k0, ky = kx, cut?: [number, number, number, number]) => {
-    const el = art(m, color); if (!el || a <= 0.01) return; const [x0, y0, x1, y1] = cut ?? [0, 0, 1, 1], W = el.width, H = el.height, cw = (x1 - x0) * W, ch = (y1 - y0) * H; if (cw < 1 || ch < 1) return;
+    const el = art(D, color); if (!el || a <= 0.01) return; const [x0, y0, x1, y1] = cut ?? [0, 0, 1, 1], W = el.width, H = el.height, cw = (x1 - x0) * W, ch = (y1 - y0) * H; if (cw < 1 || ch < 1) return;
     const old = g.globalAlpha; g.globalAlpha = old * min(1, a); g.drawImage(el, x0 * W, y0 * H, cw, ch, (x0 * W - PAD - ax) * kx, (y0 * H - PAD - ay) * ky, cw * kx, ch * ky); g.globalAlpha = old;
   };
   /** Vẽ thành từng lát ngang, lát nào cũng lắc: lốc, hồn, khói như đang chuyển động */
@@ -151,7 +210,7 @@ export function castMotif(q0: MotifCast, S0: Omit<MotifStage, "more">) {
   });
 
   const aim = line(to, body.x - hand.x, body.y - hand.y), extra = q.cells.slice(0, lite ? 2 : 5);
-  switch (ACT[m]) {
+  switch (ACT[D]) {
     case "bay": {
       const gap = n > 8 ? 34 : 80, N = min(n, lite ? 6 : 12); for (let i = 0; i < N; i++) { const far = N > 2 && extra.length ? extra[i % extra.length] : null, goal = far && i % 2 ? { x: far.x, y: far.y - 18 } : { x: body.x, y: body.y }, l = line(goal, goal.x - hand.x, goal.y - hand.y); fly(i * gap, l.a, l.flip, N > 1 ? (i % 2 ? 1 : -1) * (8 + (i % 3) * 7) : 0, N > 4 ? 0.62 : N > 2 ? 0.78 : 1, goal); if (i < 4 || i === N - 1) S.hit(goal, i * gap + flight, i === N - 1); }
       const t = (N - 1) * gap + flight; if (m === "bangtien") spray(body, t, 16, { rgb: "226, 246, 255", shape: "manh", g: 620, life: 0.6, r: 5 }); else if (m === "cotthuong") spray(body, t, 10, { rgb, shape: "manh", g: 620, life: 0.5, r: 5 }); else spray(body, t, 16, { rgb, shape: "tia", life: 0.35, r: 3 }, 460, 0.1);
@@ -172,14 +231,6 @@ export function castMotif(q0: MotifCast, S0: Omit<MotifStage, "more">) {
       S.hit(to, 220, true); S.hit(to, 620, false); break; }
     case "roi": {
       const N = big ? (lite ? 4 : 8) : max(1, min(3, Math.ceil(n / 3))), spots = [to, ...extra]; for (let i = 0; i < N; i++) { const last = i === N - 1, p = last ? to : { x: spots[i % spots.length].x + (rnd(i) - 0.5) * 30, y: spots[i % spots.length].y + (rnd(i + 5) - 0.5) * 20 }, t = 40 + i * (big ? 110 : 120), z = last ? 1 : 0.62 + rnd(i + 2) * 0.25; S.add(t, 430, (g, k) => { const u = clamp(k / 0.52), e = u * u, a = min(1, k * 8) * (1 - clamp((k - 0.52) / 0.48)); g.save(); g.translate(p.x - aim.flip * (1 - e) * 190, p.y - 14 - (1 - e) * 200); g.scale(aim.flip, 1); put(g, a, k0 * z); g.restore(); if (u >= 1) { const f = clamp((k - 0.52) / 0.48); S.glow(g, p.x, p.y - 14, 60 * z * (0.6 + f), "255, 255, 255", 0.8 * (1 - f)); } }); S.hit(p, t + 220, last); spray({ x: p.x, y: p.y - 12 }, t + 220, 8, { rgb: "226, 236, 255", life: 0.6, r: 3 }, 260, 0.5); } break; }
-    case "luon": { // rồng, rắn, chim: lao từ sau lưng người, uốn mình xuyên qua đích rồi mới tan
-      const N = max(1, min(3, n)), over = U * (big ? 3.2 : 2.2), a = aim.a, sg = aim.flip, bird = m === "chim"; if (big) S.dusk(0.5, 1100);
-      for (let i = 0; i < N; i++) { const wait = i * 150, life = big ? 980 : 780, D = Math.hypot(body.x - hand.x, body.y - hand.y), L = D + over + U * 1.3, side = N > 1 ? (i % 2 ? 1 : -1) : 0, z = N > 1 ? 0.86 : 1; S.add(wait, life, (g, k) => {
-        const e = k < 0.5 ? 2 * k * k : 1 - (1 - k) ** 1.6 * 1.516, dist = -U * 1.3 + L * clamp(e), near = clamp((dist + U * 1.3) / (D + U * 1.3)), off = side * U * 0.85 * sin(PI * min(1, near)) + sin(k * 8) * 6, x = hand.x + cos(a) * dist - sin(a) * off, y = hand.y - 10 * (1 - near) + sin(a) * dist + cos(a) * off, f = min(1, k * 6) * (1 - clamp((k - 0.76) / 0.24)), kk = k0 * z * (0.5 + 0.5 * out3(k * 2.6)), el = art(m as Drawn, color); if (!el || f <= 0) return;
-        for (let j = lite ? 0 : 2; j >= 0; j--) { g.save(); g.globalAlpha = f * (j ? 0.16 : 1); g.translate(x - cos(a) * j * 26, y - sin(a) * j * 26); g.rotate(a + sin(k * 7 + i) * 0.05); g.scale(kk, kk * sg); const C = j ? 1 : lite ? 10 : 18, cw = el.width / C; for (let c = 0; c < C; c++) { const p = c / C, sway = (1 - p) * (bird ? 10 * Math.abs(p - 0.5) : 26) * sin(p * (bird ? 3 : 6) - k * (bird ? 26 : 19)); g.drawImage(el, c * cw, 0, cw + 0.6, el.height, c * cw - PAD - ax, -PAD - ay + sway, cw + 1, el.height); } g.restore(); } // thân uốn sóng, đuôi quẫy mạnh hơn đầu
-        S.glow(g, x + cos(a) * size * 0.4, y + sin(a) * size * 0.4, size * 0.8, rgb, 0.4 * f); });
-        const t = wait + life * 0.42; S.hit(body, t, i === N - 1); if (i === N - 1) S.quake(to, t, size * 0.9); const hot = v.includes("lua"); for (let j = 0; j < 9; j++) S.at(wait + life * (0.12 + j * 0.07), () => { const u = -0.6 + j * 0.22; spray({ x: hand.x + (body.x - hand.x) * u, y: hand.y + (body.y - hand.y) * u }, 0, 5, hot ? { rgb: j % 2 ? "255, 120, 30" : "255, 208, 90", shape: "khoi", g: -90, life: 0.55, r: 12 } : { rgb, life: 0.5, r: 3 }, 90, 0.2); });
-        if (hot && i === N - 1) S.more("bienlua", t, v.includes("bien") ? 1.5 : 0.8); if (zapped(v)) for (let j = 0; j < (big ? 4 : 2); j++) M("setgiang", t + j * 120, j ? extra[j % max(1, extra.length)] ?? to : to); if (v.includes("bien")) extra.slice(0, 3).forEach((p, j) => M("bienlua", t + 60 + j * 60, p)); } break; }
     case "chay": {
       const life = big ? 1500 : 1150, spots = [to, ...extra], t0 = q.near ? 30 : 60; if (!q.near && F?.f !== "no") for (let i = 1; i < 5; i++) { const u = i / 5; blaze({ x: q.from.x + (to.x - q.from.x) * u, y: q.from.y + (to.y - q.from.y) * u }, t0 + i * 45, 0.26 + 0.1 * u, 520, i); } // lửa bén dọc đường tới đích
       const t = q.near ? t0 : t0 + 230; spots.forEach((p, i) => blaze(p, t + i * 70, i ? 0.62 + 0.2 * rnd(i) : 1, life, i)); S.hit(to, t + 50, true); S.hit(to, t + 420, false); S.quake(to, t + 40, size * 0.9); for (let i = 0; i < 10; i++) S.at(t + i * life * 0.075, () => { const p = spots[i % spots.length]; spray({ x: p.x + (Math.random() - 0.5) * size * 0.8, y: p.y - 14 }, 0, 5, { rgb: i % 2 ? rgb : "255, 214, 110", g: -130, life: 1, r: 2.8 }, 70, 1); }); spray({ x: to.x, y: to.y - 50 }, t + life * 0.55, 8, { rgb: "64, 52, 50", shape: "khoi", g: -60, life: 1.2, r: 22 }, 60, 0.6); break; }
@@ -203,7 +254,6 @@ export function castMotif(q0: MotifCast, S0: Omit<MotifStage, "more">) {
   /** Một đám lửa: lát ngang lắc lư, càng lên cao càng liếm mạnh */
   function blaze(p: P, wait: number, scale: number, life: number, seed: number) { // seed 0 là đám chính, vẽ hai lớp
     S.add(wait, life, (g, k) => { const up = back(k * (life / 210)), f = 1 - clamp((k - 0.72) / 0.28), t = k * life; g.save(); g.translate(p.x, p.y + 5); S.glow(g, 0, -20 * scale, size * 0.7 * scale, rgb, 0.45 * f); for (const z of lite || seed ? [1] : [-0.9, 1]) wavy(g, f * (z < 0 ? 0.6 : 1), k0 * scale * z * (0.85 + 0.15 * up), k0 * scale * up * (1 + 0.07 * sin(t / 52 + seed)) * (0.55 + 0.45 * f), (y) => (1 - y) ** 1.5 * (13 * sin(t / 66 + y * 8 + seed * 2) + 5 * sin(t / 31 - y * 13)), 0, lite ? 9 : 14); g.restore(); }, p.y + 1); }
-  function zapped(w: string[]) { return w.includes("set") || F?.c === "#5a5a8c"; }
   /** Gọi thêm một hình khác nối vào chiêu này */
   function M(other: Drawn, wait: number, at = to) { castMotif({ ...q, m: other, to: at, cells: [], big: false, form: { ...(F ?? { f: "no", c: color }), n: 1 }, near: true, color: other === "setgiang" ? "#a9b8ff" : color, rgb: other === "setgiang" ? "190, 196, 255" : rgb }, later(S, wait)); }
 }

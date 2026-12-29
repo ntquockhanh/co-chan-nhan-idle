@@ -28,19 +28,23 @@ export const SPAR_MAX_RANK = 2;
 /** Đối thủ có lúc đoán thế: chọn thế khắc thế người chơi vừa ra */
 export const SPAR_READ_CHANCE = 0.3;
 
-export interface SparFoe { name: string; weights: Record<Stance, number>; note: string }
+/** Học viên có hình riêng (data/arenaArt.ts). Gia tộc khác dùng lại ba hình này theo tính nết */
+export type Rival = "mac-bac" | "xich-thanh" | "phuong-chinh";
+export interface SparFoe { name: string; weights: Record<Stance, number>; note: string; look: Rival }
 /** Đối thủ Cổ Nguyệt (tên nguyên tác; tính nết quyền cước là tự chế) */
 export const SPAR_FOES_CO_NGUYET: SparFoe[] = [
-  { name: "Cổ Nguyệt Mạc Bắc", weights: { danh: 0.55, do: 0.2, xo: 0.25 }, note: "Hung hăng, thích ra đòn" },
-  { name: "Cổ Nguyệt Xích Thành", weights: { danh: 0.2, do: 0.4, xo: 0.4 }, note: "Lì lợm, hay đỡ rồi xô" },
-  { name: "Phương Chính", weights: { danh: 0.34, do: 0.33, xo: 0.33 }, note: "Cân bằng, khó đoán" },
+  { name: "Cổ Nguyệt Mạc Bắc", weights: { danh: 0.55, do: 0.2, xo: 0.25 }, note: "Hung hăng, thích ra đòn", look: "mac-bac" },
+  { name: "Cổ Nguyệt Xích Thành", weights: { danh: 0.2, do: 0.4, xo: 0.4 }, note: "Lì lợm, hay đỡ rồi xô", look: "xich-thanh" },
+  { name: "Phương Chính", weights: { danh: 0.34, do: 0.33, xo: 0.33 }, note: "Cân bằng, khó đoán", look: "phuong-chinh" },
 ];
 /** Gia tộc khác: tên chung */
 export const SPAR_FOES_GENERIC: SparFoe[] = [
-  { name: "Đồng môn họ Lý", weights: { danh: 0.55, do: 0.2, xo: 0.25 }, note: "Hung hăng, thích ra đòn" },
-  { name: "Đồng môn họ Trần", weights: { danh: 0.2, do: 0.4, xo: 0.4 }, note: "Lì lợm, hay đỡ rồi xô" },
-  { name: "Đồng môn họ Vương", weights: { danh: 0.34, do: 0.33, xo: 0.33 }, note: "Cân bằng, khó đoán" },
+  { name: "Đồng môn họ Lý", weights: { danh: 0.55, do: 0.2, xo: 0.25 }, note: "Hung hăng, thích ra đòn", look: "mac-bac" },
+  { name: "Đồng môn họ Trần", weights: { danh: 0.2, do: 0.4, xo: 0.4 }, note: "Lì lợm, hay đỡ rồi xô", look: "xich-thanh" },
+  { name: "Đồng môn họ Vương", weights: { danh: 0.34, do: 0.33, xo: 0.33 }, note: "Cân bằng, khó đoán", look: "phuong-chinh" },
 ];
+/** Tên → hình riêng, dùng cho cả khảo hạch; học viên không có ở đây thì theo bộ dáng chuẩn của vực */
+export const RIVAL_OF: Record<string, Rival | undefined> = Object.fromEntries([...SPAR_FOES_CO_NGUYET, ...SPAR_FOES_GENERIC].map((f) => [f.name, f.look]));
 
 // ── Khảo hạch tuần: đấu loại 8 người, dùng Cổ ──
 export const EXAM_SIZE = 8;

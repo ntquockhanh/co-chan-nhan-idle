@@ -9,6 +9,7 @@ import type { Stance } from "./dodgePose";
 import { beastTrait } from "../data/beastTraits";
 import { createBeastFx } from "./beastFx";
 import { createRich } from "./dodgeRich";
+import { puff } from "./smoke";
 import type { MoveIcon } from "./moveIcons";
 import type { FxLevel } from "../game/fxLevel";
 import { PATHS, type PathId } from "../data/paths";
@@ -347,7 +348,7 @@ export function createFx(calm: boolean, level: FxLevel = "tat") {
 
     /** Trên mọi thứ: vết chém, tia, khói, sét, chớp màn hình, tên sát chiêu */
     over(g: CanvasRenderingContext2D, f: { w: number; h: number; top: number }) {
-      for (const b of bits) if (b.shape === "khoi") { const k = b.t / b.life; glow(g, b.x, b.y, b.r * (1 + k * 1.4), b.rgb, 0.5 * (1 - k)); }
+      for (const b of bits) if (b.shape === "khoi") { const k = b.t / b.life; puff(g, b.x, b.y, b.r * (0.75 + 1.05 * (1 - (1 - k) ** 2)), b.rgb, 0.66 * Math.min(1, k * 8 + 0.35) * (1 - k) ** 0.8, b.r * 7.3, 0.3 + k * 0.7, (b.r * 5.1) % 1 - 0.5 + k * ((b.r * 3.7) % 1.6 - 0.8)); }
       for (const r of rings) if (r.t > 0) {
         const k = r.t / r.life;
         for (const [w, c] of [[r.w * (1 - k) + 2, `rgba(${r.rgb}, ${0.95 * (1 - k)})`], [r.w * 0.3 * (1 - k), `rgba(255, 255, 250, ${0.9 * (1 - k)})`]] as const) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.ellipse(r.x, r.y, r.r * ease(k), r.r * r.flat * ease(k), r.a ?? 0, 0, 7); g.stroke(); }

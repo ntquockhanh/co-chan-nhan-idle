@@ -38,7 +38,7 @@ Mỗi Cổ dùng một lần mỗi lượt, như trận hiện tại. Hết châ
 ### Đòn trúng hay trượt
 
 - **Đòn bắn xa nhắm vào ô.** Tới nhịp ra đòn mà mục tiêu đã rời ô thì trượt.
-- **Đòn cận chiến của thú:** thú đuổi theo, vào tầm thì thu mình 3 nhịp (đòn nặng 4) rồi vồ. Lúc thu mình thú đứng yên và vùng vồ tới tô đỏ: 2 ô quanh thú (đòn nặng 3 ô, thú nhanh hơn hẳn thêm 1). Ra khỏi vùng đỏ trước nhịp vồ là né được. Chưa kịp vào tầm thì đòn trễ lại.
+- **Đòn cận chiến của thú:** thú đuổi theo, vào tầm thì thu mình 3 nhịp (đòn nặng 4) rồi vồ. Lúc thu mình thú đứng yên và vùng vồ tới tô đỏ: các ô cách chỗ đã nhắm 1 ô (đòn nặng 2 ô, thú nhanh hơn hẳn thêm 1). Ra khỏi vùng đỏ trước nhịp vồ là né được. Chưa kịp vào tầm thì đòn trễ lại. **Tầm vồ (2026-12-29):** chuyển của thú + 1 ô (`POUNCE_BASE`), đòn nặng thêm 1, thú nhanh hơn hẳn thêm 1; vồ xong thì đứng lại ngay chỗ đã nhắm (trống) hoặc ô kề đó. Thú phun, bắn: 5 ô (`SPIT_REACH`).
 - **Đòn kề của ta** đánh vào thú nếu nó ở ô kề lúc ra đòn.
 
 Chỗ này khác bản đề xuất ban đầu ("mọi đòn nhắm vào ô"). Lý do: đã bỏ hình dạng tầm đánh, nên nếu mọi đòn chỉ nhắm một ô thì bước 1 ô là né được tất cả. Để thú đuổi theo rồi vồ cả vùng thì né tốn nhiều nhịp và tốc độ mới có ý nghĩa.

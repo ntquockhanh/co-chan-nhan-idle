@@ -110,8 +110,8 @@ export type Act =
   | { k: "thoat" };                             // rời trận ở ô mép
 export const TOOL_BEATS = 1, ESCAPE_BEATS = 2, DASH_CELLS = 2;
 
-/** Một đòn của thú: ra ở nhịp `at`, đứng thu mình / ngắm `lock` nhịp trước đó (kể cả nhịp ra đòn). Đòn vồ lao tới dù đang ở xa, trùm mọi ô cách chỗ đã nhắm `leap` ô, rồi lui về */
-export interface Strike { at: number; lock: number; leap: number; far: boolean; mult: number }
+/** Một đòn của thú: ra ở nhịp `at`, đứng thu mình / ngắm `lock` nhịp trước đó (kể cả nhịp ra đòn). Mục tiêu còn cách quá `reach` ô thì phải áp sát thêm, đòn trễ lại. Đòn vồ trùm mọi ô cách chỗ đã nhắm `leap` ô, xong thì đứng lại ngay đó */
+export interface Strike { at: number; lock: number; reach: number; leap: number; far: boolean; mult: number }
 export interface FoePlan { intent: "thuong" | "nang" | "thu"; strikes: Strike[] }
 
 export interface Field {
@@ -246,13 +246,19 @@ export function runBeats(f0: Field, acts: Act[], plan: FoePlan | null, hooks: Ho
     if (r.over) over = true;
   };
 
-  const canStart = (s: Strike) => !s.far || clearShot(f.terrain, f.foe.cell, targetCell());
+  const canStart = (s: Strike) => { const t = targetCell(); return hexDist(f.foe.cell, t) <= s.reach && (!s.far || clearShot(f.terrain, f.foe.cell, t)); };
+  /** Vồ xong thì đứng lại: ngay ô đã nhắm nếu nó trống, không thì ô kề đó gần thú nhất. Nhờ vậy người chỉ đánh được ô kề đánh trả được ngay */
+  const land = (cell: number) => {
+    const busy = taken("foe"), from = f.foe.cell, free = [cell, ...NEXT[cell]].filter((n) => f.terrain[n] !== "vuc" && !busy.includes(n));
+    const to = free.includes(cell) ? cell : free.sort((a, b) => hexDist(a, from) - hexDist(b, from))[0] ?? from;
+    if (to !== from) { events.push({ beat, type: "step", who: "foe", from, to, leap: true }); f.foe.cell = to; }
+  };
   const foeBeat = () => {
     const s = strikes[0];
     if (s && !aim && beat >= s.at - s.lock + 1) {
       if (beat + s.lock - 1 > BEATS) strikes.shift(); // hết lượt, không kịp ra đòn này
       else if (canStart(s)) {
-        s.at = beat + s.lock - 1; // chưa có đường bắn thì đòn trễ theo
+        s.at = beat + s.lock - 1; // chưa vào tầm, chưa có đường bắn thì đòn trễ theo
         const t = targetCell();
         aim = { cell: t, zone: s.far ? [t] : Array.from({ length: CELLS }, (_, n) => n).filter((n) => hexDist(n, t) <= s.leap && f.terrain[n] !== "vuc") };
         events.push({ beat, type: "aim", zone: aim.zone, at: s.at });
@@ -263,6 +269,7 @@ export function runBeats(f0: Field, acts: Act[], plan: FoePlan | null, hooks: Ho
       if (beat < strikes[0].at) return;
       const st = strikes.shift()!, t = realCell(), hit = aim.zone.includes(t), zone = aim.zone;
       events.push({ beat, type: "strike", hit, zone, target: f.target, cell: aim.cell, far: st.far });
+      if (!st.far) land(aim.cell);
       aim = null;
       const r = hooks.strike?.(st, hit, f.target, !strikes.length) ?? {};
       if (hit && f.target < 0 && queue[0]?.act.k === "thoat") queue[0].left = ESCAPE_BEATS; // trúng đòn lúc đang rời trận: làm lại

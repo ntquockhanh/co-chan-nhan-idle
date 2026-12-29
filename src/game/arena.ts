@@ -1,7 +1,7 @@
 // Sân đấu võ: Giờ võ (quyền cước, theo lượt) và Khảo hạch tuần (đấu Cổ, đấu loại). Hàm thuần nhận now / rand; số liệu ở data/arena.ts.
 import {
   BEATS, EXAM_JITTER, EXAM_MAX_RANK, EXAM_MULT, EXAM_NAMES_CO_NGUYET, EXAM_NAMES_GENERIC, EXAM_PRIZE, EXAM_ROUNDS,
-  PUSH_LOSE, PUSH_SAME, RING_ROUNDS, RING_START, SPAR_FOES_CO_NGUYET, SPAR_FOES_GENERIC, SPAR_MAX_RANK, SPAR_PER_DAY,
+  PUSH_LOSE, PUSH_SAME, RING_ROUNDS, RIVAL_OF, RING_START, SPAR_FOES_CO_NGUYET, SPAR_FOES_GENERIC, SPAR_MAX_RANK, SPAR_PER_DAY,
   SPAR_READ_CHANCE, SPAR_STREAK, SPAR_STREAK_CONTRIB, SPAR_WIN_CONTRIB, STANCE_NAME, type SparFoe, type Stance,
 } from "../data/arena";
 import { WEEK_MS } from "../data/clanVault";
@@ -112,7 +112,7 @@ export function examFoe(c: Pick<Character, "factionId" | "gender">, week: number
     id: `khao-hach-${round}`, name, rank,
     hp: Math.round(avg("hp") * m * j[0]), atk: Math.round(avg("atk") * m * j[1]), def: Math.round(avg("def") * m * j[2]), speed: Math.round(avg("speed") * j[3]),
     reward: [0, 0], color: "#5a4a3a", art: { kind: "wolf", tone: "#3a3631", scale: 1 },
-    human: { gender: female ? "nu" : "nam", accent: ["#7a3b2e", "#3f4a6a", "#5a6a3a"][round] },
+    human: { gender: female ? "nu" : "nam", accent: ["#7a3b2e", "#3f4a6a", "#5a6a3a"][round], look: RIVAL_OF[name] },
   };
 }
 

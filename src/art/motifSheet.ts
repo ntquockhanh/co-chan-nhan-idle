@@ -5,11 +5,11 @@ import sheetSrc from "../assets/art/fx/spells2.webp";
 export { META };
 export type Drawn = keyof typeof META;
 /** Màu gốc của hình (sắc, độ): màu chiêu gần đó thì giữ nguyên hình, khác thì nhuộm. null: luôn giữ màu gốc */
-const HUE: Record<Drawn, number | null> = { bangtien: 200, loithuong: 235, cotthuong: 42, quyen: 42, bangmoc: 200, daygai: 85, baotuyet: 200, locgio: 160, setgiang: 235, docvu: 75, song: 195, muasao: 220, quy: 150, songvan: null, rong: 18, hoacau: 22, bienlua: 22, ran: 18, chim: 45, datroi: 32, songam: 42, haccau: 268, xich: 232 };
+const HUE: Record<Drawn, number | null> = { bangtien: 200, loithuong: 235, cotthuong: 42, quyen: 42, bangmoc: 200, daygai: 85, baotuyet: 200, locgio: 160, setgiang: 235, docvu: 75, song: 195, muasao: 220, quy: 150, songvan: null, hoacau: 22, bienlua: 22, datroi: 32, songam: 42, haccau: 268, xich: 232 };
 /** Hình chỉ có ánh sáng: trên sân nhạt màu dễ chìm, nên lót một lớp mực đậm phía dưới */
 const PALE = new Set<Drawn>(["baotuyet", "locgio", "setgiang", "loithuong", "muasao", "songam", "hoacau"]);
 /** Hình vốn trắng bạc: chiêu màu trắng, thép thì giữ nguyên chất hình thay vì khử hết màu */
-const SILVER = new Set<Drawn>(["bangtien", "bangmoc", "baotuyet", "cotthuong", "muasao", "xich", "chim"]);
+const SILVER = new Set<Drawn>(["bangtien", "bangmoc", "baotuyet", "cotthuong", "muasao", "xich"]);
 const { min, max } = Math;
 const sheet = Object.assign(new Image(), { src: sheetSrc }), cache = new Map<string, HTMLCanvasElement>();
 export const PAD = 8;
