@@ -38,12 +38,12 @@ class Sheet:
         z = zoom or self.zoom; c = px.copy() if mask is None else np.dstack([px[..., :3], px[..., 3] * mask]); on = c[..., 3] > .03; ys, xs = np.where(on.any(1))[0], np.where(on.any(0))[0]; a, b, d, e = max(0, xs[0] - 2), xs[-1] + 3, max(0, ys[0] - 2), ys[-1] + 3; c = c[d:e, a:b]
         pre = c.copy(); pre[..., :3] *= pre[..., 3:]; size = (max(1, round(c.shape[1] * z)), max(1, round(c.shape[0] * z))); q = np.dstack([np.asarray(Image.fromarray(pre[..., i].astype("float32"), "F").resize(size, Image.LANCZOS)) for i in range(4)])
         q[..., :3] /= np.maximum(q[..., 3:], .01); self.parts[name] = (Image.fromarray((np.clip(q, 0, 1) * 255).round().astype("uint8"), "RGBA"), [round(v * z, 1) for x, y in joints for v in (x - a, y - d)])
-    def save(self, file, W=1400, quality=86):
+    def save(self, file, W=1400, quality=86, mo=92):
         x = y = row = 0; meta, place = {}, []
         for n, (im, j) in sorted(self.parts.items(), key=lambda q: -q[1][0].height):
             if x + im.width > W: x = 0; y += row + 3; row = 0
             meta[n] = [x, y, im.width, im.height, *j]; place.append((im, x, y)); x += im.width + 3; row = max(row, im.height)
-        s = Image.new("RGBA", (W, y + row)); [s.paste(im, (a, b)) for im, a, b in place]; s.save(OUT / f"{file}.webp", quality=quality, alpha_quality=92, method=6); (OUT / f"{file}.json").write_text(json.dumps(meta)); print(file, s.size, (OUT / f"{file}.webp").stat().st_size // 1024, "kB", len(meta), "mảnh")
+        s = Image.new("RGBA", (W, y + row)); [s.paste(im, (a, b)) for im, a, b in place]; s.save(OUT / f"{file}.webp", quality=quality, alpha_quality=mo, method=6); (OUT / f"{file}.json").write_text(json.dumps(meta)); print(file, s.size, (OUT / f"{file}.webp").stat().st_size // 1024, "kB", len(meta), "mảnh")
 def own(px, found, i):
     """Chỉ giữ mảng thứ i của tờ"""
     lab, k, out = found; m = np.repeat(np.repeat(lab == out[i][0], k, 0), k, 1); full = np.zeros(px.shape[:2]); full[:m.shape[0], :m.shape[1]] = m; grow = np.asarray(Image.fromarray((full * 255).astype("uint8")).filter(ImageFilter.MaxFilter(5)), float) / 255; return np.dstack([px[..., :3], px[..., 3] * grow])

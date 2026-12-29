@@ -9,7 +9,7 @@ import type { BattleResult, EnemyDef } from "../../combat/battle";
 import { CAST_BASE, CAST_MAX, CTRL_BEATS, GUARD_DRAIN, GUARD_PIERCED, GU_BEATS, POUNCE_BASE, SPIT_REACH, TURN_LIMIT, advice, autoPlan, createBoard, type BoardSession, type Option } from "../../combat/board";
 import { BEATS, CELLS, COLS, DASH_CELLS, ESCAPE_BEATS, HIDE_BEATS, HILL_RANGE, NEXT, SPEED_GAP, SWAMP_COST, actBeats, frameAt, herdCells, hexDist, packCells, pathTo, reachWhy, stood, toward, type Act, type BeatEvent, type Field } from "../../combat/boardField";
 import { DASH_COST, HIDE_COST } from "../../combat/dodge";
-import { playBattleSfx, warmBattleSfx } from "../../combat/battleSfx";
+import { playBattleSfx, playFoe, warmBattleSfx } from "../../combat/battleSfx";
 import SoundButton from "../SoundButton";
 import { guForm, moveForm } from "../../data/skillForms";
 import { stageOf } from "../../art/skillMotif";
@@ -192,7 +192,7 @@ export default function BoardBattle({ c, p, enemy, onFinish, onCancel }: { c: Ch
     }
     for (const e of now) {
       if (e.type === "act" && e.act.k === "ho") playBattleSfx("shield"); // tiếng ra chiêu do BoardStage phát khớp với hình
-      else if (e.type === "strike" && e.hit) playBattleSfx("impact");
+      else if (e.type === "strike") playFoe(enemy.id, e.hit, e.far); // thú vồ: tiếng của loài nó
     }
     const t = setTimeout(() => setShow((s) => (cur.beat < lastBeat ? [{ ...cur, beat: leap || cur.beat + 1 }, ...s.slice(1)] : s.slice(1))), wait);
     return () => clearTimeout(t);

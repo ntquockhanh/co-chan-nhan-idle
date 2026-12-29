@@ -39,6 +39,8 @@ function crescent(g: CanvasRenderingContext2D, len: number, w: number, rgb: stri
 function needle(g: CanvasRenderingContext2D, x0: number, x1: number, h: number, bow = 0) { const m = (x0 + x1) / 2; g.beginPath(); g.moveTo(x0, 0); g.quadraticCurveTo(m, bow - h, x1, 0); g.quadraticCurveTo(m, bow + h, x0, 0); g.fill(); }
 function sharp(g: CanvasRenderingContext2D, x0: number, x1: number, h: number, rgb: string, a: number, bow = 0) { for (const [k, c, o] of [[1.9, INK, 0.55], [1.25, rgb, 0.95], [0.5, luma(rgb) < 0.4 ? mixWhite(rgb, 0.75) : "255, 255, 255", 1]] as const) { g.fillStyle = `rgba(${c}, ${o * a})`; needle(g, x0, x1, h * k, bow); } }
 
+/** Chém nhiều nhát thì tay quét ngang, bổ xuống thay nhau theo nhịp nhát chém */
+function flurry(S: Pick<MotifStage, "pose">, n: number, first: number, step: number) { if (n < 2) return; const every = Math.ceil(110 / step); for (let i = 0; i < n; i += every) S.pose(first + i * step, every * step + (i + every >= n ? 340 : 0), (i / every) % 2 ? "bo" : "chem"); }
 export function castEdge(q: MotifCast, S: MotifStage) {
   const { form: F, rgb, hand, to, big, lite, unit: U } = q, name = (q.name ?? "").replace(/ Cổ$/, ""), T = STYLE[name] ?? {}, s = F?.s ?? 1.6, v = (F?.v ?? "").split(" "), body = { x: to.x, y: to.y - 24 };
   const dx = body.x - q.from.x, dy = to.y - q.from.y, aim = hypot(dx, dy) < 4 ? 0 : atan2(body.y - hand.y, body.x - hand.x), dir = { x: cos(aim), y: sin(aim) }, side = cos(aim) < 0 ? -1 : 1;
@@ -74,7 +76,7 @@ export function castEdge(q: MotifCast, S: MotifStage) {
 
   if (F?.f === "nguyet") {
     const n = max(1, F.n ?? 1), len = U * (0.75 + 0.72 * s) * (big ? 1.2 : 1), bend = (T.curve ?? 0) * U; // cỡ theo truyện: bàn tay, gấp đôi, rồi gần nửa người
-    for (let i = 0; i < n; i++) { const t = fly(30 + i * 95, len * (n > 2 ? 0.8 : 1), bend * -side || (n > 1 ? (i % 2 ? 1 : -1) * U * 0.3 : 0), n > 1 ? (i % 2 ? 0.28 : -0.28) : 0, hand, body, T.spin), last = i === n - 1; S.hit(body, t, last); cut(body, aim + (n > 1 ? (i % 2 ? 0.3 : -0.3) : 0), len * (last ? 2.3 : 1.6), t, last && (big || s > 1.6)); }
+    flurry(S, n, 10, 95); for (let i = 0; i < n; i++) { const t = fly(30 + i * 95, len * (n > 2 ? 0.8 : 1), bend * -side || (n > 1 ? (i % 2 ? 1 : -1) * U * 0.3 : 0), n > 1 ? (i % 2 ? 0.28 : -0.28) : 0, hand, body, T.spin), last = i === n - 1; S.hit(body, t, last); cut(body, aim + (n > 1 ? (i % 2 ? 0.3 : -0.3) : 0), len * (last ? 2.3 : 1.6), t, last && (big || s > 1.6)); }
     if (T.bleed) S.at(320, () => { for (let i = 0; i < 26; i++) S.bit({ x: body.x + (Math.random() - 0.5) * 20, y: body.y, vx: dir.x * 160 * Math.random() + (Math.random() - 0.5) * 80, vy: -60 - Math.random() * 120, g: 640, life: 0.7 + Math.random() * 0.5, r: 3.4, rgb: "170, 12, 22" }); });
     if (v.includes("bang")) S.at(300, () => { for (let i = 0; i < 18; i++) { const b = Math.random() * TAU; S.bit({ x: body.x, y: body.y, vx: cos(b) * 220, vy: sin(b) * 160 - 90, g: i % 3 ? 640 : 0, life: 0.8, r: i % 3 ? 6 : 20, rgb: "226, 244, 255", shape: i % 3 ? "manh" : "khoi" }); } });
     return;
@@ -89,7 +91,7 @@ export function castEdge(q: MotifCast, S: MotifStage) {
   const R = U * (1.05 + 0.42 * s) * (big ? 1.12 : 1), wide = R * 0.42, n = T.n ?? max(1, F?.n ?? 1), step = T.storm ? 62 : T.fall ? 80 : 125;
   const arcs = (a: number, sg: number, wait: number, r = R) => { const c = q.near ? { x: q.from.x, y: q.from.y - 28 } : { x: body.x - cos(a) * r * 0.86, y: body.y - sin(a) * r * 0.86 }; swing(c, r, a - sg * 1.35, a + sg * 1.0, wait, wide * (r / R), T.ice); };
   if (T.twin) { arcs(aim - 0.32, 1, 20); arcs(aim + 0.32, -1, 20); S.hit(body, 90, true); cut(body, aim + PI / 2 - 0.55, R * 2.3, 90, true); cut(body, aim + PI / 2 + 0.55, R * 2.3, 120, true); if (n > 1) { arcs(aim, 1, 300, R * 1.12); S.hit(body, 370, true); } }
-  else for (let i = 0; i < (lite ? min(n, 6) : n); i++) {
+  else flurry(S, n, 0, step); if (!T.twin) for (let i = 0; i < (lite ? min(n, 6) : n); i++) {
     const last = i === n - 1, sg = i % 2 ? -1 : 1, tilt = T.fall ? 0 : n > 1 ? (rnd(i + 3) - 0.5) * (T.storm ? 1.9 : 1.1) : 0, t = 20 + i * step;
     if (T.fall) { const x = body.x + (i - (n - 1) / 2) * 17; S.add(t, 420, (g, k) => { const h = out3(k * 3), f = 1 - clamp((k - 0.4) / 0.6); g.save(); g.translate(x, body.y - 150); g.rotate(PI / 2 - side * 0.16); sharp(g, 0, 210 * h, 9 * f + 0.6, rgb, f, side * 10); g.restore(); }); S.hit({ x, y: body.y }, t + 90, last); if (last) cut(body, PI / 2 - side * 0.16, U * 4, t + 90, true); continue; } // đao khí đen trút từ trên xuống
     arcs(aim + tilt, sg * side, t, last ? R * 1.1 : R * (0.85 + 0.2 * rnd(i))); S.hit(body, t + 70, last); cut(body, aim + tilt + PI / 2 - sg * side * 0.5, R * (last ? 2.6 : 1.7), t + 70, last);

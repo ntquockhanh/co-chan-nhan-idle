@@ -1,6 +1,6 @@
 # HU-TO-13 — ngọn lửa, cụm khói, mây, mặt quỷ, mảnh vỡ
 
-- Trạng thái: chờ (Gemini báo lỗi, chưa có tranh)
+- Trạng thái: chờ (Gemini báo lỗi, chưa có tranh). Mặt quỷ đã có ở HU-TO-15, khi tạo lại thì bỏ hàng 3 phần mặt quỷ và bóng ma
 - Tỉ lệ: 4:3
 - Ảnh mẫu: art-inbox/HU-MAU-BO-PHAN.jpg (cắt từ HU-TO-5, HU-TO-6: giữ đúng kiểu vẽ)
 - Lưu ảnh: art-inbox/HU-TO-13.png

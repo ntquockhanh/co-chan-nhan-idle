@@ -1,12 +1,12 @@
 /** Phát tiếng của trận: tải các bản thu một lần khi vào trận, rồi ghép theo bản phối (skillScores.ts) */
 import META from "../assets/audio/sfx/sfx.json";
-import { COMMON, FILM_SOUND, chargeSound, strikeSound, type Clip, type Layer, type SfxKind, type SoundOf } from "./skillScores";
+import { COMMON, FILM_SOUND, chargeSound, foeSound, strikeSound, type Clip, type Layer, type SfxKind, type SoundOf } from "./skillScores";
 import { endFightMusic } from "./fightMusic";
 import { duckMusic, soundBus } from "./soundBus";
 
 const urls = import.meta.glob<string>("../assets/audio/sfx/*.m4a", { eager: true, query: "?url", import: "default" });
 const clips = new Map<Clip, AudioBuffer>(); let loading: Promise<unknown> | null = null, hall: { c: BaseAudioContext; node: AudioNode } | null = null;
-/** Tải và giải mã sẵn mọi bản thu (khoảng 0,8 MB) */
+/** Tải và giải mã sẵn mọi bản thu (khoảng 1,4 MB) */
 export function warmBattleSfx() {
   const bus = soundBus(); if (!bus) return; loading ??= Promise.all((Object.keys(META) as Clip[]).map(async (k) => { try { const r = await fetch(urls[`../assets/audio/sfx/${k}.m4a`]); clips.set(k, await bus.c.decodeAudioData(await r.arrayBuffer())); } catch { /* thiếu bản nào thì bỏ lớp đó */ } })).then(() => { if (!clips.size) loading = null; }); // mất mạng thì lần sau thử lại
 }
@@ -34,6 +34,8 @@ export function playCharge(k: Parameters<typeof chargeSound>[0], pan = 0) { hush
 export function playStrike(k: SoundOf, pan = 0) { hush(holding, 0.12); holding = null; hush(striking, 0.22); striking = play(strikeSound(k), pan, k.big ? 0.5 : 0.3); struckAt = performance.now(); duckMusic(k.big ? 2.2 : 1.3); } // chiêu sau vang lên thì chiêu trước lặng đi
 /** Tiếng của phim Vạn Ngã, chiếu nhanh `rate` lần thì dồn theo. Trả về hàm tắt tiếng khi phim xong hay bị bỏ qua */
 export function playFilm(rate: number) { hush(holding, 0.3); holding = null; const p = play(FILM_SOUND.map((l) => ({ ...l, at: l.at / rate }))); return () => hush(p, 0.4); }
+/** Thú hoang vồ: tiếng của loài mình. Người chơi vừa ra chiêu thì nhỏ bớt, khỏi át tiếng chiêu */
+export function playFoe(id: string, hit: boolean, far: boolean) { const ls = foeSound(id, hit, far); play(performance.now() - struckAt < 500 ? ls.map((l) => ({ ...l, g: l.g * 0.6 })) : ls, 0, 0.25); duckMusic(0.8); }
 export function playBattleSfx(kind: SfxKind) {
   const over = kind === "victory" || kind === "defeat"; if (over) { endFightMusic(); hush(holding, 0.2); hush(striking, 0.5); holding = striking = null; } const crowded = !over && performance.now() - struckAt < 500;
   play(crowded ? COMMON[kind].slice(-1).map((l) => ({ ...l, g: l.g * 0.55 })) : COMMON[kind], 0, 0.25); duckMusic(0.6); // trùng lúc chiêu đang nổ thì chỉ giữ một lớp nhỏ

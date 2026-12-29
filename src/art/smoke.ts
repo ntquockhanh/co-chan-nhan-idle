@@ -34,8 +34,8 @@ export function warmSmoke() { for (let v = 0; v < KINDS; v++) if (!fields[v]) se
 const dyed = new Map<string, (HTMLCanvasElement | undefined)[]>();
 function sprite(rgb: string, v: number, s: number): HTMLCanvasElement {
   let set = dyed.get(rgb); if (!set) { if (dyed.size >= KEEP) dyed.delete(dyed.keys().next().value!); dyed.set(rgb, (set = [])); } const i = v * STAGES + s, old = set[i]; if (old) return old;
-  const { d, lit } = field(v), el = document.createElement("canvas"); el.width = el.height = N; const g = el.getContext("2d")!, img = g.createImageData(N, N), o = img.data, [r, gg, b] = rgb.split(",").map(Number), low = [0.02, 0.2, 0.42][s];
-  for (let p = 0; p < N * N; p++) { const a = step(low, low + 0.78, d[p]); if (a <= 0) continue; const l = lit[p], dark = min(1, 0.36 + 0.64 * l), hot = max(0, l - 1) * 1.5; [r, gg, b].forEach((c, k) => { const z = c * dark; o[p * 4 + k] = z + (255 - z) * min(0.8, hot); }); o[p * 4 + 3] = 255 * a * (0.96 - 0.1 * s); }
+  const { d, lit } = field(v), el = document.createElement("canvas"); el.width = el.height = N; const g = el.getContext("2d")!, img = g.createImageData(N, N), o = img.data, [r, gg, b] = rgb.split(",").map(Number), low = [0.02, 0.2, 0.42][s], gleam = 1.5 * min(1, 0.3 + (1.1 * max(r, gg, b)) / 255); // khói màu tối thì chỗ hứng sáng cũng chỉ sáng vừa
+  for (let p = 0; p < N * N; p++) { const a = step(low, low + 0.78, d[p]); if (a <= 0) continue; const l = lit[p], dark = min(1, 0.36 + 0.64 * l), hot = max(0, l - 1) * gleam; [r, gg, b].forEach((c, k) => { const z = c * dark; o[p * 4 + k] = z + (255 - z) * min(0.8, hot); }); o[p * 4 + 3] = 255 * a * (0.96 - 0.1 * s); }
   g.putImageData(img, 0, 0); return (set[i] = el);
 }
 /** Một cụm khói tâm (x, y), bán kính `r`. v: dáng nào · age: 0 mới sinh, đặc; 1 sắp tan, tơi thành sợi · turn: xoay (rad) */

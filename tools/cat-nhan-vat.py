@@ -3,6 +3,7 @@ Cắt hình nhân vật ngoài trận từ bộ dáng sân đấu (src/assets/ar
   - Chân dung vuông (đầu và cổ áo) của 10 nhân vật: char/mat-<vực>-<giới tính>.webp, cắt từ dáng đứng "thang".
   - Dáng đi nhìn từ sau lưng của hai nhân vật Nam Cương (lễ khai khiếu): char/di-<giới tính>-<1..8>.webp, dựng từ dáng "s-an".
   - Dáng ngồi xếp bằng của 10 nhân vật (tu luyện): fight/<vực>-<giới tính>/ngoi.webp, cắt từ hai tờ art-inbox/NV-NGOI-{NAM,NU}.png (không lên git; không có thì bỏ qua).
+  - Mười hai dáng vẽ thêm cho khớp chiêu (nhìn nghiêng và nhìn từ sau lưng) của hai nhân vật Nam Cương: fight/nam-cuong-<giới tính>/{,s-}<dáng>.webp, cắt từ bốn tờ art-inbox/NV-THE-NC-{NAM,NU}-{1,2}.png (cũng không lên git).
   - Ba học viên cùng khóa ở sân đấu võ: arena/<người>/<thế>.webp và chân dung arena/<người>/mat.webp, cắt từ art-inbox/SDV-HV.png (cũng không lên git).
 Đổi bộ dáng sân đấu thì chạy lại: python3 tools/cat-nhan-vat.py   (cần Pillow, numpy)
 """
@@ -241,6 +242,81 @@ def rival_one(job):
         out.crop((x, y, x + side, y + side)).save(folder / "mat.webp", quality=92)
 
 
+# ── Dáng vẽ thêm cho khớp chiêu: lưới 4×3. axis: trục thân từng dáng trên tờ (giữa thắt lưng, ngả về giữa hai chân), scale: kéo người trên tờ về cỡ bộ chuẩn (đứng thẳng cao 421),
+# flip: dáng Gemini vẽ quay sang trái thì lật lại, vì bộ dáng nhìn từ sau lưng luôn đánh về phía trên bên phải ──
+MOVES = ["lay", "rut", "bo", "om", "nang", "gam", "thoi", "keo", "giam", "huc", "cam", "niem"]
+MOVE_SHEETS = {
+    "nam-1": dict(scale=0.788, axis=[317, 876, 1451, 2048, 305, 881, 1443, 2011, 276, 873, 1444, 2043]),
+    "nam-2": dict(scale=0.793, axis=[304, 891, 1477, 2041, 293, 877, 1447, 2073, 289, 896, 1471, 2033], flip=["rut", "bo", "keo", "huc"]),
+    "nu-2": dict(scale=0.796, axis=[347, 888, 1433, 1997, 340, 889, 1436, 1967, 319, 907, 1469, 1991], flip=["rut"]),
+    "nu-1": dict(scale=0.78, axis=[361, 904, 1440, 1996, 357, 909, 1439, 1967, 324, 900, 1435, 1991]),
+}
+
+
+# Tờ nhìn từ sau lưng của nữ có ba dáng quay nửa mặt mà Gemini để mặt trống: mượn mắt, mày của đúng dáng ấy ở tờ nhìn nghiêng. (khung mắt trên tờ nghiêng, giữa mắt trên tờ lưng, lật)
+MOVE_EYES = {"nu-2": {"lay": ((337, 140, 360, 160), (336, 148), False), "rut": ((960, 194, 985, 214), (819, 183), True), "bo": ((1546, 201, 1567, 221), (1546, 219), False)}}
+
+
+def lend_eyes(sheet, key):
+    side = ART.parent.parent.parent / f"art-inbox/NV-THE-NC-{key.split('-')[0].upper()}-1.png"
+    if key not in MOVE_EYES or not side.exists():
+        return sheet
+    other, a = Image.open(side).convert("RGB"), np.array(sheet).astype(float)
+    for box, (x, y), flip in MOVE_EYES[key].values():
+        eye = other.crop(box)
+        e = np.array(eye.transpose(Image.FLIP_LEFT_RIGHT) if flip else eye).astype(float)
+        h, w = e.shape[:2]
+        line = np.clip(e / np.percentile(e.reshape(-1, 3), 75, 0), 0, 1)  # chỉ lấy nét tối, màu da vẫn của tờ lưng
+        fade = np.minimum(np.minimum(np.arange(w), np.arange(w)[::-1])[None], np.minimum(np.arange(h), np.arange(h)[::-1])[:, None])
+        k = np.clip(fade / 2.5, 0, 1)[..., None]
+        a[y - h // 2:y - h // 2 + h, x - w // 2:x - w // 2 + w] *= 1 - k * (1 - line)
+    return Image.fromarray(a.clip(0, 255).astype("uint8"))
+
+
+def rounded(im):
+    """Viền sáng như outlined nhưng góc tròn; khe hẹp và lỗ nhỏ giữa hai mép viền thì lấp luôn, khỏi lộ một đốm nền"""
+    soft = lambda m, t: np.array(Image.fromarray((m * 255).astype("uint8")).filter(ImageFilter.GaussianBlur(2.4))) > t  # t = 24: nở ra chừng 3 điểm, t = 231: co lại chừng ấy
+    m = soft(soft(soft(np.array(im)[..., 3] > 110, 24), 24), 231)
+    hole = Image.fromarray(np.pad(np.where(m, 0, 255), 1, constant_values=255).astype("uint8")).copy()  # nới một điểm cho góc khung cũng thông ra ngoài
+    ImageDraw.floodfill(hole, (0, 0), 128)
+    for y, x in np.argwhere(np.array(hole) == 255):
+        if hole.getpixel((int(x), int(y))) == 255:
+            ImageDraw.floodfill(hole, (int(x), int(y)), 64)
+            hole = hole.point([(0 if hole.histogram()[64] < 260 else 128) if v == 64 else v for v in range(256)])
+    m |= np.array(hole)[1:-1, 1:-1] == 0
+    under = Image.new("RGBA", im.size, OUTLINE + (0,))
+    under.putalpha(Image.fromarray((m * 255).astype("uint8")).filter(ImageFilter.GaussianBlur(0.6)))
+    under.alpha_composite(im)
+    return under
+
+
+def move_one(job):
+    key, i = job
+    g, side = key.split("-")
+    m = MOVE_SHEETS[key]
+    src = ART.parent.parent.parent / f"art-inbox/NV-THE-NC-{g.upper()}-{side}.png"
+    if not src.exists():
+        return print("thiếu", src.name, "→ giữ dáng đang có")
+    sheet = lend_eyes(Image.open(src).convert("RGB"), key)
+    cw, ch = sheet.width // 4, sheet.height // 3
+    x0, y0 = i % 4 * cw, i // 4 * ch
+    cell = cutout(sheet.crop((x0, y0, x0 + cw, y0 + ch)))
+    box, k = cell.getbbox(), m["scale"]
+    ax = m["axis"][i] - x0
+    half = max(ax - box[0], box[2] - ax)
+    if MOVES[i] in m.get("flip", []):
+        cell, ax = cell.transpose(Image.FLIP_LEFT_RIGHT), cw - ax
+    fig = cell.crop((ax - half, box[1], ax + half, box[3])).resize((round(half * 2 * k), round((box[3] - box[1]) * k)), Image.LANCZOS)
+    out = Image.new("RGBA", (fig.width + 12, fig.height + 9))  # chừa chỗ cho viền sáng; đế giày cách đáy khung 3 điểm như bộ chuẩn
+    out.paste(fig, (6, 6))
+    rounded(out).save(ART / f"fight/nam-cuong-{g}/{'s-' if side == '2' else ''}{MOVES[i]}.webp", quality=88, method=6)
+
+
+def moves():
+    with ProcessPoolExecutor(6) as pool:
+        list(pool.map(move_one, [(k, i) for k in MOVE_SHEETS for i in range(12)]))
+
+
 def rivals():
     with ProcessPoolExecutor(6) as pool:
         list(pool.map(rival_one, [(w, i) for w in RIVALS for i in range(6)]))
@@ -250,4 +326,5 @@ if __name__ == "__main__":
     faces()
     walk()
     sit()
+    moves()
     rivals()
