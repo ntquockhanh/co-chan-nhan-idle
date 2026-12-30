@@ -4,6 +4,8 @@ import { art, type Drawn } from "../art/motifSheet";
 import { part, type PartId } from "../art/rigSheet";
 import { stillBird } from "../art/skillBird";
 import { motifOf, pellet } from "../art/skillMotif";
+import { stillBlood } from "../art/skillBlood";
+import { stillStream } from "../art/skillStream";
 import { BEAST_ART } from "../data/beastArt";
 import { SPIRIT } from "../screens/main/BoardStage";
 import type { Skill } from "./skillInfo";
@@ -19,6 +21,8 @@ function draw(g: CanvasRenderingContext2D, s: Skill): boolean {
     for (const y of id === "ret" ? [1, -1] : [1]) { g.save(); g.scale(1, y); g.translate(jaw.dx, jaw.dy); g.rotate(0.1); g.drawImage(jaw.el, -jaw.px, -jaw.py); g.restore(); } g.drawImage(head.el, -head.px, -head.py); return true;
   }
   if (m === "chim") { if (!part("hac-canh", c, c2)) return false; stillBird(g, s.form, MID - 6, MID + 18, s.form.v ? 62 : 74); return true; }
+  if (m === "nuoc") { stillStream(g, s.form, MID, MID, SIDE - 12); return true; }
+  if (m === "mau") { stillBlood(g, s.form, MID, MID, SIDE - 8); return true; }
   g.translate(MID, MID); g.fillStyle = c; g.strokeStyle = "rgba(20, 14, 10, .75)"; g.lineWidth = 2; g.shadowColor = c; g.shadowBlur = 10;
   if (m === "nguyet") { g.rotate(-0.5); if (s.form.v === "tron") { g.beginPath(); g.arc(0, 0, 38, 0, 7); g.fill(); g.stroke(); } else blade(g, 46, 30, 34); return true; }
   if (m === "chem") { g.rotate(0.7); blade(g, 52, 16, 20); return true; }

@@ -7,6 +7,7 @@
 import type { AuraForm } from "../data/skillForms";
 import type { PieceId } from "./pieceSheet";
 import { TAU, clamp, hump, mix, put, rnd, soft, spring, sprayer, type G, type P } from "./skillKit";
+import { guardPose } from "./skillPose";
 import type { MotifCast, MotifStage } from "./skillMotif";
 import { sproutArms, swell } from "./skillPunch";
 
@@ -24,7 +25,7 @@ const SUIT: Record<"su" | "gai" | "sao", Worn[]> = {
 /** `heal`: chiêu hồi máu, màu xanh lá */
 export function castGuard(A: AuraForm, q: MotifCast, S: MotifStage, heal: boolean) {
   const U = q.unit, me = q.from, mid: P = { x: me.x, y: me.y - 50 }, side = q.to.x < me.x - 6 ? -1 : 1, spray = sprayer(q, S), name = q.name ?? "", MS = GUARD_MS, on = (f: (g: G, t: number, a: number) => void, y?: number, ms = MS) => S.add(0, ms, (g, k) => f(g, k * ms, clamp(k * 7) * clamp((1 - k) * 5)), y), back = me.y - 1, front = me.y + 1;
-  const lit = (wait: number, rgb = q.rgb) => { S.add(wait, 420, (g, k) => { S.glow(g, mid.x, mid.y, U * (1 + k), rgb, 0.9 * (1 - k)); S.glow(g, mid.x, mid.y, U * 0.7, "255, 255, 255", 0.7 * (1 - k) ** 2); }); spray(mid, wait, 14, { rgb, shape: "tia", life: 0.4, r: 2.6 }, 320, 0.2); };
+  S.pose(0, MS, guardPose(A.f, name, heal)); const lit = (wait: number, rgb = q.rgb) => { S.add(wait, 420, (g, k) => { S.glow(g, mid.x, mid.y, U * (1 + k), rgb, 0.9 * (1 - k)); S.glow(g, mid.x, mid.y, U * 0.7, "255, 255, 255", 0.7 * (1 - k) ** 2); }); spray(mid, wait, 14, { rgb, shape: "tia", life: 0.4, r: 2.6 }, 320, 0.2); };
   on((g, t, a) => { g.save(); g.translate(me.x, me.y); g.scale(1, q.squash); S.glow(g, 0, 0, U * 1.3, q.rgb, 0.5 * a * (0.85 + 0.15 * sin(t / 110))); g.restore(); }, back);
 
   if (A.f === "giap" && A.n !== 1 && name !== "Thủy Linh Biến" && name !== "Băng Ti") { // giáp rời bay quanh, lần lượt áp vào người

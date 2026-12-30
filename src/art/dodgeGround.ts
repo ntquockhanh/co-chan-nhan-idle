@@ -1,10 +1,13 @@
 /**
- * Sân đấu của trận tự né đòn: phía xa là dải tranh vùng có sẵn (assets/art/strips), mặt đất vẽ bằng code cho khớp màu.
+ * Sân đấu của trận tự né đòn và trận bàn cờ: phía xa là dải tranh vùng có sẵn (assets/art/strips), mặt đất vẽ bằng code cho khớp màu.
  * Nền vẽ một lần vào canvas riêng; sương, lá, đom đóm bay thì vẽ mỗi khung hình.
  */
+import CANH from "../assets/art/board/canh.json";
+import canhSrc from "../assets/art/board/canh.webp";
 import type { Field } from "../combat/dodge";
 import { ZONE_STRIP } from "../data/exploreArt";
 import { beastTrait } from "../data/beastTraits";
+import type { Terrain } from "../data/hexTerrain";
 import { hexGrid } from "../game/hexMap";
 import { hexHere } from "../game/worldTravel";
 import type { Character, Progress } from "../game/types";
@@ -62,13 +65,24 @@ function stone(g: CanvasRenderingContext2D, x: number, y: number, r: number, t: 
   g.beginPath(); g.moveTo(pts[5][0], pts[5][1]); g.lineTo(x + r * 0.1, y - r * 0.1); g.lineTo(pts[1][0], pts[1][1]); g.lineWidth = Math.max(1, r * 0.05); g.stroke();
 }
 
-/** Nền tĩnh của sân; `strip`: ảnh dải tranh đã tải xong (null: chưa có, chỉ vẽ đất) */
-export function paintGround(id: GroundId, f: Field, scale: number, strip: HTMLImageElement | null): HTMLCanvasElement {
+/** Một ô bàn cờ nằm trên mặt đất: tâm, sáu góc, ô kề qua từng cạnh (-1: hết sân) */
+export interface Plot { x: number; y: number; corner: Dot[]; side: number[]; land: Terrain }
+type Dot = [number, number];
+const cells = (plots: Plot[]) => { const way = new Path2D(); for (const p of plots) { p.corner.forEach(([x, y], i) => (i ? way.lineTo(x, y) : way.moveTo(x, y))); way.closePath(); } return way; };
+/** Tô một mảng mép nhoè dần: vẽ hình ra ngoài khung, chỉ cho cái bóng rơi vào (Safari không có ctx.filter) */
+function feather(g: CanvasRenderingContext2D, way: Path2D, color: string, blur: number) {
+  const k = g.getTransform().a, far = g.canvas.width * 3;
+  g.save(); g.shadowColor = color; g.shadowBlur = blur * k; g.shadowOffsetX = far; g.translate(-far / k, 0); g.fillStyle = "#000"; g.fill(way, "evenodd"); g.restore();
+}
+
+/** Nền tĩnh của sân; `strip`: ảnh dải tranh đã tải xong (null: chưa có, chỉ vẽ đất). `board`: các ô bàn cờ; đá, cỏ, vũng nước, cành lá chỉ nằm ngoài các ô ấy. `wood`: tờ cây đá (SCENERY), có thì đá lớn ở mép lấy hình trong đó */
+export function paintGround(id: GroundId, f: Field, scale: number, strip: HTMLImageElement | null, board: Plot[] = [], wood: HTMLImageElement | null = null): HTMLCanvasElement {
   const el = document.createElement("canvas"), t = THEMES[id], rand = rng(id.charCodeAt(0) * 911 + id.length * 77);
   el.width = Math.round(f.w * scale); el.height = Math.round(f.h * scale);
   const g = el.getContext("2d")!;
   g.scale(scale, scale);
   const edge = f.top - 34; // chân cảnh xa
+  const wide = Math.max(0, ...(board[0]?.corner.map(([x, y]) => Math.hypot(x - board[0].x, (y - board[0].y) * 1.5)) ?? [])), free = (x: number, y: number, r = 0) => !board.some((p) => Math.hypot(x - p.x, (y - p.y) * 1.5) < wide * 1.05 + r); // chỗ không có ô nào
   // ── mặt đất: xa sáng, gần tối; vệt đất loang ──
   const base = g.createLinearGradient(0, edge, 0, f.h);
   base.addColorStop(0, t.far); base.addColorStop(1, t.near);
@@ -101,7 +115,7 @@ export function paintGround(id: GroundId, f: Field, scale: number, strip: HTMLIm
     g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + l / 2, y - 5 + rand() * 12, x + l, y + rand() * 6); g.stroke();
   }
   // vũng nước phản trời
-  for (let i = 0; i < t.pools; i++) {
+  for (let i = 0; i < (board.length ? 0 : t.pools); i++) { // trên bàn cờ, nước là địa hình thật nên không vẽ vũng trang trí
     const x = rand() * f.w, y = f.top + 60 + rand() * (f.h - f.top - 120), r = 46 + rand() * 70;
     soft(g, x, y, r * 1.5, r * 0.6, t.dark, 0.6);
     g.beginPath(); for (let k = 0; k <= 24; k++) { const a = (k / 24) * Math.PI * 2, q = r * (0.86 + 0.16 * Math.sin(a * 3 + i * 2) + 0.07 * Math.sin(a * 5 + i)); g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q * 0.32); }
@@ -118,8 +132,8 @@ export function paintGround(id: GroundId, f: Field, scale: number, strip: HTMLIm
   }
   // đá nhỏ rải, đá lớn dồn ra hai mép cho lòng sân thoáng
   for (let i = 0; i < t.stones; i++) {
-    const rim = i % 3 === 0, y = f.top + rand() * (f.h - f.top);
-    stone(g, rim ? (rand() < 0.5 ? rand() * 34 : f.w - rand() * 34) : rand() * f.w, y, rim ? 22 + rand() * 30 : 4 + rand() * 8, t, rand);
+    const rim = i % 3 === 0, y = f.top + rand() * (f.h - f.top), x = rim ? (rand() < 0.5 ? rand() * 34 : f.w - rand() * 34) : rand() * f.w;
+    const r = rim ? 22 + rand() * 30 : 4 + rand() * 8; if (free(x, y, r)) { if (rim && wood) paintScenery(g, wood, id, "nui", i, x, y + r * 0.6); else stone(g, x, y, r, t, rand); }
   }
   let cx = 0, cy = 0;
   const tufts = Array.from({ length: t.tufts * 2 }, (_, i) => {
@@ -127,6 +141,7 @@ export function paintGround(id: GroundId, f: Field, scale: number, strip: HTMLIm
     return [cx + (rand() - 0.5) * 130, Math.max(f.top + 4, cy + (rand() - 0.5) * 60)];
   }).sort((a, b) => a[1] - b[1]);
   for (const [x, y] of tufts) {
+    if (!free(x, y)) continue;
     const h = (12 + rand() * 16) * (0.75 + 0.5 * (y / f.h));
     soft(g, x, y, h, h * 0.35, t.dark, 0.35);
     for (let k = -3; k <= 3; k++) {
@@ -152,7 +167,7 @@ export function paintGround(id: GroundId, f: Field, scale: number, strip: HTMLIm
   // vẽ cả viền ra lớp riêng rồi mới làm nhoè MỘT lần: đặt filter cho từng nét thì mất nửa giây
   const rim = document.createElement("canvas"), b = rim.getContext("2d")!;
   rim.width = el.width; rim.height = el.height; b.scale(scale, scale);
-  for (const side of [0, 1]) for (const y0 of [f.top + (f.h - f.top) * 0.12, f.top + (f.h - f.top) * 0.55, f.h - 30]) {
+  if (!board.length || t.frame === "canh") for (const side of [0, 1]) for (const y0 of [f.top + (f.h - f.top) * 0.12, f.top + (f.h - f.top) * 0.55, f.h - 30]) { // quanh bàn cờ hẹp, không đủ chỗ cho mỏm đá
     b.save(); b.translate(side ? f.w : 0, y0 + rand() * 60); b.scale(side ? -1 : 1, 1);
     b.fillStyle = `rgba(${t.dark}, .9)`; b.strokeStyle = `rgba(${t.dark}, .9)`;
     if (t.frame === "da") { const q = b.createLinearGradient(0, 0, 96, -60); q.addColorStop(0, `rgba(${t.dark}, .95)`); q.addColorStop(1, t.near); b.fillStyle = q; b.beginPath(); b.moveTo(-10, -120 - rand() * 60); for (let i = 1; i < 6; i++) b.lineTo(14 + Math.sin((i / 6) * Math.PI) * (50 + rand() * 34), -120 + i * 40 + rand() * 14); b.lineTo(-10, 140); b.fill(); b.lineWidth = 3; b.stroke(); }
@@ -163,13 +178,100 @@ export function paintGround(id: GroundId, f: Field, scale: number, strip: HTMLIm
     }
     b.restore();
   }
+  if (board.length) { b.globalCompositeOperation = "destination-out"; feather(b, cells(board), "#000", 26); feather(b, cells(board), "#000", 8); }
   g.save(); g.filter = "blur(1.5px)"; g.drawImage(rim, 0, 0, f.w, f.h); g.restore();
   if (id === "hang") { const q = g.createLinearGradient(0, edge - 40, 0, edge + 120); q.addColorStop(0, "rgba(34, 28, 30, 0)"); q.addColorStop(1, "rgba(34, 28, 30, .34)"); g.fillStyle = q; g.fillRect(0, edge - 40, f.w, f.h - edge + 40); } // tranh hang có vệt nắng gắt, dịu lại cho rõ nhân vật
   // ── tối dần bốn góc ──
   const v = g.createRadialGradient(f.w / 2, f.h * 0.52, Math.min(f.w, f.h) * 0.42, f.w / 2, f.h * 0.52, Math.hypot(f.w, f.h) * 0.56);
-  v.addColorStop(0, "rgba(16, 13, 18, 0)"); v.addColorStop(1, "rgba(16, 13, 18, .62)");
+  v.addColorStop(0, "rgba(16, 13, 18, 0)"); v.addColorStop(1, `rgba(16, 13, 18, ${board.length ? 0.4 : 0.62})`);
   g.fillStyle = v; g.fillRect(0, 0, f.w, f.h);
+  if (board.length) paintBoard(g, t, board);
   return el;
+}
+
+const hash = (n: number) => { const x = Math.sin(n * 91.7) * 43758.5453; return x - Math.floor(x); };
+/** Bờ ngoài của các ô thoả `inside`, mỗi cụm một vòng khép kín */
+function shores(board: Plot[], inside: (p: Plot) => boolean): Dot[][] {
+  const edges = board.flatMap((p) => (inside(p) ? p.side.flatMap((m, i): [Dot, Dot][] => (m >= 0 && inside(board[m]) ? [] : [[p.corner[i], p.corner[(i + 1) % 6]]])) : [])), out: Dot[][] = [];
+  while (edges.length) {
+    const loop = [edges.pop()!];
+    for (;;) { const [x, y] = loop[loop.length - 1][1], k = edges.findIndex(([a]) => Math.hypot(a[0] - x, a[1] - y) < 1); if (k < 0) break; loop.push(edges.splice(k, 1)[0]); }
+    out.push(loop.map(([a]) => a));
+  }
+  return out;
+}
+const shake = ([x, y]: Dot, i: number, much: number): Dot => [x + (hash(i * 3 + x) - 0.5) * much, y + (hash(i * 5 + y) - 0.5) * much * 0.6];
+/** Bờ tròn (đầm): nét cong đi qua giữa các cạnh */
+function curl(loops: Dot[][], much: number) {
+  const way = new Path2D(), half = (a: Dot, b: Dot): Dot => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  for (const loop of loops) { const q = loop.map((v, i) => shake(v, i, much)), n = q.length; way.moveTo(...half(q[n - 1], q[0])); q.forEach((v, i) => way.quadraticCurveTo(...v, ...half(v, q[(i + 1) % n]))); way.closePath(); }
+  return way;
+}
+/** Bờ nham nhở (vực): mỗi cạnh gãy làm ba khúc */
+function crag(loops: Dot[][], much: number) {
+  const way = new Path2D();
+  for (const loop of loops) { loop.flatMap(([x, y], i) => { const [u, v] = loop[(i + 1) % loop.length]; return [0, 1, 2].map((k) => shake([x + ((u - x) * k) / 3, y + ((v - y) * k) / 3], i * 3 + k, much)); }).forEach((v, i) => (i ? way.lineTo(...v) : way.moveTo(...v))); way.closePath(); }
+  return way;
+}
+/** Hình bàn cờ trên đất, số TỰ ĐẶT. clear: khoảng đất trống sáng lên bấy nhiêu, mép ngoài và mép trong · foot: chân cảnh xa đổ bóng xuống · ink, rim: nét mực kẻ ô và nét sáng viền dưới nó */
+const BOARD = { clear: [0.2, 0.17], foot: 0.46, ink: 0.56, rim: 0.36, line: 1.2, pit: 15, water: ["#3f5c60", "#6d9296"] };
+/** Bàn cờ nằm ngay trên mặt đất: khoảng đất trống hơi sáng, mép tan vào cảnh; ô kẻ bằng nét mực mảnh; đầm, vực là vũng nước và hố thật */
+function paintBoard(g: CanvasRenderingContext2D, t: Theme, board: Plot[]) {
+  const of = (land: Terrain) => board.filter((p) => p.land === land), all = cells(board), swamp = of("dam"), wet = "rgba(236, 246, 244, ";
+  g.lineCap = g.lineJoin = "round";
+  feather(g, all, `rgba(${t.light}, ${BOARD.clear[0]})`, 60); feather(g, all, `rgba(${t.light}, ${BOARD.clear[1]})`, 22);
+  // chân cảnh xa đổ bóng xuống, cho đất và tranh không cắt nhau thành một vạch
+  const top = Math.min(...board.map((p) => p.y)), foot = g.createLinearGradient(0, top - 34, 0, top + 46);
+  foot.addColorStop(0, `rgba(${t.dark}, 0)`); foot.addColorStop(0.3, `rgba(${t.dark}, ${BOARD.foot})`); foot.addColorStop(1, `rgba(${t.dark}, 0)`);
+  g.fillStyle = foot; g.fillRect(0, top - 34, g.canvas.width / g.getTransform().a, 80);
+  feather(g, cells(of("rung")), `${t.grass}a6`, 16); feather(g, cells(of("nui")), `rgba(${t.dark}, .5)`, 16);
+  // thớ đất
+  board.forEach((p, n) => {
+    for (let i = 0; i < 3; i++) {
+      const x = p.x + (hash(n * 3 + i) - 0.7) * 50, y = p.y + (hash(n * 5 + i) - 0.5) * 30, l = 12 + hash(n + i * 7) * 26;
+      g.strokeStyle = `rgba(${i ? t.dark : t.light}, ${0.07 + hash(n * 7 + i) * 0.13})`; g.lineWidth = 0.8 + hash(n + i) * 1.1;
+      g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + l * 0.4, y - 0.9, x + l, y + 0.7); g.stroke();
+    }
+  });
+  if (swamp.length) {
+    // đầm: bờ ẩm tối, nước đục, bóng của bờ phía xa, gợn sáng, lau sậy
+    const pool = curl(shores(board, (p) => p.land === "dam"), 7);
+    feather(g, pool, `rgba(${t.dark}, .85)`, 16);
+    g.save(); g.clip(pool, "evenodd");
+    g.fillStyle = BOARD.water[0]; g.fill(pool, "evenodd"); g.translate(0, 5); g.fillStyle = BOARD.water[1]; g.fill(pool, "evenodd"); g.translate(0, -5);
+    g.globalAlpha = 0.16; g.fillStyle = t.near; g.fill(pool, "evenodd"); g.globalAlpha = 1;
+    for (const p of swamp) {
+      soft(g, p.x + 4, p.y + 7, 30, 11, "214, 232, 228", 0.34); g.strokeStyle = `${wet}.5)`; g.lineWidth = 1.2;
+      for (let i = 0; i < 3; i++) { const x = p.x - 16 + hash(p.x + i) * 16, y = p.y - 7 + i * 8, l = 9 + hash(p.y + i) * 12; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + l / 2, y - 2.4, x + l, y); g.stroke(); }
+    }
+    g.restore(); g.strokeStyle = `${wet}.26)`; g.lineWidth = 1; g.stroke(cells(swamp));
+    for (const p of swamp) p.side.forEach((m, i) => {
+      if ((m >= 0 && board[m].land === "dam") || hash(p.x * 3 + i) < 0.45) return;
+      const [a, b] = [p.corner[i], p.corner[(i + 1) % 6]], x = (a[0] + b[0]) / 2 + (hash(p.x + i) - 0.5) * 16, y = (a[1] + b[1]) / 2 + 2, h = 9 + hash(p.y + i) * 8;
+      for (let k = -1; k <= 1; k++) { g.strokeStyle = k ? t.grass : `rgba(${t.light}, .7)`; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x + k * 2, y); g.quadraticCurveTo(x + k * 2.6, y - h * 0.6, x + k * 5 + 2, y - h * (k ? 0.85 : 1)); g.stroke(); }
+    });
+  }
+  if (of("vuc").length) {
+    // vực: nhìn chếch nên thấy vách phía xa tối dần, dưới là không đáy
+    const pit = crag(shores(board, (p) => p.land === "vuc"), 7), deep = 5;
+    feather(g, pit, `rgba(${t.dark}, .9)`, 14);
+    g.save(); g.clip(pit, "evenodd"); g.fillStyle = t.near; g.fill(pit, "evenodd");
+    for (let i = 1; i <= deep; i++) { g.translate(0, BOARD.pit / deep); g.fillStyle = `rgba(11, 8, 12, ${i < deep ? 0.34 : 1})`; g.fill(pit, "evenodd"); }
+    g.restore(); g.strokeStyle = "rgba(20, 15, 14, .8)"; g.lineWidth = 1.6; g.stroke(pit);
+  }
+  const net = cells(board.filter((p) => p.land !== "vuc" && p.land !== "dam")); g.lineWidth = BOARD.line;
+  g.save(); g.translate(0, 1.3); g.strokeStyle = `rgba(${t.light}, ${BOARD.rim})`; g.stroke(net); g.restore();
+  g.strokeStyle = `rgba(${t.dark}, ${BOARD.ink})`; g.stroke(net);
+}
+
+/** Tờ cây và đá của sân bàn cờ: cắt từ chính các dải tranh nền bằng tools/cat-canh.py, mỗi sân một bộ */
+export const SCENERY = canhSrc;
+/** Cây, đá trên ô, theo đơn vị sân (số TỰ ĐẶT): khung vẽ rộng `w`, cao `up` trên tâm ô; chân thấp hơn tâm `foot`; mỗi ô to nhỏ khác nhau trong khoảng `size`, lệch ngang tới `drift`; mờ đi `fade` khi che ai đó */
+export const WOOD = { w: 88, up: 62, foot: 7, size: [0.94, 1.08], drift: 3, fade: 0.55 };
+/** Khóm cây (rừng) hay mỏm đá (núi) của ô thứ `n`, chân ở (x, y); hình, chiều quay, cỡ lấy theo số ô nên vẽ lại vẫn y nguyên */
+export function paintScenery(g: CanvasRenderingContext2D, sheet: HTMLImageElement, id: GroundId, land: "rung" | "nui", n: number, x: number, y: number) {
+  const set = CANH[id][land], [sx, sy, w, h] = set[Math.floor(hash(n * 7 + 3) * set.length)], [low, high] = WOOD.size, k = (low + hash(n * 11) * (high - low)) / CANH.PU;
+  g.save(); g.translate(x + (hash(n * 13) * 2 - 1) * WOOD.drift, y); g.scale(hash(n * 17) < 0.5 ? -k : k, k); g.drawImage(sheet, sx, sy, w, h, -w / 2, -h, w, h); g.restore();
 }
 
 /** Lá bay, đom đóm, bụi: vị trí tính thẳng từ thời gian nên không phải giữ trạng thái */

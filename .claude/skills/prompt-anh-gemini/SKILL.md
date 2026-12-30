@@ -13,7 +13,7 @@ description: Viết prompt ảnh cho Gemini đúng phong cách game Cổ Chân N
 Dán khối phong cách vào cuối prompt. Viết bằng tiếng Anh để Gemini hiểu tốt nhất.
 
 **Nhân vật chuẩn (người chơi chốt 2026-12-28): nhân vật trong trận bàn cờ.** Mọi nhân vật, cả nam và nữ, kể cả NPC và người trong tranh sự kiện, đều theo bộ `src/assets/art/fight/<vực>-<nam|nu>/`: nét mực vẽ tay chi tiết, tô màu trầm, đổ bóng nhẹ, y phục riêng của từng vực, tuổi 15–30. Không dùng kiểu 1 cho người nữa.
-- Trước khi vẽ thế mới, xem 30 dáng có sẵn và dáng ngồi `ngoi` đã dùng được chưa (`poseArt`, `fightArt` trong `src/data/fightArt.ts`; chân dung ở `src/data/charArt.ts`).
+- Trước khi vẽ thế mới, xem 30 dáng có sẵn, 12 dáng vẽ thêm (`MORE_POSES`, mới có ở hai người Nam Cương; mẫu prompt `art-jobs/NV-THE-NC-NAM-1.md`) và dáng ngồi `ngoi` đã dùng được chưa (`poseArt`, `fightArt` trong `src/data/fightArt.ts`; chân dung ở `src/data/charArt.ts`).
 - Khối phong cách: `detailed hand-drawn ink line art with muted painted colours, soft shading`. Luôn đính kèm ảnh mẫu của đúng bộ (`thang.webp`, `thu.webp`). Prompt mẫu đầy đủ: `art-jobs/NV-NC-NAM-1530-1.md`; mẫu tờ nhân vật mới theo các thế có sẵn: `art-jobs/SDV-HV.md`; mẫu tờ nhiều nhân vật cùng một thế: `art-jobs/NV-NGOI-NAM.md` (ảnh mẫu ghép hai dáng của từng người, 5 người một tờ).
 
 **Kiểu 1: thủy mặc đen trắng, có một điểm màu.** Dùng cho thú và cảnh không có người. Chỉ có mực đen và xám trên nền trắng. Nét cọ khô quét mạnh, mép rách và tơi. Áo, lông, tóc tan thành vệt mực. Phần thân dưới mờ dần vào nền trắng. Dáng động, hơi chéo. Mặt vẽ mờ, gần như để trống. Cả ảnh chỉ có **một điểm màu nhấn**: màu đỏ (máu trên lưỡi dao, chóp đuôi, mắt, tia sét…). Nhân vật chính cũng dùng màu đỏ (xem dưới).

@@ -1,13 +1,16 @@
 /**
  * Các mảnh rời vẽ tay cho chiêu thức: thân và chân thú (fx/thu.webp, cắt bằng tools/cat-thu.py) · tay, binh khí, giáp, cánh… (fx/vat.webp, cắt bằng tools/cat-vat.py).
+ * · mặt quỷ, bóng ma (fx/quy.webp, cắt bằng tools/cat-quy.py), chỉ tải khi có chiêu hồn phách.
  * Lấy một mảnh, nhuộm theo màu chiêu nếu cần, làm một lần cho mỗi màu. Ghép và cho cử động: skillBeast.ts, skillFly.ts, skillGrip.ts…
  */
 import THU from "../assets/art/fx/thu.json";
 import thuSrc from "../assets/art/fx/thu.webp";
 import VAT from "../assets/art/fx/vat.json";
 import vatSrc from "../assets/art/fx/vat.webp";
+import QUY from "../assets/art/fx/quy.json";
+import quySrc from "../assets/art/fx/quy.webp";
 
-export type PieceId = keyof typeof THU | keyof typeof VAT;
+export type PieceId = keyof typeof THU | keyof typeof VAT | keyof typeof QUY;
 /** j: các khớp (x, y liền nhau) trong khung của mảnh, xem đầu file công cụ cắt */
 export interface Piece { el: HTMLCanvasElement; w: number; h: number; j: number[] }
 /** bong: bóng thú, giữ màu thật, ánh nhẹ màu chiêu · doi: đổi hẳn sang màu chiêu, giữ sáng tối · hon: hồn trong mờ, chỗ sáng ngả trắng */
@@ -16,20 +19,22 @@ type Rgb = [number, number, number];
 
 /** Giữ sẵn chừng này mảnh đã nhuộm; đầy thì bỏ bớt mảnh cũ nhất, khỏi phải nhuộm lại tất cả giữa trận */
 const KEEP = 330;
-const META: Record<string, number[]> = { ...THU, ...VAT }, made = new Map<string, Piece>(), { min, max, round } = Math;
+const META: Record<string, number[]> = { ...THU, ...VAT, ...QUY }, made = new Map<string, Piece>(), { min, max, round } = Math;
 let sheets: { thu: HTMLImageElement; vat: HTMLImageElement } | null = null;
 const load = (src: string) => { const el = Object.assign(new Image(), { src }); void el.decode?.().catch(() => {}); return el; };
 /** Tải sẵn khi vào trận, để chiêu đầu tiên khỏi thiếu hình */
 export const warmPieces = () => (sheets ??= { thu: load(thuSrc), vat: load(vatSrc) });
-/** Hai tờ tranh đã tải xong chưa */
-export const piecesReady = () => { const s = warmPieces(); return [s.thu, s.vat].every((el) => el.complete && el.naturalWidth > 0); };
+let ghosts: HTMLImageElement | null = null;
+const ghostSheet = () => (ghosts ??= load(quySrc)), loaded = (el: HTMLImageElement) => el.complete && el.naturalWidth > 0;
+/** Hai tờ tranh (`ghost`: cả tờ mặt quỷ) đã tải xong chưa */
+export const piecesReady = (ghost = false) => { const s = warmPieces(); return [s.thu, s.vat, ...(ghost ? [ghostSheet()] : [])].every(loaded); };
 const rgbOf = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as Rgb;
 
 /** Số đo của một mảnh, có ngay cả khi tranh chưa tải xong */
 export const sizeOf = (id: PieceId) => { const [, , w, h, ...j] = META[id]; return { w, h, j }; };
 /** null: tranh chưa tải xong. `far`: tối hơn, cho chân và cánh ở phía xa */
 export function piece(id: PieceId, c = "", how: Dye = "bong", far = false): Piece | null {
-  const src = warmPieces()[id in THU ? "thu" : "vat"]; if (!src.complete || !src.naturalWidth) return null;
+  const src = id in QUY ? ghostSheet() : warmPieces()[id in THU ? "thu" : "vat"]; if (!loaded(src)) return null;
   const key = `${id}|${c && how}${c}|${far}`; let p = made.get(key);
   if (!p) {
     const [x, y, w, h, ...j] = META[id], el = document.createElement("canvas"); el.width = w; el.height = h; const g = el.getContext("2d")!; g.drawImage(src, x, y, w, h, 0, 0, w, h);

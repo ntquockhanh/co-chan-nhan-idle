@@ -80,6 +80,8 @@ Mức nào là nguyên tác: cột "Nguyên tác". Cách quy ra nhịp, ô và p
 | Núi, đá cao | Đòn bắn xa thêm 1 ô tầm |
 | Vực | Không đi vào được |
 
+- **Hình sân (2026-12-30, người chơi muốn bàn cờ nhập chung với nền):** không còn tấm bàn. Ô kẻ bằng nét mực mảnh ngay trên mặt đất của tranh nền, mép tan vào cảnh; đầm là vũng nước, vực là hố có vách, các ô liền nhau thì nối thành một. Vẽ ở `paintBoard` trong `src/art/dodgeGround.ts`, số nằm trong `BOARD` (tự đặt). Rừng và núi mỗi sân một bộ, cắt từ chính tranh nền (`tools/cat-canh.py` → `src/assets/art/board/canh.webp`): đồng cỏ có tùng và cây lá vàng, rừng trúc có khóm trúc, đỉnh núi có mỏm đá mang tổ chim, vách núi có tùng bám đá, gò hoang có tùng và đá rêu tối màu, hang thì rừng là rừng măng đá. Người hay thú đứng ngay sau cây thì cây mờ đi.
+
 - **Bỏ chạy:** tới ô mép sân rồi tốn 2 nhịp để rời trận. Thay tỉ lệ bỏ chạy ngẫu nhiên; thú nhanh vẫn kịp chặn.
 
 ### Tầm đánh
